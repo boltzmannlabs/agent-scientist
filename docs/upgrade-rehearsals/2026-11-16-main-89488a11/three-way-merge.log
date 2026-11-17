@@ -1,0 +1,41 @@
+3230d25caad8b691ce1e15380fcf0b318616202f
+100644 019de243a160a5abadcd86cfb874c7233b9a9dce 1	agent/tool_executor.py
+100644 0024ef043125da6cb513810bee4183e8ac20f70b 2	agent/tool_executor.py
+100644 20f057249ce3c28af48f4da6298f62d500fa9f38 3	agent/tool_executor.py
+100644 55ff6fcce6baec297c35e09d8855174250efc2de 1	hermes_cli/config_effective.py
+100644 3231e08ce88b7fb10bce768d9a63941f6e19e431 2	hermes_cli/config_effective.py
+100644 c827e1e930d3690cb4657c4102f48c0b7ceb82e7 3	hermes_cli/config_effective.py
+100644 c7d9c6b5f309eabb448d843163c296c22eeb99fc 1	hermes_cli/profiles.py
+100644 43250ec091633aa81452d6ff809d7461116ceb13 2	hermes_cli/profiles.py
+100644 d58a011ef189d629a74bedec69593798d76264b9 3	hermes_cli/profiles.py
+
+Auto-merging agent/auxiliary_client.py
+Auto-merging agent/tool_dispatch_helpers.py
+Auto-merging agent/tool_executor.py
+CONFLICT (content): Merge conflict in agent/tool_executor.py
+Auto-merging cli.py
+Auto-merging hermes_cli/auth.py
+Auto-merging hermes_cli/auth_codex.py
+Auto-merging hermes_cli/auth_commands.py
+Auto-merging hermes_cli/banner.py
+Auto-merging hermes_cli/cli_agent_setup_mixin.py
+Auto-merging hermes_cli/cli_render.py
+Auto-merging hermes_cli/config_effective.py
+CONFLICT (content): Merge conflict in hermes_cli/config_effective.py
+Auto-merging hermes_cli/gateway_session_store.py
+Auto-merging hermes_cli/inventory.py
+Auto-merging hermes_cli/main.py
+Auto-merging hermes_cli/main_provider_setup.py
+Auto-merging hermes_cli/mcp_config.py
+Auto-merging hermes_cli/model_setup_flows_common.py
+Auto-merging hermes_cli/model_switch_providers.py
+Auto-merging hermes_cli/plugins_context.py
+Auto-merging hermes_cli/profiles.py
+CONFLICT (content): Merge conflict in hermes_cli/profiles.py
+Auto-merging hermes_cli/runtime_provider.py
+Auto-merging tools/delegate_tool.py
+Auto-merging tools/delegate_tool_routes.py
+Auto-merging tools/mcp_tool.py
+Auto-merging tools/mcp_tool_server_run.py
+Auto-merging tools/registry.py
+Auto-merging tools/skills_tool.py
