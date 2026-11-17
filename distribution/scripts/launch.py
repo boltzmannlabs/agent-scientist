@@ -8,6 +8,10 @@ def venv_python(directory):
     # This bootstrap runs before Hermes/PM can be imported on a fresh machine.
     return Path(directory)/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
 
+def manager_runtime(version):
+    # Different Hermes pins may require incompatible Node/npm and PM runtime versions.
+    return BASE/'environments'/('pm-'+version)
+
 def interpreter(version):
     state=BASE/'environments'/f'{version}.json'
     record=json.loads(state.read_text()) if state.exists() else {}
@@ -86,7 +90,7 @@ def environment(version,profile='main',state_set=None):
     home.mkdir(parents=True,exist_ok=True,mode=0o700)
     runtime=data/'.runtime';runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
     env={key:os.environ[key] for key in ('HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','ComSpec','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME') if key in os.environ}
-    env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(BASE/'environments/pm'),
+    env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
         HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(BASE/'cache'/version),
         HERMES_GATEWAY_LOCK_DIR=str(runtime/'gateway-locks'),XDG_RUNTIME_DIR=str(runtime),
         XDG_STATE_HOME=str(data/'.state'),XDG_CONFIG_HOME=str(data/'.config'),XDG_DATA_HOME=str(data/'.data'),

@@ -1,0 +1,51 @@
+--- a/hermes_cli/auth_commands.py
++++ b/hermes_cli/auth_commands.py
+@@ -40,7 +40,8 @@
+     """Return configured provider entries with legacy and canonical pool IDs."""
+     try:
+         from hermes_cli.config import get_compatible_custom_providers, load_config
+-        config = load_config()
++        from hermes_cli.inference_library import config_view
++        config = config_view(load_config())
+     except Exception:
+         return []
+     result: list[dict] = []
+--- a/hermes_cli/config_effective.py
++++ b/hermes_cli/config_effective.py
+@@ -20,6 +20,7 @@
+ 
+ from hermes_cli import config as _config
+ from hermes_cli import managed_scope
++from hermes_cli.inference_library import config_view
+ from hermes_cli.config_backend import read_config_doc
+ from hermes_cli.config_read_errors import _warn_config_parse_failure
+ 
+@@ -84,7 +85,7 @@
+                     if loaded is not None and not isinstance(loaded, dict):
+                         raise TypeError("config.yaml root is not a mapping")
+                     _EFFECTIVE_CACHE[path_key] = (*cached[:n + 2], True)
+-                return copy.deepcopy(cached[n])
++                return config_view(copy.deepcopy(cached[n]), home=config_path.parent)
+ 
+         raw: dict[str, Any] = {}
+         recovered = False
+@@ -134,4 +135,4 @@
+             )
+         else:
+             _EFFECTIVE_CACHE.pop(path_key, None)
+-        return effective
++        return config_view(effective, home=config_path.parent)
+--- a/hermes_cli/inference_library.py
++++ b/hermes_cli/inference_library.py
+@@ -11,9 +11,9 @@
+     return installed[0].load()() if installed else None
+ 
+ 
+-def config_view(config):
++def config_view(config, *, home=None):
+     extension=policy()
+-    return extension.config_view(config) if extension else config
++    return extension.config_view(config, home=home) if extension else config
+ 
+ 
+ def with_credentials(function):

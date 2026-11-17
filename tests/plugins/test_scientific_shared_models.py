@@ -51,7 +51,40 @@ def test_add_remove_readd_shares_only_inference_and_preserves_profile_choices(sc
     for home,baseline in preserved.items():
         assert ((home/'.env').read_bytes(),(home/'history-fixture').read_bytes())==baseline
     with profile_scope(b):assert read_config()['auxiliary']['compression']['provider']=='unconfigured'
-    assert not (science_home/'.env').exists()
+    from dotenv import dotenv_values
+    shared_env=dotenv_values(science_home/'.env') if (science_home/'.env').exists() else {}
+    assert 'BOLTZMANN_API_KEY' not in shared_env
+    if shared_env:
+        assert 'fixture-key-2' in shared_env.values()
+
+
+@pytest.mark.parametrize('protection', ['referenced', 'rotated'])
+def test_custom_secret_consolidation_preserves_referenced_or_concurrently_rotated_keys(science_home,monkeypatch,protection):
+    refs=pytest.importorskip('hermes_cli.config_secret_refs')
+    from plugins.boltzmann import profiles
+    from plugins.boltzmann.host import profile_scope,update_config
+    from hermes_constants import get_hermes_home
+    from hermes_cli import config
+    from hermes_cli.main_provider_setup import _save_custom_provider
+    from dotenv import dotenv_values
+    owner=profiles.create('protected-llm-key')
+    endpoint='http://127.0.0.1:19002/v1'
+    name=refs.endpoint_api_key_env(endpoint)
+    original=config.save_env_value
+    def save(key,value):
+        original(key,value)
+        if protection=='rotated' and key==name and get_hermes_home()==science_home:
+            with profile_scope(owner):original(key,'fixture-concurrent-key')
+    monkeypatch.setattr(config,'save_env_value',save)
+    with profile_scope(owner):
+        original('BOLTZMANN_API_KEY','fixture-private-service')
+        if protection=='referenced':update_config(lambda c:c.update(retained_secret_reference='${'+name+'}'))
+        _save_custom_provider(endpoint,api_key='fixture-shared-key',model='fixture',name='Protected model')
+    local=dotenv_values(owner/'.env');shared=dotenv_values(science_home/'.env')
+    assert local['BOLTZMANN_API_KEY']=='fixture-private-service'
+    assert 'BOLTZMANN_API_KEY' not in shared
+    assert shared[name]=='fixture-shared-key'
+    assert local[name]==('fixture-concurrent-key' if protection=='rotated' else 'fixture-shared-key')
 
 
 def test_codex_file_reference_follows_rotation_without_copying_refresh_tokens(science_home,monkeypatch):

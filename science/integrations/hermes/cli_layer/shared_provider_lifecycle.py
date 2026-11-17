@@ -17,6 +17,15 @@ class ProviderRemovedError(RuntimeError):
         self.body = {"error": {"code": self.code, "message": message}}
 
 
+def _reads_env(value, name):
+    if isinstance(value, dict):
+        return any(_reads_env(item, name) for item in value.values())
+    if isinstance(value, list):
+        return any(_reads_env(item, name) for item in value)
+    return isinstance(value, str) and (value == name or name in re.findall(
+        r"\$\{(?:env:)?([A-Za-z_][A-Za-z_0-9]*)\}", value))
+
+
 def enforce_runtime_access(provider):
     """A revoked provider stops cached clients without changing their prompt or model."""
     from hermes_cli.runtime_provider import _raise_if_provider_disabled
@@ -187,6 +196,8 @@ def publish(provider, *, base_url="", preferred_token=""):
                     require_env_writable(name, "set")
                     save_env_value(name, value)
                     saved.append(str(root / ".env"))
+                if any(load_env().get(name) != value for name, value in keys.items()):
+                    raise ValueError("Shared credentials were not saved; local credentials retained.")
             for owner, config in desired.items():
                 path = owner / "config.yaml"
                 current = path.read_bytes() if path.exists() else None
@@ -195,6 +206,19 @@ def publish(provider, *, base_url="", preferred_token=""):
                 if config != configs[owner]:
                     atomic_config_replace(path, config)
                     saved.append(str(path))
+            if home != root:
+                # New Hermes writes custom keys into .env before publishing the definition.
+                # Remove only a verified shared copy that no remaining local setting reads.
+                from hermes_cli.config import _env_write_lock, get_env_path, remove_env_value
+                with _env_write_lock(get_env_path()):
+                    remaining = _read(home)
+                    current_keys = load_env()
+                    for name, value in keys.items():
+                        if (name.startswith(("HERMES_CUSTOM_", "HERMES_PROVIDER_"))
+                                and current_keys.get(name) == value and not _reads_env(remaining, name)):
+                            require_env_writable(name, "remove")
+                            remove_env_value(name)
+                            saved.append(str(home / ".env"))
     except Exception as exc:
         raise ValueError(f"Shared provider setup stopped ({type(exc).__name__}). Saved files: " +
                          (", ".join(saved) or "none") + ". Credentials already saved are retained; retry setup.") from exc

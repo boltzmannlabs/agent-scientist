@@ -6,10 +6,11 @@
   "proposed_release": null,
   "proposed_commit": "89488a115aae2d6d5c9cbb2d8547ab4c52149112",
   "kind": "unreleased exact-commit snapshot",
-  "status": "blocked_pending_patch_reconciliation_and_runtime_qualification",
+  "status": "source_reconciled",
   "activate_automatically": false,
-  "approved_install_lock_unchanged": true,
-  "merge_conflicts": [
+  "approved_install_lock_unchanged": false,
+  "runtime_tests": "See the dated upgrade verification report; historical failures remain retained.",
+  "initial_merge_conflicts": [
     {
       "path": "agent/tool_executor.py",
       "conflict_marker_blocks": 1,
@@ -33,7 +34,8 @@
       ]
     }
   ],
-  "patch_diagnostics": [
+  "merge_conflicts": [],
+  "initial_patch_diagnostics": [
     {
       "patch": "0001-complete-human-resume.patch",
       "files_touched": [
@@ -228,5 +230,187 @@
       "status": "applies"
     }
   ],
-  "runtime_tests": "not run: strict assembly rejected patch 0003"
+  "patch_diagnostics": [
+    {
+      "patch": "0001-complete-human-resume.patch",
+      "files_touched": [
+        "hermes_cli/cli_agent_setup_mixin.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0002-distribution-banner-identity.patch",
+      "files_touched": [
+        "hermes_cli/banner.py",
+        "hermes_cli/product_branding.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0003-plugin-transport-deadlines.patch",
+      "files_touched": [
+        "agent/tool_dispatch_helpers.py",
+        "agent/tool_executor.py",
+        "hermes_cli/plugins_context.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0004-distribution-cli-factory.patch",
+      "files_touched": [
+        "cli.py",
+        "hermes_cli/cli_factory.py",
+        "hermes_cli/main.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0005-wrapper-transcript-routing.patch",
+      "files_touched": [
+        "hermes_cli/cli_render.py",
+        "hermes_cli/cli_transcript_routing.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0006-profile-staging-extension.patch",
+      "files_touched": [
+        "hermes_cli/profiles.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0007-scoped-delegation-construction.patch",
+      "files_touched": [
+        "agent/delegation_factory.py",
+        "tools/delegate_tool.py",
+        "tools/delegate_tool_routes.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0008-read-only-skill-preloading.patch",
+      "files_touched": [
+        "tools/skills_tool.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0009-desktop-onboarding-extension.patch",
+      "files_touched": [
+        "apps/desktop/src/components/onboarding/contributions.tsx",
+        "apps/desktop/src/components/onboarding/index.tsx"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0010-authoritative-provider-readiness.patch",
+      "files_touched": [
+        "hermes_cli/main.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0011-inference-library-policy.patch",
+      "files_touched": [
+        "agent/auxiliary_client.py",
+        "agent/turn_api_call.py",
+        "hermes_cli/auth.py",
+        "hermes_cli/auth_commands.py",
+        "hermes_cli/inference_library.py",
+        "hermes_cli/inventory.py",
+        "hermes_cli/main_provider_setup.py",
+        "hermes_cli/model_setup_flows_common.py",
+        "hermes_cli/model_switch_providers.py",
+        "hermes_cli/runtime_provider.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0012-external-credential-ownership.patch",
+      "files_touched": [
+        "agent/auxiliary_client.py",
+        "agent/turn_api_call.py",
+        "hermes_cli/auth_codex.py",
+        "hermes_cli/auth_commands.py",
+        "hermes_cli/inference_library.py",
+        "hermes_cli/runtime_provider.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0015-effective-model-library.patch",
+      "files_touched": [
+        "hermes_cli/auth_commands.py",
+        "hermes_cli/config_effective.py",
+        "hermes_cli/inference_library.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0016-independent-gateway-viewers.patch",
+      "files_touched": [
+        "hermes_cli/gateway_connection.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0017-auxiliary-transport-conversion.patch",
+      "files_touched": [
+        "agent/auxiliary_client.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0018-plugin-tool-caller.patch",
+      "files_touched": [
+        "agent/tool_executor.py",
+        "tools/caller_context.py",
+        "tools/registry.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0019-gateway-prompt-refresh-reader.patch",
+      "files_touched": [
+        "hermes_cli/gateway_session_store.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0020-desktop-user-data-ownership.patch",
+      "files_touched": [
+        "hermes_cli/gui_uninstall.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    },
+    {
+      "patch": "0021-mcp-probe-configuration-snapshot.patch",
+      "files_touched": [
+        "hermes_cli/mcp_config.py",
+        "tools/mcp_tool.py",
+        "tools/mcp_tool_server_run.py"
+      ],
+      "returncode": 0,
+      "status": "applies"
+    }
+  ]
 }

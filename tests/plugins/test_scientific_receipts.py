@@ -332,13 +332,13 @@ def test_real_handlers_pin_before_submit_and_status_failure_preserves_remote_res
     assert "receipt_storage_warning" in status
 
 
-def test_profile_scopes_a_b_a_preserve_separate_receipts_and_state(tmp_path, monkeypatch):
+def test_profile_scopes_a_b_a_preserve_separate_receipts_and_state(science_home, monkeypatch):
     from agent.secret_scope import set_multiplex_context, reset_multiplex_context
     from plugins.boltzmann.host import profile_scope
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    a, b = tmp_path / "a", tmp_path / "b"
+    monkeypatch.setattr(Path, "home", lambda: science_home)
+    a, b = science_home / "a", science_home / "b"
     a.mkdir(); b.mkdir()
-    monkeypatch.setenv("SCI_HOME", str(a))
+    monkeypatch.setenv("HERMES_HOME", str(a))
     token = set_multiplex_context(True)
     try:
         with profile_scope(a):

@@ -1,5 +1,7 @@
 # Recorded Hermes upgrade rehearsal
 
+Follow-up: the source conflicts recorded below have been reconciled. Their original evidence is retained; current results are in [UPGRADE_RESOLUTION.md](UPGRADE_RESOLUTION.md).
+
 This records the isolated source/merge rehearsal performed on November 16, 2026. It is not a deployed upgrade or a claim that the proposed runtime passed functional tests.
 
 | Item | Result |

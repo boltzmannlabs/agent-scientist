@@ -63,13 +63,13 @@ def test_agriculture_enabled_contract_enforces_input_modes_without_exposing_runt
     assert all(row['domain'] == 'Small Molecule Design' and row['module'] == 'QSPR Modelling' for row in rows)
 
 
-def test_agriculture_csv_receipts_bind_checked_bytes_and_profile(tmp_path, monkeypatch):
+def test_agriculture_csv_receipts_bind_checked_bytes_and_profile(tmp_path, science_home, monkeypatch):
     from plugins.boltzmann import preflight
 
     store = distributed_store(tmp_path)
     monkeypatch.setattr(preflight, 'ContractStore', lambda: store)
-    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
-    a, b = tmp_path / 'a', tmp_path / 'b'
+    monkeypatch.setattr(Path, 'home', lambda: science_home)
+    a, b = science_home / 'a', science_home / 'b'
     a.mkdir(); b.mkdir()
     source = tmp_path / 'molecules.csv'
     contents = 'ID,SMILES,NOTE\nethanol,CCO,fixture\nacetic-acid,CC(=O)O,fixture\n'

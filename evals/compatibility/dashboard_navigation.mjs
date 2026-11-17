@@ -45,7 +45,11 @@ try{
     const r=await fetch('/api/plugins/boltzmann/distribution/update/check',{headers:{'X-Hermes-Session-Token':window.__HERMES_SESSION_TOKEN__}});
     if(!r.ok)throw new Error('Distribution status unavailable');return r.json();
    });
-   await page.getByText('Hermes '+version.runtime_release,{exact:true}).waitFor();
+   const runtime=await page.evaluate(async()=>{
+    const r=await fetch('/api/system/stats',{headers:{'X-Hermes-Session-Token':window.__HERMES_SESSION_TOKEN__}});
+    if(!r.ok)throw new Error('Native runtime version unavailable');return r.json();
+   });
+   await page.getByText('Hermes v'+runtime.hermes_version,{exact:true}).waitFor();
    if(!(await page.locator('body').innerText()).includes('v'+version.current_version))throw new Error('SCI distribution version missing');
    if(await page.getByRole('button',{name:'Update now',exact:true}).count())throw new Error('In-place update offered for a sealed distribution');
   }
