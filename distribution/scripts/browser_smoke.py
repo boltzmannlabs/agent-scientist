@@ -27,7 +27,7 @@ with report.open('w') as log:
      if response.status==200:break
    except (OSError,TimeoutError):time.sleep(.2)
   else:raise RuntimeError('Dashboard did not become available.')
-  env.update(HERMES_RUNTIME_DIR=str(ROOT.parent/'environments/pm'),PLAYWRIGHT_BROWSERS_PATH=str(args.browser_cache.resolve() if args.browser_cache else ROOT.parent/'cache/playwright'))
+  env.update(HERMES_RUNTIME_DIR=str(launch.manager_runtime('candidate')),PLAYWRIGHT_BROWSERS_PATH=str(args.browser_cache.resolve() if args.browser_cache else ROOT.parent/'cache/playwright'))
   code='import pm; r=pm.ensure("node",explicit=True); r.run(["node","browser-smoke.mjs",'+repr(origin)+'],cwd='+repr(str(ROOT/'ui/web'))+',check=True)'
   subprocess.run([str(launch.interpreter('candidate')),'-c',code],cwd=ROOT.parent/'builds/candidate',env=env,check=True,timeout=180)
   if not requests:raise RuntimeError('No actual browser model request reached the local stub.')

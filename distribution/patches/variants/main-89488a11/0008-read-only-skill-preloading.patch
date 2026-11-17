@@ -1,0 +1,30 @@
+--- a/tools/skills_tool.py
++++ b/tools/skills_tool.py
+@@ -632,7 +632,7 @@
+ 
+ @_host_skills
+ def skill_view(
+-    name: str, file_path: str | None = None, task_id: str | None = None, preprocess: bool = True) -> str:
++    name: str, file_path: str | None = None, task_id: str | None = None, preprocess: bool = True, *, allow_setup: bool = True) -> str:
+     """View a skill (SKILL.md) or a file within its directory, as JSON. ``name`` is a skill name
+     or path ("axolotl", "03-fine-tuning/axolotl"); "<plugin>:<skill>" resolves plugin-provided
+     skills. ``preprocess`` applies the configured SKILL.md template / inline shell rendering;
+@@ -686,7 +686,8 @@
+         except ValueError:  # external skill — relative to its own parent dir
+             rel_path = str(skill_md.relative_to(skill_md.parent.parent)) if skill_md.parent.parent else skill_md.name
+         skill_name = frontmatter.get("name", skill_md.stem if not skill_dir else skill_dir.name)
+-        readiness, readiness_extras = _skill_readiness(frontmatter, skill_name)
++        # Internal preloaders inspect instructions without credential or installation side effects.
++        readiness, readiness_extras = _skill_readiness(frontmatter, skill_name) if allow_setup else ({}, {})
+         rendered_content = content if not preprocess else _preprocess_skill(
+             content, skill_dir, task_id, "Could not preprocess skill content for %s", skill_name)
+         # ── pm tool deps (`deps: [ffmpeg]` frontmatter) ──────────────
+@@ -698,7 +699,7 @@
+         declared_deps = frontmatter.get("deps") or []
+         if isinstance(declared_deps, str):
+             declared_deps = [declared_deps]
+-        if isinstance(declared_deps, list) and declared_deps:
++        if allow_setup and isinstance(declared_deps, list) and declared_deps:
+             failed_deps = []
+             for dep in [str(d).strip() for d in declared_deps if str(d).strip()]:
+                 try:

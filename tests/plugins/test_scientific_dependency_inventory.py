@@ -18,3 +18,15 @@ def test_source_discovery_metadata_is_not_resolved_as_a_registry_dependency(scie
     requirements=module.installed_requirements(sys.executable,environment=env)
     assert 'pytest=='+importlib.metadata.version('pytest') in requirements
     assert all(not name.startswith(('unpublished-science-fixture==','hermes-agent==')) for name in requirements)
+
+
+def test_manager_tools_follow_runtime_pin_across_profile_round_trips(science_home):
+    path=prototype_root()/'distribution/distribution/scripts/launch.py'
+    spec=importlib.util.spec_from_file_location('distribution_manager_scope',path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    stores=[]
+    for version,profile in [('candidate','main'),('baseline','main'),('candidate','main')]:
+        home,env=module.environment(version)
+        stores.append(env['HERMES_RUNTIME_DIR'])
+        assert home.is_relative_to(prototype_root()/'data')
+    assert stores[0] == stores[2] and stores[0] != stores[1]

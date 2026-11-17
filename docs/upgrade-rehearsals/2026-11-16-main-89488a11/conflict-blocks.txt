@@ -1,0 +1,41 @@
+agent/tool_executor.py
+934:     from agent.tool_dispatch_helpers import _extend_tool_timeout
+935:     from agent.tool_executor_deadline import deadline_with_floor, declared_deadline_floor
+936: 
+937: <<<<<<< 03fbe46297c01a4e6be09bfa35bf94ced77f20ab
+938:     timeout_s = None if function_name in _SEQUENTIAL_DEADLINE_EXEMPT_TOOLS else _resolve_sequential_tool_timeout()
+939:     from agent.tool_dispatch_helpers import _peel_bridge_call
+940:     deadline_name, _ = _peel_bridge_call(function_name, function_args)
+941:     timeout_s = _extend_tool_timeout(deadline_name, timeout_s)
+942: =======
+943:     timeout_s = None if function_name in _SEQUENTIAL_DEADLINE_EXEMPT_TOOLS else deadline_with_floor(
+944:         _resolve_sequential_tool_timeout(), declared_deadline_floor(function_name, function_args))
+945:     timeout_s = _extend_tool_timeout(function_name, timeout_s)
+946: >>>>>>> 89488a115aae2d6d5c9cbb2d8547ab4c52149112
+
+hermes_cli/config_effective.py
+79:         n = len(cache_sig) if cache_sig is not None else 0
+80:         if cached is not None and cache_sig is not None and cached[:n] == cache_sig:
+81:             if all(_config._env_ref_lookup(k) == v for k, v in cached[n + 1].items()):
+82: <<<<<<< 03fbe46297c01a4e6be09bfa35bf94ced77f20ab
+83:                 return config_view(copy.deepcopy(cached[n]), home=config_path.parent)
+84: =======
+85:                 if fail_closed and cached[n + 2] is not True:
+86:                     # A previous non-strict read may have erased an invalid YAML root.
+87:                     loaded = read_config_doc(config_path)
+88:                     if loaded is not None and not isinstance(loaded, dict):
+89:                         raise TypeError("config.yaml root is not a mapping")
+90:                     _EFFECTIVE_CACHE[path_key] = (*cached[:n + 2], True)
+91:                 return copy.deepcopy(cached[n])
+92: >>>>>>> 89488a115aae2d6d5c9cbb2d8547ab4c52149112
+
+hermes_cli/profiles.py
+1342: def create_profile(
+1343:     name: str, clone_from: Optional[str] = None, clone_all: bool = False, clone_config: bool = False,
+1344:     no_alias: bool = False, no_skills: bool = False, description: Optional[str] = None,
+1345: <<<<<<< 03fbe46297c01a4e6be09bfa35bf94ced77f20ab
+1346:     clone_channels: bool = False, sync_imports: bool = False, soul: Optional[str] = None,
+1347:     prepare_staging=None,
+1348: =======
+1349:     clone_channels: bool = False, sync_imports: bool = False, soul: Optional[str] = None, seed_model: bool = True,
+1350: >>>>>>> 89488a115aae2d6d5c9cbb2d8547ab4c52149112

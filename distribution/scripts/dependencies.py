@@ -24,7 +24,7 @@ print(json.dumps(sorted({d.metadata['Name']+'=='+d.version
 
 
 def main(argv=None):
-    from launch import venv_python
+    from launch import venv_python, manager_runtime
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('version',choices=['baseline','candidate'])
     version=parser.parse_args(argv).version
@@ -35,7 +35,7 @@ def main(argv=None):
     evidence=BASE/'evidence';evidence.mkdir(parents=True,exist_ok=True)
     (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
     env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
-    env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(BASE/'environments/pm'),
+    env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
                XDG_CACHE_HOME=str(BASE/'cache'),PYTHONPATH=str(build),PYTHONNOUSERSITE='1')
     request=evidence/f'{version}-dependency-build.py'
     request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+

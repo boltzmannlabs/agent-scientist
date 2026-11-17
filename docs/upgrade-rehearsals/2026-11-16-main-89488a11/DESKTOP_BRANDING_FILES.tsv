@@ -1,0 +1,13 @@
+status	generated_desktop_path
+M	src/components/brand-mark.tsx
+M	index.html
+M	electron/main.ts
+M	src/components/chat/intro.tsx
+A	public/sci-mark-white.svg
+A	public/sci-mark-black.svg
+A	public/boltzmann-favicon.svg
+M	src/lib/desktop-slash-registry.json
+M	assets/icon.png
+M	assets/icon.ico
+M	assets/icon.icns
+M	public/apple-touch-icon.png

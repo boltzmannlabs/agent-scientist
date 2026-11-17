@@ -1,6 +1,6 @@
 # Agent Scientist — independent Hermes distribution
 
-This project assembles pinned official Hermes source with the Boltzmann Labs scientific layer. The existing SCI repository, installed `sci`, `.sci` and `.hermes` are not replaced. This is an isolated prototype under `/home/boltzmann20/storage2/sci-hermes-prototype`.
+This project assembles pinned official Hermes source with the Boltzmann Labs scientific layer. The existing SCI repository, installed `sci`, `.sci` and `.hermes` are not replaced. Each clone lives inside its own isolated workspace.
 
 The independent source repository is [boltzmannlabs/sci_test](https://github.com/boltzmannlabs/sci_test). It contains SCI-owned source, scientific skills, UI, branding, compatibility patches and the exact Hermes version lock. The installer fetches the official Hermes source into a separate, push-disabled reference; generated runtimes and private user data are not committed.
 
@@ -18,16 +18,16 @@ cd sci-hermes-lab/distribution
 
 The repository is private, so cloning requires an authorized GitHub account. Keep the source directory named `distribution` inside its own workspace; the installer creates sibling `upstream/`, `builds/`, `environments/`, `cache/`, `data/` and `evidence/` directories. See [installation](docs/INSTALLATION.md) for PowerShell and optional desktop setup.
 
-The approved candidate remains **Hermes v0.23.1**. The separate unreleased-main rehearsal found three merge conflicts and one additional patch-context failure; that proposed upgrade is not active. See [the recorded upgrade rehearsal](docs/UPGRADE_REHEARSAL.md).
+This branch selects the exact **unreleased Hermes snapshot `89488a115aae2d6d5c9cbb2d8547ab4c52149112`**. Its three source conflicts and additional skill patch failure have been reconciled through commit-specific patch variants. See [the upgrade verification report](docs/UPGRADE_RESOLUTION.md). This remains an internal prototype; native platform and private-service production acceptance are separate gates.
 
 ## Run the prepared CLI
 
 ```bash
-cd /home/boltzmann20/storage2/sci-hermes-prototype/distribution
+cd /path/to/your-workspace/distribution
 ./bin/sci-prototype --cli
 ```
 
-The selected candidate is Hermes v0.23.1. Default data is `../data/application-v4/candidate`; older prototype generations remain intact. A new home contains no imported credentials. Use `/boltzmann_login` for Boltzmann, or `/login` / `/model` for other providers. Boltzmann authorization belongs to each profile. Shared LLM availability is enabled explicitly for this SCI installation; profiles retain their own selected models.
+The selected candidate is the recorded unreleased Hermes snapshot `89488a11`. Default data is `../data/application-v4/candidate`; older prototype generations remain intact. A new home contains no imported credentials. Use `/boltzmann_login` for Boltzmann, or `/login` / `/model` for other providers. Boltzmann authorization belongs to each profile. Shared LLM availability is enabled explicitly for this SCI installation; profiles retain their own selected models.
 
 ```text
 /boltzmann_login

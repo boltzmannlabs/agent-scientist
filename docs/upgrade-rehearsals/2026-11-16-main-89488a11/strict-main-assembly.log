@@ -1,0 +1,16 @@
+error: patch failed: agent/tool_executor.py:911
+error: agent/tool_executor.py: patch does not apply
+Traceback (most recent call last):
+  File "[prototype-workspace]/upgrade-rehearsals/20261116-89488a11-f5aa48/distribution/distribution/scripts/assemble.py", line 41, in <module>
+    parser=argparse.ArgumentParser();parser.add_argument('version',choices=['baseline','candidate']);args=parser.parse_args();assemble(args.version)
+                                                                                                                              ~~~~~~~~^^^^^^^^^^^^^^
+  File "[prototype-workspace]/upgrade-rehearsals/20261116-89488a11-f5aa48/distribution/distribution/scripts/assemble.py", line 37, in assemble
+    apply(target)
+    ~~~~~^^^^^^^^
+  File "[prototype-workspace]/upgrade-rehearsals/20261116-89488a11-f5aa48/distribution/distribution/scripts/patches.py", line 56, in apply
+    subprocess.run(['git','apply','--check',str(source)],cwd=build,check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/boltzmann20/miniconda3/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'apply', '--check', '[prototype-workspace]/upgrade-rehearsals/20261116-89488a11-f5aa48/distribution/distribution/patches/variants/0003-candidate.patch']' returned non-zero exit status 1.

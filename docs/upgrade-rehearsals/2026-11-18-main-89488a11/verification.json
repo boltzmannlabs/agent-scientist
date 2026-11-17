@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "date": "2026-11-18",
+  "host": "Linux x86_64",
+  "qualification": "isolated prototype; controlled services",
+  "candidate_commit": "89488a115aae2d6d5c9cbb2d8547ab4c52149112",
+  "candidate_kind": "unreleased exact-commit snapshot",
+  "baseline_commit": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+  "baseline_release": "v0.23.0",
+  "previous_main_rollback_commit": "c8c509f112ef576608ae8af4fe47f96e41fb45af",
+  "candidate_patch_count": 19,
+  "baseline_patch_count": 21,
+  "source_conflicts_remaining": [],
+  "python_suites": [
+    {
+      "runtime": "baseline",
+      "kind": "science",
+      "summary": "=== Summary: 48 files, 376 tests passed, 0 failed, 4 skipped (100% complete) in 115.4s (4 workers) ===",
+      "command": [
+        "bash",
+        "scripts/run_tests.sh",
+        "tests/plugins/sci_science",
+        "-j",
+        "4",
+        "--",
+        "--tb=short",
+        "-q"
+      ],
+      "source_unchanged": true,
+      "source_fingerprint": "863a30525b6fc0ffc5a54820b0bbfd2c35f4529db20d211deae3729394f5170f",
+      "log_sha256": "f5c269271629cf75c4a7e33a33ffe107228b3e9374f6d10ec28f0f3589622816"
+    },
+    {
+      "runtime": "baseline",
+      "kind": "native",
+      "summary": "=== Summary: 31 files, 525 tests passed, 0 failed (100% complete) in 40.0s (4 workers) ===",
+      "command": [
+        "bash",
+        "scripts/run_tests.sh",
+        "tests/hermes_cli/test_resume_display.py",
+        "tests/hermes_cli/test_banner.py",
+        "tests/agent/test_sequential_tool_timeout.py",
+        "tests/agent/test_tool_dispatch_helpers.py",
+        "tests/hermes_cli/test_gateway_session_store.py",
+        "tests/hermes_cli/test_runtime_provider_resolution.py",
+        "tests/hermes_cli/test_runtime_provider_late_binding.py",
+        "tests/hermes_cli/test_auth_codex_provider.py",
+        "tests/hermes_cli/test_auth_commands.py",
+        "tests/hermes_cli/test_inventory.py",
+        "tests/agent/test_auxiliary_client_cache_follows_credential.py",
+        "tests/hermes_cli/test_config_effective.py",
+        "tests/hermes_cli/test_config_env_expansion.py",
+        "tests/hermes_cli/test_gateway_connection_reconnect.py",
+        "tests/hermes_cli/test_gateway_connection_command_socket.py",
+        "tests/gateway/test_session_plugin_rpc.py",
+        "tests/hermes_cli/test_plugin_host_session_rpc.py",
+        "tests/tools/test_registry.py",
+        "tests/tools/test_tool_search.py",
+        "tests/hermes_cli/test_gui_uninstall.py",
+        "tests/hermes_cli/test_data_uninstall.py",
+        "tests/hermes_cli/test_steward_detection.py",
+        "tests/hermes_cli/test_uninstall_gui_userdata.py",
+        "tests/hermes_cli/test_mcp_config.py",
+        "tests/hermes_cli/test_mcp_probe_redaction.py",
+        "tests/hermes_cli/test_mcp_login_window.py",
+        "tests/tools/test_mcp_probe.py",
+        "tests/tools/test_mcp_config_change_rebind.py",
+        "tests/tools/test_mcp_reconnect_retry_reset.py",
+        "tests/tools/test_mcp_transport_group_reconnect.py",
+        "tests/tools/test_mcp_reconnect_log_hygiene.py",
+        "-j",
+        "4",
+        "--",
+        "--tb=short",
+        "-q"
+      ],
+      "source_unchanged": true,
+      "source_fingerprint": "863a30525b6fc0ffc5a54820b0bbfd2c35f4529db20d211deae3729394f5170f",
+      "log_sha256": "1eedc02644d86027343742d884e3027d0c53f20cc461c534f8a4b1c2c9fdee94"
+    },
+    {
+      "runtime": "candidate",
+      "kind": "science",
+      "summary": "=== Summary: 48 files, 380 tests passed, 0 failed (100% complete) in 127.1s (4 workers) ===",
+      "command": [
+        "bash",
+        "scripts/run_tests.sh",
+        "tests/plugins/sci_science",
+        "-j",
+        "4",
+        "--",
+        "--tb=short",
+        "-q"
+      ],
+      "source_unchanged": true,
+      "source_fingerprint": "863a30525b6fc0ffc5a54820b0bbfd2c35f4529db20d211deae3729394f5170f",
+      "log_sha256": "68ae54eb37a3e48c4d8b690150684d3205278fec917688dded75f6db63404f39"
+    },
+    {
+      "runtime": "candidate",
+      "kind": "native",
+      "summary": "=== Summary: 31 files, 528 tests passed, 0 failed (100% complete) in 42.4s (4 workers) ===",
+      "command": [
+        "bash",
+        "scripts/run_tests.sh",
+        "tests/hermes_cli/test_resume_display.py",
+        "tests/hermes_cli/test_banner.py",
+        "tests/agent/test_sequential_tool_timeout.py",
+        "tests/agent/test_tool_dispatch_helpers.py",
+        "tests/hermes_cli/test_gateway_session_store.py",
+        "tests/hermes_cli/test_runtime_provider_resolution.py",
+        "tests/hermes_cli/test_runtime_provider_late_binding.py",
+        "tests/hermes_cli/test_auth_codex_provider.py",
+        "tests/hermes_cli/test_auth_commands.py",
+        "tests/hermes_cli/test_inventory.py",
+        "tests/agent/test_auxiliary_client_cache_follows_credential.py",
+        "tests/hermes_cli/test_config_effective.py",
+        "tests/hermes_cli/test_config_env_expansion.py",
+        "tests/hermes_cli/test_gateway_connection_reconnect.py",
+        "tests/hermes_cli/test_gateway_connection_command_socket.py",
+        "tests/gateway/test_session_plugin_rpc.py",
+        "tests/hermes_cli/test_plugin_host_session_rpc.py",
+        "tests/tools/test_registry.py",
+        "tests/tools/test_tool_search.py",
+        "tests/hermes_cli/test_gui_uninstall.py",
+        "tests/hermes_cli/test_data_uninstall.py",
+        "tests/hermes_cli/test_steward_detection.py",
+        "tests/hermes_cli/test_uninstall_gui_userdata.py",
+        "tests/hermes_cli/test_mcp_config.py",
+        "tests/hermes_cli/test_mcp_probe_redaction.py",
+        "tests/hermes_cli/test_mcp_login_window.py",
+        "tests/tools/test_mcp_probe.py",
+        "tests/tools/test_mcp_config_change_rebind.py",
+        "tests/tools/test_mcp_reconnect_retry_reset.py",
+        "tests/tools/test_mcp_transport_group_reconnect.py",
+        "tests/tools/test_mcp_reconnect_log_hygiene.py",
+        "-j",
+        "4",
+        "--",
+        "--tb=short",
+        "-q"
+      ],
+      "source_unchanged": true,
+      "source_fingerprint": "863a30525b6fc0ffc5a54820b0bbfd2c35f4529db20d211deae3729394f5170f",
+      "log_sha256": "687029ae848e3289cd27ac1f1db66392ab5af68dd63470c3765fb57ab1e5c934"
+    }
+  ],
+  "journeys": {
+    "candidate-desktop-chat-smoke": {
+      "passed": true,
+      "model_requests": 3,
+      "native_chat": true,
+      "reload_retains_context": true,
+      "evidence_sha256": "fffb1b9c1f749343afcc06096ee97658fd43cd18715c77bdce589289b509fc3a"
+    },
+    "candidate-dashboard-navigation": {
+      "passed": true,
+      "errors": [],
+      "failed": [],
+      "evidence_sha256": "114245d58d4216a90c48e9cec93e50a706ec8f332967c2c381e9cf5dba0b46e4",
+      "pages_checked": [
+        "/",
+        "/chat",
+        "/sessions",
+        "/files",
+        "/analytics",
+        "/models",
+        "/logs",
+        "/cron",
+        "/skills",
+        "/plugins",
+        "/mcp",
+        "/pairing",
+        "/channels",
+        "/webhooks",
+        "/system",
+        "/profiles",
+        "/profiles/new",
+        "/config",
+        "/env",
+        "/manual",
+        "/science"
+      ]
+    },
+    "interactive-smoke": {
+      "passed": true,
+      "checks": [
+        "main model request",
+        "Ctrl+/ same-process side view",
+        "side model request",
+        "multi-turn side model request",
+        "300-line side transcript scrolls to head and tail while composer stays usable",
+        "return to main model request",
+        "parent history isolation",
+        "concurrent parent completion stays buffered until returning from side",
+        "profile B starts with isolated history",
+        "A \u2192 B \u2192 A resumes native parent context",
+        "saved side conversation restored after profile round trip"
+      ],
+      "model_requests": 13,
+      "evidence_sha256": "06d4764bb453c222b62546ac6f12dd6459fc3214802d32b6ba1429d08ef5e20a"
+    },
+    "shared-model-smoke": {
+      "passed": true,
+      "checks": [
+        {
+          "profile": "model-a",
+          "exit_code": 0,
+          "answer_visible": true
+        },
+        {
+          "profile": "model-b",
+          "exit_code": 0,
+          "answer_visible": true
+        },
+        {
+          "profile": "model-a",
+          "exit_code": 0,
+          "answer_visible": true
+        }
+      ],
+      "model_requests": 3,
+      "evidence_sha256": "67b46ac7806b234c3d11f1c54de150c115f1ddf4fd93b889a0a0e7a130d40b13"
+    },
+    "specialist-cli-smoke": {
+      "passed": true,
+      "model_requests": 4,
+      "saved_run_count": 1,
+      "native_child_file_execution": true,
+      "exact_report_delivery": true,
+      "evidence_sha256": "5358597911c02ab9a24b0ba04fcd7eec72b5ae96f91caf7d69aab7df01e828ca"
+    },
+    "compression-cli-smoke": {
+      "passed": true,
+      "checks": [
+        "twelve real conversational exchanges persisted",
+        "live switch uses the smaller advertised gateway context",
+        "native compression ran before a smaller-model continuation",
+        "summary retained the specimen identifier; requests respected input/output budget",
+        "system instructions stayed byte-stable before compression"
+      ],
+      "requests": 15,
+      "summary_calls": 1,
+      "small_model_calls": 1,
+      "limits": {
+        "codex": 131072,
+        "qwen": 65536
+      },
+      "scientific_jobs": 0,
+      "client_deductions": 0,
+      "evidence_sha256": "95aa764da2b06752f2b6906598362f1e1ad0378c7b895295f97159981a15e28c"
+    },
+    "baseline-scientific-wire": {
+      "passed": true,
+      "profile_round_trip": true,
+      "authorization_preserved": true,
+      "unrelated_state_preserved": true,
+      "retention_preserved": true,
+      "production_jobs": 0,
+      "real_uploads": 0,
+      "credit_deductions": 0,
+      "external_transports_blocked": true,
+      "evidence_sha256": "b826887496cd01b781feecf5b2b370c53b75f4953d38876a8b78f8534331c80d"
+    },
+    "candidate-scientific-wire": {
+      "passed": true,
+      "profile_round_trip": true,
+      "authorization_preserved": true,
+      "unrelated_state_preserved": true,
+      "retention_preserved": true,
+      "production_jobs": 0,
+      "real_uploads": 0,
+      "credit_deductions": 0,
+      "external_transports_blocked": true,
+      "evidence_sha256": "a642aacd138e416a48f427836b3e852a3abb27b67678c45ca830ad1e8ddb474d"
+    }
+  },
+  "frontend": {
+    "browser": {
+      "typecheck": "passed",
+      "test_files": 61,
+      "tests_passed": 366,
+      "production_build": "passed"
+    },
+    "desktop": {
+      "typecheck": "passed",
+      "test_files": 3,
+      "tests_passed": 20,
+      "production_build": "passed",
+      "interactive_mode": "isolated Xvfb qualification with explicit test-only sandbox override"
+    }
+  },
+  "fresh_assembly": {
+    "passed": true,
+    "builds": [
+      {
+        "version": "baseline",
+        "files_identical": 23219,
+        "scientific_source_sha256": "cbb7046317a86014766862bcbd48fcb409210fcc4fd04fa9eb617379df45cd73",
+        "upstream_commit": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19"
+      },
+      {
+        "version": "candidate",
+        "files_identical": 26816,
+        "scientific_source_sha256": "cbb7046317a86014766862bcbd48fcb409210fcc4fd04fa9eb617379df45cd73",
+        "upstream_commit": "89488a115aae2d6d5c9cbb2d8547ab4c52149112"
+      }
+    ]
+  },
+  "production_jobs": 0,
+  "real_uploads": 0,
+  "client_credit_deductions": 0,
+  "remaining_gates": [
+    "Normal sandboxed desktop startup on this host",
+    "Native Windows and macOS installers and platform qualification",
+    "Approved live private-service availability and scientific acceptance",
+    "Broader upstream release qualification and approved SCI release/update channel"
+  ],
+  "recovery_notes": [
+    "Baseline public ripgrep download stalled; locked SHA-256 verified and archive published through native PM in isolated cache before successful rebuild",
+    "Earlier failures retained outside Git and excluded from passing qualification; affected checks rerun after fixes"
+  ],
+  "preserved": [
+    "Original Agent Scientist source and remotes",
+    "Previous running prototype",
+    "Installed sci launcher",
+    "Live .sci and .hermes homes"
+  ]
+}

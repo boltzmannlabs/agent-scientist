@@ -14,7 +14,7 @@ if not (build/'.sci-build.json').is_file():subprocess.run([sys.executable,str(RO
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/sync_edges.py'),version],check=True)
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/patches.py'),version],check=True)
 _,env=launch.environment(version)
-env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(BASE/'environments/pm');env['XDG_CACHE_HOME']=str(BASE/'cache')
+env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(launch.manager_runtime(version));env['XDG_CACHE_HOME']=str(BASE/'cache')
 out=BASE/'environments'/version
 if not launch.venv_python(out).exists():
  subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),'--group','dev','--group','test','--cache',str(BASE/'cache/python')],cwd=build,env=env,check=True)
@@ -25,8 +25,8 @@ with tempfile.TemporaryDirectory(dir=build,prefix='.sci-stamp-') as temporary:
  stamp_root=Path(temporary)
  subprocess.run([str(launch.interpreter(version)),'scripts/write_install_stamp.py',
   '--output',str(stamp_root/'install-stamp.json'),
-  '--commit',pin['commit'],'--branch','sci-prototype','--base-version',pin['release'].lstrip('v'),
-  '--distance','0','--source','local','--update-mechanism','external'],cwd=build,env=env,check=True)
+  '--commit',pin['commit'],'--branch','sci-prototype','--base-version',pin.get('base_version',pin['release'].lstrip('v')),
+  '--distance',str(pin.get('distance',0)),'--source','local','--update-mechanism','external'],cwd=build,env=env,check=True)
  mark_distribution_owner(stamp_root)
  os.replace(stamp_root/'install-stamp.json',build/'install-stamp.json')
 print(f'Built {version}. Run bin/sci-prototype --version {version} -- --help')

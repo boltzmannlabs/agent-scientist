@@ -37,7 +37,7 @@ for name in ('plugin.js','plugin.test.tsx','plugin.d.ts'):
 for path,target in [(build/'apps/desktop/node_modules',source/'node_modules'),(build/'node_modules',prepared/'node_modules')]:
     link_dependencies(path,target)
 home,env=launch.environment(args.runtime,state_set=args.state_set)
-env.update(HERMES_RUNTIME_DIR=str(BASE/'environments/pm'),XDG_CACHE_HOME=str(BASE/'cache'),
+env.update(HERMES_RUNTIME_DIR=str(launch.manager_runtime('candidate')),XDG_CACHE_HOME=str(BASE/'cache'),
     electron_config_cache=str(BASE/'cache/electron'),npm_config_devdir=str(BASE/'cache/electron-headers'),npm_config_cache=str(BASE/'cache/npm'))
 if args.action=='run':
     launch.initialize(home)

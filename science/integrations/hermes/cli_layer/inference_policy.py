@@ -21,6 +21,23 @@ def config_view(config,*,home=None):
         from plugins.boltzmann.host import profile_scope,prototype_root
         if not home.resolve().is_relative_to(prototype_root()/'data'):return config
         with profile_scope(home):return config_view(config)
+    from plugins.boltzmann.host import prototype_root
+    if not get_hermes_home().resolve().is_relative_to(prototype_root()/'data'):
+        return config
+    # Service-owned credentials and transports must not become named custom routes.
+    # The service reads its endpoint settings from raw config; preserve native revocation.
+    from providers import get_provider_profile
+    entries=config.get('providers') or {}
+    owned=[name for name in entries if (profile:=get_provider_profile(name)) is not None
+           and getattr(profile,'credential_scope','shared')=='profile']
+    if owned:
+        config={**config,'providers':dict(entries)}
+        for name in owned:
+            row=entries[name]
+            if isinstance(row,dict) and row.get('enabled') is False:
+                config['providers'][name]={'enabled':False}
+            else:
+                config['providers'].pop(name,None)
     if not active(config):return config
     from .shared_llm import provider_config
     return provider_config(config)

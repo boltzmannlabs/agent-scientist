@@ -52,6 +52,24 @@ def test_bootstrap_rejects_bad_pin_then_retries_cleanly_without_discarding_exist
     assert (reference/'local-note').exists() and (interrupted/'recovery.txt').exists()
 
 
+def test_exact_commit_snapshot_is_verified_and_failed_fetch_never_publishes(science_home):
+    module = bootstrap()
+    lock = fixture_repository(science_home)
+    commit = lock['versions']['candidate']['commit']
+    lock['versions']['candidate'] = {'kind': 'commit', 'release': 'unreleased-fixture', 'commit': commit}
+    reference = science_home/'snapshot-reference/hermes'
+    bad = {**lock, 'versions': {'candidate': {**lock['versions']['candidate'], 'commit': '0'*40}}}
+    with pytest.raises(subprocess.CalledProcessError):
+        module.prepare_reference(bad, reference)
+    assert not reference.exists()
+    module.prepare_reference(lock, reference)
+    assert module.git(reference, 'rev-parse', 'HEAD') == commit
+    assert module.git(reference, 'remote', 'get-url', '--push', 'origin') == 'DISABLED'
+    (reference/'retained-note').write_text('Private local note')
+    module.prepare_reference(lock, reference)
+    assert (reference/'retained-note').read_text() == 'Private local note'
+
+
 @pytest.mark.platforms('posix')
 def test_bootstrap_rejects_links_before_remote_changes(science_home):
     module = bootstrap()

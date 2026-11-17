@@ -31,3 +31,15 @@ First inspect the dry-run plan. `--apply` publishes a new destination. Credentia
 The production updater/release feed for this new architecture has not been published. Existing SCI GitHub releases and updater settings are unchanged. Do not point the prototype updater at upstream Hermes assets or describe signed installers as available before their build/identity/upgrade tests pass.
 
 The native install stamp identifies `sci-distribution` as the owner and uses the native `external` update mechanism. Both CLI admission and the native dashboard update handler refuse an in-place update; the SCI browser also explains the managed upgrade path. Builds publish the native stamp with this ownership atomically, preserving its commit/version/provenance fields. Use the pin/rebuild procedure above to upgrade. No Hermes updater implementation is replaced.
+
+## Exact unreleased candidates
+
+The source loader also accepts an explicitly reviewed `kind: commit` pin with a 40-character SHA and a descriptive `unreleased-...` label. It fetches that SHA from the locked official repository and checks `FETCH_HEAD` before publishing the reference. This never follows a moving branch or invents a release tag.
+
+The current candidate records base version `0.23.1` and distance `8027` for native install-stamp provenance. The full commit remains the authoritative source identity. Published-release pins retain tag-to-commit verification.
+
+Four variants under `distribution/patches/variants/main-89488a11/` reconcile the deadline, profile staging, instruction preloading and strict configuration seams. They are selected only for the exact recorded commit. Older-pin patches remain intact.
+
+PM stores are separate for each runtime (`environments/pm-baseline` and `environments/pm-candidate`) so publishing a tool for one pin cannot replace another pin's installation facts. Frontend tools remain explicitly owned by candidate. Dashboard build sources under `ui/scripts/build/` are included in Git for reproducible fresh-clone builds.
+
+See [the dated verification and limits](UPGRADE_RESOLUTION.md). Saved baseline branches are rollback references; they must not be merged into main as an upgrade.

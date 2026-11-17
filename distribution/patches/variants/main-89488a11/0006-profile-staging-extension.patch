@@ -1,0 +1,19 @@
+--- a/hermes_cli/profiles.py
++++ b/hermes_cli/profiles.py
+@@ -1343,6 +1343,7 @@
+     name: str, clone_from: Optional[str] = None, clone_all: bool = False, clone_config: bool = False,
+     no_alias: bool = False, no_skills: bool = False, description: Optional[str] = None,
+     clone_channels: bool = False, sync_imports: bool = False, soul: Optional[str] = None, seed_model: bool = True,
++    prepare_staging=None,
+ ) -> Path:
+     """Create a new profile directory and return its path.
+ 
+@@ -1413,6 +1414,8 @@
+             if stripped:
+                 logger.info("profile %s: cloned without messaging channels %s", canon, stripped)
+         finish_profile_layout(staging, no_skills=no_skills, clone_all=clone_all, description=description, soul=soul)
++        if prepare_staging is not None:
++            prepare_staging(staging)
+         os.rename(staging, profile_dir)
+     except BaseException:
+         discard_unpublished_vault_key(clone_key)
