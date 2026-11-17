@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "https://github.com/NousResearch/hermes-agent.git",
-  "selected": "baseline",
+  "selected": "candidate",
   "versions": {
     "baseline": {
       "release": "v0.23.0",
