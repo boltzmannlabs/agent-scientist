@@ -1,0 +1,127 @@
+"""Profile service selections over Hermes plugin discovery and MCP handshakes."""
+from copy import deepcopy
+import hashlib,json,re,secrets,time
+from .host import get_home,read_config,profile_scope
+
+DEFAULTS={
+ 'tooluniverse':{'command':'tooluniverse','args':[],'enabled':False,
+   'tools':{'include':['list_tools','grep_tools','get_tool_info','find_tools','execute_tool'],'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}},
+ 'pubmed':{'url':'https://pubmed.caseyjhand.com/mcp','transport':'http','enabled':False,
+   'tools':{'include':['pubmed_search_articles','pubmed_fetch_articles','pubmed_fetch_fulltext','pubmed_format_citations'],'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}}}
+_discoveries={}
+
+def fingerprint(value):return hashlib.sha256(json.dumps(value,sort_keys=True,default=str).encode()).hexdigest()
+
+
+def catalog():
+    from hermes_cli.plugins_discovery import collect_directory_manifests,resolve_manifest_winners
+    config=read_config();options={}
+    for name,raw in {**DEFAULTS,**config.get('mcp_servers',{})}.items():
+        if not isinstance(raw,dict) or 'boltzmann' in name.lower():continue
+        options['mcp:'+name]={'name':name,'kind':'mcp','config':deepcopy(raw),'tools':[],
+           'ready':True,'reason':'Setup and explicit tool selection required.',
+           'description':'Managed scientific MCP' if name in DEFAULTS else 'Configured MCP connection',
+           'transport':'local' if raw.get('command') else 'remote',
+           'destination':raw.get('command') or raw.get('url',''),'auth':raw.get('auth','none')}
+    from tools.registry import registry
+    from hermes_cli.plugins import get_plugin_manager
+    loaded=get_plugin_manager()._plugins
+    for name,manifest in resolve_manifest_winners(collect_directory_manifests()).items():
+        if not manifest.provides_tools:continue
+        options['plugin:'+name]={'name':name,'kind':'plugin','manifest':manifest,
+            'config':deepcopy(config.get('plugins',{}).get('entries',{}).get(name,{})),
+            'description':manifest.description,'tools':[{'name':t,'description':'Plugin-provided tool'} for t in manifest.provides_tools],
+            'toolsets':sorted({entry.toolset for tool in getattr(loaded.get(name),'tools_registered',[]) if (entry:=registry.get_entry(tool)) is not None}),'capabilities':list(manifest.capabilities),'ready':True,'reason':'Plugin-wide permissions; service credentials may be required.'}
+    priority={'tooluniverse':0,'boltzmann':1}
+    return dict(sorted(options.items(),key=lambda item:(priority.get(item[1]['name'],2),item[0])))
+
+
+def required_secrets(row):
+    from tools.mcp_tool_config import _ENV_VAR_PATTERN,_CONTEXT_VAR_RESOLVERS
+    from tools.mcp_tool_common import _env_ref_name
+    values={_env_ref_name(value) for value in _ENV_VAR_PATTERN.findall(json.dumps(row['config']))
+            if value.strip() not in _CONTEXT_VAR_RESOLVERS}
+    if row['kind']=='plugin':
+        for entry in row['manifest'].requires_env:
+            name=entry if isinstance(entry,str) else entry.get('name')
+            if name:values.add(name)
+    if any(not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',name) for name in values):
+        raise ValueError('This integration uses a credential slot not supported by profile .env storage; review it through native setup.')
+    return sorted(values)
+
+
+def prepare_mcp(name,config,*,approve_network,approve_local_execution):
+    if not approve_network:raise ValueError('Approve the MCP connection and handshake first.')
+    raw=deepcopy(config)
+    if raw.get('command') and not approve_local_execution:raise ValueError('Approve running this local MCP server first.')
+    if name=='tooluniverse' and raw.get('command')=='tooluniverse':
+        from pm import ensure_python_tool
+        raw['command']=str(ensure_python_tool('science-tooluniverse',['tooluniverse==1.5.7'],'tooluniverse',explicit=True,timeout=600))
+    raw['enabled']=True
+    return raw
+
+
+def discover(name,*,approve_network=False,approve_local_execution=False):
+    row=catalog().get('mcp:'+name)
+    if not row:raise ValueError('MCP connection not found.')
+    raw=prepare_mcp(name,row['config'],approve_network=approve_network,approve_local_execution=approve_local_execution)
+    from hermes_cli.mcp_config import _probe_single_server
+    tools=_probe_single_server(name,raw)
+    token=secrets.token_hex(24)
+    _discoveries[(str(get_home()),token)]={'name':name,'raw':raw,'fingerprint':fingerprint(row['config']),
+        'tools':{key:description for key,description in tools},'until':time.monotonic()+600}
+    return {'token':token,'tools':[{'name':key,'description':description} for key,description in tools],
+            'message':'Connection verified. No scientific tool was executed.'}
+
+
+def reviewed_mcp(name,token,selected):
+    entry=_discoveries.get((str(get_home()),token))
+    if not entry or entry['until']<time.monotonic() or entry['name']!=name:
+        raise ValueError('Tool discovery expired or belongs to another profile; reconnect and review.')
+    current=catalog().get('mcp:'+name)
+    if not current or fingerprint(current['config'])!=entry['fingerprint']:
+        raise ValueError('MCP configuration changed during review.')
+    if not selected or set(selected)-set(entry['tools']):raise ValueError('Choose an explicit, nonempty discovered tool allowlist.')
+    raw=deepcopy(entry['raw']);raw['tools']={'include':sorted(set(selected)),'resources':False,'prompts':False}
+    return raw
+
+
+def environment(seed,destination):
+    terminal=deepcopy(seed.get('terminal',{}));backend=terminal.get('backend','local')
+    if backend not in {'local','docker'}:raise ValueError('Review this remote backend’s workspace and credentials through native setup; no local fallback.')
+    for key in ('docker_volumes','docker_extra_args','env_passthrough','docker_forward_env','credential_files'):
+        terminal[key]=[]
+    terminal['docker_env']={};terminal['docker_shared_container_key']='';terminal['temp_dir']=''
+    terminal['docker_mount_cwd_to_workspace']=False
+    terminal['cwd']=str(destination/'workspace')
+    if backend=='docker':
+        terminal['cwd']='/workspace';terminal['docker_volumes']=[f'{destination / "workspace"}:/workspace:rw']
+        terminal['container_persistent']=False
+    return terminal
+
+
+def capability_overview(query='',*,conversation_tools=None):
+    from tools.registry import registry
+    from .auth import available
+    rows=[];config=read_config();enabled=set(config.get('platform_toolsets',{}).get('cli',[]))
+    actual=set(conversation_tools) if conversation_tools is not None else None
+    installed=catalog()
+    provided={tool['name'] for row in installed.values() if row['kind']=='plugin' for tool in row.get('tools',[]) }
+    for key,row in installed.items():
+        selected=(bool(config.get('mcp_servers',{}).get(row['name'],{}).get('enabled',True))
+            and row['name'] in config.get('mcp_servers',{})) if row['kind']=='mcp' else row['name'] in config.get('plugins',{}).get('enabled',[])
+        state='enabled for new conversations; dependencies/connection not probed' if selected else 'installed/configured; not selected'
+        if row['name']=='boltzmann' and not available():state='missing profile authorization; /boltzmann_login'
+        rows.append(f'{key}: {state}')
+    for name in sorted(set(registry.get_all_tool_names())|provided|(actual or set())):
+        entry=registry.get_entry(name)
+        selected=entry is not None and entry.toolset in enabled
+        if actual is not None and name in actual:state='available in this conversation'
+        elif actual is not None and selected:state='selected; pending a new conversation or prerequisite setup'
+        else:state='registered; not available in this conversation' if actual is not None else 'registered; conversation availability not inspected'
+        if name.startswith('boltzmann_') and not available():state='missing profile authorization; execution blocked'
+        rows.append('tool:'+name+' · '+state)
+    from .profiles import scientific_skills
+    disabled=set(config.get('skills',{}).get('disabled',[]))
+    rows.extend('skill:'+name+' · '+('disabled' if name in disabled else 'enabled for new conversations') for name in scientific_skills())
+    return '\n'.join(row for row in rows if query.casefold() in row.casefold())+'\nInspection does not execute tools or grant access. Saved changes apply to new conversations.'

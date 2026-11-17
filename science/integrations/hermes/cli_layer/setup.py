@@ -1,0 +1,36 @@
+"""SCI onboarding composes Boltzmann authorization with native model/setup flows."""
+def main():
+    try:
+        return _run()
+    except (EOFError,KeyboardInterrupt):
+        print('\nSCI setup cancelled. Any previously completed setup steps remain saved.')
+        return 0
+
+
+def _run():
+    from hermes_cli.curses_ui import curses_radiolist
+    from plugins.boltzmann.onboarding import verify_and_save,login_message
+    print('Agent Scientist · Boltzmann Labs\nThis installation uses its own prototype data and environments.')
+    choices=['Boltzmann login and models','Configure another model provider','Full Hermes setup','Cancel']
+    index=curses_radiolist('Quick setup',choices,cancel_returns=-1)
+    if index in {-1,3}:
+        print('SCI setup cancelled.')
+        return 0
+    if index==0:
+        result=verify_and_save()
+        print(login_message(result))
+        if not result.authenticated:return 1
+        from plugins.boltzmann.model_gateway import setup_model
+        if not setup_model('qwen'):
+            print('Model selection cancelled; Boltzmann login saved. Previous model settings are unchanged.')
+            return 0
+        print('Setup saved. Launch sci-prototype --cli or sci-prototype dashboard --no-open.')
+    elif index==1:
+        from hermes_cli.main import cmd_model
+        import argparse
+        cmd_model(argparse.Namespace())
+    else:
+        from hermes_cli.setup import run_setup_wizard
+        import argparse
+        run_setup_wizard(argparse.Namespace())
+    return 0

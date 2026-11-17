@@ -1,0 +1,45 @@
+{
+  "purpose": "Keep copied instructions on the independent prototype launcher and Hermes runtime boundary.",
+  "files": [
+    {
+      "path": "science/boltzmann/MONITORING.md",
+      "before": "7621c9135ff1ef21ae4d30235378a48e4536c5e1981ebc0574503850865a5c41",
+      "after": "dc0ef2fa1b4235f7affa65ea0d324051aa805db406bc2b7cebe0ec62ce7ffe6d"
+    },
+    {
+      "path": "science/boltzmann/README.md",
+      "before": "ffa8471d562655beec7768c8220ef6f003f5786b884f9434286486f37b287d45",
+      "after": "a983599e9b155471988b70790d8b027d9a0caad24da329b7aa51cc1f6856e118"
+    },
+    {
+      "path": "science/subagent-catalog/README.md",
+      "before": "321a099c9e286227b4550db0d036a553c87aca1acf29f13c6b622963c407f391",
+      "after": "960c06e8f803f635d6113db930cc288fd777b3afef6e62e7d5efccb8becf7ff2"
+    },
+    {
+      "path": "science/skills/scientific-software-integration/references/chimerax.md",
+      "before": "1861f34801c0dbfb7f98f58d7b052183e7fcab3969fd5db34b08af21e38a57b2",
+      "after": "8e15c600e048a8917b0d7820e0acaff4e0435c1b741fc287a615cf9203449065"
+    },
+    {
+      "path": "science/skills/scientific-software-integration/references/molecular-docking.md",
+      "before": "33cde8fd22dcf383eec464f1ff6c21ed5c160827226d7fb96fbe27bd33485ba0",
+      "after": "b0a5d8b42b0cca9f047ec403ab2ed2e271d3800554213bae91f6edc9fc70e820"
+    },
+    {
+      "path": "science/skills/scientific-software-integration/references/biotoolsllmannotate.md",
+      "before": "9857dd5bd5ca499b7cee18a63bc69c284a9f29624920c9718e61d4e0af5709b0",
+      "after": "52016c1af52b4e5fe396919ecd8bede67526ba1e7290c8bc09517db02b1615b8"
+    },
+    {
+      "path": "science/skills/scientific-software-integration/references/biotoolsschema.md",
+      "before": "f922bab0bfa8994d680eecd7b183691b1306f195f1530887046fdb56a8c9e330",
+      "after": "32edb290b1b91202f33ed385592e28c1651cf22471d827b8ba7b76f940935a97"
+    },
+    {
+      "path": "science/integrations/hermes/model_provider/README.md",
+      "before": "971dfd4de639b8abefa0e853d528c7e771d4283f5cbe691a0ef899b510878c05",
+      "after": "1827903eb084b6b22386f2d3e7e7a83f1ff85ca8f6748dfb12281c42a259b103"
+    }
+  ]
+}

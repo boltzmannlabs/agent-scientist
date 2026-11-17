@@ -1,0 +1,116 @@
+--- a/hermes_cli/inference_library.py
++++ b/hermes_cli/inference_library.py
+@@ -32,3 +32,28 @@
+ def enforce_access(provider):
+     extension=policy()
+     if extension:extension.enforce_access(provider)
++
++
++def credential(provider):
++    extension=policy()
++    return extension.credential(provider) if extension else None
++
++
++def runtime_override(provider,**kwargs):
++    extension=policy()
++    return extension.runtime_override(provider,**kwargs) if extension else None
++
++
++def login(provider,args,**kwargs):
++    extension=policy()
++    return bool(extension and extension.login(provider,args,**kwargs))
++
++
++def add_credential(provider,args,pool):
++    extension=policy()
++    return bool(extension and extension.add_credential(provider,args,pool))
++
++
++def before_request(agent):
++    extension=policy()
++    if extension:extension.before_request(agent)
+--- a/hermes_cli/runtime_provider.py
++++ b/hermes_cli/runtime_provider.py
+@@ -1069,6 +1069,10 @@
+     # every path (background review, curator, MoA slots, delegation) instead of "Unknown provider".
+     # The pre-expansion name is what the codex_app_server overlay judges: ``openai`` is eligible,
+     # the anonymous ``custom`` it expands to is not.
++    from hermes_cli.inference_library import runtime_override
++    alternate = runtime_override(requested_provider, explicit_api_key=explicit_api_key, explicit_base_url=explicit_base_url)
++    if alternate is not None:
++        return alternate
+     requested_alias = requested_provider
+     requested_provider, explicit_base_url = expand_direct_api_alias(requested_provider, explicit_base_url)
+     _raise_if_local_alias_missing_endpoint(requested_provider, explicit_base_url)
+--- a/hermes_cli/auth_codex.py
++++ b/hermes_cli/auth_codex.py
+@@ -607,6 +607,10 @@
+     backup — gets a bare HTTP 401 ``Missing Authentication header`` from the wire instead of a usable
+     credential. See issue #32992.
+     """
++    from hermes_cli.inference_library import credential
++    external = credential("openai-codex")
++    if external is not None:
++        return external
+     from hermes_cli.auth import (
+         _auth_store_lock, _codex_access_token_is_expiring, _probe_codex_quota_restored,
+         _read_codex_tokens)
+@@ -945,6 +949,9 @@
+ def _login_openai_codex(args, pconfig: ProviderConfig, *, force_new_login: bool = False) -> None:
+     """OpenAI Codex login: device code by default, browser PKCE when opted in (``--browser`` /
+     ``auth.codex_login_flow``). Tokens stored in ~/.hermes/auth.json."""
++    from hermes_cli.inference_library import login
++    if login("openai-codex", args, force_new=force_new_login):
++        return
+     from hermes_cli.auth import (
+         _codex_access_token_is_expiring, _import_codex_cli_tokens,
+         _offer_existing_oauth_credentials, _print_login_success, _prompt_yes_no, _save_codex_tokens,
+--- a/hermes_cli/auth_commands.py
++++ b/hermes_cli/auth_commands.py
+@@ -407,6 +407,9 @@
+         oauth_default = provider in _OAUTH_DEFAULT_PROVIDERS and not is_custom
+         requested_type = AUTH_TYPE_OAUTH if oauth_default else AUTH_TYPE_API_KEY
+ 
++    from hermes_cli.inference_library import add_credential
++    if requested_type == AUTH_TYPE_OAUTH and add_credential(provider, args, None):
++        return
+     pool = load_pool(provider)
+     if not is_custom:
+         _unsuppress_provider_sources(provider)
+--- a/agent/turn_api_call.py
++++ b/agent/turn_api_call.py
+@@ -78,6 +78,8 @@
+     """Issue the request (see ``_should_stream`` for the streaming decision)."""
+     from hermes_cli.inference_library import enforce_access
+     enforce_access(agent.provider)
++    from hermes_cli.inference_library import before_request
++    before_request(agent)
+     response = None
+ 
+     def _verdict(action: str) -> ApiCallVerdict:
+--- a/agent/auxiliary_client.py
++++ b/agent/auxiliary_client.py
+@@ -2112,6 +2112,10 @@
+     it belongs to (#121486): the profile-scoped ``HERMES_CODEX_BASE_URL`` wins; otherwise a pooled
+     key goes where that pool entry routes (row URL / ``model.base_url``) and the auth.json OAuth
+     token goes to the ChatGPT default. ``(None, <base>)`` without a usable token."""
++    from hermes_cli.inference_library import credential
++    external = credential("openai-codex")
++    if external is not None:
++        return external["api_key"], external["base_url"]
+     override = _codex_base_url_override()
+     pool_present, entry = _select_pool_entry("openai-codex")
+     if pool_present:
+@@ -5872,6 +5876,12 @@
+     policy_provider = runtime.get("provider") if provider == "auto" else provider
+     if policy_provider:
+         enforce_access(policy_provider)
++    from hermes_cli.inference_library import credential
++    external = credential(policy_provider) if policy_provider else None
++    if external is not None:
++        provider = policy_provider
++        api_key, base_url = external["api_key"], external["base_url"]
++        main_runtime = {**runtime, **external, "provider": provider, "api_mode": "codex_responses"}
+     cache_key = _client_cache_key(
+         provider, async_mode=async_mode, base_url=base_url, api_key=api_key, api_mode=api_mode,
+         main_runtime=main_runtime, is_vision=is_vision, task=task, model=model,

@@ -1,0 +1,1112 @@
+# Official plugin RPC compatibility backport; baseline only.
+# Sources: aa39347712, be3d288fa0, eef9a3e52c; runtime modules match candidate v0.23.1.
+--- /dev/null
++++ b/hermes_cli/plugin_rpc.py
+@@ -0,0 +1,43 @@
++"""Plugin JSON-RPC methods: a plugin's frontend calling its own Python half over the gateway socket.
++
++Bound into ``PluginContext`` (``from hermes_cli.plugin_rpc import ...``), so they are ordinary
++``ctx.*`` methods and ``register_rpc`` gets the abandoned-load guard of every registrar. The session
++authority serves the methods (``gateway/session_plugin_rpc.py``); unload drops them with the ledger.
++"""
++
++from __future__ import annotations
++
++from typing import Any, Callable, Optional
++
++from hermes_cli.plugin_events import PLUGIN_EVENT_PREFIX, emit_plugin_session_event, plugin_event_name
++from hermes_cli.plugins_ledger import PluginRegistration
++
++__all__ = ["emit_to_session", "plugin_rpc_handler", "register_rpc"]
++
++
++def register_rpc(self, name: str, handler: Callable[..., Any]) -> PluginRegistration:
++    """Serve ``handler(params, *, session_id, **kwargs)`` as ``plugin.<plugin_id>.<name>``: the namespace
++    is FORCED (``name`` is the bare dotted name). The return value, JSON-encodable, is the result."""
++    if not callable(handler):
++        raise TypeError(f"Plugin '{self.plugin_id}' register_rpc() handler must be callable")
++    method = plugin_event_name(self.plugin_id, name, kind="RPC method")
++    return self._register_entry("rpc_method", method, self._manager._plugin_rpc_methods, handler,
++                                "Plugin %s registered RPC method: %s", method)
++
++
++def emit_to_session(self, session_id: str, event: str, payload: Optional[dict[str, Any]] = None) -> bool:
++    """Push ``plugin.<plugin_id>.<event>`` to the viewers of ``session_id`` only.
++
++    Looked up in the plugin's own profile (its manager's home), never the ambient scope: a thread the
++    plugin started carries none, and on a multiplexed gateway that would read as the launch profile."""
++    from hermes_cli.plugins_loader import _plugin_home_scope
++    with _plugin_home_scope(self._manager.home_path):
++        return emit_plugin_session_event(self.plugin_id, session_id, event, payload)
++
++
++def plugin_rpc_handler(method: Any) -> Optional[Callable[..., Any]]:
++    """The loaded plugin handler serving wire ``method`` for the active profile, else None."""
++    if not isinstance(method, str) or not method.startswith(PLUGIN_EVENT_PREFIX):
++        return None
++    from hermes_cli.plugins import _ensure_plugins_discovered
++    return _ensure_plugins_discovered()._plugin_rpc_methods.get(method)
+--- a/hermes_cli/plugin_events.py
++++ b/hermes_cli/plugin_events.py
+@@ -29,9 +29,10 @@
+ 
+ from __future__ import annotations
+ 
++import json
+ import logging
+ import re
+-from typing import Any, Optional
++from typing import Any, Callable, Optional
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -46,9 +47,13 @@
+ # [A-Za-z0-9_-], so ``../x``, ``a..b``, a leading/trailing dot, slashes and whitespace are refused.
+ _EVENT_RE = re.compile(r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$")
+ 
++# Set only inside a ``plugins.isolation: host`` process (``hermes_cli/plugin_host_child.py``): sessions
++# live in the gateway process, so a session event crosses the host channel to it.
++_session_event_forwarder: Optional[Callable[[str, str, str, dict], bool]] = None
+ 
+-def plugin_event_name(plugin_id: str, event: str) -> str:
+-    """The wire name for one plugin event: ``plugin.<plugin_id>.<event>``.
++
++def plugin_event_name(plugin_id: str, event: str, *, kind: str = "event") -> str:
++    """The wire name for one plugin event (or RPC method, ``kind``): ``plugin.<plugin_id>.<event>``.
+ 
+     Raises ``ValueError`` for an id or event that cannot form one — a silently
+     mangled name would strand the desktop half waiting on a name nobody emits.
+@@ -57,7 +62,7 @@
+         raise ValueError(f"invalid plugin id {plugin_id!r}: expected [a-z0-9_-]{{1,64}}")
+     if not isinstance(event, str) or len(event) > 128 or not _EVENT_RE.match(event):
+         raise ValueError(
+-            f"invalid plugin event {event!r}: expected dot-separated segments of [A-Za-z0-9_-] "
++            f"invalid plugin {kind} {event!r}: expected dot-separated segments of [A-Za-z0-9_-] "
+             "(the plugin id already namespaces the name)"
+         )
+     return f"{PLUGIN_EVENT_PREFIX}{plugin_id}.{event}"
+@@ -86,3 +91,31 @@
+         return
+ 
+     _broadcast_global_event(name, dict(payload or {}))
++
++
++def emit_plugin_session_event(plugin_id: str, session_id: str, event: str,
++                              payload: Optional[dict[str, Any]] = None) -> bool:
++    """Emit ``plugin.<plugin_id>.<event>`` to the viewers of ``session_id`` only, on that session's
++    event stream (so a viewer that reconnects replays it). True when a live viewer took it; False when
++    none did, or when this process holds no session authority with that session.
++
++    Under ``plugins.isolation: host`` the call is forwarded to the gateway process and looked up in the
++    host's profile, sent as the plugin whose code is running in that host request: False, and nothing
++    sent, when ``plugin_id`` is not that loaded plugin's own, when that code is from a load since
++    unloaded (a task left running across a reload), and, usually, from a thread the plugin started (it
++    carries no request the host can attribute). In-process ``plugin_id`` is taken as given, and the session is looked
++    up in the caller's profile scope: from a thread the plugin started (no scope), use
++    ``ctx.emit_to_session``, which knows the plugin's profile.
++    """
++    if not isinstance(session_id, str) or not session_id:
++        raise ValueError("plugin session event needs a session_id")
++    if payload is not None and not isinstance(payload, dict):
++        raise TypeError(f"plugin event payload must be a dict or None, got {type(payload).__name__}")
++    name = plugin_event_name(plugin_id, event)
++    # Encoded here, at the caller: a frame the viewer's socket cannot encode would end that connection,
++    # and NaN/Infinity are not JSON (a client's JSON.parse would drop the frame and its replay).
++    body = json.loads(json.dumps(payload or {}, allow_nan=False))
++    if _session_event_forwarder is not None:
++        return bool(_session_event_forwarder(plugin_id, session_id, event, body))
++    from gateway.session_plugin_rpc import publish_session_event
++    return publish_session_event(session_id, name, body)
+--- /dev/null
++++ b/gateway/session_plugin_rpc.py
+@@ -0,0 +1,83 @@
++"""``plugin.<plugin_id>.<name>`` calls and session-scoped plugin events on the session authority.
++
++A plugin method gets the gate of a plugin slash command (``session:control``); a call naming a
++``session_id`` also passes that session's authorization (profile, owner of a local session, a
++superseded conversation is read-only). Any client this gateway authenticated can reach it, so a plugin
++method carries the trust of a plugin tool. The handler runs off the loop, in the owning profile's scope.
++"""
++import asyncio
++import contextlib
++import json
++import logging
++
++from hermes_cli.plugins_dispatch import resolve_plugin_command_result
++from hermes_state_runtime import RuntimeStoreError
++
++logger = logging.getLogger(__name__)
++
++
++async def _off_loop(connection, func):
++    """``func()`` on the runner's turn pool (context copied), as plugin slash handlers run: a slow or
++    hung plugin must not hold the loop's shared default pool, which core dispatch also uses. A bare
++    runner without that pool (a test peer) uses ``asyncio.to_thread``."""
++    offload = getattr(getattr(connection.authority, 'runner', None), '_run_in_executor_with_context', None)
++    return await (offload(func) if offload is not None else asyncio.to_thread(func))
++
++
++async def resolve_plugin_rpc(connection, method):
++    """The plugin handler serving ``method``, looked up in a worker: discovery waits on the lock a
++    concurrent ``reload-plugins`` holds, which must stall this call only, never the gateway loop."""
++    from hermes_cli.plugin_events import PLUGIN_EVENT_PREFIX
++    if not isinstance(method, str) or not method.startswith(PLUGIN_EVENT_PREFIX):
++        return None
++    from hermes_cli.plugin_rpc import plugin_rpc_handler
++    return await _off_loop(connection, lambda: plugin_rpc_handler(method))
++
++
++async def call_plugin_rpc(connection, ref, method, handler, params):
++    if ref.session_id is not None and not isinstance(ref.session_id, str):
++        raise RuntimeStoreError('invalid_params', field='session_id')
++    if ref.session_id:
++        from gateway.session_busy_controls import authorize
++        authorize(connection, ref, params, 'session:control')
++    else:
++        from gateway.session_authorities import require_serving
++        require_serving(connection.authority)
++        if 'session:control' not in connection.actor.capabilities:
++            raise RuntimeStoreError('permission_denied')
++    try:
++        # Resolved in the worker: an ``async def`` handler's body must not run on the gateway loop.
++        result = await _off_loop(connection, lambda: resolve_plugin_command_result(
++            handler(dict(params), session_id=ref.session_id or None)))
++        return json.loads(json.dumps(result, allow_nan=False))  # NaN/Infinity: not JSON, an error
++    except Exception as exc:  # the call's only answer: a plugin failure is the client's error, not a crash
++        logger.warning('plugin RPC %s failed', method, exc_info=True)
++        raise RuntimeStoreError('plugin_rpc_failed', field=method, detail=f'{type(exc).__name__}: {exc}') from exc
++
++
++def publish_session_event(session_id, event_type, payload) -> bool:
++    """Publish on the event stream of the live session ``session_id`` names in the caller's profile;
++    True when a live viewer took the frame (it is in the session's replay either way). False too when
++    that profile's authority does not hold it: session ids are per-profile, so no other is searched."""
++    from gateway.run_api import _ACTIVE_RUNNER
++    from gateway.session_authorities import active_authority
++    authority = active_authority(_ACTIVE_RUNNER) if _ACTIVE_RUNNER is not None else None
++    found = _live(authority, session_id) if authority is not None else None
++    if found is None:
++        return False
++    key, live = found
++    return live.event_stream.publish(key, payload, event_type=event_type)
++
++
++def _live(authority, session_id):
++    """``(conversation id, live session)`` for ``session_id``: the conversation's own id, or the current id
++    of its resident agent (compression gives the agent a new one; the viewers stay on the conversation)."""
++    sessions = authority.sessions
++    if (live := sessions.get(session_id)) is not None:
++        return session_id, live
++    from gateway.session_contract import SessionRef
++    for key, live in list(sessions.items()):
++        with contextlib.suppress(KeyError):  # evicted since the listing
++            if getattr(authority.agent(SessionRef(authority.profile_id, key)), 'session_id', None) == session_id:
++                return key, live
++    return None
+--- /dev/null
++++ b/tests/gateway/test_session_plugin_rpc.py
+@@ -0,0 +1,332 @@
++"""A plugin's frontend reaches its own Python half through the session authority, and back."""
++import asyncio
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++import json
++import threading
++from types import SimpleNamespace
++
++import pytest
++
++import hermes_yaml as yaml
++from tests.gateway.test_surface_admission import _authority
++from tests.waiting import async_wait_until
++
++_PLUGIN = '''
++import threading
++
++
++async def _thread(params, *, session_id, **kw):
++    return threading.get_ident()
++
++
++def register(ctx):
++    ctx.register_rpc("pane.state", lambda params, *, session_id, **kw: {"n": params["n"], "session_id": session_id})
++    ctx.register_rpc("pane.thread", _thread)
++    ctx.register_rpc("pane.nan", lambda params, *, session_id, **kw: {"ratio": float("nan")})
++    ctx.register_rpc("pane.where", lambda params, *, session_id, **kw: threading.current_thread().name)
++'''
++
++def _documented_chart_plugin():
++    """The plugin RPC handler ``plugin-llm-access.md`` teaches, taken verbatim from the page."""
++    from pathlib import Path
++    page = (Path(__file__).resolve().parents[2] / 'website' / 'docs' / 'developer-guide'
++            / 'plugin-llm-access.md').read_text(encoding='utf-8')
++    section = page[page.index("#### From the plugin's frontend"):]
++    return section[section.index('```python\n') + len('```python\n'):section.index('\n```\n')] + '\n'
++
++
++class _ChartModel(BaseHTTPRequestHandler):
++    """An OpenAI-compatible stub model: records each request, answers ``{"kind": "line"}`` once released."""
++
++    def do_POST(self):
++        self.server.requests.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
++        self.server.release.wait(30)  # the test holds the model to see who waits for it
++        message = {'role': 'assistant', 'content': '{"kind": "line"}'}
++        payload = json.dumps({'id': 'stub', 'object': 'chat.completion', 'model': 'chart-model',
++                              'choices': [{'index': 0, 'message': message, 'finish_reason': 'stop'}],
++                              'usage': {'prompt_tokens': 1, 'completion_tokens': 1, 'total_tokens': 2}}).encode()
++        self.send_response(200)
++        self.send_header('Content-Type', 'application/json')
++        self.send_header('Content-Length', str(len(payload)))
++        self.end_headers()
++        self.wfile.write(payload)
++
++    def log_message(self, *args):
++        pass
++
++
++async def _answer(event):
++    return 'ok'
++
++
++def _live(platform, chat_id, **source):
++    from gateway.session import SessionSource
++    from gateway.session_authority import LiveSession
++    return LiveSession(SessionSource(platform=platform, chat_id=chat_id, **source), chat_id)
++
++
++@pytest.mark.asyncio
++async def test_plugin_method_is_gated_like_a_session_verb_and_leaves_with_its_plugin(tmp_path, monkeypatch):
++    from gateway.config import Platform
++    from gateway.session_controls import AuthorityConnection
++    from hermes_cli import plugins
++
++    authority = await _authority(tmp_path, monkeypatch, _answer)
++    plugin = tmp_path / 'plugins' / 'pane-demo'
++    plugin.mkdir(parents=True)
++    (plugin / 'plugin.yaml').write_text(yaml.safe_dump({'name': 'pane-demo', 'version': '0.1.0'}))
++    (plugin / '__init__.py').write_text(_PLUGIN)
++    (tmp_path / 'config.yaml').write_text(yaml.safe_dump({'plugins': {'enabled': ['pane-demo']}}))
++    manager = plugins.PluginManager()
++    monkeypatch.setattr(plugins, '_plugin_manager', manager)
++    authority.sessions['local-x'] = _live(Platform.LOCAL, 'local-x', user_id='someone-else')
++    owner = AuthorityConnection(authority, object(), {'user_id': 'owner'})
++    reader = AuthorityConnection(authority, object(), {'user_id': 'owner', 'capabilities': ['session:read']})
++
++    async def call(connection, **params):
++        reply = await connection.dispatch({'id': 1, 'method': 'plugin.pane-demo.pane.state', 'params': params})
++        return reply.get('result', reply.get('error'))
++    try:
++        assert await call(owner, session_id='s', n=3) == {'n': 3, 'session_id': 's'}
++        assert (await call(owner, n=4))['n'] == 4
++        assert (await call(reader, session_id='s', n=3))['data']['reason'] == 'permission_denied'
++        assert (await call(owner, session_id='local-x', n=3))['data']['reason'] == 'permission_denied'
++        assert (await call(owner, session_id='s'))['data']['reason'] == 'plugin_rpc_failed'
++        # NaN is not JSON: an error, never a frame the client's JSON.parse would drop unanswered.
++        nan = await owner.dispatch({'id': 3, 'method': 'plugin.pane-demo.pane.nan', 'params': {}})
++        assert nan['error']['data']['reason'] == 'plugin_rpc_failed'
++        # A gateway runner's turn pool runs plugin handlers, never the loop's shared default pool.
++        import contextvars
++        from concurrent.futures import ThreadPoolExecutor
++        turn_pool = ThreadPoolExecutor(thread_name_prefix='runner-turn')
++
++        async def on_turn_pool(func, *args):
++            return await asyncio.get_running_loop().run_in_executor(
++                turn_pool, contextvars.copy_context().run, func, *args)
++        authority.runner._run_in_executor_with_context = on_turn_pool
++        where = await owner.dispatch({'id': 4, 'method': 'plugin.pane-demo.pane.where', 'params': {}})
++        assert where['result'].startswith('runner-turn')
++        del authority.runner._run_in_executor_with_context
++        turn_pool.shutdown()
++        # An async handler's body runs in the worker too, so blocking work in it never stalls the loop.
++        reply = await owner.dispatch({'id': 2, 'method': 'plugin.pane-demo.pane.thread', 'params': {}})
++        assert reply['result'] != threading.get_ident()
++        # A concurrent reload holds the discovery lock: this call waits for it, the loop does not.
++        held, release = threading.Event(), threading.Event()
++
++        def reloading():
++            with manager._discovery_lock:
++                held.set()
++                release.wait(10)
++        reload = threading.Thread(target=reloading)
++        reload.start()
++        held.wait(5)
++        safety = threading.Timer(5, release.set)  # a blocked loop gets control back only from this
++        safety.start()
++        pending = asyncio.ensure_future(call(owner, n=5))
++        for _ in range(3):
++            await asyncio.sleep(0)
++        assert not release.is_set() and not pending.done()
++        release.set()
++        safety.cancel()
++        assert (await pending)['n'] == 5
++        reload.join(5)
++        manager.unload('pane-demo')
++        assert (await call(owner, session_id='s', n=3))['code'] == -32601
++    finally:
++        await owner.close()
++        await reader.close()
++
++
++@pytest.mark.asyncio
++async def test_plugin_session_event_reaches_only_that_sessions_viewers(tmp_path, monkeypatch):
++    from gateway import run_api
++    from gateway.config import Platform
++    from hermes_cli.plugins import PluginContext, PluginManager, PluginManifest
++
++    authority = await _authority(tmp_path, monkeypatch, _answer)
++    authority.sessions['t'] = _live(Platform.TELEGRAM, 't')
++    frames = {key: [] for key in ('s', 't')}
++    for key, seen in frames.items():
++        authority.sessions[key].event_stream.observers.add(seen.append)
++    # Compression gave the agent of conversation 's' a new id; its viewers stay on 's'.
++    agent = SimpleNamespace(session_id='s-compressed')
++    authority.runner._cached_agent_for = lambda route: agent if route == 's' else None
++    monkeypatch.setattr(run_api, '_ACTIVE_RUNNER', authority.runner)
++    ctx = PluginContext(PluginManifest(name='pane-demo'), PluginManager())
++
++    assert ctx.emit_to_session('s-compressed', 'pane.changed', {'n': 1}) is True
++    assert [(f['params']['type'], f['params']['session_id'], f['params']['payload']) for f in frames['s']] == [
++        ('plugin.pane-demo.pane.changed', 's', {'n': 1})]
++    assert frames['t'] == []
++    assert ctx.emit_to_session('nobody', 'pane.changed') is False
++    with pytest.raises(ValueError):
++        ctx.emit_to_session('s-compressed', 'pane.changed', {'ratio': float('inf')})
++    # Session ids are per profile: another profile's 's' never gets this profile's event.
++    other = SimpleNamespace(sessions={'s': _live(Platform.TELEGRAM, 's')}, agent=lambda ref: None)
++    seen_elsewhere = []
++    other.sessions['s'].event_stream.observers.add(seen_elsewhere.append)
++
++    class Registry:  # serves both profiles; this caller's scope is `authority`'s
++        def active(self):
++            return authority
++
++        def __iter__(self):
++            return iter([other, authority])
++    authority.runner.session_authorities = Registry()
++    assert ctx.emit_to_session('s', 'pane.changed', {'n': 2}) is True
++    assert seen_elsewhere == [] and frames['s'][-1]['params']['payload'] == {'n': 2}
++
++
++def two_profile_runner(launch, secondary):
++    """A multiplexed gateway serving ``launch`` and ``secondary``, each with one live session whose
++    viewers record their frames: ``(runner, {home: frames})``."""
++    from gateway.config import Platform
++    from gateway.session_authorities import SessionAuthorities
++
++    registry, frames = SessionAuthorities(launch), {}
++    for home, session_id in ((launch, 'in-launch'), (secondary, 'in-secondary')):
++        live = _live(Platform.TELEGRAM, session_id)
++        frames[home] = []
++        live.event_stream.observers.add(frames[home].append)
++        registry.add(home, SimpleNamespace(profile_id=str(home), sessions={session_id: live}, agent=lambda ref: None))
++    return SimpleNamespace(session_authorities=registry), frames
++
++
++@pytest.mark.asyncio
++async def test_owner_advertises_plugin_rpc_and_the_contract_declares_its_namespace(tmp_path, monkeypatch):
++    """A client gates ``plugin.*`` on ``plugin-rpc-v1``: without it, -32601 cannot tell "no such
++    plugin method" from "this server has no plugin RPC"."""
++    from gateway.session_controls import AuthorityConnection
++
++    authority = await _authority(tmp_path, monkeypatch, _answer)
++    owner = AuthorityConnection(authority, object(), {'user_id': 'owner'})
++    try:
++        described = await owner.dispatch({'id': 1, 'method': 'runtime.describe', 'params': {}})
++    finally:
++        await owner.close()
++    assert 'plugin-rpc-v1' in described['result']['capabilities']
++    from tui_gateway.contracts import registry
++    namespace = registry.CANONICAL_NAMESPACES['plugin.{plugin_id}.{name}']
++    assert (namespace.prefix, namespace.capability) == ('plugin.', 'plugin-rpc-v1')
++    assert not any(name.startswith(namespace.prefix) for name in registry.CANONICAL_METHODS)
++
++
++def test_emit_from_a_plugin_thread_reaches_its_own_profile_on_a_multiplexed_gateway(tmp_path, monkeypatch):
++    """A thread the plugin started carries no profile scope; ``ctx.emit_to_session`` still looks the
++    session up in the plugin's own profile, never the launch profile's."""
++    from gateway import run_api
++    from hermes_cli.plugins import PluginContext, PluginManager, PluginManifest
++    from hermes_constants import get_hermes_home_override
++
++    launch, secondary = tmp_path / 'launch', tmp_path / 'secondary'
++    runner, frames = two_profile_runner(launch, secondary)
++    monkeypatch.setattr(run_api, '_ACTIVE_RUNNER', runner)
++
++    def from_thread(ctx, session_id):
++        out = []
++        worker = threading.Thread(target=lambda: out.append(ctx.emit_to_session(session_id, 'pane.changed', {'n': 1})))
++        worker.start()
++        worker.join(10)
++        return out
++
++    hosted_by_secondary = PluginContext(PluginManifest(name='pane-demo'), PluginManager(str(secondary)))
++    assert from_thread(hosted_by_secondary, 'in-secondary') == [True]
++    assert [f['params']['type'] for f in frames[secondary]] == ['plugin.pane-demo.pane.changed']
++    assert from_thread(hosted_by_secondary, 'in-launch') == [False]  # ids are per profile
++    launch_ctx = PluginContext(PluginManifest(name='pane-demo'), PluginManager(str(launch)))
++    assert from_thread(launch_ctx, 'in-launch') == [True]
++    assert len(frames[launch]) == 1 and len(frames[secondary]) == 1
++    assert get_hermes_home_override() is None
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize('isolation', ['in_process', pytest.param('host', marks=pytest.mark.platforms('posix'))])
++async def test_plugin_frontend_gets_schema_checked_json_from_its_own_task_with_input_redacted(
++        tmp_path, monkeypatch, isolation):
++    """The route the docs teach for a plugin frontend's structured output, run as the page prints it.
++
++    ``plugin.<id>.chart.write`` answers ``{"job"}`` while the model call is still running, so the
++    client's request lane is free (an interrupt or approval answer is not stuck behind the model). Four
++    calls run at once and a fifth is refused busy; each result arrives as ``plugin.<id>.chart.written``
++    with its job and the parsed JSON. The handler redacts its input and calls its own task: the model,
++    on ``auxiliary.<task>``, never sees the secret, even with ``security.redact_secrets: false``
++    (``force=True``). A ``Thread.start`` failure gives its slot back. Under ``plugins.isolation: host``
++    the plugin's code runs in the plugin host and the same calls answer the same way."""
++    import contextvars
++    import sys
++    from gateway import run_api
++    from gateway.session_controls import AuthorityConnection
++    from hermes_cli import plugins
++
++    model = ThreadingHTTPServer(('127.0.0.1', 0), _ChartModel)
++    model.requests, model.release = [], threading.Event()
++    threading.Thread(target=model.serve_forever, daemon=True).start()
++    authority = await _authority(tmp_path, monkeypatch, _answer)
++    monkeypatch.setattr(run_api, '_ACTIVE_RUNNER', authority.runner)
++    written = []
++    authority.sessions['s'].event_stream.observers.add(
++        lambda frame: frame['params']['type'] == 'plugin.chart-demo.chart.written'
++        and written.append(frame['params']['payload']))
++    plugin = tmp_path / 'plugins' / 'chart-demo'
++    plugin.mkdir(parents=True)
++    (plugin / 'plugin.yaml').write_text(yaml.safe_dump({'name': 'chart-demo', 'version': '0.1.0'}))
++    (plugin / '__init__.py').write_text(_documented_chart_plugin())
++    (tmp_path / 'config.yaml').write_text(yaml.safe_dump({
++        'plugins': {'enabled': ['chart-demo'], 'isolation': isolation},
++        'auxiliary': {'chart_writer': {'provider': 'custom', 'model': 'chart-model', 'api_key': 'loopback-only',
++                                       'base_url': f'http://127.0.0.1:{model.server_port}/v1'}}}))
++    manager = plugins.PluginManager()
++    monkeypatch.setattr(plugins, '_plugin_manager', manager)
++    # What `security.redact_secrets: false` sets at boot (the env var also reaches the plugin host).
++    monkeypatch.setattr('agent.redact._REDACT_ENABLED', False)
++    monkeypatch.setenv('HERMES_REDACT_SECRETS', 'false')
++    owner = AuthorityConnection(authority, object(), {'user_id': 'owner'})
++    secret = 'sk-proj-' + 'A1b2C3d4' * 5
++
++    async def write(**params):
++        reply = await asyncio.wait_for(owner.dispatch(
++            {'id': 1, 'method': 'plugin.chart-demo.chart.write', 'params': params}), 20)
++        return reply.get('result', reply.get('error'))
++
++    start = threading.Thread.start
++    try:
++        assert (await write(text='no session'))['data']['reason'] == 'plugin_rpc_failed'
++        if isolation == 'in_process':  # the plugin's own thread cannot start: its slot comes back
++            def refuse(thread):
++                if isinstance(getattr(thread._target, '__self__', None), contextvars.Context):
++                    raise RuntimeError("can't start new thread")
++                return start(thread)
++            monkeypatch.setattr(threading.Thread, 'start', refuse)
++            for _ in range(4):
++                assert (await write(session_id='s', text='x'))['data']['reason'] == 'plugin_rpc_failed'
++            monkeypatch.setattr(threading.Thread, 'start', start)
++        jobs = [(await write(session_id='s', text=f'revenue by month, key {secret}'))['job'] for _ in range(4)]
++        # All four answered while their model calls are still held: none waits on the model.
++        await async_wait_until(lambda: len(model.requests) == 4, timeout=20, what='the four held model calls')
++        assert not model.release.is_set()
++        assert (await write(session_id='s', text='fifth'))['data']['reason'] == 'plugin_rpc_failed'
++        assert written == []
++        model.release.set()
++        await async_wait_until(lambda: len(written) == 4, timeout=20, what='four chart.written events')
++        assert sorted(event['job'] for event in written) == sorted(jobs)
++        assert all(event['chart'] == {'kind': 'line'} for event in written), written
++        sixth = (await write(session_id='s', text='sixth'))['job']
++        await async_wait_until(lambda: len(written) == 5, timeout=20, what='the sixth chart.written event')
++        assert written[-1] == {'job': sixth, 'chart': {'kind': 'line'}}
++        hosted = not any('chart' in name for name in sys.modules)
++    finally:
++        monkeypatch.setattr(threading.Thread, 'start', start)
++        model.release.set()
++        await owner.close()
++        model.shutdown()
++        if isolation == 'host':
++            manager.unload()
++            manager._plugin_host().shutdown()
++    assert hosted is (isolation == 'host')
++    assert len(model.requests) == 5
++    for request in model.requests:
++        assert request['model'] == 'chart-model'
++        assert request['response_format']['type'] == 'json_schema'
++    sent = json.dumps([request['messages'] for request in model.requests])
++    assert 'revenue by month' in sent and secret not in sent
+--- /dev/null
++++ b/tests/hermes_cli/test_plugin_host_session_rpc.py
+@@ -0,0 +1,231 @@
++"""Plugin RPC methods and session events work the same under ``plugins.isolation: host`` as in-process,
++on a gateway serving two profiles: the plugin belongs to the secondary one."""
++
++import os
++import sys
++
++import hermes_yaml as yaml
++import pytest
++
++from hermes_cli import plugins as plugins_mod
++from hermes_cli.plugins import PluginManager
++from tests.gateway.test_session_plugin_rpc import two_profile_runner
++
++PLUGIN = '''
++import os, threading
++from hermes_cli.plugin_events import emit_plugin_session_event
++
++CTX = []
++
++def _state(params, *, session_id, **kw):
++    ctx = CTX[0]
++    return {"n": params.get("n"), "session_id": session_id, "pid": os.getpid(),
++            "ctx": ctx.emit_to_session(session_id, "pane.changed", {"via": "ctx"}),
++            "module": emit_plugin_session_event(ctx.plugin_id, session_id, "pane.changed", {"via": "module"})}
++
++async def _async(params, *, session_id, **kw):
++    return {"async": True, "session_id": session_id, "pid": os.getpid()}
++
++def _from_thread(params, *, session_id, **kw):
++    out = []
++    worker = threading.Thread(target=lambda: out.append(CTX[0].emit_to_session(session_id, "pane.thread", {})))
++    worker.start()
++    worker.join(10)
++    return out
++
++def _not_json(params, *, session_id, **kw):
++    try:
++        emit_plugin_session_event(CTX[0].plugin_id, session_id, "pane.changed", {"x": float("nan")})
++    except ValueError:
++        return "ValueError"
++    return "sent"
++
++def register(ctx):
++    CTX.append(ctx)
++    ctx.register_rpc("pane.state", _state)
++    ctx.register_rpc("pane.async", _async)
++    ctx.register_rpc("pane.thread", _from_thread)
++    ctx.register_rpc("pane.nan", _not_json)
++'''
++
++
++@pytest.mark.platforms("any")  # the host is a child process: its env/home resolution is per-OS
++@pytest.mark.parametrize("isolation", ["host", "in_process"])
++def test_plugin_rpc_and_session_events_in_either_isolation_mode(tmp_path, monkeypatch, isolation):
++    from gateway import run_api
++    from hermes_cli.plugins_dispatch import resolve_plugin_command_result
++    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
++
++    launch, secondary = tmp_path / "launch", tmp_path / "secondary"
++    plugin_dir = secondary / "plugins" / "hostrpc"
++    plugin_dir.mkdir(parents=True)
++    launch.mkdir()
++    (plugin_dir / "plugin.yaml").write_text(yaml.safe_dump({"name": "hostrpc", "version": "1.0"}), encoding="utf-8")
++    (plugin_dir / "__init__.py").write_text(PLUGIN, encoding="utf-8")
++    (secondary / "config.yaml").write_text(yaml.safe_dump(
++        {"plugins": {"enabled": ["hostrpc"], "isolation": isolation}}), encoding="utf-8")
++    empty_bundled = tmp_path / "bundled"
++    empty_bundled.mkdir()
++    monkeypatch.setenv("HOME", str(tmp_path / "os-home"))
++    monkeypatch.setenv("HERMES_HOME", str(launch))
++    monkeypatch.setattr(plugins_mod, "get_bundled_plugins_dir", lambda: empty_bundled)
++    runner, frames = two_profile_runner(launch, secondary)
++    monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", runner)
++
++    manager = PluginManager(str(secondary))
++    manager.discover_and_load()
++
++    def call(name, **params):
++        # As the gateway calls it: in the owning profile's scope (``async_owner_scope``).
++        token = set_hermes_home_override(secondary)
++        try:
++            handler = manager._plugin_rpc_methods[f"plugin.hostrpc.{name}"]
++            return resolve_plugin_command_result(handler(params, session_id="in-secondary"))
++        finally:
++            reset_hermes_home_override(token)
++
++    try:
++        assert manager._plugins["hostrpc"].error is None
++        state = call("pane.state", n=3)
++        assert (state["pid"] != os.getpid()) is (isolation == "host")
++        assert (state["n"], state["session_id"], state["ctx"], state["module"]) == (3, "in-secondary", True, True)
++        assert [f["params"]["payload"]["via"] for f in frames[secondary]] == ["ctx", "module"]
++        assert call("pane.async") == {"async": True, "session_id": "in-secondary", "pid": state["pid"]}
++        assert call("pane.thread") == [True]
++        assert frames[secondary][-1]["params"]["type"] == "plugin.hostrpc.pane.thread"
++        assert call("pane.nan") == "ValueError"
++        assert frames[launch] == [] and len(frames[secondary]) == 3
++        manager.unload("hostrpc")
++        assert manager._plugin_rpc_methods == {}
++    finally:
++        manager.unload()
++        host = getattr(manager, "_plugin_host_instance", None)
++        if host is not None:
++            host.shutdown()
++        for name in [m for m in sys.modules if m.endswith("hostrpc")]:
++            sys.modules.pop(name, None)
++
++
++SENDER = '''
++import asyncio, sys, threading, types
++from hermes_cli.plugin_events import emit_plugin_session_event
++
++CTX, UNLOADED = [], threading.Event()  # this load's: set when it unloads
++# Gates the test opens, shared by every load of this plugin in the host (each load re-imports this module).
++GATES = sys.modules.setdefault("hostrpc_gates", types.ModuleType("hostrpc_gates")).__dict__
++
++def _gate(name):
++    return GATES.setdefault(name, threading.Event())
++
++def _own(params, *, session_id, **kw):
++    return emit_plugin_session_event(CTX[0].plugin_id, session_id, "pane.own", {})
++
++async def _own_async(params, *, session_id, **kw):
++    return emit_plugin_session_event(CTX[0].plugin_id, session_id, "pane.own_async", {})
++
++def _foreign(params, *, session_id, **kw):
++    return emit_plugin_session_event("not-loaded", session_id, "pane.changed", {})
++
++def _later(params, *, session_id, **kw):
++    ctx, gate = CTX[0], UNLOADED if params["gate"] == "unload" else _gate(params["gate"])
++    async def emit_when_open():
++        await asyncio.get_running_loop().run_in_executor(None, gate.wait)
++        emit_plugin_session_event(ctx.plugin_id, session_id, "pane.late", {})
++    ctx.spawn_task(emit_when_open())
++    return True
++
++def _open(params, *, session_id, **kw):
++    _gate(params["gate"]).set()
++    return True
++
++def register(ctx):
++    CTX.append(ctx)
++    ctx.on_unload(UNLOADED.set)
++    for name, fn in (("own", _own), ("own_async", _own_async), ("foreign", _foreign), ("later", _later),
++                     ("open", _open)):
++        ctx.register_rpc(f"pane.{name}", fn)
++'''
++
++
++@pytest.mark.platforms("any")  # the host is a child process: its env/home resolution is per-OS
++@pytest.mark.parametrize("profiles", ["single", "two"])
++def test_hosted_session_event_is_sent_only_as_the_live_plugin_running_it(tmp_path, monkeypatch, caplog, profiles):
++    """A hosted plugin's module-level emit goes out under its own id only from its current load: a
++    foreign ``plugin_id``, and a task left running from a load since unloaded (a forced reload into the
++    same host too), get False and publish nothing."""
++    from types import SimpleNamespace
++
++    from gateway import run_api
++    from gateway.config import Platform
++    from gateway.session_authorities import SessionAuthorities
++    from hermes_cli.plugins_dispatch import resolve_plugin_command_result
++    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
++    from tests.gateway.test_session_plugin_rpc import _live
++    from tests.waiting import wait_until
++
++    launch = tmp_path / "launch"
++    home = launch if profiles == "single" else tmp_path / "secondary"
++    plugin_dir = home / "plugins" / "hostrpc"
++    plugin_dir.mkdir(parents=True)
++    launch.mkdir(exist_ok=True)
++    (plugin_dir / "plugin.yaml").write_text(yaml.safe_dump({"name": "hostrpc", "version": "1.0"}), encoding="utf-8")
++    (plugin_dir / "__init__.py").write_text(SENDER, encoding="utf-8")
++    (home / "config.yaml").write_text(yaml.safe_dump(
++        {"plugins": {"enabled": ["hostrpc"], "isolation": "host"}}), encoding="utf-8")
++    empty_bundled = tmp_path / "bundled"
++    empty_bundled.mkdir()
++    monkeypatch.setenv("HOME", str(tmp_path / "os-home"))
++    monkeypatch.setenv("HERMES_HOME", str(launch))
++    monkeypatch.setattr(plugins_mod, "get_bundled_plugins_dir", lambda: empty_bundled)
++    registry, frames = SessionAuthorities(launch), {}
++    for profile in dict.fromkeys((launch, home)):
++        live = _live(Platform.TELEGRAM, "sess")
++        frames[profile] = []
++        live.event_stream.observers.add(frames[profile].append)
++        registry.add(profile, SimpleNamespace(profile_id=str(profile), sessions={"sess": live}, agent=lambda ref: None))
++    monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", SimpleNamespace(session_authorities=registry))
++
++    manager = PluginManager(str(home))
++    manager.discover_and_load()
++
++    def call(name, params=None):
++        token = set_hermes_home_override(home)
++        try:
++            handler = manager._plugin_rpc_methods[f"plugin.hostrpc.{name}"]
++            return resolve_plugin_command_result(handler(params or {}, session_id="sess"))
++        finally:
++            reset_hermes_home_override(token)
++
++    def sent():
++        return [f["params"]["type"] for f in frames[home]]
++
++    def refused():
++        return [r.getMessage() for r in caplog.records if "refused" in r.getMessage()]
++
++    try:
++        assert manager._plugins["hostrpc"].error is None
++        assert (call("pane.own"), call("pane.own_async")) == (True, True)
++        assert sent() == ["plugin.hostrpc.pane.own", "plugin.hostrpc.pane.own_async"]
++        caplog.set_level("WARNING", logger="hermes_cli.plugins")
++        assert call("pane.foreign") is False
++        assert call("pane.later", {"gate": "reload"}) is True
++        pid = manager._plugin_host_instance.pid
++        manager.discover_and_load(force=True)  # reload-plugins: the same host loads the plugin again
++        assert manager._plugin_host_instance.pid == pid and manager._plugins["hostrpc"].error is None
++        assert call("pane.own") is True  # the new load sends
++        assert call("pane.open", {"gate": "reload"}) is True  # the first load's task emits now
++        wait_until(lambda: len(refused()) >= 2, what="the first load's task's emit refused")
++        assert call("pane.later", {"gate": "unload"}) is True
++        manager.unload("hostrpc")
++        wait_until(lambda: len(refused()) >= 3, what="the unloaded plugin's task's emit refused")
++        assert len(refused()) == 3 and "'not-loaded'" in refused()[0]
++        assert all("'hostrpc'" in message for message in refused()[1:])
++        assert sent() == ["plugin.hostrpc.pane.own", "plugin.hostrpc.pane.own_async", "plugin.hostrpc.pane.own"]
++        assert all(frames[p] == [] for p in frames if p != home)
++    finally:
++        manager.unload()
++        host = getattr(manager, "_plugin_host_instance", None)
++        if host is not None:
++            host.shutdown()
++        for name in [m for m in sys.modules if m.endswith("hostrpc")]:
++            sys.modules.pop(name, None)
+--- a/hermes_cli/plugins.py
++++ b/hermes_cli/plugins.py
+@@ -1014,6 +1014,7 @@
+         logger.debug("Plugin %s subscribed to event: %s", self.manifest.name, event)
+ 
+     from hermes_cli.plugins_content import register_automation_blueprint, register_skill
++    from hermes_cli.plugin_rpc import emit_to_session, register_rpc
+ 
+ # -- scoped provider registrars ------------------------------------------------------------------
+ # One generated ``register_<category>_provider`` method per row of plugins_registrars.py's table.
+@@ -1110,6 +1111,7 @@
+         self._plugin_platform_names: set[str] = set()
+         self._cli_commands: dict[str, dict] = {}
+         self._plugin_commands: dict[str, dict] = {}
++        self._plugin_rpc_methods: dict[str, Callable] = {}
+         self._system_prompt_sections: dict[str, PluginSystemPromptSection] = {}
+         self._plugin_skills: dict[str, dict[str, Any]] = {}
+         self._automation_blueprints: dict[str, Any] = {}  # "<plugin>:<key>" -> AutomationBlueprint
+--- a/gateway/session_controls.py
++++ b/gateway/session_controls.py
+@@ -348,9 +348,12 @@
+             # the scope is that profile's own home, so behaviour is unchanged.
+             from gateway.session_authorities import async_owner_scope
+             from gateway.session_connections import METHODS as CONNECTION_METHODS, session_owned
++            from gateway.session_plugin_rpc import call_plugin_rpc, resolve_plugin_rpc
+             async with async_owner_scope(self.authority):
+                 if method in GROUP_METHODS or method == 'profiles.list':
+                     result = await dispatch_group_control(self, method, params)
++                elif method not in handlers and (plugin := await resolve_plugin_rpc(self, method)) is not None:
++                    return {'jsonrpc': '2.0', 'id': rid, 'result': await call_plugin_rpc(self, ref, method, plugin, params)}
+                 elif method not in handlers or (method in CONNECTION_METHODS and not session_owned(params)):
+                     # JSON-RPC's own verdict: clients key compat fallbacks on -32601, and a
+                     # 4001 'invalid_params' would read as a bad argument on a method that exists.
+@@ -551,7 +554,7 @@
+         return {'instance_id': self.authority.instance_id, 'profile_id': self.authority.profile_id,
+                 'authority_epoch': self.authority.epoch,
+                 'capabilities': ['durable-admission-v1', 'event-replay-v1', 'local-cli-create-v1', 'acp-editor-policy-v1',
+-                                 'acp-session-mcp-v1', 'clarify-batch-v1'],
++                                 'acp-session-mcp-v1', 'clarify-batch-v1', 'plugin-rpc-v1'],
+                 'session_create': {'sources': sorted(SURFACES),
+                                    'parameters': sorted(CREATE_FIELDS | {'title'})},
+                 # Main's ``gateway.ready.skin``: the canonical client's own ready carries it.
+--- a/tui_gateway/contracts/registry.py
++++ b/tui_gateway/contracts/registry.py
+@@ -41,6 +41,20 @@
+ class EventContract:
+     name: str
+     payload: type[Payload] | None  # None: the frame carries no payload
++    doc: str = ""
++
++
++@dataclass(frozen=True)
++class NamespaceContract:
++    """A family of canonical methods whose names exist only at runtime (``plugin.<plugin_id>.<name>``).
++    ``name`` is the pattern, every member starts with ``prefix``, and ``capability`` is the
++    ``runtime.describe`` string a client checks before calling one. A member's result is its own
++    JSON value; an unknown member answers ``-32601`` like any unknown method."""
++
++    name: str
++    prefix: str
++    capability: str
++    params: type[Params]
+     doc: str = ""
+ 
+ 
+@@ -50,6 +64,8 @@
+ CANONICAL_METHODS: dict[str, MethodContract] = {}
+ SERVER_REQUESTS: dict[str, ServerRequestContract] = {}
+ EVENTS: dict[str, EventContract] = {}
++# Dynamic ``hermes-gateway-v1`` namespaces the session authority serves after its own verbs.
++CANONICAL_NAMESPACES: dict[str, NamespaceContract] = {}
+ 
+ 
+ def unknown_method_message(method: str) -> str:
+@@ -75,6 +91,15 @@
+ def canonical_method(name: str, *, params: type[Params], result: type[Result], doc: str = "") -> MethodContract:
+     entry = MethodContract(name, params, result, doc)
+     _declare(CANONICAL_METHODS, entry)
++    return entry
++
++
++def canonical_namespace(name: str, *, prefix: str, capability: str, params: type[Params],
++                        doc: str = "") -> NamespaceContract:
++    if not name.startswith(prefix):
++        raise RuntimeError(f"namespace {name!r} must start with its prefix {prefix!r}")
++    entry = NamespaceContract(name, prefix, capability, params, doc)
++    _declare(CANONICAL_NAMESPACES, entry)
+     return entry
+ 
+ 
+--- a/tui_gateway/contracts/__init__.py
++++ b/tui_gateway/contracts/__init__.py
+@@ -23,6 +23,6 @@
+ )
+ from . import canonical
+ from .base import JsonValue, Params, Payload, Result, WireEnum
+-from .registry import CANONICAL_METHODS, EVENTS, METHODS, SERVER_REQUESTS
++from .registry import CANONICAL_METHODS, CANONICAL_NAMESPACES, EVENTS, METHODS, SERVER_REQUESTS
+ 
+-__all__ = ["CANONICAL_METHODS", "EVENTS", "METHODS", "SERVER_REQUESTS", "JsonValue", "Params", "Payload", "Result", "WireEnum"]
++__all__ = ["CANONICAL_METHODS", "CANONICAL_NAMESPACES", "EVENTS", "METHODS", "SERVER_REQUESTS", "JsonValue", "Params", "Payload", "Result", "WireEnum"]
+--- a/tui_gateway/contracts/canonical.py
++++ b/tui_gateway/contracts/canonical.py
+@@ -16,7 +16,7 @@
+ from .events import SkinPayload
+ from .groups_bot_relay import RoomParams, RoomTaskReceipt
+ from .prompt_voice import ClarifyLockParams, ClarifyLockResult
+-from .registry import canonical_method, method
++from .registry import canonical_method, canonical_namespace, method
+ 
+ # ── admissions ────────────────────────────────────────────────────────────────────────────────
+ 
+@@ -354,6 +354,21 @@
+                  doc="Owner identity and the canonical capabilities a client may rely on.")
+ 
+ 
++class PluginRpcParams(Params):
++    """Open: the plugin's handler owns every other key. ``session_id`` names the session the call
++    acts in and passes that session's authorization first."""
++
++    model_config = Params.model_config | {"extra": "allow"}
++    session_id: str | None = None
++
++
++canonical_namespace("plugin.{plugin_id}.{name}", prefix="plugin.", capability="plugin-rpc-v1",
++                    params=PluginRpcParams,
++                    doc="A method a loaded plugin registered with ctx.register_rpc; the result is its handler's "
++                        "JSON value. With plugin-rpc-v1 in runtime.describe, -32601 means that plugin method is "
++                        "not loaded; without plugin-rpc-v1, clients must not assume plugin RPC is supported.")
++
++
+ class ClarifyRespondParams(Params):
+     session_id: str
+     execution_generation: int
+--- a/hermes_cli/plugin_host.py
++++ b/hermes_cli/plugin_host.py
+@@ -79,6 +79,10 @@
+         self._proc: Optional[subprocess.Popen] = None
+         self._channel: Optional[Channel] = None
+         self._contexts: dict[str, Any] = {}
++        # The current load of each plugin_key: a request (and the tasks it spawns) carries the load it ran
++        # in, so code left running from an unloaded load is not taken for a reload of the same plugin.
++        self._loads: dict[str, int] = {}
++        self._load_ids = itertools.count(1)
+         self._handles: dict[int, Any] = {}
+         self._handle_ids = itertools.count(1)
+         self._base_context = self._build_base_context()
+@@ -226,11 +230,14 @@
+     def load(self, manifest: Any, ctx: Any, *, module_name: Optional[str], entrypoint: bool) -> str:
+         """Import ``manifest``'s plugin in the host and replay its registrations onto ``ctx``."""
+         from hermes_cli.plugins import PluginContext, manifest_key
+-        channel = self.ensure_started()
+         plugin_key = manifest_key(manifest)
++        # Claimed before ensure_started() can block on a host start, so a load abandoned at its deadline there
++        # cannot take the key back from a newer load of this plugin when it resumes (see the except branch).
+         self._contexts[plugin_key] = ctx
++        self._loads[plugin_key] = next(self._load_ids)
+         params = {
+-            "plugin_key": plugin_key, "plugin_id": ctx.plugin_id, "name": manifest.name,
++            "plugin_key": plugin_key, "load": self._loads[plugin_key], "plugin_id": ctx.plugin_id,
++            "name": manifest.name,
+             "path": manifest.path, "module_name": module_name, "entrypoint": entrypoint,
+             "profile_name": self._base_context.copy().run(lambda: ctx.profile_name),
+             "manifest": {k: getattr(manifest, k, None) for k in (
+@@ -238,11 +245,21 @@
+                 "data_namespace")},
+             "ctx_methods": sorted(n for n in dir(PluginContext) if not n.startswith("_")),
+         }
+-        self._loading = plugin_key
+         try:
++            channel = self.ensure_started()
++            self._loading = plugin_key
+             result = channel.call("load", params)
+         except BaseException:
+-            self._contexts.pop(plugin_key, None)
++            # register() may have queued host-side on_unload callbacks before raising: run them, as
++            # the in-process failure path does, so the failed load leaves nothing behind in the host.
++            # Only while this load still owns the key: a deadline-abandoned load can fail after a newer
++            # load of the same plugin took it over, and the host's state is keyed by plugin, not load.
++            # Best effort: a failing cleanup must not replace the load error being re-raised.
++            if self._contexts.get(plugin_key) is ctx:
++                try:
++                    self._unload(plugin_key)
++                except Exception:
++                    logger.warning("Plugin '%s' cleanup after a failed load failed", plugin_key, exc_info=True)
+             raise
+         finally:
+             self._loading = None
+@@ -282,7 +299,9 @@
+             self._contexts[plugin_key] = ctx
+         from hermes_cli.plugins import PluginContext
+         params = {
+-            "plugin_key": plugin_key, "plugin_id": getattr(ctx, "plugin_id", Path(plugin_dir).name),
++            # One load per key until it unloads: a fresh instance of the same plugin is not a reload.
++            "plugin_key": plugin_key, "load": self._loads.setdefault(plugin_key, next(self._load_ids)),
++            "plugin_id": getattr(ctx, "plugin_id", Path(plugin_dir).name),
+             "name": Path(plugin_dir).name, "path": str(plugin_dir), "module_name": module_name,
+             "base": base_ref, "capture": capture, "forward": ctx is not None,
+             "manifest": {"name": Path(plugin_dir).name, "path": str(plugin_dir), "source": "user"},
+@@ -323,6 +342,7 @@
+ 
+     def _unload(self, plugin_key: str) -> None:
+         self._contexts.pop(plugin_key, None)
++        self._loads.pop(plugin_key, None)
+         channel = self._channel
+         if channel is None or channel.closed_reason is not None:
+             return
+@@ -384,6 +404,8 @@
+             return self._serve_ctx(params)
+         if method == "facade":
+             return self._serve_facade(params)
++        if method == "session_event":
++            return self._serve_session_event(params)
+         if method == "dispose":
+             handle = self._handles.pop(int(params["handle"]), None)
+             if handle is not None:
+@@ -412,6 +434,28 @@
+         kwargs = decode(params.get("kwargs") or {}, resolve)
+         result = getattr(ctx, method)(*args, **kwargs)
+         return self._encode_for_host(result)
++
++    def _serve_session_event(self, params: dict[str, Any]) -> bool:
++        """A hosted plugin's ``emit_plugin_session_event``: looked up in this host's profile, the one
++        every plugin it runs belongs to (a plugin thread's call has no caller scope of its own).
++
++        Sent as the plugin whose code made the call (``plugin``, in its load ``load``); False, as before
++        this was forwarded, unless that load is the plugin's current one and ``plugin_id`` is its own."""
++        from hermes_cli.plugin_events import emit_plugin_session_event
++        from hermes_constants import reset_hermes_home_override, set_hermes_home_override
++        plugin = str(params.get("plugin") or "")
++        ctx = self._contexts.get(plugin)
++        if ctx is None or getattr(ctx, "plugin_id", None) != params.get("plugin_id") \
++                or params.get("load") != self._loads.get(plugin):
++            logger.warning("Plugin host session event %r refused: sender %r (load %r) is not that loaded plugin",
++                           params.get("plugin_id"), params.get("plugin"), params.get("load"))
++            return False
++        token = set_hermes_home_override(self._home)
++        try:
++            return emit_plugin_session_event(str(params.get("plugin_id")), params.get("session_id"),
++                                             str(params.get("event")), params.get("payload"))
++        finally:
++            reset_hermes_home_override(token)
+ 
+     def _serve_facade(self, params: dict[str, Any]) -> Any:
+         from hermes_cli.plugin_isolation import HOST_REMOTE_FACADES
+--- a/hermes_cli/plugin_host_child.py
++++ b/hermes_cli/plugin_host_child.py
+@@ -14,6 +14,7 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import contextvars
+ import functools
+ import importlib
+ import importlib.metadata
+@@ -36,6 +37,11 @@
+ logger = logging.getLogger("hermes_cli.plugin_host_child")
+ 
+ _ENTRY_POINTS_GROUP = "hermes_agent.plugins"
++
++# The plugin whose code this request runs (its ``plugin_key``) and the load it runs in: bound per incoming
++# request, so it follows that code onto the host loop's tasks; a thread the plugin starts itself has none.
++_EXECUTING_PLUGIN: contextvars.ContextVar[tuple[str, Optional[int]]] = contextvars.ContextVar(
++    "plugin_host_executing", default=("", None))
+ 
+ 
+ class RemoteRegistration:
+@@ -135,6 +141,7 @@
+         self._lock = threading.Lock()
+         self.unload_callbacks: dict[str, list[Callable[[], Any]]] = {}
+         self.modules: dict[str, str] = {}
++        self.loads: dict[str, Optional[int]] = {}  # plugin_key -> its current load, as Hermes numbered it
+         self.asgi_apps: dict[str, Any] = {}
+         self.profiles: dict[str, dict[str, Any]] = {}
+         self.instance_modules: dict[str, Any] = {}
+@@ -210,6 +217,14 @@
+         return self._send_call("facade", plugin_key, {"facade": facade, "method": method, "probe": _probe,
+                                                       "args": args, "kwargs": kwargs}, allow_objects=False)
+ 
++    def session_event(self, plugin_id: str, session_id: str, event: str, payload: dict) -> Any:
++        """``emit_plugin_session_event`` in the gateway process, which holds the sessions, sent as the
++        plugin whose code is running (``plugin``). ``payload`` is already plain JSON, so it travels as
++        is (no ``encode``: its keys are the plugin's own)."""
++        plugin, load = _EXECUTING_PLUGIN.get()
++        return self.channel.call("session_event", {"plugin": plugin, "load": load, "plugin_id": plugin_id,
++                                                   "session_id": session_id, "event": event, "payload": payload})
++
+     def spawn(self, coro: Any, *, name: Optional[str] = None) -> Any:
+         if not inspect.iscoroutine(coro):
+             raise TypeError("spawn_task() requires a coroutine object")
+@@ -220,7 +235,13 @@
+         handler = _HANDLERS.get(method)
+         if handler is None:
+             raise ValueError(f"unknown plugin host request {method!r}")
+-        return handler(self, params)
++        ref = params.get("ref")
++        plugin = str(params.get("plugin_key") or "") if ref is None else self.owners.get(int(ref), "")
++        token = _EXECUTING_PLUGIN.set((plugin, params["load"] if "load" in params else self.loads.get(plugin)))
++        try:
++            return handler(self, params)
++        finally:
++            _EXECUTING_PLUGIN.reset(token)
+ 
+     def _run(self, result: Any) -> Any:
+         """Await plugin coroutines on the host loop, still attributed to the request being served
+@@ -252,6 +273,7 @@
+             raise AttributeError(f"Plugin '{params.get('name')}' has no register() function")
+         module_name = getattr(target, "__name__", None) or getattr(register, "__module__", None)
+         self.modules[plugin_key] = str(module_name or "")
++        self.loads[plugin_key] = params.get("load")
+         self._run(register(RemotePluginContext(self, plugin_key, params)))
+         return {"module": module_name}
+ 
+@@ -266,6 +288,7 @@
+         if module is None:
+             module = self.instance_modules[str(params["path"])] = _import_plugin(params)
+         self.modules[plugin_key] = module.__name__
++        self.loads[plugin_key] = params.get("load")
+         base = _import_base(str(params["base"]))
+         capture = str(params["capture"])
+         captured: list[Any] = []
+@@ -403,6 +426,7 @@
+             for ref in [r for r, owner in self.owners.items() if owner == plugin_key]:
+                 self.refs.pop(ref, None)
+                 self.owners.pop(ref, None)
++        self.loads.pop(plugin_key, None)
+         module_name = self.modules.pop(plugin_key, "")
+         if module_name:
+             for name in [m for m in sys.modules if m == module_name or m.startswith(module_name + ".")]:
+@@ -600,6 +624,8 @@
+     logging.basicConfig(stream=sys.stderr, level=os.environ.get("HERMES_PLUGIN_HOST_LOG_LEVEL", "WARNING"),
+                         format="%(levelname)s %(name)s: %(message)s")
+     runtime = HostRuntime(reader, writer)
++    from hermes_cli import plugin_events
++    plugin_events._session_event_forwarder = runtime.session_event
+     runtime.channel.start()
+     runtime.stopped.wait()
+     runtime.channel.close("host shutdown")

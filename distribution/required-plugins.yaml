@@ -1,0 +1,10 @@
+{
+  "schema": "sci-distribution-plugins.v1",
+  "plugins": [
+    {"name": "boltzmann", "source": "science/boltzmann", "adapter": "science/integrations/hermes", "required": true, "authorization": "profile-specific login required for scientific execution"},
+    {"name": "boltzmann_models", "source": "science/integrations/hermes/model_provider", "required": true, "authorization": "owning profile Boltzmann authorization"}
+  ],
+  "optional_services": ["tooluniverse", "pubmed"],
+  "service_defaults": "science/boltzmann/services.py",
+  "private_credentials_included": false
+}

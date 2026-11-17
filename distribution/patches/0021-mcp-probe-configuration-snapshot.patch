@@ -1,0 +1,45 @@
+--- a/tools/mcp_tool.py
++++ b/tools/mcp_tool.py
+@@ -317,6 +317,7 @@
+         "_auth_park",
+         "_auth_type",
+         "_config",
++        "_reload_saved_config",
+         "_elicitation",
+         "_error",
+         "_ever_connected",
+@@ -369,6 +370,7 @@
+         self._tools: list = []
+         self._registered_tool_names: list[str] = []
+         self._config: dict = {}
++        self._reload_saved_config = True
+         self._error: Optional[Exception] = None
+         self._sampling: Optional[SamplingHandler] = None
+         self._elicitation: Optional[ElicitationHandler] = None
+--- a/tools/mcp_tool_server_run.py
++++ b/tools/mcp_tool_server_run.py
+@@ -312,7 +312,7 @@
+         was started with, so a ``url`` edited while the process runs (dashboard/Desktop re-auth, a
+         catalog migration) left the loop probing the OLD URL — and that stale-URL provider evicted the
+         fresh one the dashboard had just authorised for the new URL, dropping its tokens/DCR client."""
+-        if not self._is_http():
++        if not self._reload_saved_config or not self._is_http():
+             return config
+         from tools import mcp_tool_config as _config
+         fresh = (_config._load_mcp_config() or {}).get(self.name)
+--- a/hermes_cli/mcp_config.py
++++ b/hermes_cli/mcp_config.py
+@@ -452,7 +452,12 @@
+         from tools import mcp_tool as _core
+ 
+         claimed = []
+-        claim_token = _core._connect_server_claim.set(claimed.append)
++        def claim_probe(server):
++            # Standalone setup validates exactly the supplied definition. A retry
++            # must not adopt an older saved key/URL and declare this probe valid.
++            server._reload_saved_config = False
++            claimed.append(server)
++        claim_token = _core._connect_server_claim.set(claim_probe)
+         if details is not None:
+             details["initialized"] = False
+         try:

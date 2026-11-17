@@ -1,0 +1,45 @@
+--- a/hermes_cli/cli_agent_setup_mixin.py
++++ b/hermes_cli/cli_agent_setup_mixin.py
+@@ -196,13 +196,15 @@
+         if display_kind == "hidden":
+             continue
+         if display_kind in _RESUME_EVENT_KEYS:
++            if not disp.get("resume_show_events", True):
++                continue
+             metadata = msg.get("display_metadata") or {}
+             label = metadata.get("display_text") if display_kind in ("async_delegation_complete", "process_complete") else None
+             entries.append(("event", _sanitize_display_text(label or t(_RESUME_EVENT_KEYS[display_kind]))))
+             continue
+         if role == "user":
+             text = _sanitize_display_text(withheld_prompt_text(msg) or _user_display_text(content))
+-            if len(text) > max_user_len:
++            if max_user_len > 0 and len(text) > max_user_len:
+                 text = text[:max_user_len] + "..."
+             entries.append(("user", text))
+         elif role == "assistant":
+@@ -211,12 +213,12 @@
+             if text:
+                 full_parts.append(text)
+                 lines = text.splitlines()
+-                if len(lines) > max_asst_lines:
++                if max_asst_lines > 0 and len(lines) > max_asst_lines:
+                     text = "\n".join(lines[:max_asst_lines]) + " ..."
+-                if len(text) > max_asst_len:
++                if max_asst_len > 0 and len(text) > max_asst_len:
+                     text = text[:max_asst_len] + "..."
+                 parts.append(text)
+-            if tool_calls:
++            if tool_calls and disp.get("resume_show_tool_calls", True):
+                 parts.append(_tool_calls_summary(tool_calls))
+                 full_parts.append(parts[-1])
+             if not text and (skip_tool_only or not tool_calls):
+@@ -885,7 +887,8 @@
+             display_history, _disp, lambda t: _sanitize_display_text(_strip_reasoning_tags(t)))
+         if not entries:
+             return
+-        skipped = max(0, len(entries) - int(_disp.get("resume_exchanges", 10)) * 2)
++        exchanges = int(_disp.get("resume_exchanges", 10))
++        skipped = max(0, len(entries) - exchanges * 2) if exchanges > 0 else 0
+         entries = entries[skipped:]
+         # Show the last assistant entry in full so the user sees where they left off.
+         if _last_asst_idx is not None and _last_asst_full:

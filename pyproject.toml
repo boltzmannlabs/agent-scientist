@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=78,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-scientist-distribution-prototype"
+version = "0.0.1"
+description = "Independent SCI scientific extensions for pinned Hermes runtimes"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.entry-points."hermes.inference_library"]
+sci = "science_layer.inference_policy:load"
+
+[tool.setuptools.packages.find]
+include = ["science*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

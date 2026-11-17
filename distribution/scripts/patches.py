@@ -1,0 +1,61 @@
+"""Apply reviewed generic patches only to disposable assembled runtime trees."""
+from pathlib import Path
+import argparse,hashlib,json,subprocess,shutil,tempfile
+ROOT=Path(__file__).resolve().parents[2]
+
+def verify_series(build,records):
+    """Later patches may extend earlier seams; verify the ordered series without changing the runtime."""
+    if not records:return
+    files=set()
+    for row in records:
+        for line in (ROOT/row['source']).read_text().splitlines():
+            if line.startswith(('+++ b/','--- a/')):
+                relative=Path(line[6:])
+                if relative.is_absolute() or '..' in relative.parts:raise ValueError('Unsafe patch path')
+                files.add(relative)
+    cache=ROOT.parent/'cache';cache.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='sci-patch-check-',dir=cache) as temporary:
+        scratch=Path(temporary)
+        for relative in files:
+            source=build/relative
+            if source.exists():
+                if source.is_symlink():raise ValueError('Patched source must not be linked')
+                (scratch/relative).parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(source,scratch/relative)
+        for rows,reverse in ((reversed(records),True),(records,False)):
+            for row in rows:
+                command=['git','apply',*(['--reverse'] if reverse else []),str(ROOT/row['source'])]
+                subprocess.run([*command[:2],'--check',*command[2:]],cwd=scratch,check=True)
+                subprocess.run(command,cwd=scratch,check=True)
+        for relative in files:
+            expected=build/relative;actual=scratch/relative
+            if expected.exists()!=actual.exists() or (expected.exists() and expected.read_bytes()!=actual.read_bytes()):
+                raise ValueError('Patch series does not reproduce '+str(relative))
+
+def apply(build):
+    manifest=build/'.sci-patches.json'
+    records=json.loads(manifest.read_text()) if manifest.exists() else []
+    applied={r['patch']:r for r in records}
+    for row in records:
+        row.setdefault('source','distribution/patches/'+row['patch'])
+        if hashlib.sha256((ROOT/row['source']).read_bytes()).hexdigest()!=row['sha256']:
+            raise ValueError('Applied patch changed; assemble a fresh build: '+row['patch'])
+    verify_series(build,records)
+    version=json.loads((build/'.sci-build.json').read_text())['version']
+    for patch in sorted((ROOT/'distribution/patches').glob('*.patch')):
+        if patch.name in {'0013-baseline-plugin-rpc-backport.patch','0014-baseline-rpc-example.patch'} and version!='baseline':continue
+        source=patch
+        variant={('0003-plugin-transport-deadlines.patch','candidate'):'0003-candidate.patch',
+                 ('0012-external-credential-ownership.patch','baseline'):'0012-baseline.patch'}.get((patch.name,version))
+        if variant:source=patch.parent/'variants'/variant
+        digest=hashlib.sha256(source.read_bytes()).hexdigest()
+        if patch.name in applied:
+            if applied[patch.name]['sha256']!=digest:
+                raise ValueError('Applied patch changed; assemble a fresh build: '+patch.name)
+            continue
+        subprocess.run(['git','apply','--check',str(source)],cwd=build,check=True)
+        subprocess.run(['git','apply',str(source)],cwd=build,check=True)
+        records.append({'patch':patch.name,'sha256':digest,'source':str(source.relative_to(ROOT))})
+    manifest.write_text(json.dumps(records,indent=2)+'\n')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('version',choices=['baseline','candidate']);a=p.parse_args();apply(ROOT.parent/'builds'/a.version)

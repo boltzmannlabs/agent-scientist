@@ -1,0 +1,20 @@
+name: boltzmann
+version: "1.3.0"
+description: Boltzmann connector — locked until /add_boltzmann validates the user's key
+manifest_version: 2
+api_version: 1
+config_schema:
+  shared_inference:
+    type: boolean
+    default: false
+    description: Share the inference-provider library across this SCI installation; scientific authorization remains profile-specific.
+python_dependencies:
+  - "gemmi>=0.7.5,<0.8"
+  - "rdkit>=2026.9.1,<2027"
+provides_tools:
+  - sci_specialist_run
+  - boltzmann_submit
+  - boltzmann_status
+  - boltzmann_download
+  - boltzmann_upload
+  - boltzmann_fetch_tool_log

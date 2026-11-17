@@ -1,0 +1,12 @@
+--- a/hermes_cli/gui_uninstall.py
++++ b/hermes_cli/gui_uninstall.py
+@@ -25,6 +25,9 @@
+ 
+ def desktop_userdata_dir() -> Path:
+     """Electron ``app.getPath('userData')`` for an app named "Hermes" on each platform (GUI-only state)."""
++    override = os.environ.get("HERMES_DESKTOP_USER_DATA_DIR")
++    if override:
++        return Path(override).expanduser().resolve()
+     home = Path.home()
+     if sys.platform == "darwin":
+         return home / "Library" / "Application Support" / "Hermes"

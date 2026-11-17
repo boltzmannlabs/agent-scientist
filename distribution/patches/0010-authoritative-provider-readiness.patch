@@ -1,0 +1,19 @@
+--- a/hermes_cli/main.py
++++ b/hermes_cli/main.py
+@@ -1121,6 +1121,16 @@
+     # Claude Code credentials so they don't skip setup on a fresh install.
+     _has_hermes_config = _model_name and _model_name != DEFAULT_CONFIG.get("model", "")
+ 
++    # A provider-owned resolver is authoritative, including an empty key.
++    # A selected provider in config is not itself proof of authorization.
++    if isinstance(model_cfg, dict) and model_cfg.get("provider"):
++        from providers import get_provider_profile
++        profile = get_provider_profile(model_cfg["provider"])
++        resolved = profile.resolve_api_key_secret() if profile is not None else None
++        if resolved is not None:
++            from hermes_cli.auth import has_usable_secret
++            return has_usable_secret(resolved[0])
++
+     # Env vars (.env or shell). OPENAI_BASE_URL alone counts — local models
+     # (vLLM, llama.cpp) often need no API key.
+     provider_env_vars = {

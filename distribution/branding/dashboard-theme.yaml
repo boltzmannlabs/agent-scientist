@@ -1,0 +1,9 @@
+name: sci-neon
+label: Agent Scientist
+description: Boltzmann Labs scientific workspace
+palette:
+  background: '#080408'
+  midground: '#FF3F79'
+  foreground: '#FFE3ED'
+layout:
+  density: comfortable

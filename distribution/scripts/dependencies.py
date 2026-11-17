@@ -1,0 +1,54 @@
+"""Build a managed union of installed core/test packages and science dependencies."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+
+ROOT=Path(__file__).resolve().parents[2]
+BASE=ROOT.parent
+
+
+def installed_requirements(core, *, environment=None):
+    # The assembled source supplies local discovery .dist-info records. Those
+    # are application code, not published dependencies. Query only the actual
+    # interpreter's site-packages, independently of cwd/PYTHONPATH/user sites.
+    code='''import importlib.metadata,json,sysconfig
+paths={sysconfig.get_path('purelib'),sysconfig.get_path('platlib')}
+print(json.dumps(sorted({d.metadata['Name']+'=='+d.version
+ for d in importlib.metadata.distributions(path=paths)
+ if d.metadata['Name'] and d.metadata['Name'].lower().replace('_','-')!='hermes-agent'})))
+'''
+    return json.loads(subprocess.check_output([str(core),'-I','-c',code],env=environment,text=True))
+
+
+def main(argv=None):
+    from launch import venv_python
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('version',choices=['baseline','candidate'])
+    version=parser.parse_args(argv).version
+    build=BASE/'builds'/version
+    core=venv_python(BASE/'environments'/version)
+    out=BASE/'environments'/(version+'-science')
+    requirements=installed_requirements(core)+['gemmi>=0.7.5,<0.8','rdkit>=2026.9.1,<2027']
+    evidence=BASE/'evidence';evidence.mkdir(parents=True,exist_ok=True)
+    (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
+    env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
+    env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(BASE/'environments/pm'),
+               XDG_CACHE_HOME=str(BASE/'cache'),PYTHONPATH=str(build),PYTHONNOUSERSITE='1')
+    request=evidence/f'{version}-dependency-build.py'
+    request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+
+        '\nprint(pm.build_requirements_environment(requirements,out=Path('+repr(str(out))+
+        '),cache=Path('+repr(str(BASE/'cache/python'))+'),explicit=True,lock=Path('+repr(str(build/'uv.lock'))+')))\n')
+    result=subprocess.run([str(core),str(request)],cwd=build,env=env)
+    if result.returncode:return result.returncode
+    record={'python':str(venv_python(out)),'source_lock':str(build/'uv.lock'),
+            'source_commit':json.loads((build/'.sci-build.json').read_text())['commit'],
+            'source_lock_sha256':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest()}
+    target=BASE/'environments'/f'{version}.json';temporary=target.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(record,indent=2)+'\n');temporary.chmod(0o600);temporary.replace(target)
+    return 0
+
+
+if __name__=='__main__':raise SystemExit(main())

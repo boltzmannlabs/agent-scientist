@@ -1,0 +1,46 @@
+--- a/hermes_cli/banner.py
++++ b/hermes_cli/banner.py
+@@ -1,4 +1,5 @@
+ """Welcome banner, ASCII art, skills summary, and update check for the CLI."""
++from hermes_cli.product_branding import product_label, product_publisher
+ import json
+ import logging
+ import os
+@@ -210,7 +211,7 @@
+ 
+     stamp = read_install_stamp(get_project_root())
+     if stamp.get("distribution") == "desktop-app":
+-        label = f"Hermes Agent v{get_version_info().derived_version}"
++        label = f"{product_label()} v{get_version_info().derived_version}"
+         if stamp.get("source") == "commit-build":
+             return f"{label} · commit-build · {str(stamp.get('commit') or '')[:12]}"
+         if stamp.get("tag"):
+@@ -223,7 +224,7 @@
+             return f"{label} · installer"
+         return label
+ 
+-    base = f"Hermes Agent v{get_version_info().derived_version} ({RELEASE_DATE})"
++    base = f"{product_label()} v{get_version_info().derived_version} ({RELEASE_DATE})"
+     from hermes_cli.config import load_config
+     from hermes_cli.update_channel import resolve_update_channel
+ 
+@@ -607,7 +608,7 @@
+     marker = context_marker or ("pinned" if context_pinned else "")
+     pin = f" ({marker})" if marker else ""
+     ctx_str = _dim_sep(f"{_format_context_length(context_length)} context{pin}") if context_length else ""
+-    nous_str = _dim_sep("Nous Research")
++    nous_str = _dim_sep(product_publisher())
+     if (provider or "").strip().lower() == "moa":
+         # MoA virtual provider: ``model`` is a preset name; show it with its aggregator.
+         agg_label = _quiet(lambda: _moa_aggregator_label(model), "")
+--- /dev/null
++++ b/hermes_cli/product_branding.py
+@@ -0,0 +1,8 @@
++"""Distribution identity from the existing user skin, with upstream defaults."""
++from hermes_cli.skin_engine import get_active_skin
++
++def product_label():
++    return get_active_skin().get_branding("agent_name", "Hermes Agent")
++
++def product_publisher():
++    return get_active_skin().get_branding("publisher", "Nous Research")

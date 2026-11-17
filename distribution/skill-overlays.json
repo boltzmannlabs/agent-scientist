@@ -1,0 +1,173 @@
+{
+  "schema": "sci-additive-skills.v1",
+  "skills": [
+    {
+      "name": "life-science-query-review",
+      "source": "skills/life-science-query-review",
+      "destination": "science/skills/research/life-science-query-review",
+      "source_skill_sha256": "1840b27ef0692c4b05acbbbb1dfe203b45b18db5dae060e1af03a5116e00fecc",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "api-integration-review",
+      "source": "skills/api-integration-review",
+      "destination": "science/skills/research/api-integration-review",
+      "source_skill_sha256": "caf25266d2c6f6058d9f9d4d639b7e3ba595ced764d6cb43e1469c50b799e834",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "paired-antibody-generation",
+      "source": "skills/paired-antibody-generation",
+      "destination": "science/skills/research/paired-antibody-generation",
+      "source_skill_sha256": "3667db0b03b66234e5eec4ba58da2af4047847182786551db5def8420ca9aaee",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "songsee",
+      "source": "skills/media/songsee",
+      "destination": "distribution/skills/songsee",
+      "source_skill_sha256": "ded52227fe3ac4c023c98ef808d121e6764dd293369c1b6858128e7414d557bc",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "gif-search",
+      "source": "skills/media/gif-search",
+      "destination": "distribution/skills/gif-search",
+      "source_skill_sha256": "073da6a62f1d0aa6e786fa126b5b55c66a1d5392210d0c29f1a58875894b8c0c",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "bioinformatics",
+      "source": "skills/research/bioinformatics",
+      "destination": "science/skills/research/bioinformatics",
+      "source_skill_sha256": "74c264cea812caa3f02f813ec3d8a27fe1290ffc00852610ee3e30f00eeb004c",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "llm-wiki",
+      "source": "skills/research/llm-wiki",
+      "destination": "distribution/skills/llm-wiki",
+      "source_skill_sha256": "d8dd31c61156c9b043f4a6fb1d108edf07a1340516dcda653cfc1e48c952d7a9",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "scientific-data-workflows",
+      "source": "skills/research/scientific-data-workflows",
+      "destination": "science/skills/research/scientific-data-workflows",
+      "source_skill_sha256": "ea681b359b7c4b17864908e3718da2ea0dcc10d4d49a878325e82b582cc94389",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "scientific-literature-search",
+      "source": "skills/research/scientific-literature-search",
+      "destination": "science/skills/research/scientific-literature-search",
+      "source_skill_sha256": "d32dbbf058bad1ce7e2708521cc49c4cb2e3649beb8d1c87c407d3ec9e5dee14",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "image-retrieval-and-compositing",
+      "source": "skills/productivity/image-retrieval-and-compositing",
+      "destination": "distribution/skills/image-retrieval-and-compositing",
+      "source_skill_sha256": "ee86a05aa88a08019dd17b98298bd283722abe6d672cf43cb82556727a2e83cf",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "box",
+      "source": "skills/productivity/box",
+      "destination": "distribution/skills/box",
+      "source_skill_sha256": "e634b1d0d2d9a83642a6cb95b11aeea7a4b6d515eef8edf71a26f72aaa1e4e13",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "docx",
+      "source": "skills/productivity/docx",
+      "destination": "distribution/skills/docx",
+      "source_skill_sha256": "25d7e7eecdc5e29e661078f4479f9d4cb7c7e512528239c30d3c3304496e2545",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "notion",
+      "source": "skills/productivity/notion",
+      "destination": "distribution/skills/notion",
+      "source_skill_sha256": "167d47f0d1695d351e36ae14e63dbedc95178bec93fa6e40a216d9c6370f000c",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "powerpoint",
+      "source": "skills/productivity/powerpoint",
+      "destination": "distribution/skills/powerpoint",
+      "source_skill_sha256": "956b58f41b30e2e5186d36a703488248d183a93696c48fb848a8a6a3f1d8d127",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "xlsx",
+      "source": "skills/productivity/xlsx",
+      "destination": "distribution/skills/xlsx",
+      "source_skill_sha256": "55c5d91eaf90ba414fc4c47bdf95305cab7bff0e9e4bd63662721eafaaac9116",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "image-editing",
+      "source": "skills/productivity/image-editing",
+      "destination": "distribution/skills/image-editing",
+      "source_skill_sha256": "92bfecf6acf02989175dddcba397ab5947334517a61e006c1bca521992195b1b",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "airtable",
+      "source": "skills/productivity/airtable",
+      "destination": "distribution/skills/airtable",
+      "source_skill_sha256": "70bd16f641d6eed056404f6c9cfc2719a576ccef067c221c04cd95fdae1ad248",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "python-debugpy",
+      "source": "skills/software-development/python-debugpy",
+      "destination": "distribution/skills/python-debugpy",
+      "source_skill_sha256": "3e8e89a5e063583d230ab47c8a629082207f8771ad163fe73adf389f07cf1aa8",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "node-inspect-debugger",
+      "source": "skills/software-development/node-inspect-debugger",
+      "destination": "distribution/skills/node-inspect-debugger",
+      "source_skill_sha256": "757a7e2d5bb335c63dab9e753aaca929d8d5924b731cb5aaea39cc898b9b82e5",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "inspecting-sci-desktop-dom",
+      "source": "skills/software-development/inspecting-sci-desktop-dom",
+      "destination": "distribution/skills/inspecting-sci-desktop-dom",
+      "source_skill_sha256": "abb0142ea47e0f63cfc2f0d6e1733ba53cf54210b3bc4e73e7fa303f7a72f6b2",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "sci-agent-skill-authoring",
+      "source": "skills/software-development/sci-agent-skill-authoring",
+      "destination": "distribution/skills/sci-agent-skill-authoring",
+      "source_skill_sha256": "d68910d946dc17c1671933434f8380ded1016ef62f75505f4de72ad25e842311",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "design-md",
+      "source": "skills/creative/design-md",
+      "destination": "distribution/skills/design-md",
+      "source_skill_sha256": "7a63a15c1db93ce12cb0b122f0375f0081a8f0bb44681774eede1bc68d0247dd",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "opencode",
+      "source": "skills/autonomous-ai-agents/opencode",
+      "destination": "distribution/skills/opencode",
+      "source_skill_sha256": "1bb446f00e1e324acfd7271264471898d378fea8badb2677345a7d717f34c4de",
+      "policy": "additive; never replace an upstream skill of the same name"
+    },
+    {
+      "name": "sci-agent",
+      "source": "skills/autonomous-ai-agents/sci-agent",
+      "destination": "distribution/skills/sci-agent",
+      "source_skill_sha256": "40eaf2602e9da39e53c9ef10319500b2dda81d797ed9463295cc23e349bf0088",
+      "policy": "additive; never replace an upstream skill of the same name"
+    }
+  ]
+}

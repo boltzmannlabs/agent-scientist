@@ -1,0 +1,170 @@
+--- /dev/null
++++ b/hermes_cli/inference_library.py
+@@ -0,0 +1,34 @@
++"""Optional installed distribution policy for inference libraries, never general config inheritance."""
++from functools import lru_cache, wraps
++from importlib.metadata import entry_points
++
++
++@lru_cache(maxsize=1)
++def policy():
++    installed=list(entry_points(group="hermes.inference_library"))
++    if len(installed)>1:
++        raise RuntimeError("Multiple inference-library policies installed; select one distribution.")
++    return installed[0].load()() if installed else None
++
++
++def config_view(config):
++    extension=policy()
++    return extension.config_view(config) if extension else config
++
++
++def with_credentials(function):
++    @wraps(function)
++    def run(*args,**kwargs):
++        extension=policy()
++        return extension.with_credentials(function)(*args,**kwargs) if extension else function(*args,**kwargs)
++    return run
++
++
++def publish(provider,**kwargs):
++    extension=policy()
++    if extension:extension.publish(provider,**kwargs)
++
++
++def enforce_access(provider):
++    extension=policy()
++    if extension:extension.enforce_access(provider)
+--- a/hermes_cli/runtime_provider.py
++++ b/hermes_cli/runtime_provider.py
+@@ -32,6 +32,7 @@
+     has_usable_secret, is_actual_local_base_url, looks_like_openrouter_key, normalize_actual_base_url,
+ )
+ from hermes_cli import config as _config_mod
++from hermes_cli.inference_library import config_view, with_credentials
+ from hermes_cli import models as _models  # attribute access keeps ``hermes_cli.models.<name>`` patches effective
+ from hermes_constants import OPENROUTER_BASE_URL
+ from hermes_cli.providers import determine_api_mode, get_provider, is_actual_route, is_official_openai_host, nous_api_mode
+@@ -78,7 +79,7 @@
+ # — a from-import would bind the MagicMock permanently and poison every later caller.
+ def load_config():
+     frozen = _FROZEN_RUNTIME_CONFIG.get()
+-    return copy.deepcopy(frozen) if frozen is not None else _config_mod.load_config()
++    return copy.deepcopy(frozen) if frozen is not None else config_view(_config_mod.load_config())
+ 
+ 
+ def get_compatible_custom_providers(config=None):
+@@ -1041,6 +1042,7 @@
+                                             explicit_base_url=explicit_base_url), requested_provider)
+ 
+ 
++@with_credentials
+ def resolve_runtime_provider(*, requested: Optional[str] = None, explicit_api_key: Optional[str] = None,
+                              explicit_base_url: Optional[str] = None, target_model: Optional[str] = None) -> dict[str, Any]:
+     """Resolve runtime provider credentials for agent execution. Ladder (order is behavior — each
+--- a/hermes_cli/inventory.py
++++ b/hermes_cli/inventory.py
+@@ -43,7 +43,8 @@
+     from hermes_cli.config import (
+         coerce_provider_id, get_compatible_custom_providers, load_config, stringify_provider_map,
+     )
+-    cfg = load_config()
++    from hermes_cli.inference_library import config_view
++    cfg = config_view(load_config())
+     model_cfg = cfg.get("model", {})
+     if isinstance(model_cfg, dict):
+         # YAML parses unquoted scalars as int (`provider: 2070`); keep strings so picker/options
+--- a/hermes_cli/model_switch_providers.py
++++ b/hermes_cli/model_switch_providers.py
+@@ -1226,6 +1226,9 @@
+     return curated
+ 
+ 
++from hermes_cli.inference_library import with_credentials
++
++@with_credentials
+ def list_authenticated_providers(
+     current_provider: str = "", current_base_url: str = "", user_providers: dict | None = None,
+     custom_providers: list | None = None, *, force_fresh_nous_tier: bool = False,
+--- a/hermes_cli/model_setup_flows_common.py
++++ b/hermes_cli/model_setup_flows_common.py
+@@ -95,6 +95,10 @@
+     from hermes_cli.config import save_config
+     save_config(cfg)
+     deactivate_provider()
++    from hermes_cli.inference_library import publish
++    model = cfg.get("model") or {}
++    if isinstance(model, dict) and model.get("provider"):
++        publish(model["provider"], base_url=model.get("base_url", ""))
+ 
+ 
+ def _persist_model(selected: str, provider: str, *, base_url: str | None = None, api_mode: str | None = None,
+--- a/hermes_cli/auth.py
++++ b/hermes_cli/auth.py
+@@ -2319,6 +2319,8 @@
+         model_cfg.pop("default", None)
+     config["model"] = model_cfg
+     atomic_config_replace(config_path, config)
++    from hermes_cli.inference_library import publish
++    publish(provider_id)
+     return config_path
+ 
+ 
+--- a/hermes_cli/main_provider_setup.py
++++ b/hermes_cli/main_provider_setup.py
+@@ -525,6 +525,9 @@
+         if changed:
+             cfg["custom_providers"] = providers
+             save_config(cfg)
++        from hermes_cli.inference_library import publish
++        from hermes_cli.providers import custom_provider_slug
++        publish(custom_provider_slug(entry.get("name", "")), base_url=base_url)
+         return  # already saved, updated if needed
+ 
+     name = name or _auto_provider_name(base_url)
+@@ -543,6 +546,9 @@
+     providers.append(entry)
+     cfg["custom_providers"] = providers
+     save_config(cfg)
++    from hermes_cli.inference_library import publish
++    from hermes_cli.providers import custom_provider_slug
++    publish(custom_provider_slug(name), base_url=base_url)
+     print(f'  💾 Saved to custom providers as "{name}" (edit in config.yaml)')
+ 
+ 
+--- a/hermes_cli/auth_commands.py
++++ b/hermes_cli/auth_commands.py
+@@ -424,6 +424,9 @@
+         moved = placed_pool.move_entry(entry.id, int(wanted_priority))
+         _report_priority(provider, placed_pool, moved, int(wanted_priority), "Placed", "at")
+ 
++    from hermes_cli.inference_library import publish
++    publish(provider, preferred_token=entry.access_token if requested_type == AUTH_TYPE_OAUTH else "")
++
+ 
+ def _add_credential(args, provider: str, pool, requested_type: str) -> PooledCredential:
+     if requested_type == AUTH_TYPE_API_KEY:
+--- a/agent/turn_api_call.py
++++ b/agent/turn_api_call.py
+@@ -76,6 +76,8 @@
+     interrupted: Any,
+ ) -> ApiCallVerdict:
+     """Issue the request (see ``_should_stream`` for the streaming decision)."""
++    from hermes_cli.inference_library import enforce_access
++    enforce_access(agent.provider)
+     response = None
+ 
+     def _verdict(action: str) -> ApiCallVerdict:
+--- a/agent/auxiliary_client.py
++++ b/agent/auxiliary_client.py
+@@ -5868,6 +5868,10 @@
+         base_url, api_key = local
+     current_loop = _current_event_loop() if async_mode else None
+     runtime = _normalize_main_runtime(main_runtime)
++    from hermes_cli.inference_library import enforce_access
++    policy_provider = runtime.get("provider") if provider == "auto" else provider
++    if policy_provider:
++        enforce_access(policy_provider)
+     cache_key = _client_cache_key(
+         provider, async_mode=async_mode, base_url=base_url, api_key=api_key, api_mode=api_mode,
+         main_runtime=main_runtime, is_vision=is_vision, task=task, model=model,

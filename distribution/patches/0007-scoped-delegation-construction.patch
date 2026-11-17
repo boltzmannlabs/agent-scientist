@@ -1,0 +1,58 @@
+--- a/tools/delegate_tool.py
++++ b/tools/delegate_tool.py
+@@ -200,7 +200,13 @@
+         cc._apply_threshold_tokens_cap()
+ 
+ 
+-def _build_child_agent(
++def _build_child_agent(*args, **kwargs):
++    """An optional distribution adapter preserves the native delegation lifecycle."""
++    from agent.delegation_factory import build_child
++    return build_child(_build_child_agent_default, args, kwargs)
++
++
++def _build_child_agent_default(
+     task_index: int,
+     goal: str,
+     context: Optional[str],
+--- /dev/null
++++ b/agent/delegation_factory.py
+@@ -0,0 +1,26 @@
++"""Context-local delegation adapters for branded distributions."""
++from contextlib import contextmanager
++from contextvars import ContextVar
++_FACTORY = ContextVar("delegation_factory", default=None)
++
++@contextmanager
++def child_factory(factory):
++    token = _FACTORY.set(factory)
++    try:
++        yield
++    finally:
++        _FACTORY.reset(token)
++
++def build_child(default, args, kwargs):
++    factory = _FACTORY.get()
++    return default(*args, **kwargs) if factory is None else factory(default, args, kwargs)
++
++@contextmanager
++def execution_scope(child, profile_scope):
++    adapter = getattr(child, "_delegated_context", None)
++    with profile_scope:
++        if adapter is None:
++            yield
++        else:
++            with adapter():
++                yield
+--- a/tools/delegate_tool_routes.py
++++ b/tools/delegate_tool_routes.py
+@@ -150,7 +150,8 @@
+     """The profile scope a built child's own work runs in (its startup credential lease, every conversation turn
+     incl. the output_schema retry); a no-op for children without a profile route. Parent bookkeeping (registry,
+     heartbeat, progress, result assembly) stays outside it."""
+-    return delegated_profile_scope(getattr(child, "_delegate_profile_home", None))
++    from agent.delegation_factory import execution_scope
++    return execution_scope(child, delegated_profile_scope(getattr(child, "_delegate_profile_home", None)))
+ 
+ 
+ def _profile_model_request(cfg: Mapping[str, Any]) -> dict[str, Any]:

@@ -1,0 +1,34 @@
+--- a/hermes_cli/cli_render.py
++++ b/hermes_cli/cli_render.py
+@@ -755,6 +755,9 @@
+     history, so a resize replay repaints *text* alone and never crops or re-sends it.
+     """
+     from cli import _output_history_recording, _pt_print, _pt_print_ansi, _record_output_history
++    from hermes_cli.cli_transcript_routing import route_print
++    if route_print(text):
++        return
+     recording = _output_history_recording()
+     seq = next(_PAINT_SEQ)
+ 
+--- /dev/null
++++ b/hermes_cli/cli_transcript_routing.py
+@@ -0,0 +1,19 @@
++"""Scoped print routing for wrapper CLI transcript surfaces."""
++from contextlib import contextmanager
++from contextvars import ContextVar
++_sink=ContextVar("cli_transcript_sink",default=None)
++
++@contextmanager
++def output_scope(sink):
++    token=_sink.set(sink)
++    try:yield
++    finally:_sink.reset(token)
++
++def route_print(text):
++    sink=_sink.get()
++    if sink is not None:
++        sink(text);return True
++    from prompt_toolkit.application import get_app_or_none
++    app=get_app_or_none()
++    interceptor=getattr(app,"transcript_interceptor",None) if app else None
++    return bool(interceptor and interceptor(text))

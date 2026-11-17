@@ -1,0 +1,44 @@
+--- a/hermes_cli/plugins_context.py
++++ b/hermes_cli/plugins_context.py
+@@ -464,6 +464,7 @@
+         self, name: str, toolset: str, schema: dict, handler: Callable,
+         check_fn: Callable | None = None, requires_env: list | None = None, is_async: bool = False,
+         description: str = "", emoji: str = "", override: bool = False,
++        execution_timeout: float | None = None,
+     ) -> Optional[PluginRegistration]:
+         """Register a tool in the global registry and track it as plugin-provided. ``override=True``
+         replaces a same-named built-in (without it a name claimed by another toolset is rejected) and
+@@ -485,7 +486,7 @@
+         registry.register(
+             name=name, toolset=toolset, schema=schema, handler=handler, check_fn=check_fn,
+             requires_env=requires_env, is_async=is_async, description=description, emoji=emoji,
+-            override=override, scope=scope,
++            override=override, scope=scope, execution_timeout=execution_timeout,
+         )
+         registered = registry.snapshot_registration(name, scope=scope)
+         handle = None
+--- a/agent/tool_dispatch_helpers.py
++++ b/agent/tool_dispatch_helpers.py
+@@ -111,6 +111,9 @@
+     entry = registry.get_entry(tool_name)
+     if default is None or entry is None or entry.execution_timeout is None:
+         return default
++    # Zero explicitly delegates the wait to an interruptible transport.
++    if entry.execution_timeout == 0:
++        return None
+     return max(default, entry.execution_timeout)
+ 
+ 
+--- a/agent/tool_executor.py
++++ b/agent/tool_executor.py
+@@ -911,7 +911,9 @@
+     from agent.tool_dispatch_helpers import _extend_tool_timeout
+ 
+     timeout_s = None if function_name in _SEQUENTIAL_DEADLINE_EXEMPT_TOOLS else _resolve_sequential_tool_timeout()
+-    timeout_s = _extend_tool_timeout(function_name, timeout_s)
++    from agent.tool_dispatch_helpers import _peel_bridge_call
++    deadline_name, _ = _peel_bridge_call(function_name, function_args)
++    timeout_s = _extend_tool_timeout(deadline_name, timeout_s)
+     ref = _ToolCallRef(function_name, function_args, effective_task_id, tool_call_id, middleware_trace)
+     kwargs = dict(ref.middleware_kwargs(), execute=execute, scope_block=scope_block, display_index=display_index)
+     from agent.terminal_approval_batch import take_prepared_call

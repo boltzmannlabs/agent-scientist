@@ -1,0 +1,70 @@
+--- a/agent/tool_executor.py
++++ b/agent/tool_executor.py
+@@ -816,19 +816,21 @@
+             **tool_hook_ids(agent, effective_task_id, tool_call_id),
+         )
+ 
+-    state.result, _relay_args = relay_tools.execute(
+-        function_name,
+-        function_args,
+-        _hermes_pipeline,
+-        session_id=str(getattr(agent, "session_id", "") or ""),
+-        tool_call_id=tool_call_id or None,
+-        metadata={
+-            "task_id": effective_task_id or "",
+-            "turn_id": getattr(agent, "_current_turn_id", "") or "",
+-            "api_request_id": getattr(agent, "_current_api_request_id", "") or "",
+-            "tool_call_id": tool_call_id or "",
+-        },
+-    )
++    from tools.caller_context import tool_caller
++    with tool_caller(agent):
++        state.result, _relay_args = relay_tools.execute(
++            function_name,
++            function_args,
++            _hermes_pipeline,
++            session_id=str(getattr(agent, "session_id", "") or ""),
++            tool_call_id=tool_call_id or None,
++            metadata={
++                "task_id": effective_task_id or "",
++                "turn_id": getattr(agent, "_current_turn_id", "") or "",
++                "api_request_id": getattr(agent, "_current_api_request_id", "") or "",
++                "tool_call_id": tool_call_id or "",
++            },
++        )
+     return state
+ 
+ 
+--- a/tools/registry.py
++++ b/tools/registry.py
+@@ -1077,6 +1077,9 @@
+             # Plugin contract (plugins/AGENTS.md): optional context kwargs (task_id, session_id, user_task,
+             # parent_agent, ...) are signature-inspected like hook payloads, so a narrow ``handle(args)``
+             # plugin handler is not broken by every field the dispatcher injects (#68318).
++            from tools.caller_context import current_caller
++            if 'parent_agent' not in kwargs and (caller := current_caller()) is not None:
++                kwargs['parent_agent'] = caller
+             kwargs = _kwargs_accepted_by(entry.handler, kwargs)
+             if entry.is_async:
+                 from model_tools import _run_async
+--- /dev/null
++++ b/tools/caller_context.py
+@@ -0,0 +1,18 @@
++"""Context-local live caller for plugin tools, including discovered bridge calls."""
++from contextlib import contextmanager
++from contextvars import ContextVar
++
++_CALLER=ContextVar('tool_caller',default=None)
++
++
++def current_caller():
++    return _CALLER.get()
++
++
++@contextmanager
++def tool_caller(agent):
++    token=_CALLER.set(agent)
++    try:
++        yield
++    finally:
++        _CALLER.reset(token)

@@ -1,0 +1,24 @@
+{
+  "disabled": [
+    "api-integration-review",
+    "architecture-diagram",
+    "ascii-video",
+    "baoyu-infographic",
+    "blocked-page-recovery",
+    "claude-design",
+    "design-md",
+    "email-inbox-triage",
+    "gif-search",
+    "himalaya",
+    "humanizer",
+    "manim-video",
+    "obsidian",
+    "p5js",
+    "paired-antibody-generation",
+    "popular-web-designs",
+    "songsee",
+    "songwriting-and-ai-music",
+    "xurl",
+    "youtube-content"
+  ]
+}

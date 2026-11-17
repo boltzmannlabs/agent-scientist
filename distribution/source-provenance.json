@@ -1,0 +1,2456 @@
+{
+  "source": "/home/boltzmann20/storage2/Perception_agent",
+  "commit": "e327fb9d3622dea683349e5804f8f416fd031b8c",
+  "files": [
+    {
+      "source": "plugins/boltzmann/CONTRACTS.md",
+      "destination": "science/boltzmann/CONTRACTS.md",
+      "sha256": "651f7827f5a4885f74780eaadce50477feeb8d0be0e874575b3075834ba26ddc"
+    },
+    {
+      "source": "plugins/boltzmann/MONITORING.md",
+      "destination": "science/boltzmann/MONITORING.md",
+      "sha256": "7621c9135ff1ef21ae4d30235378a48e4536c5e1981ebc0574503850865a5c41"
+    },
+    {
+      "source": "plugins/boltzmann/READINESS_AUDIT.md",
+      "destination": "science/boltzmann/READINESS_AUDIT.md",
+      "sha256": "4a8089d2970349550f09233f481293aa623f1d652d689dde652e97d191c3d069"
+    },
+    {
+      "source": "plugins/boltzmann/README.md",
+      "destination": "science/boltzmann/README.md",
+      "sha256": "ffa8471d562655beec7768c8220ef6f003f5786b884f9434286486f37b287d45"
+    },
+    {
+      "source": "plugins/boltzmann/__init__.py",
+      "destination": "science/boltzmann/__init__.py",
+      "sha256": "77bafa4e84f20ad9a0dfbf8873a83f54ebff1444f0e22a388c6de5a3c6061fda"
+    },
+    {
+      "source": "plugins/boltzmann/auth.py",
+      "destination": "science/boltzmann/auth.py",
+      "sha256": "a1413adacccb12e5a1c75a17643066ab4e754b40485e367b49fd2d120180219c"
+    },
+    {
+      "source": "plugins/boltzmann/authentication.py",
+      "destination": "science/boltzmann/authentication.py",
+      "sha256": "1264a9db95b8586c9efb4b045905a4429f52e42c6997727160b4370c70e1ca16"
+    },
+    {
+      "source": "plugins/boltzmann/boltzmann_mcp_server.py",
+      "destination": "science/boltzmann/boltzmann_mcp_server.py",
+      "sha256": "9ce2e20c65390238410e991621d3d85245b896ecdc424ad5b971c8312eb04c41"
+    },
+    {
+      "source": "plugins/boltzmann/boltzyme_tools_input_sequence_validation.py",
+      "destination": "science/boltzmann/boltzyme_tools_input_sequence_validation.py",
+      "sha256": "b7303b7d7238e6f9c34f7414295704cbeb0591a0a0a8ab1e44fea815f8ab7411"
+    },
+    {
+      "source": "plugins/boltzmann/boltzyme_tools_input_structure_validation.py",
+      "destination": "science/boltzmann/boltzyme_tools_input_structure_validation.py",
+      "sha256": "7930511a992e291f3fed948767b4e8c960bdd4a6db42e5671fa48a73fa3212b7"
+    },
+    {
+      "source": "plugins/boltzmann/contract_docs.py",
+      "destination": "science/boltzmann/contract_docs.py",
+      "sha256": "adeb15cf5b7d78568f9d077b7efb82da405002c51362ff103e8dfa479108da5a"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/agriculture-properties/contract-draft.json",
+      "destination": "science/boltzmann/contract_sources/agriculture-properties/contract-draft.json",
+      "sha256": "1bcc11fbd05cdc0de55b196bf897cd5ca09684de72f56b664208de6653a6e1f7"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/agriculture-properties/deployed-worker-openapi.json",
+      "destination": "science/boltzmann/contract_sources/agriculture-properties/deployed-worker-openapi.json",
+      "sha256": "bc356345a42abcce90bf2ec615ab336512330cb69f82065f0ca5db55c782652c"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/agriculture-properties/verification.json",
+      "destination": "science/boltzmann/contract_sources/agriculture-properties/verification.json",
+      "sha256": "2c017bd7f5686c3a67bbcb8aa3e944384cf0f78009c433ffeaa56ccf97c3ad77"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/availability-audit-before-standardization.md",
+      "destination": "science/boltzmann/contract_sources/availability-audit-before-standardization.md",
+      "sha256": "6e10e96045d9057ec9048a7b494e199e5984d43e3e3cbc6dc368cc4c96ad8349"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/diagnostic-collections.csv",
+      "destination": "science/boltzmann/contract_sources/diagnostic-collections.csv",
+      "sha256": "8205f4e5cddc2b914d7ddd55ce4f99ea96f66d7f0c9442f967dedfb9e121babd"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/enzyme-tools-2026-10-22/bundle-readme.md",
+      "destination": "science/boltzmann/contract_sources/enzyme-tools-2026-10-22/bundle-readme.md",
+      "sha256": "1855707cba9620cd66988c81b15855a1c2fedc15a1e936aa047d6f74891cfd2f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/enzyme-tools-2026-10-22/bundle-records.json",
+      "destination": "science/boltzmann/contract_sources/enzyme-tools-2026-10-22/bundle-records.json",
+      "sha256": "0e8f7f5ea0dc2d2dc983e802b37da8497eaf82695d8ed852a2b8ecf3b5397452"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/enzyme-tools-2026-10-22/notebook-payload-evidence.json",
+      "destination": "science/boltzmann/contract_sources/enzyme-tools-2026-10-22/notebook-payload-evidence.json",
+      "sha256": "24ba354a08f8cbb5492c94513a68216a4fb026c231f1cdde9ca23514349d1f75"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/enzyme-tools-2026-10-22/openapi-snapshot.json",
+      "destination": "science/boltzmann/contract_sources/enzyme-tools-2026-10-22/openapi-snapshot.json",
+      "sha256": "0b7f16cb0ba04e076214476aee64671ac01ce401fc34dd849cba3db5f5bde44f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/enzyme-tools-2026-10-22/provenance.json",
+      "destination": "science/boltzmann/contract_sources/enzyme-tools-2026-10-22/provenance.json",
+      "sha256": "23c45316aff5f01af277646673d2b2efd8858cb408ade811959dabcfe082d843"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/additional-tools.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/additional-tools.md",
+      "sha256": "0aa153ef5f8029d4d565b513381db34d4354388ab610be01c5f55cf06339c50f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/boltchem_tools.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/boltchem_tools.md",
+      "sha256": "9e5a731dadc6939b493c6a3e46d4ab7fa3d4e5df2537af3594fc5e0a4b6881d8"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/boltpro-clarification-catalog.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/boltpro-clarification-catalog.v1.json",
+      "sha256": "57ed16032c9616cb09890f99702055a557ee9d47c8168a3a12cc2af2982f588e"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/clarification-public-evidence.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/clarification-public-evidence.v1.json",
+      "sha256": "4997272599e71e1fb9eaf7a7ba39ba8ad9e8ecc85ceec29ab7d582acdc3033e2"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/execute_code-boltzmann-patterns.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/execute_code-boltzmann-patterns.md",
+      "sha256": "ba9a2c76b80a489412789b11575227fc98d690782cfe39b9580289f41bd0a40f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/file-input-contracts.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/file-input-contracts.v1.json",
+      "sha256": "4f71d5e6901ef54e7a08b666bacfd532a9b3931c4619bae2b0185bb3b260e323"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/input-limits.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/input-limits.v1.json",
+      "sha256": "91b5cdfab06b925768395511f19f41b99cf8959a5d525cbb0c4ef768587cc11b"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/module-registry.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/module-registry.v1.json",
+      "sha256": "2b2da4ec12b3df50cf12d977287cb60b087918d5fae4f996e3190415f7a41c69"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/molecular-dynamics.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/molecular-dynamics.md",
+      "sha256": "7005fb13a38ee0497b351f31fa4fb94bc849a693fa617cc812d6341ceb58c6e0"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-antibody-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-antibody-generation.md",
+      "sha256": "4dac65b9a1adb8fb07f2bf897e4560f7be7b19eaa50eb876b03a4199450ffdec"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-docking.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-docking.md",
+      "sha256": "d011edc58fecf5a7e25a65e5e3f3721f5e5e40416d4292707d4c298af6ad77c5"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-enzyme-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-enzyme-generation.md",
+      "sha256": "574a506eb36a1a0f13f83c30f0bf4b68a16a3f102c190a788f6715d5f0dd8112"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-generative-design.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-generative-design.md",
+      "sha256": "f3b282f7cbbafb98f86e624f3d2612b6ab29e49a38bf4128c7d12529dc7aebe6"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-optimization.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-optimization.md",
+      "sha256": "622858574d0c38751ce859be3ac1fe23e151ffcebd3e6b39cd1ee051faa3982d"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-peptide-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-peptide-generation.md",
+      "sha256": "ee8ae4d334a889acd44e94a156c2aa86ca458b2a741da18d0db9f1a39d470c07"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-peptide-workflow.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-peptide-workflow.md",
+      "sha256": "123f9e8d216c4c02a69a6023f23122463f3245d3d768a550d3a92d91840dd7fd"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-property-prediction.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-property-prediction.md",
+      "sha256": "47b05e8a4baf1b1ced5d3d8c9f52e6640c3a4d0d933a0efec28fefb4885e44ec"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-structure-prediction.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-structure-prediction.md",
+      "sha256": "0a2ec7ada87b9f0b5d98b672cf394e0d496047b5ad1cbf05450df91df3f0fa8c"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-target-aware-antibody.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-target-aware-antibody.md",
+      "sha256": "df869daef9225bc18226aef7c991b40270a95fb6062d0df05ac0c0c8a9023518"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/protein-toolbox.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/protein-toolbox.md",
+      "sha256": "6e5576e553732462eccb2c05b4d24753c000598e2e513d7be217b3ce6130e3a9"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/quantum-chemistry.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/quantum-chemistry.md",
+      "sha256": "f51eaf0fdd8b743c630590ceca7ce72b8be400fa9ba62ee7bee544f244864389"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-binding.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-binding.md",
+      "sha256": "663a28653bf22bd65af5d530ccb6aed3a45dd3108c9183480fce1a0a69042b12"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-circrna.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-circrna.md",
+      "sha256": "9c700209200a82e1b18d254b663b73d5f62cec7462a3e37a62e529dc139038a3"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-generation.md",
+      "sha256": "7727b9d076e728c937bda6ad336c5ddcffecb7dd503bf668bb71a7508d305a04"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-grna-design.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-grna-design.md",
+      "sha256": "cb95c6aec7b1ae141cb1f0c1c48cb19641e4fae0a3fe5f2853d09cf1a3b09047"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-inverse-fold.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-inverse-fold.md",
+      "sha256": "d35a29901c9e3ac50bda908571282d1efdaa044714eaed3723ddc53ae5a761af"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-property-prediction.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-property-prediction.md",
+      "sha256": "873fc3fe57b32aceb9d61e1b5a2d6e42c374fff854b70d08b2637bec66762762"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-structure-prediction.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-structure-prediction.md",
+      "sha256": "695be046ab739e5e31bfce8af690031b6d25bc8c0c5a72418277f10988c6419b"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/rna-translation-codon.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/rna-translation-codon.md",
+      "sha256": "dc1d90007f1500bea026ec72ac95ac10182a4ba6c4b223b37127957e3ebb9b0f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-enumeration.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-enumeration.md",
+      "sha256": "3959f2f2c742d8ffae97b1b9184c41a699108e25d295c2f83ff846eed2ebe286"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-optimization.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-optimization.md",
+      "sha256": "80d708a66c0438ec020b6354fee3753393e246cd6e112c33a02936508112569a"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-pharmacophore-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-pharmacophore-generation.md",
+      "sha256": "a9a83dafa00d8a65829c0070e9576be526acee47a189467a13ba21bf2ae97e8b"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-qspr.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-qspr.md",
+      "sha256": "b8868620928f6d1d37858806b841d5a3d0faf1b16217227d63cbeeffb2797f8e"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-random-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-random-generation.md",
+      "sha256": "4d112cda529406f0af54a6c4d0b1da54d5682aec02ef87473ce720b2b23533e8"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-screening.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-screening.md",
+      "sha256": "cc072bfea252cc58dc66b5150c639e4a21273c7a73eb670d27e60e9c24fc8582"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-structure-generation.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-structure-generation.md",
+      "sha256": "68d760c135f4f2e3312115db6ca6a8f6b517023e8b20a592da073e528d4a0312"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/small-molecule-toolbox.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/small-molecule-toolbox.md",
+      "sha256": "11f8225ca4f7c412288b77e4ff569c8a2babba32f3cce92c41f7eb041b1d7b27"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/synthetic-forward-reaction.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/synthetic-forward-reaction.md",
+      "sha256": "bab3035164d36c4e85fe8be90b06e1499a325dd1bfbc4bc7c4e1fcd8b3c80f3f"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/modules/synthetic-retrosynthesis.md",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/modules/synthetic-retrosynthesis.md",
+      "sha256": "6ba056dfcb9ff3dae508c86048a66071e4fd7e2b12110c547ea58cde94f29af0"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/tool-clarification-contracts.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/tool-clarification-contracts.v1.json",
+      "sha256": "87c138f69a4c9fc74c2bc98b00dedcb0fec82a999395935c7ae3cc9b55f2afab"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/tool-collection-inventory.csv",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/tool-collection-inventory.csv",
+      "sha256": "acf2ef3ea599776e8ae0cd643bea4183c7f5c353ada25372b116c30db44a6e5a"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/tool-contract-template.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/tool-contract-template.v1.json",
+      "sha256": "423e2627f59b8ef41c458d4b3df30a0bef270cb3c6cd198d2d585763f4296230"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/legacy-v1/tool-contracts.v1.json",
+      "destination": "science/boltzmann/contract_sources/legacy-v1/tool-contracts.v1.json",
+      "sha256": "9a7f28422b05d63ca9b1256d5da7ba63aa51297b72dcfa7521557653d39bb90a"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/ligand-pharmacophore-reconciliation.md",
+      "destination": "science/boltzmann/contract_sources/ligand-pharmacophore-reconciliation.md",
+      "sha256": "0897453a2c5b3a1c389bc251887a2184436599b02439191cd9fb34ce773d0ea1"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/standardization-record.v1.json",
+      "destination": "science/boltzmann/contract_sources/standardization-record.v1.json",
+      "sha256": "ae60d78e02bb53495306cd973604398aa776d3ebb53413a994a0611af4106abd"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/verification-2026-10-14.csv",
+      "destination": "science/boltzmann/contract_sources/verification-2026-10-14.csv",
+      "sha256": "bb85541d9d6769c66e0e7225c50a724d0a248784853de6e69338c367b1ad901e"
+    },
+    {
+      "source": "plugins/boltzmann/contract_sources/verification-2026-10-14.json",
+      "destination": "science/boltzmann/contract_sources/verification-2026-10-14.json",
+      "sha256": "01e6b12ff9a6bbab3cc4bf1b632d1e93e5fa2bac3e50ffb6b3ae5d0fd5e9820e"
+    },
+    {
+      "source": "plugins/boltzmann/contracts.py",
+      "destination": "science/boltzmann/contracts.py",
+      "sha256": "0a78187a8e5c39eb4bb56a4d2bea8561abddfc12831949b574309013f2b32e48"
+    },
+    {
+      "source": "plugins/boltzmann/enzyme_validation.py",
+      "destination": "science/boltzmann/enzyme_validation.py",
+      "sha256": "1424d8e085578dd6cbbcf2ff3d07dba03afcaa1040b3e0b384e470df261b0ec4"
+    },
+    {
+      "source": "plugins/boltzmann/execution_policy.py",
+      "destination": "science/boltzmann/execution_policy.py",
+      "sha256": "ad1f0e163e76894d95afbce769c348e531220973426b359e100e553ccbc1ebf0"
+    },
+    {
+      "source": "plugins/boltzmann/file_validation.py",
+      "destination": "science/boltzmann/file_validation.py",
+      "sha256": "76ce5ca0915fe14d301adfbf7881e75cb1ff1cc2352ec1bf36466f4c6413a0f1"
+    },
+    {
+      "source": "plugins/boltzmann/job_continuation.py",
+      "destination": "science/boltzmann/job_continuation.py",
+      "sha256": "0643ea9332758277d3c8efc5fe5a7ea4e4f545e7ef901584418190ee88262715"
+    },
+    {
+      "source": "plugins/boltzmann/job_monitor.py",
+      "destination": "science/boltzmann/job_monitor.py",
+      "sha256": "ae01df9a5f30bfc57916ff3e1f8eb7d5b8e1769e2e0c91712f0caf803150cdcf"
+    },
+    {
+      "source": "plugins/boltzmann/job_notifications.py",
+      "destination": "science/boltzmann/job_notifications.py",
+      "sha256": "3c8d28b959a266aebbb1336fa8f709712378f35a23b37ac3c34e0f356ae3ba74"
+    },
+    {
+      "source": "plugins/boltzmann/job_routes.py",
+      "destination": "science/boltzmann/job_routes.py",
+      "sha256": "05e0121b7b7bacab4f993986e9b08f84bafc07750c50f7ffe74d495c6732b1c5"
+    },
+    {
+      "source": "plugins/boltzmann/job_store.py",
+      "destination": "science/boltzmann/job_store.py",
+      "sha256": "3a85cb6d4a2941e3164d5823d6464cb3454d50ac40e56f6503ac9de736ea0d95"
+    },
+    {
+      "source": "plugins/boltzmann/model_client.py",
+      "destination": "science/boltzmann/model_client.py",
+      "sha256": "f1d81ccf1c6492bc74874acaf626aba58f709f0c1149b466a3f44161c7d9c217"
+    },
+    {
+      "source": "plugins/boltzmann/model_context.py",
+      "destination": "science/boltzmann/model_context.py",
+      "sha256": "7ebe1b8a747a63d79ca22171fb59f9b4737fd5422d35cd1b719034748c898894"
+    },
+    {
+      "source": "plugins/boltzmann/model_gateway.py",
+      "destination": "science/boltzmann/model_gateway.py",
+      "sha256": "26e0b07d871e4a95be21cb17842b1e022c6c1f974ded9e56f497c18ad24cf264"
+    },
+    {
+      "source": "plugins/boltzmann/model_response.py",
+      "destination": "science/boltzmann/model_response.py",
+      "sha256": "2b56311c547124363f31a188bc1a1fe54b7bc6837e7f001344c3cf1dd4f63b3e"
+    },
+    {
+      "source": "plugins/boltzmann/nodeapi_helpers.py",
+      "destination": "science/boltzmann/nodeapi_helpers.py",
+      "sha256": "d13dc4a722b648c37e65800cb80f2048f74e3b0684e0af5deb296a61a41d5b14"
+    },
+    {
+      "source": "plugins/boltzmann/onboarding.py",
+      "destination": "science/boltzmann/onboarding.py",
+      "sha256": "6ff77b52200843252abcb04313141f7c6e1786fa1e51b623a774468ccb56db40"
+    },
+    {
+      "source": "plugins/boltzmann/output_paths.py",
+      "destination": "science/boltzmann/output_paths.py",
+      "sha256": "62816a833f12cf9df7c24a0998db06bf331bad3af1028245b723b1a91e263666"
+    },
+    {
+      "source": "plugins/boltzmann/plugin.yaml",
+      "destination": "science/boltzmann/plugin.yaml",
+      "sha256": "a27f1bf11b79ea13727ac5a82eddbc75c1e5a713408eee8591b06dc732b35662"
+    },
+    {
+      "source": "plugins/boltzmann/polling_display.py",
+      "destination": "science/boltzmann/polling_display.py",
+      "sha256": "4ba486b3bf7676f40f014a13fe43cece615930563446cd3357375125fab3e540"
+    },
+    {
+      "source": "plugins/boltzmann/preflight.py",
+      "destination": "science/boltzmann/preflight.py",
+      "sha256": "575617ffe45ccceb525de5ec389042847de6d863132ecce3be18e1a87d4a3d1b"
+    },
+    {
+      "source": "plugins/boltzmann/receipt_cli.py",
+      "destination": "science/boltzmann/receipt_cli.py",
+      "sha256": "4f698919607c0f0473de2761cfb32f681f8ededc4967acaa3d886999d42324ec"
+    },
+    {
+      "source": "plugins/boltzmann/receipt_store.py",
+      "destination": "science/boltzmann/receipt_store.py",
+      "sha256": "5bc927455520fa6129c52acc1574965a8d19dc30cb79d7934e25502a2a52ab59"
+    },
+    {
+      "source": "plugins/boltzmann/results.py",
+      "destination": "science/boltzmann/results.py",
+      "sha256": "b3c8f8030eb4d428e14432090c95879ee5ba88a981c8588cf195317b2f60f48a"
+    },
+    {
+      "source": "plugins/boltzmann/schemas.py",
+      "destination": "science/boltzmann/schemas.py",
+      "sha256": "2efa1a60eaaa442070ac6a10c7eba781b6f6df234072b34549166efb2265acff"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/DISTRIBUTION.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/DISTRIBUTION.md",
+      "sha256": "7e909d3842683ed0d6574d636354454186bf24e715404cb01569bfdbaa3e3748"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/SKILL.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/SKILL.md",
+      "sha256": "1fa275450fd4d3859a06598a2f6e7dc5460fbbda604cc1a5c6d2471225699782"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/agriculture-properties.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/agriculture-properties.md",
+      "sha256": "ee6cac7cac147f8896e3b2c4ec5f8dabcd0fe976159688c0cdd51fc1fa3fe30d"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/boltchem-product-guide.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/boltchem-product-guide.md",
+      "sha256": "c2817d083aeb5642b5865cd0720129408464d925dbd48cc97e06909969dff8bc"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/enzyme-tools-guide.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/enzyme-tools-guide.md",
+      "sha256": "d138643077d96e3f2dac5052d86e3467c4b168c230d54b40a73b5f7f84197171"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/file-input-contracts.v1.json",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/file-input-contracts.v1.json",
+      "sha256": "8239b992cafa088e0fdd6c53c4ad24d04a4873686fbd235a06e5c9d6bf0f566d"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/input-limits.v1.json",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/input-limits.v1.json",
+      "sha256": "cdcf0c925809867e57c1f54a9c801110fb20f4f01358b8fda17494b35d5d98da"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/ligand-pharmacophore-inputs.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/ligand-pharmacophore-inputs.md",
+      "sha256": "572e909c4fadb37a5280e0fef3deee223d70fb53b795d789d74872aa56f27891"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/catalytic-geometry-template.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/catalytic-geometry-template.md",
+      "sha256": "fb4e7e6ba1a4f327117d93e5627eb47d13029cd247b57a685ceb64b017800ba0"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/molecular-dynamics.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/molecular-dynamics.md",
+      "sha256": "e98a512abdce0a03fdf9b3283bceb6ace3be2f5e02597e4120bc630c7ebb5ee9"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-antibody-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-antibody-generation.md",
+      "sha256": "1c275b19c7b55c6c260f535c87b84dfb2dd0a29979f3c7b278f451802040aa6c"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-docking.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-docking.md",
+      "sha256": "a6b29946b92e74b3a64caaea668c9d4e27a5b69bfbc317f731674f22bdae467c"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-enzyme-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-enzyme-generation.md",
+      "sha256": "fd1725db838d3a4bdcbc58b1e62df297454e4f88d98632546e5a6f52196024a1"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-generative-design.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-generative-design.md",
+      "sha256": "8f40a194d6c179dc0ce4e19a07b489a9d3c713894ae8c3e1c5eb17c34ff22b63"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-optimization.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-optimization.md",
+      "sha256": "58eb8b16fb8a3a2fa5c647d4c85a2ad0df24bd898ad0f8defdb4adc8c55cc4aa"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-peptide-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-peptide-generation.md",
+      "sha256": "9ff0f6f572bb9645727d42f4114307af3a5d88063de3f89bfcbed627f568a809"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-peptide-workflow.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-peptide-workflow.md",
+      "sha256": "0fc6da737a6c8e33635c7517eac39fd6b301960ef9d0247efa769f4c4d7f1d51"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-property-prediction.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-property-prediction.md",
+      "sha256": "269d487ab5f1f49b8ed3bf72b37fe400595cd507ab9d7eb035e0701dab3d6f16"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-structure-prediction.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-structure-prediction.md",
+      "sha256": "3650dbc5e3a66d9347473090349c4dd565330fa4b0be8e4213eb3d8b8627bef4"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-target-aware-antibody.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-target-aware-antibody.md",
+      "sha256": "753ca5a4deb0ec34a475b1680b0189c72acde3882bf6d3e843c74d5d0e7718af"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-toolbox.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-toolbox.md",
+      "sha256": "b1adb8e09f9ab2d5ade5efed0420466736f235cad56a71f131fc54f728923794"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/quantum-chemistry.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/quantum-chemistry.md",
+      "sha256": "a10e3f6234f0085ba64a00d0d119c08631ebf36513351d4aed0cb8fdf9b2c19a"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rfd3-advanced-fields.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rfd3-advanced-fields.md",
+      "sha256": "04caf1134110d52092d2596cbfd6e224446c9bdbf33c8c0c9804fd7def2c7656"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-binding.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-binding.md",
+      "sha256": "400f0d2cf5486feb2aaf9e124b510d70c2b32b902876837e8d1f73e7caac88b2"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-circrna.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-circrna.md",
+      "sha256": "a37543a3ddc4b7d7ad5435b33821a3612ccdeb72d5545fa62b7705ea623da01b"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-generation.md",
+      "sha256": "0d4e04ab779b1d27a395b85b569a0185f703b2aa2f4bf45c5148e0f635929f5d"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-grna-design.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-grna-design.md",
+      "sha256": "bbdd9966559677bb2fbbc2b3bee42733b1b171307261051f6b3a6c9725a3bd59"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-inverse-fold.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-inverse-fold.md",
+      "sha256": "9bb6b3fe677b295d107feb8844a95f1649ebab2fb6af87cde431af142bfb2082"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-property-prediction.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-property-prediction.md",
+      "sha256": "d627b4b61162286b578634eeaf7254e0b9921abdfda51342dec1cfb1f8331ed9"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-structure-prediction.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-structure-prediction.md",
+      "sha256": "5d1162204a9e6dce3838ee78afac5787cd006cadbf6e14bea4f97552e46e9291"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/rna-translation-codon.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/rna-translation-codon.md",
+      "sha256": "47f267767cf6ae7b924be8fc6eb9f064a4f528c22deee017cc14d53e0dc208b0"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-enumeration.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-enumeration.md",
+      "sha256": "5972a79b3b791f8b5523d789dd7789f302e4b57b1fa3520c7e42842ca50eb4ed"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-optimization.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-optimization.md",
+      "sha256": "a088fb565ab367935bd66bc9a4b8143902bef77a6c02bdb8d29b4686808fcebe"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-pharmacophore-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-pharmacophore-generation.md",
+      "sha256": "2e082d4023b14a14bb887eb3b7d6b0b1be4d5286135e40c356d2124755032a99"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-qspr.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-qspr.md",
+      "sha256": "47a7cfd151c241dc64d1451ea503317b0996afa718bd0667c8bbcb82edc5fd87"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-random-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-random-generation.md",
+      "sha256": "8395bc2e43d0f1622bba318aeb7ec58702798c01e71b244b55e931ce0ea6a0cb"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-screening.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-screening.md",
+      "sha256": "210a84a94aba8a9978da73e39a08d914563332c26efff709f759cd8d78be06ba"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-structure-generation.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-structure-generation.md",
+      "sha256": "1a1c68af3c8e3976df050314865f24954324ed85a7847390a6beaef1491b532a"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-toolbox.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/small-molecule-toolbox.md",
+      "sha256": "4e18bcf4d11fe72a62cf9ba9bdb43174186f9979940724833af9debded1e7f83"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/synthetic-forward-reaction.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/synthetic-forward-reaction.md",
+      "sha256": "b0042c6de90939a52cec21a91d056a46ee0d597b5d4b8e1881ddae0c6f6f8da0"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/synthetic-retrosynthesis.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/synthetic-retrosynthesis.md",
+      "sha256": "8292c6fa58b49407ac6c4bec9410eba8e81ce74584e3ac6dbe6ca6c9bd18f8ff"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/molprobity-ligand-bundles.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/molprobity-ligand-bundles.md",
+      "sha256": "c8c6e5545e9557d57059aa94b3a9b55ccf820409d8c7ff2fc517204d4ad93503"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/peppatch-dual-analysis.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/peppatch-dual-analysis.md",
+      "sha256": "e76428a49e6659807e8377a1afccb32bbcec8938cb1d8f1961fc9e0ec16b2812"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/tool-contracts.v1.json",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/tool-contracts.v1.json",
+      "sha256": "cc2a2621b76531b3c6d3ec061e890d26d9db711d853fdad8a07ff8b436ce46c5"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/tool-status-fetch.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/tool-status-fetch.md",
+      "sha256": "7f7a3f9620f08637b671bfa190a13038b07f587571c198dd3e543b3bc98d8a0b"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/scripts/peptide_fasta_to_smiles.py",
+      "destination": "science/boltzmann/skills/boltzmann-tools/scripts/peptide_fasta_to_smiles.py",
+      "sha256": "d2d0cb05b3dcb8115b8a0a3130ce8f7151e1e31a4797db3f3993346bae2ffa23"
+    },
+    {
+      "source": "plugins/boltzmann/tools.py",
+      "destination": "science/boltzmann/tools.py",
+      "sha256": "eee906c83792d262ae907fe8d672a78177e67349b802840de028836b3696ab30"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/LICENSE.upstream.md",
+      "destination": "science/skills/bioinformatics/biopython/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/SKILL.md",
+      "destination": "science/skills/bioinformatics/biopython/SKILL.md",
+      "sha256": "b9972d54743ca760ffbbbe2b14e2f45f966b8704a13256278932c9cd76cecca1"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/provenance.json",
+      "destination": "science/skills/bioinformatics/biopython/provenance.json",
+      "sha256": "13c9d01c67935c7c8c52be282b37eb8e39fed7e48ddf40b2f80019994295ec00"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/advanced.md",
+      "destination": "science/skills/bioinformatics/biopython/references/advanced.md",
+      "sha256": "b7390943cf2dcbb35b28cbec55d7058e230564b2a1c00157e1ace08111c8fab3"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/alignment.md",
+      "destination": "science/skills/bioinformatics/biopython/references/alignment.md",
+      "sha256": "977c012dfffb7416428a520953d013ae72f5940fb035fff6d4160ce92e3a6886"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/blast.md",
+      "destination": "science/skills/bioinformatics/biopython/references/blast.md",
+      "sha256": "8f0e08f2289c30563f9dc7dabbd15ef90bac99aa8a34e35d20161609fd74885d"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/databases.md",
+      "destination": "science/skills/bioinformatics/biopython/references/databases.md",
+      "sha256": "46b622b0ca455285607976a30ead64c42e7b960675c695052aba041f88452b67"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/phylogenetics.md",
+      "destination": "science/skills/bioinformatics/biopython/references/phylogenetics.md",
+      "sha256": "236b08a63dcbbeea3757dee8eaf337576149aec0abfcf93ac188bc909858f9d4"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/sequence_io.md",
+      "destination": "science/skills/bioinformatics/biopython/references/sequence_io.md",
+      "sha256": "90de64411ea6929794057fbabf4d6bb180e31a8cf188a97a2c1847d6772fb182"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/structure.md",
+      "destination": "science/skills/bioinformatics/biopython/references/structure.md",
+      "sha256": "873ebde4534bcef0cd47c185d03c1713a5e07690d9bcbece3c1aed06ee4a9079"
+    },
+    {
+      "source": "skills/science/bioinformatics/biopython/references/upstream-workflow.md",
+      "destination": "science/skills/bioinformatics/biopython/references/upstream-workflow.md",
+      "sha256": "6f4142a67d812e88e3afa2ebdbaaf714f4f74860d0d1dc6834680ea9a32a9a92"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/LICENSE.upstream.md",
+      "destination": "science/skills/bioinformatics/bioservices/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/SKILL.md",
+      "destination": "science/skills/bioinformatics/bioservices/SKILL.md",
+      "sha256": "dd2e41542796a5dcc0be4b3ace6d0b65c93f72431a537fa30d7fad6f15a9c570"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/provenance.json",
+      "destination": "science/skills/bioinformatics/bioservices/provenance.json",
+      "sha256": "fb0ecc7983806b74a20fe8cb6b1912fff53e3fe028cdc19f13d8e03a4c9dc836"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/references/identifier_mapping.md",
+      "destination": "science/skills/bioinformatics/bioservices/references/identifier_mapping.md",
+      "sha256": "02fe1d022d767379e718f717c47d79c23dbfb2e5dd7c84e1abe678d6924b9ba5"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/references/services_reference.md",
+      "destination": "science/skills/bioinformatics/bioservices/references/services_reference.md",
+      "sha256": "7aeaa8092373c9a0ae9cd940ea48f4f408bd9edc3f3d72534cc0fb42d2374dea"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/references/upstream-workflow.md",
+      "destination": "science/skills/bioinformatics/bioservices/references/upstream-workflow.md",
+      "sha256": "f378b4031a9c0bbc200d331d0d2e2376282fd911750f7e2230fa9373855d523a"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/references/workflow_patterns.md",
+      "destination": "science/skills/bioinformatics/bioservices/references/workflow_patterns.md",
+      "sha256": "8091df68ff1a70e623ee0aff6cc73e79224a8725e63379e858ca0705894eda41"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/scripts/batch_id_converter.py",
+      "destination": "science/skills/bioinformatics/bioservices/scripts/batch_id_converter.py",
+      "sha256": "488b3b95a7b43e5cd97ebd8ccead0be81364efadde7b535bb387ccf28d9cfe4f"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/scripts/compound_cross_reference.py",
+      "destination": "science/skills/bioinformatics/bioservices/scripts/compound_cross_reference.py",
+      "sha256": "73654c4838d136d88b189718f67e08b30a72249ee779b4e57bd62a6cab316f32"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/scripts/pathway_analysis.py",
+      "destination": "science/skills/bioinformatics/bioservices/scripts/pathway_analysis.py",
+      "sha256": "59ed88cbddc01a3c1fab7c1caf04349482c338b0b71d537bae189149a4e50b36"
+    },
+    {
+      "source": "skills/science/bioinformatics/bioservices/scripts/protein_analysis_workflow.py",
+      "destination": "science/skills/bioinformatics/bioservices/scripts/protein_analysis_workflow.py",
+      "sha256": "820ca720822b79397949d6a53cf989c69c9dacb09a983be40dd16a0317228dd5"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/LICENSE.upstream.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/SKILL.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/SKILL.md",
+      "sha256": "263ee371cc467fb78b410b66d8fe4a8ff462d7c9eae721a126f0152e5173c21c"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/provenance.json",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/provenance.json",
+      "sha256": "922338b1baff7f30b008efc45b60e90edf19455d2c9e29d21beecc7e1ff8e85f"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/references/databases-and-gene-sets.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/references/databases-and-gene-sets.md",
+      "sha256": "cae6bf506df2e111c02f5c4b2edc53d4414e2556604799d1b8981d21147c1cad"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/references/gseapy.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/references/gseapy.md",
+      "sha256": "bcbc6c42facaae9d8e5230a889cf7307b8d919b128a0d6b36e6ba1cc60f10da5"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/references/interpretation.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/references/interpretation.md",
+      "sha256": "b991dbcf2e1858817475131ebeeac6fca6478e91c27a071b07566ecb82473722"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/references/upstream-workflow.md",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/references/upstream-workflow.md",
+      "sha256": "7aa7654ec3f5ddbea25c30d66001b5a4309052af2bebe51fb00898167c1e6dd7"
+    },
+    {
+      "source": "skills/science/bioinformatics/pathway-enrichment/scripts/run_enrichment.py",
+      "destination": "science/skills/bioinformatics/pathway-enrichment/scripts/run_enrichment.py",
+      "sha256": "cad916bd1ac630a9cf7570bb71df4a495f57f18565c336b524e0144b2f1596ed"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/LICENSE.upstream.md",
+      "destination": "science/skills/chemistry/rdkit/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/SKILL.md",
+      "destination": "science/skills/chemistry/rdkit/SKILL.md",
+      "sha256": "bd69d3c0a326bcfb0442bed0982026e3a4c26fba3e0fb23bf39129547dd65b75"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/provenance.json",
+      "destination": "science/skills/chemistry/rdkit/provenance.json",
+      "sha256": "1db9df7dbc84354b30721d078f5be27f66f62b7078820809ca73ca63b8223616"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/api_reference.md",
+      "destination": "science/skills/chemistry/rdkit/references/api_reference.md",
+      "sha256": "01522edc55c660e7703114696008c0fc4490b26d4e404cf29fb556df1d579f05"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/core_capabilities.md",
+      "destination": "science/skills/chemistry/rdkit/references/core_capabilities.md",
+      "sha256": "2f9f77203f40e378f645c403de5a48697e58b10c64ad748a3a1cf7c6b7331c74"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/descriptors_reference.md",
+      "destination": "science/skills/chemistry/rdkit/references/descriptors_reference.md",
+      "sha256": "e0ff611da7b9267650c8678eb4c68b0ea47aed97bf16aeec2f7940ff14374b2e"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/smarts_patterns.md",
+      "destination": "science/skills/chemistry/rdkit/references/smarts_patterns.md",
+      "sha256": "03760a7b75817ad49c97730cd89e535558b8c6a0a897142c873a3f1f94a45028"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/upstream-workflow.md",
+      "destination": "science/skills/chemistry/rdkit/references/upstream-workflow.md",
+      "sha256": "f0619bf83686ce163bc4dde97b038d9822523e5d2216945feaf8975b58c50f2a"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/references/workflows_and_best_practices.md",
+      "destination": "science/skills/chemistry/rdkit/references/workflows_and_best_practices.md",
+      "sha256": "eca9c980aabb736760163e31c85fe559b60a2e639cdb88ce151eab0d0c501bab"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/scripts/molecular_properties.py",
+      "destination": "science/skills/chemistry/rdkit/scripts/molecular_properties.py",
+      "sha256": "ccedccdecfa1bb5290b41273bcb79e97cbca46dcfeec8bea7b344c654f923bdf"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/scripts/similarity_search.py",
+      "destination": "science/skills/chemistry/rdkit/scripts/similarity_search.py",
+      "sha256": "ad10e99fb6ebd757d8025cf7c5e28cfb8f6094113e1438febf500c4af2cbac4a"
+    },
+    {
+      "source": "skills/science/chemistry/rdkit/scripts/substructure_filter.py",
+      "destination": "science/skills/chemistry/rdkit/scripts/substructure_filter.py",
+      "sha256": "fba23b8af4de411afca4eb2e59fd3206f27f1ab27c9ae0f6653a3574324b526f"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/LICENSE.upstream.md",
+      "destination": "science/skills/computing/get-available-resources/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/SKILL.md",
+      "destination": "science/skills/computing/get-available-resources/SKILL.md",
+      "sha256": "ca43297b472f9b4efdaff7f6787306a58e93ef740f3401db865d3f9fd2ee9c33"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/provenance.json",
+      "destination": "science/skills/computing/get-available-resources/provenance.json",
+      "sha256": "73a7dda2dcc702e3c00cca4e1246caa1ff48d46d270ea2bfc2659bb0ac979b3b"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/references/resource_semantics.md",
+      "destination": "science/skills/computing/get-available-resources/references/resource_semantics.md",
+      "sha256": "3b4085d73cb4697b7b5776b6f7d3d62ff9bf3a2e18e773ec5ad70a209325b2b9"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/references/snapshot_schema.md",
+      "destination": "science/skills/computing/get-available-resources/references/snapshot_schema.md",
+      "sha256": "a5852a32fd56f503f4b4c7857090a039a7921e6ecae290b8b7796927358281ee"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/references/sources.md",
+      "destination": "science/skills/computing/get-available-resources/references/sources.md",
+      "sha256": "e570dd93116e337bb3203c463808194e236976e41df565e913e4549df631b346"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/references/upstream-workflow.md",
+      "destination": "science/skills/computing/get-available-resources/references/upstream-workflow.md",
+      "sha256": "5f3e80e422303bf80ac9c65fe253d3ea07a43682bc3f4232d5fcc951b16df873"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/scripts/_common.py",
+      "destination": "science/skills/computing/get-available-resources/scripts/_common.py",
+      "sha256": "cefeb42d44648b5636053cd3d3d4e08723b4e07df27daa8c8ca1e235d596ca42"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/scripts/accelerator_diagnostics.py",
+      "destination": "science/skills/computing/get-available-resources/scripts/accelerator_diagnostics.py",
+      "sha256": "1b39815180c32917a88574bbd1477f7e02e6861642e3926a60261274a06baaa8"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/scripts/detect_resources.py",
+      "destination": "science/skills/computing/get-available-resources/scripts/detect_resources.py",
+      "sha256": "010a24a0de4590bdafcf73a8a63ed7dbbcfc97e55d6edcf9a44e58e2f7b0f625"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/scripts/plan_workload.py",
+      "destination": "science/skills/computing/get-available-resources/scripts/plan_workload.py",
+      "sha256": "eb378d23db082ed3e389fb016fd5031ce196806a2c60031a45293cab5d8bc000"
+    },
+    {
+      "source": "skills/science/computing/get-available-resources/scripts/snapshot_tools.py",
+      "destination": "science/skills/computing/get-available-resources/scripts/snapshot_tools.py",
+      "sha256": "c636c2ae4993f5fcddd9520d85d80bcbad6cc3d4769fd85427cf8f2752dbc87d"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/LICENSE.upstream.md",
+      "destination": "science/skills/data-analysis/experimental-design/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/SKILL.md",
+      "destination": "science/skills/data-analysis/experimental-design/SKILL.md",
+      "sha256": "84bfcfdf156c8fcb45b0ebe6435495fe3589d3a0d4c728aa6b18e0d53c366d7e"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/provenance.json",
+      "destination": "science/skills/data-analysis/experimental-design/provenance.json",
+      "sha256": "ff92d35c73e6076a3ea209d04cf6c5480c34f831e110e395fe79fa31490dd35e"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/references/design_types.md",
+      "destination": "science/skills/data-analysis/experimental-design/references/design_types.md",
+      "sha256": "8c00ac63142f91db9e010082d491b0af25019aba0f161c72497a5df2c6ff8c55"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/references/factorial_and_doe.md",
+      "destination": "science/skills/data-analysis/experimental-design/references/factorial_and_doe.md",
+      "sha256": "2db506065a0fd36b699ad70063ce6a099055b9e676efc36790e098ed43319e0e"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/references/randomization_and_blocking.md",
+      "destination": "science/skills/data-analysis/experimental-design/references/randomization_and_blocking.md",
+      "sha256": "b4298ef74a5c744fa986507e158fa48044f0c762c3b404c0a0b063a0dbac3dca"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/references/sequential_and_adaptive.md",
+      "destination": "science/skills/data-analysis/experimental-design/references/sequential_and_adaptive.md",
+      "sha256": "bfffc806da8d84116535c4fd2f3b50f94e16e7addd38cca0b502c19df368b475"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/references/upstream-workflow.md",
+      "destination": "science/skills/data-analysis/experimental-design/references/upstream-workflow.md",
+      "sha256": "abc52432c93f5d566d3a1ccd50d529f6ef55ae84744a94e9cbc9d09a869b1929"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/scripts/doe_designs.py",
+      "destination": "science/skills/data-analysis/experimental-design/scripts/doe_designs.py",
+      "sha256": "50d9078c06c3609713ec48546f39685716757ab30a84fefe35b20883f7bf49c6"
+    },
+    {
+      "source": "skills/science/data-analysis/experimental-design/scripts/randomization.py",
+      "destination": "science/skills/data-analysis/experimental-design/scripts/randomization.py",
+      "sha256": "f0cf8bf7ba27a3381366b9cf03e30506d34a70670537d046e851c340187060f8"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/LICENSE.upstream.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/SKILL.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/SKILL.md",
+      "sha256": "f0bef81b8cd2b333181f494d5387d14018fb39ca1a8570bec0d0c8cad5aa7bad"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/assets/report_template.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/assets/report_template.md",
+      "sha256": "0f967f7b0d203816a683bbf536b9e4dec46c35e7f1d332d7f77e61ac40f13c7a"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/provenance.json",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/provenance.json",
+      "sha256": "931d2058ec84f62eabf77e7bf6334ac8089ec150d13acde4781803f85b51a329"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/bioinformatics_genomics_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/bioinformatics_genomics_formats.md",
+      "sha256": "e296b5e61204e4a4de0e3f4490d08e94438f65e63851d29445780d7150e6eddd"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/chemistry_molecular_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/chemistry_molecular_formats.md",
+      "sha256": "077a97025a52904730f2bb2b39f96106520efef1057d637d66dca8eeab13de26"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/general_scientific_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/general_scientific_formats.md",
+      "sha256": "42727d3b5fb6577f8c7137e4ffa6d59fec433b4360ad114e334f8bd3b885b7fb"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/microscopy_imaging_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/microscopy_imaging_formats.md",
+      "sha256": "6d425e81bedcd12965f8b7626d42177651a860682e5a26049fb6eb8f96493e82"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/proteomics_metabolomics_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/proteomics_metabolomics_formats.md",
+      "sha256": "6225a355973ab9a296e152845cc5f8e6bf76f734c51dfbd55b0f944ffc1f07e3"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/spectroscopy_analytical_formats.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/spectroscopy_analytical_formats.md",
+      "sha256": "297f124f69281f884c33addd658b90b66c88a7bebc8bed6dea12284fb6897466"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/references/upstream-workflow.md",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/references/upstream-workflow.md",
+      "sha256": "daca47d33306986040374c8f111e875e5dfd4581c18a685681a0f95bfa9c176a"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/__init__.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/__init__.py",
+      "sha256": "87539288ce5d4caf24fc9fca14e5d70c41730c9d4285106ac4db0c4b5cefd60c"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/_capabilities.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/_capabilities.py",
+      "sha256": "58d431522bd302345e61dca1926d5cc4c0b21c0d63577cdeb127509a72c7fee8"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/_common.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/_common.py",
+      "sha256": "62f572df67792eaff8ddaa53f9938e27fbb55175442d18fcc432b66a31242b1b"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/_structured.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/_structured.py",
+      "sha256": "afe279b590f2fff35a1b779b5c814b28b000b19b0c2203c6d7c6fb50ab39c149"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/_tabular.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/_tabular.py",
+      "sha256": "9c25736f9e0ddcc2c74a51e9ac8e11caa9fea47b8026d3ddd047673f2f49de17"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/capability_manifest.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/capability_manifest.py",
+      "sha256": "1e52e1db668ebce919751a75b53ad959c36749e4b1695f59d8ac2d6c8eda4abf"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/distribution_sensitivity.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/distribution_sensitivity.py",
+      "sha256": "ca6e9f3dd59cfb382b1ff0874e709933c136ec942085a0437d4000bbf7f1f3c8"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/eda_analyzer.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/eda_analyzer.py",
+      "sha256": "6532b28ad3f28dd9f58acecb54361c8271d2755584a54ecb0be34da74d1e5d20"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/image_inspector.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/image_inspector.py",
+      "sha256": "bf25687da27c67eb33b976d11bfb23a40f847b635aca941374efa1133184144d"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/missingness_leakage_audit.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/missingness_leakage_audit.py",
+      "sha256": "28458714e80ee31db636c0265ba21e1623ba27816d31e236fdc9b873a5b78ffc"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/report_scaffold.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/report_scaffold.py",
+      "sha256": "4d745592384bfceb0ec7384eecfc5e8ba49ebfa4ec55be75a99ce7c7e102f60b"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/sequence_inspector.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/sequence_inspector.py",
+      "sha256": "6f821c8e3b2897ad178a1c684670226b17c1afce37cd083c4f77a1daabb0340f"
+    },
+    {
+      "source": "skills/science/data-analysis/exploratory-data-analysis/scripts/tabular_profile.py",
+      "destination": "science/skills/data-analysis/exploratory-data-analysis/scripts/tabular_profile.py",
+      "sha256": "78cd139292c18e31d17de882762948db7b51fdc3278546f994270a287d0149db"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/LICENSE.upstream.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/SKILL.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/SKILL.md",
+      "sha256": "8196642041b2ddac92b551827f3d5fb3ea5401e2c0f37ed69940dfe8b4b3cf27"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/provenance.json",
+      "destination": "science/skills/data-analysis/statistical-analysis/provenance.json",
+      "sha256": "f534fde37010175a34380540e4bc8e03314e118c605e228192a91243f4702105"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/assumptions_and_diagnostics.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/assumptions_and_diagnostics.md",
+      "sha256": "b8fdccb2d2f160c78bd11415e30c50a0dea755f046e936b8c85b23333d1b47f8"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/bayesian_statistics.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/bayesian_statistics.md",
+      "sha256": "c6b994b512c38009f26aed3913884aa85fef2bdcefd8a9858b124deed3a05f70"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/effect_sizes_and_power.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/effect_sizes_and_power.md",
+      "sha256": "6de003ff25fe3613322f5cfbd4d042327b17a381c034bc2dbbe068212ecce732"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/reporting_standards.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/reporting_standards.md",
+      "sha256": "6854623fb5e8080e7d02b6c713ee44cb4a4cf03757d97840764118af54137a88"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/test_selection_guide.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/test_selection_guide.md",
+      "sha256": "64f5d93f87d83431b767a24d6b32c0ed82f2cbd32b1bd07476b49b5ac6a858a5"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/references/upstream-workflow.md",
+      "destination": "science/skills/data-analysis/statistical-analysis/references/upstream-workflow.md",
+      "sha256": "8e45fb2bd8771d71b76bc6d602078cdf774a091c7f4e944c30c1958a68bc7347"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-analysis/scripts/assumption_checks.py",
+      "destination": "science/skills/data-analysis/statistical-analysis/scripts/assumption_checks.py",
+      "sha256": "3fabf359ab0128bbfc498dadb53a4782431cde473c0a6681ea7298a605757018"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/LICENSE.upstream.md",
+      "destination": "science/skills/data-analysis/statistical-power/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/SKILL.md",
+      "destination": "science/skills/data-analysis/statistical-power/SKILL.md",
+      "sha256": "cf1ca8de00b23c2924b10daadc77a80bded0e4462941d921bb31c97aa5ba9abb"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/provenance.json",
+      "destination": "science/skills/data-analysis/statistical-power/provenance.json",
+      "sha256": "243c8fb014c21f8b97f617da4fe7f38fea4d8c086cb213a1fc789e6100985703"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/references/closed_form_recipes.md",
+      "destination": "science/skills/data-analysis/statistical-power/references/closed_form_recipes.md",
+      "sha256": "6194841e8477d027cae631c557a90826cd4d613d98e98749e6f40714a1da3b0b"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/references/effect_sizes.md",
+      "destination": "science/skills/data-analysis/statistical-power/references/effect_sizes.md",
+      "sha256": "19f243ac6aeacfbbb7a83a1e621dc5a8248b98278499c4efd34db412d2c964db"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/references/simulation_based_power.md",
+      "destination": "science/skills/data-analysis/statistical-power/references/simulation_based_power.md",
+      "sha256": "5841de90e01a4e4617ce84c9ced9791f1ca3b3e0727c80f73f3ea5b9f339b469"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/references/upstream-workflow.md",
+      "destination": "science/skills/data-analysis/statistical-power/references/upstream-workflow.md",
+      "sha256": "19dbdd2e70f4d94fb3367ac2d981083cca51f601e198350ccb7c853bdcf291de"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/scripts/power.py",
+      "destination": "science/skills/data-analysis/statistical-power/scripts/power.py",
+      "sha256": "e16bb1c1d660c72d95bd1082a966c41a3adbeacada772e877fff97dfd2316629"
+    },
+    {
+      "source": "skills/science/data-analysis/statistical-power/scripts/simulate_power.py",
+      "destination": "science/skills/data-analysis/statistical-power/scripts/simulate_power.py",
+      "sha256": "a3eb6fefe1af0aa9d67fe8762efab47df13a0ff57a35480a59c0fc4e18c404df"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/LICENSE.upstream.md",
+      "destination": "science/skills/data-analysis/statsmodels/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/SKILL.md",
+      "destination": "science/skills/data-analysis/statsmodels/SKILL.md",
+      "sha256": "9d50749e1e607c8529f75995fcd51b6279ebe3c2eea45d6ad37e353d5015b1c1"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/provenance.json",
+      "destination": "science/skills/data-analysis/statsmodels/provenance.json",
+      "sha256": "66b336dbb4206d715ab551bdca64b5cbb9cde795485c8e3459374df60f9b42ba"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/discrete_choice.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/discrete_choice.md",
+      "sha256": "4b98bdcb525daf2ea33dc9e7bc5cb952fbdb6ed7f256ee63e7f7a7ec645d22a8"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/glm.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/glm.md",
+      "sha256": "5a86120443b90c3feac508070b1a46c4ee7af60a2bbb3548bd954d972517ce85"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/linear_models.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/linear_models.md",
+      "sha256": "b260fcc1d604592a1b960249cd835d1cb67f510f054e0270a5939dceb33aafaf"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/model_selection.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/model_selection.md",
+      "sha256": "0a49d88b034794a147c6b050f19d895133131534344fb8f0e3bb672d0279cf83"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/modeling_capabilities.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/modeling_capabilities.md",
+      "sha256": "ff1cd9ae7e0694ca2af2caacd0c962e3ecd8c24ef9b4ae079232f4ddfbefbf82"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/quick_start_guide.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/quick_start_guide.md",
+      "sha256": "65eb44f1c349d41f89aa2d2a647fed319064905f7d30b1278f01e829a1313574"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/stats_diagnostics.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/stats_diagnostics.md",
+      "sha256": "a2d4537eeb92e15102464e921cb81eebb7f98c70539356bef771fdc55343c175"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/time_series.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/time_series.md",
+      "sha256": "f84020f9d70396c0af6e4eceb6fc001967d5631f230fa06b2ec987fa13b27415"
+    },
+    {
+      "source": "skills/science/data-analysis/statsmodels/references/upstream-workflow.md",
+      "destination": "science/skills/data-analysis/statsmodels/references/upstream-workflow.md",
+      "sha256": "391e560e638c82a3357441723c8068ed9b82ab36ecce3e63d0afdd39a9686a84"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/LICENSE.upstream.md",
+      "destination": "science/skills/genomics/genomic-coordinates/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/SKILL.md",
+      "destination": "science/skills/genomics/genomic-coordinates/SKILL.md",
+      "sha256": "47dc907835ec130fcdf70ea507faa4137b498b7da4d5aa4d9bf3e0647d024998"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/provenance.json",
+      "destination": "science/skills/genomics/genomic-coordinates/provenance.json",
+      "sha256": "7a916bb94429d0d4d18c3facde4137357cfae69fa7da0efdb086b447bdef4117"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/references/format-conventions.md",
+      "destination": "science/skills/genomics/genomic-coordinates/references/format-conventions.md",
+      "sha256": "bc501b01e57a03591e735d2592d38e2815a63a6079a1144b0baa4afc0bc0bba2"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/references/reference-builds.md",
+      "destination": "science/skills/genomics/genomic-coordinates/references/reference-builds.md",
+      "sha256": "27eee0f7050941a3ebf33373d0c84098b6220c6df2fe44e6b926521910c3b8cc"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/references/transcript-coordinates.md",
+      "destination": "science/skills/genomics/genomic-coordinates/references/transcript-coordinates.md",
+      "sha256": "400ee336e6f0c78187b0e77522187b150e8d8a2601539e07eaf4edad0c7f20b8"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/references/upstream-workflow.md",
+      "destination": "science/skills/genomics/genomic-coordinates/references/upstream-workflow.md",
+      "sha256": "3b450053d3d43246f4cc2b8de46be7ac80616b0ebd297f6e247a4e13182c25f9"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/references/variant-representation.md",
+      "destination": "science/skills/genomics/genomic-coordinates/references/variant-representation.md",
+      "sha256": "633f496a63d6a3d432fcf4999f7049ee9947c545087490df96ca35b976042c29"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/scripts/_common.py",
+      "destination": "science/skills/genomics/genomic-coordinates/scripts/_common.py",
+      "sha256": "c06e0f36e180849f59ca91346e19d88dfd997d96a65c667a216a01c08854c647"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/scripts/audit_intervals.py",
+      "destination": "science/skills/genomics/genomic-coordinates/scripts/audit_intervals.py",
+      "sha256": "e9e8bf64e0dca3bdccbde6185d0711311c27c081537f24728dfe443fe0ffd750"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/scripts/check_contigs.py",
+      "destination": "science/skills/genomics/genomic-coordinates/scripts/check_contigs.py",
+      "sha256": "cf1e700572954611c37a6590bed3c9061bbf045551b61b581f3432e45446a386"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/scripts/convert_coords.py",
+      "destination": "science/skills/genomics/genomic-coordinates/scripts/convert_coords.py",
+      "sha256": "6bfd8600d14a7cf0bb22b0524ebe6cd0855157c0ce68fb66eb2408ea96696fb3"
+    },
+    {
+      "source": "skills/science/genomics/genomic-coordinates/scripts/normalize_variant.py",
+      "destination": "science/skills/genomics/genomic-coordinates/scripts/normalize_variant.py",
+      "sha256": "6250b8eff0ae9e33bef2a58f90f0dae2c88fe3079d75958bccb1271773e8efcd"
+    },
+    {
+      "source": "skills/science/genomics/pysam/LICENSE.upstream.md",
+      "destination": "science/skills/genomics/pysam/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/genomics/pysam/SKILL.md",
+      "destination": "science/skills/genomics/pysam/SKILL.md",
+      "sha256": "d57883e062cb20298ee52829e5b0cc7c745f8e1c18684850595ba7ab2db550e6"
+    },
+    {
+      "source": "skills/science/genomics/pysam/provenance.json",
+      "destination": "science/skills/genomics/pysam/provenance.json",
+      "sha256": "924e600b5c5e1ed2196eb6929dc2bfebf4a0c30e6eee300390418201d067e0f0"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/alignment_files.md",
+      "destination": "science/skills/genomics/pysam/references/alignment_files.md",
+      "sha256": "4f0932a611a24ad7bc1786bb314e5b59d54aca961f76528e6caf56b0bce3b6c3"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/api_reference.md",
+      "destination": "science/skills/genomics/pysam/references/api_reference.md",
+      "sha256": "057105eba015deee8bd6862d23939fd65edf923c639180201e1bdfc8d2f720ac"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/common_workflows.md",
+      "destination": "science/skills/genomics/pysam/references/common_workflows.md",
+      "sha256": "cbdf58b642f425e43fe8e97281119040926d90cd0987826dfeffbbb5c66b517a"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/coordinates_and_indexing.md",
+      "destination": "science/skills/genomics/pysam/references/coordinates_and_indexing.md",
+      "sha256": "6448ad350029da40eedcbdd17bdd09a827c0ccb569190efa537c00bde60d50a5"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/cram_and_performance.md",
+      "destination": "science/skills/genomics/pysam/references/cram_and_performance.md",
+      "sha256": "3fb2ef57def53f4689ce9f3a76b1f8f728a75654c6b67f6959b1f4c9dbc31574"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/migration_to_0_24.md",
+      "destination": "science/skills/genomics/pysam/references/migration_to_0_24.md",
+      "sha256": "7d130a02aba9fa92991281bb059d891763e3113490c882d806b4576185c96a75"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/sequence_files.md",
+      "destination": "science/skills/genomics/pysam/references/sequence_files.md",
+      "sha256": "b39f7a227a34cb35174bf115e5f76748de4d3ccdd5c18052d27ba4123c085065"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/sources.md",
+      "destination": "science/skills/genomics/pysam/references/sources.md",
+      "sha256": "e1a15be3fd96142926a29c3ff992638c0fa7216f9052f5f570989afb0f13a5bc"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/upstream-workflow.md",
+      "destination": "science/skills/genomics/pysam/references/upstream-workflow.md",
+      "sha256": "2201986bf68ddd968df652b5a0cb37b9e13c24f14d7b17125309e9b1a07c8587"
+    },
+    {
+      "source": "skills/science/genomics/pysam/references/variant_files.md",
+      "destination": "science/skills/genomics/pysam/references/variant_files.md",
+      "sha256": "d07fbdff55f263d3ba043ffaa9a946fac3771138d7c813e0af604ac7e1291c3b"
+    },
+    {
+      "source": "skills/science/genomics/pysam/scripts/alignment_qc.py",
+      "destination": "science/skills/genomics/pysam/scripts/alignment_qc.py",
+      "sha256": "602a310b48c851ce4dc475ab85302a1d396fedd41c717225efbf871d65f9a567"
+    },
+    {
+      "source": "skills/science/genomics/pysam/scripts/filter_alignments.py",
+      "destination": "science/skills/genomics/pysam/scripts/filter_alignments.py",
+      "sha256": "735a227759d565a8491a2401d1d241118fa662db59351fcf02456feafd19cf5b"
+    },
+    {
+      "source": "skills/science/genomics/pysam/scripts/inspect_hts.py",
+      "destination": "science/skills/genomics/pysam/scripts/inspect_hts.py",
+      "sha256": "f5ccce4b2ee396a31d7ebb1f5d3bbac3c754d782f3807243c09d6f4524505c5b"
+    },
+    {
+      "source": "skills/science/genomics/pysam/scripts/variant_summary.py",
+      "destination": "science/skills/genomics/pysam/scripts/variant_summary.py",
+      "sha256": "a10ab027af2d70e6672b46d507d600fd25192f4bb943d824582de0813057c93a"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/LICENSE.upstream.md",
+      "destination": "science/skills/mass-spectrometry/matchms/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/SKILL.md",
+      "destination": "science/skills/mass-spectrometry/matchms/SKILL.md",
+      "sha256": "962de1c5e9f6ee01ac20e6bbfb907aac2ec0ea0ba28921f7c8b57fd3cd8258ca"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/provenance.json",
+      "destination": "science/skills/mass-spectrometry/matchms/provenance.json",
+      "sha256": "787d8c07655ef059052bdba5b43d3104019aa21bd5209ac51c7c2901175218ef"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/filtering.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/filtering.md",
+      "sha256": "5bcc43b43ac8c37fee340c2051057aa06fdbf33c75dd1673079aa0f2d51545d2"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/importing_exporting.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/importing_exporting.md",
+      "sha256": "c3ec61ef51f94c9f639c91e3dd9816848c85faf0f6bc6b9fb028b99afc255957"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/migration.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/migration.md",
+      "sha256": "ca8dca18581b78bff8e5edae2353ec04aaa9a8c0220af531dbb64a1f37f3fcc7"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/similarity.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/similarity.md",
+      "sha256": "e7e3d85619dc6343e54581c0ce76ab59eeaad4739f5e4b767ea325c82a11a96a"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/sources.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/sources.md",
+      "sha256": "ec7b866e33db3fd700da4abadc41428c942690782aacca62f0134af74c7b31c5"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/upstream-workflow.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/upstream-workflow.md",
+      "sha256": "9771fbc87c270b4bbf446b4475950667d96c078d77269c1e9111e5c707dce717"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/references/workflows.md",
+      "destination": "science/skills/mass-spectrometry/matchms/references/workflows.md",
+      "sha256": "4721b454a95c7321ef56268a083b52618df0da9ec4ee27a30b6dad7a21fb1947"
+    },
+    {
+      "source": "skills/science/mass-spectrometry/matchms/scripts/library_search.py",
+      "destination": "science/skills/mass-spectrometry/matchms/scripts/library_search.py",
+      "sha256": "08854ce185316772d49907f2c62ce4a0e02067c77979fc1f99e5543104b15b20"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/LICENSE.upstream.md",
+      "destination": "science/skills/mathematics/sympy/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/SKILL.md",
+      "destination": "science/skills/mathematics/sympy/SKILL.md",
+      "sha256": "12940e71f9e4e63b2b2ede16e937253e82df34ffe029d4774fd9085aaf16cbaf"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/provenance.json",
+      "destination": "science/skills/mathematics/sympy/provenance.json",
+      "sha256": "788b8957989b6f2cf4c39ff4efdb5f356edbcb7cc5a4e2805e77e457d9cf8d21"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/advanced-topics.md",
+      "destination": "science/skills/mathematics/sympy/references/advanced-topics.md",
+      "sha256": "212b3d0c3b67a45160135a4ff8d9ae89e0064cf1c68adf408a6c2af5c0d82bb9"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/code-generation-printing.md",
+      "destination": "science/skills/mathematics/sympy/references/code-generation-printing.md",
+      "sha256": "046648801a3404b9e883110e24bd4d947381be930c2ef8589fd8ca3414ef81cb"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/core-capabilities.md",
+      "destination": "science/skills/mathematics/sympy/references/core-capabilities.md",
+      "sha256": "9d7b7393e814ef833fdcbb6e63a8a6621f08c123afe39d43c2bd2e131c7782d9"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/core_capabilities.md",
+      "destination": "science/skills/mathematics/sympy/references/core_capabilities.md",
+      "sha256": "0d342387502fe83f229564ee35c2e2e36d6f7107303b572766cd2587fab1e298"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/matrices-linear-algebra.md",
+      "destination": "science/skills/mathematics/sympy/references/matrices-linear-algebra.md",
+      "sha256": "f22d091d2a38957e0e820e859e172b2d535cc1eef4f98d32d4af02962bd9a73c"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/physics-mechanics.md",
+      "destination": "science/skills/mathematics/sympy/references/physics-mechanics.md",
+      "sha256": "e5853aa09e9bddc37134afd7469bc86b952edcbd9dd6d8a6ef9c2c24a2e0fbf3"
+    },
+    {
+      "source": "skills/science/mathematics/sympy/references/upstream-workflow.md",
+      "destination": "science/skills/mathematics/sympy/references/upstream-workflow.md",
+      "sha256": "dba05dea0b858675ba7f5c99db6db5d6349c79eaea7cb16c081e152b706d01ea"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/LICENSE.upstream.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/SKILL.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/SKILL.md",
+      "sha256": "c2e599e09cdd64962ac8a1933af3c4859764713f0ad0618bcd68a383adffea96"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/provenance.json",
+      "destination": "science/skills/mathematics/uncertainty-and-units/provenance.json",
+      "sha256": "7f2d71b13745b791b5a50ab918ff36bdbae55ffaf560c3d9e64e14e5d4f6b109"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/domain-conversions.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/domain-conversions.md",
+      "sha256": "5dfbb82624a22cb52a2f13cb033c1ec4a3ceeb9b46294990f2aae0dcd642acbe"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/gum-methodology.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/gum-methodology.md",
+      "sha256": "9f7d22d21cbc7d7dded150f04372189c08b8d37c995b583f24cd8cf8935eed49"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/pint-recipes.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/pint-recipes.md",
+      "sha256": "4ea48155f005c6211e238edb024baf39cc4d58794a400c15b939950e9f64fe7b"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/plausibility-scales.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/plausibility-scales.md",
+      "sha256": "bf5d0f118581155912d91388713beb8a3496858405bad7286fb588beea02c20a"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/reporting-rules.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/reporting-rules.md",
+      "sha256": "2b3c160df4259f9f33b01099f472d193035baa9f251d165da34423f553c2c8f5"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/uncertainties-recipes.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/uncertainties-recipes.md",
+      "sha256": "d0c9e283c674c3485fae5d8919fabe4fccb77290d71da73f887c698a9bb5ad3e"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/references/upstream-workflow.md",
+      "destination": "science/skills/mathematics/uncertainty-and-units/references/upstream-workflow.md",
+      "sha256": "495b7557204fb710122bdf68aaad7c59188163c1a20cdec87375f25c53b24825"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/_common.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/_common.py",
+      "sha256": "8f931df6fb32aaaf50d2e0ac6dc1c2f484be6fd6977d5215ba5f382c29acff80"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/audit_units.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/audit_units.py",
+      "sha256": "4d18bc719bbc61b7b17945177ffbb000dc9132e119ccb86b37bc5a04cd3a7663"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/check_plausibility.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/check_plausibility.py",
+      "sha256": "e17d3df0a5cc0e967aacf4ccb2966f7d99d26daa0ab6ed9733b30f6b3a3ab8c3"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/convert_units.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/convert_units.py",
+      "sha256": "c08723b92765d6d2bd96cde88d7ddcd5f3e15a54aad8e5289b15535e5c2df96e"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/format_result.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/format_result.py",
+      "sha256": "4d628311c9f0ce135a1b71b22fa0c6b9b11410479f63f50005895882cd9ee900"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/propagate_uncertainty.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/propagate_uncertainty.py",
+      "sha256": "55bfcdb2b5739109c537330b86d2c01c82867e3b539856b6f3ad6d15c0e595c7"
+    },
+    {
+      "source": "skills/science/mathematics/uncertainty-and-units/scripts/uncertainty_budget.py",
+      "destination": "science/skills/mathematics/uncertainty-and-units/scripts/uncertainty_budget.py",
+      "sha256": "fc9bf5fbbed2f259a4f3348fad282399025fc9f51e23c6737302627f90487c36"
+    },
+    {
+      "source": "skills/science/research/citation-management/LICENSE.upstream.md",
+      "destination": "science/skills/research/citation-management/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/research/citation-management/SKILL.md",
+      "destination": "science/skills/research/citation-management/SKILL.md",
+      "sha256": "189ef30d25fa29b4db9701441eda8d26e0541d443cb23ccd0135163af1e87c4a"
+    },
+    {
+      "source": "skills/science/research/citation-management/assets/bibtex_template.bib",
+      "destination": "science/skills/research/citation-management/assets/bibtex_template.bib",
+      "sha256": "bf03cc646e6bc6aaba85d632b8e25b26c2830419892f3c17a7d844805d3a721e"
+    },
+    {
+      "source": "skills/science/research/citation-management/assets/citation_checklist.md",
+      "destination": "science/skills/research/citation-management/assets/citation_checklist.md",
+      "sha256": "305ff79e25b2654f1a5dc2163c03e7ab14e6c9578b1ea0f2d30f97195578d2c6"
+    },
+    {
+      "source": "skills/science/research/citation-management/provenance.json",
+      "destination": "science/skills/research/citation-management/provenance.json",
+      "sha256": "e7234ac58b285c069ef5761e3e61a33f090d9a99b5f77fc95ccc75324a0552ab"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/best_practices.md",
+      "destination": "science/skills/research/citation-management/references/best_practices.md",
+      "sha256": "925a5aa58b249006b3743f7d6df256ee8861f9dd97e0c27b5f5b4cfcf91f9b5f"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/bibtex_formatting.md",
+      "destination": "science/skills/research/citation-management/references/bibtex_formatting.md",
+      "sha256": "89fde5b4e04112ee62dcfe086780f000906681ec7b102c094c875c3656eaed6f"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/citation_validation.md",
+      "destination": "science/skills/research/citation-management/references/citation_validation.md",
+      "sha256": "2428f93cc9b6bff8d8784f9a09063774df82225757a06a8213ebf2ef37aa522e"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/core_workflow.md",
+      "destination": "science/skills/research/citation-management/references/core_workflow.md",
+      "sha256": "4d3cc7bfa74d9c3f9f5b34073b03eaa9ba11ad5104dac437ecca56774f886f2f"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/example_workflows.md",
+      "destination": "science/skills/research/citation-management/references/example_workflows.md",
+      "sha256": "d1106cbd7c866cabb82dccd7b9763881d279ada64283016aa59d049c5bfda2f5"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/google_scholar_search.md",
+      "destination": "science/skills/research/citation-management/references/google_scholar_search.md",
+      "sha256": "18e8af47001fd427692243d04b9c975c5454e9ce9929bfe42843775f3d845680"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/metadata_extraction.md",
+      "destination": "science/skills/research/citation-management/references/metadata_extraction.md",
+      "sha256": "aa8be4ac76c6e274ce5ef2f034c6578e0f263baf71f030a0f2eeb92fcd810b45"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/pubmed_search.md",
+      "destination": "science/skills/research/citation-management/references/pubmed_search.md",
+      "sha256": "f25e7adf200fee05f83e3434e1a08b6ec25d1ee2563a19325b94e443ff7cde59"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/script_reference.md",
+      "destination": "science/skills/research/citation-management/references/script_reference.md",
+      "sha256": "e6f1a87d6cd25bd7043fc0e4c88693a327ad2a7019515408392c58cff408330d"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/search_strategies.md",
+      "destination": "science/skills/research/citation-management/references/search_strategies.md",
+      "sha256": "a91bbd11c7246a5c03e64544bbc476d4089b397a55260f4979055ff177c9874f"
+    },
+    {
+      "source": "skills/science/research/citation-management/references/upstream-workflow.md",
+      "destination": "science/skills/research/citation-management/references/upstream-workflow.md",
+      "sha256": "679cd1ddf84ff3b0e44aa64d3a20b5d6d8cdbd35b96e5767f4cf2c425c4ab633"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/_common.py",
+      "destination": "science/skills/research/citation-management/scripts/_common.py",
+      "sha256": "87540160163671b972c2fccb4d0a42db3cca2603c664d26d5da3ca5dbc7dfdd2"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/doi_to_bibtex.py",
+      "destination": "science/skills/research/citation-management/scripts/doi_to_bibtex.py",
+      "sha256": "45dbdbc365e63c65dc7e32945186122dd1cd7cb003ca5fbe103876952b4d9171"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/extract_metadata.py",
+      "destination": "science/skills/research/citation-management/scripts/extract_metadata.py",
+      "sha256": "d4922e47d21e38e8b414bfa9772eeac8c3df856b7179f33cd45f89ff777d4422"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/format_bibtex.py",
+      "destination": "science/skills/research/citation-management/scripts/format_bibtex.py",
+      "sha256": "cc74fdc4d5819df8db3999e59f96469cebfb353ecf406a49a5a0fc60896707cb"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/search_google_scholar.py",
+      "destination": "science/skills/research/citation-management/scripts/search_google_scholar.py",
+      "sha256": "839228bc7a9b4c3b23e4b0d5c4c13ff024db423deeec4908b13261367b19b90e"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/search_openalex.py",
+      "destination": "science/skills/research/citation-management/scripts/search_openalex.py",
+      "sha256": "b98f276748a121b5fdd8a6a9066f4094b85f585b64ed292710ad589df2495a3f"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/search_pubmed.py",
+      "destination": "science/skills/research/citation-management/scripts/search_pubmed.py",
+      "sha256": "a01a8034775939264ffb0b5454956b15c7915babea6f1af2fd822b95e1082884"
+    },
+    {
+      "source": "skills/science/research/citation-management/scripts/validate_citations.py",
+      "destination": "science/skills/research/citation-management/scripts/validate_citations.py",
+      "sha256": "b20abad7a10f722a7c404adc9884bec339fc960c82373698e73e49ba2015fba5"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/LICENSE.upstream.md",
+      "destination": "science/skills/research/scientific-critical-thinking/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/SKILL.md",
+      "destination": "science/skills/research/scientific-critical-thinking/SKILL.md",
+      "sha256": "1b5859a399bb22cc46f9819ac4215bba7e546590a512278c4c311fd0f6607508"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/provenance.json",
+      "destination": "science/skills/research/scientific-critical-thinking/provenance.json",
+      "sha256": "c80f5b4440acc16d9d15d912de0821efe80379c63dd2221ab128d9e092ec2363"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/common_biases.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/common_biases.md",
+      "sha256": "99f608c86075f1a1ab115a1cf4ecd54fe482266cb5e47761172894f21829f6cf"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/core_capabilities.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/core_capabilities.md",
+      "sha256": "ed5e62032737893ef7eda9f60f6b3355f9081daa91bbfddb9340194bc8253351"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/evidence_hierarchy.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/evidence_hierarchy.md",
+      "sha256": "e58b6fbbd080938719c1c1ed08acb3b4c056e12e8ed9ef2ff250b8e9ebf9b74c"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/experimental_design.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/experimental_design.md",
+      "sha256": "99023cfb10e455349f5e57fff75d34f80f3bba8842c48f5385ad7d0586f01b11"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/logical_fallacies.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/logical_fallacies.md",
+      "sha256": "7911abe82bc05c8f513591e9b00572f21e5a631783cc00cd9dbf644b5eae28ce"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/scientific_method.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/scientific_method.md",
+      "sha256": "09e709bdc7919a2b21825175aff5e0f9c26117a02ec654bfdb347fc8fa7ad0b7"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/statistical_pitfalls.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/statistical_pitfalls.md",
+      "sha256": "c525ed590c36eef9dfca95c9c8bc2ab3e228e9247aa476a2c2ddcf07ffc62172"
+    },
+    {
+      "source": "skills/science/research/scientific-critical-thinking/references/upstream-workflow.md",
+      "destination": "science/skills/research/scientific-critical-thinking/references/upstream-workflow.md",
+      "sha256": "fc4503737f3b8211fed3bc43dce887457093c854bff67ca96503ca3050d42e38"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/LICENSE.upstream.md",
+      "destination": "science/skills/research/scientific-writing/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/SKILL.md",
+      "destination": "science/skills/research/scientific-writing/SKILL.md",
+      "sha256": "c24a261eb5b6716c51200ef475cfd1bc63aa890a200da6ab2859d75b32117a88"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/REPORT_FORMATTING_GUIDE.md",
+      "destination": "science/skills/research/scientific-writing/assets/REPORT_FORMATTING_GUIDE.md",
+      "sha256": "2bb69499426ed6727c1701bae752c2e902151cbf69963f8bcf25b9e54cc20724"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/authorship_template.json",
+      "destination": "science/skills/research/scientific-writing/assets/authorship_template.json",
+      "sha256": "04a590ac47ed61dcc7cd88a26d51243cf178fe6ada99d4000ca225e1b5f6f20a"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/claim_evidence_template.csv",
+      "destination": "science/skills/research/scientific-writing/assets/claim_evidence_template.csv",
+      "sha256": "cfb7a9f44cd1e5ef47ccdb3e32ac0a25b72d30e51343faace9bf07c00e3a0659"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/consistency_manifest_template.json",
+      "destination": "science/skills/research/scientific-writing/assets/consistency_manifest_template.json",
+      "sha256": "2ea6f468ab6fab45c4db3616fbaddcc2ae706b3a26d6745b4cf74ddb53266872"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/manuscript_manifest_template.json",
+      "destination": "science/skills/research/scientific-writing/assets/manuscript_manifest_template.json",
+      "sha256": "914052ff25b44072a07dce2ae8171524b717894ad7d2103054356115b9dd6c22"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/manuscript_scaffold.md",
+      "destination": "science/skills/research/scientific-writing/assets/manuscript_scaffold.md",
+      "sha256": "55305ba311ff4e2459a31a99b3f1b9da44d79499332399a9216b5f92cb412ab2"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/reporting_coverage_template.json",
+      "destination": "science/skills/research/scientific-writing/assets/reporting_coverage_template.json",
+      "sha256": "886ca599622c1dfaedde7649ec47e973b4fbe6081cac6a6afaf24ace899d46a9"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/reporting_guidelines.json",
+      "destination": "science/skills/research/scientific-writing/assets/reporting_guidelines.json",
+      "sha256": "9b3aacde9e4875bfb69a78688b0bf7988b5d22c464e21e5552f6e98d77af68d2"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/assets/source_manifest_template.json",
+      "destination": "science/skills/research/scientific-writing/assets/source_manifest_template.json",
+      "sha256": "fc6f65a8571b717691ac717f325825a608190f271e8b79650b711cc95f5b0a36"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/provenance.json",
+      "destination": "science/skills/research/scientific-writing/provenance.json",
+      "sha256": "845247888e20298183248c05f6194ca696d239df2308d5b5c10e7feb59afbb91"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/authorship_ai_confidentiality.md",
+      "destination": "science/skills/research/scientific-writing/references/authorship_ai_confidentiality.md",
+      "sha256": "b02b3aee6ab0d3e925f5c0333288d29f8ee4aac103c10c9aefff2e604d436c63"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/citation_styles.md",
+      "destination": "science/skills/research/scientific-writing/references/citation_styles.md",
+      "sha256": "64401454dc70dc9603224495b62d241b18cb055134aeda55002b89e9e15e0c85"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/cli_reference.md",
+      "destination": "science/skills/research/scientific-writing/references/cli_reference.md",
+      "sha256": "68390eea5952ee8b1c87142fc1be877fbbccde9efed4cb8c09aa77bba1eb616c"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/evidence_workflow.md",
+      "destination": "science/skills/research/scientific-writing/references/evidence_workflow.md",
+      "sha256": "c7db56a223978307f9f43921eb393d87fef8c051a492c3d7e3c016c62b9e1409"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/figures_tables.md",
+      "destination": "science/skills/research/scientific-writing/references/figures_tables.md",
+      "sha256": "212d10f3e7a01325d2518c4aab54a4fc04a67e4aa94e959cead199c425a0f4d6"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/imrad_structure.md",
+      "destination": "science/skills/research/scientific-writing/references/imrad_structure.md",
+      "sha256": "8a1201f8e58a045736a5bc65a47f239c894be6946716e969c0b77aa90a7e8e39"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/journal_policies.md",
+      "destination": "science/skills/research/scientific-writing/references/journal_policies.md",
+      "sha256": "88461292ebde06f0db0e756b8e3c776cc2017eb313a8593636be264af2578ff1"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/professional_report_formatting.md",
+      "destination": "science/skills/research/scientific-writing/references/professional_report_formatting.md",
+      "sha256": "c269fd256bda6a9389bfd5ffefa8eff8876b96d92f8391e8a01fa80910bb35d3"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/reporting_guidelines.md",
+      "destination": "science/skills/research/scientific-writing/references/reporting_guidelines.md",
+      "sha256": "4a74d4613742bb26fe3d74596998b9e75ea8a2694a012222b6d9636e121a1f0d"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/research_integrity_open_science.md",
+      "destination": "science/skills/research/scientific-writing/references/research_integrity_open_science.md",
+      "sha256": "f8f91010537acf4b78616d7410d23b85030f94d66e9d36db03d6e632ffb56100"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/source_ledger.md",
+      "destination": "science/skills/research/scientific-writing/references/source_ledger.md",
+      "sha256": "cc2b3c801f4a350cab7e0b5261e4edda7e8d20274944e8b5590e62f0da42a0f6"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/upstream-workflow.md",
+      "destination": "science/skills/research/scientific-writing/references/upstream-workflow.md",
+      "sha256": "133b8e0e6b36ccc5cca8c39dacb02b3def40bd44297c6d3c1cbee6b36f51ed65"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/references/writing_principles.md",
+      "destination": "science/skills/research/scientific-writing/references/writing_principles.md",
+      "sha256": "58d4b32f63446c0b082f163314fdcf0d41a50568ad392d34ba992e24fadae764"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/_common.py",
+      "destination": "science/skills/research/scientific-writing/scripts/_common.py",
+      "sha256": "ef5f301a8bd71e8ca170299d44bf37f083ba4e1be88a8c193b75b30e74c3bc3d"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/audit_claims.py",
+      "destination": "science/skills/research/scientific-writing/scripts/audit_claims.py",
+      "sha256": "6457413cfdc12317852f35cecaacb3e11e821d25d5925125f1a9af886eeb6d9a"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/check_consistency.py",
+      "destination": "science/skills/research/scientific-writing/scripts/check_consistency.py",
+      "sha256": "5bd1f0dcbcccdac31e422b5a7b220d1ab1272a7eed906a62c0a5f2518e495d87"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/check_references.py",
+      "destination": "science/skills/research/scientific-writing/scripts/check_references.py",
+      "sha256": "a262d6e935e69ec1c1f25a36b8a12b6905b3f3dee0a11d94557d3f69857c5f07"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/lint_manuscript.py",
+      "destination": "science/skills/research/scientific-writing/scripts/lint_manuscript.py",
+      "sha256": "08ff45315c4dadd1c91104e3639b6bec7a6086c000830dc9d0b2b965895b3398"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/scaffold_manuscript.py",
+      "destination": "science/skills/research/scientific-writing/scripts/scaffold_manuscript.py",
+      "sha256": "69e9a82c7d0608646872c0f4ad08b538f0c67175b48601d9d52ea527334ce4ae"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/select_reporting_guidelines.py",
+      "destination": "science/skills/research/scientific-writing/scripts/select_reporting_guidelines.py",
+      "sha256": "d130036ab1df6486cb54431a168207af03a52c626459ba7471041b0ee5aab567"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/validate_authorship.py",
+      "destination": "science/skills/research/scientific-writing/scripts/validate_authorship.py",
+      "sha256": "7e1f44ac8ad7c232cf1c34f4c51d54190ffb24230a6a0b9ceeddf6d58a2ff89d"
+    },
+    {
+      "source": "skills/science/research/scientific-writing/scripts/validate_manifest.py",
+      "destination": "science/skills/research/scientific-writing/scripts/validate_manifest.py",
+      "sha256": "06c827653a095455cbf7d8a80a7a818018ed55076d3421863cff3dcb5e031750"
+    },
+    {
+      "source": "skills/science/scientific-software-integration/SKILL.md",
+      "destination": "science/skills/scientific-software-integration/SKILL.md",
+      "sha256": "1c2cdde81ede7b81c2a8abf0f6ccb452e44d5f4426c4035474026d3e5147ac4d"
+    },
+    {
+      "source": "skills/science/scientific-software-integration/references/biotoolsllmannotate.md",
+      "destination": "science/skills/scientific-software-integration/references/biotoolsllmannotate.md",
+      "sha256": "9857dd5bd5ca499b7cee18a63bc69c284a9f29624920c9718e61d4e0af5709b0"
+    },
+    {
+      "source": "skills/science/scientific-software-integration/references/biotoolsschema.md",
+      "destination": "science/skills/scientific-software-integration/references/biotoolsschema.md",
+      "sha256": "f922bab0bfa8994d680eecd7b183691b1306f195f1530887046fdb56a8c9e330"
+    },
+    {
+      "source": "skills/science/scientific-software-integration/references/chimerax.md",
+      "destination": "science/skills/scientific-software-integration/references/chimerax.md",
+      "sha256": "1861f34801c0dbfb7f98f58d7b052183e7fcab3969fd5db34b08af21e38a57b2"
+    },
+    {
+      "source": "skills/science/scientific-software-integration/references/molecular-docking.md",
+      "destination": "science/skills/scientific-software-integration/references/molecular-docking.md",
+      "sha256": "33cde8fd22dcf383eec464f1ff6c21ed5c160827226d7fb96fbe27bd33485ba0"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/LICENSE.upstream.md",
+      "destination": "science/skills/single-cell/anndata/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/SKILL.md",
+      "destination": "science/skills/single-cell/anndata/SKILL.md",
+      "sha256": "c20adc885414ed03b251d221a4dd872946728ded10bcc3b8a3b6e0c74b3d8c24"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/provenance.json",
+      "destination": "science/skills/single-cell/anndata/provenance.json",
+      "sha256": "625e952badd2ae7c0066d4ea3aed72a5f38b02cd5ec21b24bf2afe55a923280c"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/best_practices.md",
+      "destination": "science/skills/single-cell/anndata/references/best_practices.md",
+      "sha256": "0fc0cbfc4159febf3d1fe1d0d3b3511ee19278979c0ad7b162ba1a3685a42f0c"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/concatenation.md",
+      "destination": "science/skills/single-cell/anndata/references/concatenation.md",
+      "sha256": "71dd714baa2736e4baaa1a4703a8d30de5dfe246f35275811005fbefe6b2c30e"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/data_structure.md",
+      "destination": "science/skills/single-cell/anndata/references/data_structure.md",
+      "sha256": "41d00139454a6d5fa5f8071583d9074effd1af9ff6658034274398939ca7fb3d"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/io_operations.md",
+      "destination": "science/skills/single-cell/anndata/references/io_operations.md",
+      "sha256": "300e15e8c97cf98af9d79acc71d41d04a549f1b8c4dac4bb1669bcb5ddbf2747"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/manipulation.md",
+      "destination": "science/skills/single-cell/anndata/references/manipulation.md",
+      "sha256": "279a3b9c42760ec8fd1c3d19e3cb87692bd09920695498d3ee1bea9054385d66"
+    },
+    {
+      "source": "skills/science/single-cell/anndata/references/upstream-workflow.md",
+      "destination": "science/skills/single-cell/anndata/references/upstream-workflow.md",
+      "sha256": "b004dce6ff03b9861ca11b85caa1f65945a4a7e3e257d3811153a4a03ff5020e"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/LICENSE.upstream.md",
+      "destination": "science/skills/single-cell/scanpy/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/SKILL.md",
+      "destination": "science/skills/single-cell/scanpy/SKILL.md",
+      "sha256": "21dbe5c69d413e16e2c144dcf8b5733a11312b60056f5b8621c035ebed241806"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/assets/analysis_template.py",
+      "destination": "science/skills/single-cell/scanpy/assets/analysis_template.py",
+      "sha256": "04738a59135964e9cede246a87d962a29f670aed2435c564af2b1b31128ea7a2"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/assets/celltype_mapping.json",
+      "destination": "science/skills/single-cell/scanpy/assets/celltype_mapping.json",
+      "sha256": "57252f2224f1ff8cf1e43661bc8a2fabec36bd5d65f996945599fd010c8edf7c"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/assets/gene_signatures.json",
+      "destination": "science/skills/single-cell/scanpy/assets/gene_signatures.json",
+      "sha256": "96b2cf9b5f56d3b1a110eba1ea585fa624618b6648378ce55d5d82c621e8d286"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/assets/pipeline_config.json",
+      "destination": "science/skills/single-cell/scanpy/assets/pipeline_config.json",
+      "sha256": "c4cb974ad55afbb3befac85fedb7b2b4daf8799a9ce37c590d4e43ac8b675ee4"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/provenance.json",
+      "destination": "science/skills/single-cell/scanpy/provenance.json",
+      "sha256": "f29ba0e50ea93ac5b6df361b31e8b37d1ab5995bd02f30a6a8810015c613ac4d"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/analysis_workflow.md",
+      "destination": "science/skills/single-cell/scanpy/references/analysis_workflow.md",
+      "sha256": "04c35f066a56f105ab0a722b22134b040538a2772e86acd4c9dc1659bea0eb7c"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/api_reference.md",
+      "destination": "science/skills/single-cell/scanpy/references/api_reference.md",
+      "sha256": "30dd463b0063f41b59bcd2d275fc3f60c8148298eee255749acd02ac2d4ea1f3"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/plotting_guide.md",
+      "destination": "science/skills/single-cell/scanpy/references/plotting_guide.md",
+      "sha256": "d3fbd73745573067b9e899829c978214ee0d3a341c9878b2bcc4a117f4bc93ee"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/r_interop.md",
+      "destination": "science/skills/single-cell/scanpy/references/r_interop.md",
+      "sha256": "5a975bde8fcc7ae7ce0a814f7cbedb4962416f9ce0c006efa1b8ed62a1cd691c"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/standard_workflow.md",
+      "destination": "science/skills/single-cell/scanpy/references/standard_workflow.md",
+      "sha256": "704bf667a68c7345c774b8285a0dfe3d318397483b85d82fe693c60fd21d8fb6"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/references/upstream-workflow.md",
+      "destination": "science/skills/single-cell/scanpy/references/upstream-workflow.md",
+      "sha256": "8e3d37f7d9c812db2c4b0d5907848222843f764e02d2ce9c526e6dd2d0926674"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/_common.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/_common.py",
+      "sha256": "a5a5af5989b3d219ee9c729d9b19de3c4d9d50cf519557e1162a4c68b7f4ad07"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/annotate.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/annotate.py",
+      "sha256": "618f2313c813d48ec89bc11f5b4d26b78b7087547e3d24bcbe30b1d1f06ab68b"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/batch_correct.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/batch_correct.py",
+      "sha256": "27b8d63dad8112d9b7b74f0e4266c589fdc677990894897ddd6c3333a7c980f3"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/cluster.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/cluster.py",
+      "sha256": "4b3e8d97351b22452d9898d14bda28759fc35bb885c85c7a99bca0e88b028c7f"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/convert.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/convert.py",
+      "sha256": "05e4ced7479b99ed2d98154da1b7c35f822f95ddf1ff25a27b4b6c821f2b9647"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/find_markers.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/find_markers.py",
+      "sha256": "bacc3b002db324f52923b2a563aec13be96d92be737024e5e5d629769cc976be"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/inspect_data.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/inspect_data.py",
+      "sha256": "85b9c48683b7e0fd07dda63d34f7155e3f2aa4f74e1a856401931017297ec32f"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/plot.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/plot.py",
+      "sha256": "e682e73f7701f52e2d254cec07368e27a7ff2520609bfa764ab68762c65fb38b"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/preprocess.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/preprocess.py",
+      "sha256": "dc0609c9395b66119d1ecff7a0ee7922ac9f4de5f789d370d545f49c4e79af53"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/pseudobulk.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/pseudobulk.py",
+      "sha256": "706646b5dd4139e6cfc9502b325290585470c97aa6c32150eeb2e1d5a9c34ae7"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/qc_analysis.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/qc_analysis.py",
+      "sha256": "ef19d4e14eaacf74e18779c79e27bd91a0026a08d5afb9076b2b8a457aef53ee"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/reduce_dimensions.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/reduce_dimensions.py",
+      "sha256": "da2ac60c74b7f37454a4cd7ecd3468760e7b42eaec0663cd14f476ece0775c9f"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/run_pipeline.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/run_pipeline.py",
+      "sha256": "4b29a7103d94e9d74a7374ce521f962f2c1f9b33ad03980a9334c2f4d4cab564"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/score_genes.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/score_genes.py",
+      "sha256": "aeae41cc21cbb4aa3c01f2d147a5d57e4dc91f2def0c713c25f649f4046ff3e4"
+    },
+    {
+      "source": "skills/science/single-cell/scanpy/scripts/subset.py",
+      "destination": "science/skills/single-cell/scanpy/scripts/subset.py",
+      "sha256": "0ced74ab825beb7c12fb085a20334f3b454ddb2e84660aaf81dc6ba60a8fe004"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/LICENSE.upstream.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/SKILL.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/SKILL.md",
+      "sha256": "eef08f15bbdd1cef1e0107d858f7c530fff72dd83976cbfa39cbb08fefb08395"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/provenance.json",
+      "destination": "science/skills/transcriptomics/pydeseq2/provenance.json",
+      "sha256": "a72bcc38ba26fe6c8f16168bacbd61d706f1edfd521ca5b0863f8553f806f1e9"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/references/analysis_patterns.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/references/analysis_patterns.md",
+      "sha256": "582ad385da6ea607eafcfc8815ae1d38f64010a98d4bf0d0badd39eb29401522"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/references/api_reference.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/references/api_reference.md",
+      "sha256": "4c5fd258200d38a7cefeba2726ecfcb77f687f0e7278e80abb93ba605e33cd34"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/references/core_workflow_steps.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/references/core_workflow_steps.md",
+      "sha256": "66ea55e788201a2c071b5de74f06b2bb1dd9b4419a933b4a59f5d6f0439aacd7"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/references/upstream-workflow.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/references/upstream-workflow.md",
+      "sha256": "905392745591daeb2dd864543d4e7d62ffed927faab026fce356150338d62667"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/references/workflow_guide.md",
+      "destination": "science/skills/transcriptomics/pydeseq2/references/workflow_guide.md",
+      "sha256": "bec85103552051a1c6501c9cf8988dbb17681f8862e8bddaa748d6233263218e"
+    },
+    {
+      "source": "skills/science/transcriptomics/pydeseq2/scripts/run_deseq2_analysis.py",
+      "destination": "science/skills/transcriptomics/pydeseq2/scripts/run_deseq2_analysis.py",
+      "sha256": "1718f0c1423e0589a8a6776174c47379479a8d0568171f7219ae8a77b5dc31e1"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/LICENSE.upstream.md",
+      "destination": "science/skills/visualization/matplotlib/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/SKILL.md",
+      "destination": "science/skills/visualization/matplotlib/SKILL.md",
+      "sha256": "791b38efb21fedfc0a3eb5f15461802cdf5c73bbde4a8d25bd4dbe09f17c81b2"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/provenance.json",
+      "destination": "science/skills/visualization/matplotlib/provenance.json",
+      "sha256": "68cfd4dd9dfd6629e9e90917633e8ecce5d76e9e50a4a88ad4ef6e9b7a6a79e1"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/references/api_reference.md",
+      "destination": "science/skills/visualization/matplotlib/references/api_reference.md",
+      "sha256": "7db16c836bf62d9ac1bf952a70f3ffed785cfe51f76d806ded428a125ec9f1b5"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/references/common_issues.md",
+      "destination": "science/skills/visualization/matplotlib/references/common_issues.md",
+      "sha256": "36d5439972718697be22222ba8a53e0e52d474153eaaa999c349f41b54e01cb5"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/references/plot_types.md",
+      "destination": "science/skills/visualization/matplotlib/references/plot_types.md",
+      "sha256": "99b4c3c5c6c4d6590b722b6de7e414c2e443402df51cf99c3616b9f366a04c44"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/references/styling_guide.md",
+      "destination": "science/skills/visualization/matplotlib/references/styling_guide.md",
+      "sha256": "e53cb0f55fd1c4b07122cf67c0aabcc3114a686598667e62856c9d797a6e7f35"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/references/upstream-workflow.md",
+      "destination": "science/skills/visualization/matplotlib/references/upstream-workflow.md",
+      "sha256": "f05bf9d6e8dda115b03fa114259052ebdb7c51b67f2cc494a0d6c928d8b5a537"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/scripts/plot_template.py",
+      "destination": "science/skills/visualization/matplotlib/scripts/plot_template.py",
+      "sha256": "24b362b1c2a96d4eda19ed8f4a913f356029e836069aab564e0cfb4ac2b84a1b"
+    },
+    {
+      "source": "skills/science/visualization/matplotlib/scripts/style_configurator.py",
+      "destination": "science/skills/visualization/matplotlib/scripts/style_configurator.py",
+      "sha256": "5839cebb22b21f7612c6d169b9f63f20316910d1d7a3f0eb68c2b79cc43e1b0d"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/LICENSE.upstream.md",
+      "destination": "science/skills/visualization/scientific-visualization/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/SKILL.md",
+      "destination": "science/skills/visualization/scientific-visualization/SKILL.md",
+      "sha256": "f41661c1277ea1cef1a43079851602afeaf331dffb06c0fdee281fc2f5028653"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/assets/color_palettes.py",
+      "destination": "science/skills/visualization/scientific-visualization/assets/color_palettes.py",
+      "sha256": "173d95887be654867db3602430ade84f6362ae80477c5373de0b44ce40375f57"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/assets/nature.mplstyle",
+      "destination": "science/skills/visualization/scientific-visualization/assets/nature.mplstyle",
+      "sha256": "1c0c6bcb4d6add27247f43541d8e588aa562f21c4c88c7eaa673a2eac63dfb35"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/assets/presentation.mplstyle",
+      "destination": "science/skills/visualization/scientific-visualization/assets/presentation.mplstyle",
+      "sha256": "db47ccdf7267a39407a959141b851d72295a66489f01c9a23ec8e963a02144c8"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/assets/publication.mplstyle",
+      "destination": "science/skills/visualization/scientific-visualization/assets/publication.mplstyle",
+      "sha256": "45973599d92b27e5b156b4a23aa794795b5d83173633acb47e55658af304f999"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/assets/publisher_profiles.json",
+      "destination": "science/skills/visualization/scientific-visualization/assets/publisher_profiles.json",
+      "sha256": "12633ca62d1b7539b40fa31c01aa5b266546a25734961a41fc79250a5b328b9b"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/provenance.json",
+      "destination": "science/skills/visualization/scientific-visualization/provenance.json",
+      "sha256": "b46477e4080e1302e38b1da1371b3c8b732bcee546eb56c6606f5b8a6764785b"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/color_palettes.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/color_palettes.md",
+      "sha256": "9b6e7d74922d64e333aff67fd41c0b53891736f5d37b01f11e96225d2dc1bfc1"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/journal_requirements.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/journal_requirements.md",
+      "sha256": "17d36a91d5afc4975682038f36a3b13470e886f64d53b23100b3ea5688e07daa"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/matplotlib_examples.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/matplotlib_examples.md",
+      "sha256": "0f603898a5ac91757fec3dccd62bb5ee2e24e254fdebfb97f8d2b3ecec167dd5"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/publication_guidelines.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/publication_guidelines.md",
+      "sha256": "abfd60dbf157dcf87d396e5859d100b8d98a25bfe8b802bfcc149b049300dc20"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/sources.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/sources.md",
+      "sha256": "186544985dba77fe948393483cd2c7fd2c4b543c04c1fc1bcc652190d0fb9cd0"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/references/upstream-workflow.md",
+      "destination": "science/skills/visualization/scientific-visualization/references/upstream-workflow.md",
+      "sha256": "fe68905b6220bb6b6f1a610a1cdfb8ed4cb83de06cae9ac6bd7f171388ae8779"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/_common.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/_common.py",
+      "sha256": "1bbbfb48500af7dd6df98076584085b2b2a24aee3024a7d9ce91dcb27ebd4b15"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/export_plan.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/export_plan.py",
+      "sha256": "29e33fbb4a8a4f558e0a190afda50721f7bcb0fabf39a4f2b8f465152d9f20bf"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/figure_export.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/figure_export.py",
+      "sha256": "5fc7dd947621b861b12fad2c053f80f465f686b92258c9a7991db618d62b8627"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/image_metadata.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/image_metadata.py",
+      "sha256": "bd8df685ae0a31f92ab10ac5e5ac7472275d06a62e1543adb94a4de6bfe78693"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/palette_audit.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/palette_audit.py",
+      "sha256": "3a90b3c9a4a39dde6a341dc3de7b99cd2bca4773c66564fc90cdc2706a5a8165"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/style_presets.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/style_presets.py",
+      "sha256": "3c811ecb16c012691b69e9f27993ef096977754c3a6e73d247e816a674efff21"
+    },
+    {
+      "source": "skills/science/visualization/scientific-visualization/scripts/style_preview.py",
+      "destination": "science/skills/visualization/scientific-visualization/scripts/style_preview.py",
+      "sha256": "f96f2ec01b86423418446eebdd2ed887da83f0a1b54f499d920191d56a3542c0"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/LICENSE.upstream.md",
+      "destination": "science/skills/visualization/seaborn/LICENSE.upstream.md",
+      "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/SKILL.md",
+      "destination": "science/skills/visualization/seaborn/SKILL.md",
+      "sha256": "74b23b88d9e327c7e98c0c1ac6dc83e81534e0e060bc45aef8be4b673f9f7e80"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/provenance.json",
+      "destination": "science/skills/visualization/seaborn/provenance.json",
+      "sha256": "e61a68198195c8d55cbf15f31fc9a678bb021da10199620d82f72abaf7a61ff7"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/examples.md",
+      "destination": "science/skills/visualization/seaborn/references/examples.md",
+      "sha256": "0bf1279af53b7464824853696fa8e06c1904538eafaf1b9a1b1afc874de5d78b"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/function_reference.md",
+      "destination": "science/skills/visualization/seaborn/references/function_reference.md",
+      "sha256": "d6e3098f0e2eee13c4b863b96f530b8937d4477d1d0c6b3cc3e2973d27deca64"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/grids_and_levels.md",
+      "destination": "science/skills/visualization/seaborn/references/grids_and_levels.md",
+      "sha256": "2382a4504df55446ead1d8ba3495b1c4bbb010fa1ebafe5f7ee513a648332941"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/objects_interface.md",
+      "destination": "science/skills/visualization/seaborn/references/objects_interface.md",
+      "sha256": "ab5e4c8ae7309f7842ba5b9dcb7e1a098d64db45ae456c3a41b769f7467a1a5b"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/palettes_and_theming.md",
+      "destination": "science/skills/visualization/seaborn/references/palettes_and_theming.md",
+      "sha256": "a9e8fbd48256dae8226fee94b215c0e0cde766790cc4e12cb5dfbe9fb208052c"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/patterns_and_troubleshooting.md",
+      "destination": "science/skills/visualization/seaborn/references/patterns_and_troubleshooting.md",
+      "sha256": "7c4d2971bdcd6daa40461f145a0c7ef9f11264e20220a8544bab176cae48cfb7"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/plotting_functions.md",
+      "destination": "science/skills/visualization/seaborn/references/plotting_functions.md",
+      "sha256": "a5177194463865a3bb92568cf66f663cf3692bc891715464defe8275a9b77480"
+    },
+    {
+      "source": "skills/science/visualization/seaborn/references/upstream-workflow.md",
+      "destination": "science/skills/visualization/seaborn/references/upstream-workflow.md",
+      "sha256": "62fd1f07a11d816fd521b109e54b6c5ef6874faff56d4fe6d0998e1732deb8f8"
+    },
+    {
+      "source": "plugins/model-providers/boltzmann_models/README.md",
+      "destination": "science/integrations/hermes/model_provider/README.md",
+      "sha256": "971dfd4de639b8abefa0e853d528c7e771d4283f5cbe691a0ef899b510878c05"
+    },
+    {
+      "source": "plugins/model-providers/boltzmann_models/__init__.py",
+      "destination": "science/integrations/hermes/model_provider/__init__.py",
+      "sha256": "fd40ba371441393cbf4f9761c37ebb1c17dc2f5dba1a352d6829b26e8c5e7207"
+    },
+    {
+      "source": "plugins/model-providers/boltzmann_models/plugin.yaml",
+      "destination": "science/integrations/hermes/model_provider/plugin.yaml",
+      "sha256": "7bced7ae15b91b65b4b088ae576d24c6de7dcbf19dd2a903e4a2c6f996085524"
+    }
+  ]
+}

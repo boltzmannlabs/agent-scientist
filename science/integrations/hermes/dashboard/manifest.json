@@ -1,0 +1,6 @@
+{
+  "name": "boltzmann", "label": "Scientific workspace", "version": "0.0.1",
+  "description": "Agent Scientist scientific catalog, profiles and account details",
+  "icon": "FlaskConical", "tab": {"path": "/science", "position": "after:skills"},
+  "entry": "dist/index.js", "api": "plugin_api.py"
+}

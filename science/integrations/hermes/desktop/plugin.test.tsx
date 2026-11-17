@@ -1,0 +1,50 @@
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {createElement} from 'react';
+import {afterEach,expect,it,vi} from 'vitest';
+const request=vi.hoisted(()=>vi.fn());
+vi.mock('@hermes/plugin-sdk',()=>({host:{request}}));
+import plugin from './plugin.js';
+import {ProviderChoice} from '@/components/onboarding/contributions';
+import {registry} from '@/contrib/registry';
+import type {PluginContribution} from '@/contrib/plugin';
+import type {ProviderChoiceContribution} from '@/components/onboarding/contributions';
+import type {OnboardingContext} from '@/store/onboarding';
+afterEach(()=>{cleanup();request.mockReset()});
+
+it('authenticates through the captured profile route and displays the returned account before continuing',async()=>{
+ const rows:PluginContribution[]=[];plugin.register({register:row=>rows.push(row)});
+ const Provider=(rows.find(row=>row.area==='onboarding.provider')!.data as ProviderChoiceContribution).Provider;
+ const rpc=vi.fn(async()=>({authorized:true,message:'Email: fixture@example.test\nAvailable Credits: 25.00'}));
+ const ready=vi.fn(async()=>{});
+ render(createElement(Provider,{context:{scope:{connectionId:'fixture',profile:'a'},requestGateway:rpc as OnboardingContext['requestGateway']},fallback:createElement('p',{},'Native providers'),onReady:ready}));
+ expect(screen.getByRole('link').getAttribute('href')).toBe('https://app.boltzmann.co/home');
+ const field=screen.getByLabelText<HTMLInputElement>('Boltzmann API key');expect(field.type).toBe('password');
+ fireEvent.change(field,{target:{value:'fixture-key'}});
+ fireEvent.click(screen.getByRole('button',{name:'Authenticate with Boltzmann'}));
+ await waitFor(()=>expect(screen.getByRole('status').textContent).toContain('Available Credits: 25.00'));
+ expect(rpc).toHaveBeenCalledExactlyOnceWith('plugin.boltzmann.login',{api_key:'fixture-key'});
+ expect(field.value).toBe('');expect(ready).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'Continue with Boltzmann models'}));
+ await waitFor(()=>expect(ready).toHaveBeenCalledOnce());
+ rpc.mockResolvedValueOnce({authorized:false,message:'Replacement key rejected'});
+ fireEvent.change(field,{target:{value:'fixture-rejected'}});
+ fireEvent.click(screen.getByRole('button',{name:'Authenticate with Boltzmann'}));
+ await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('Replacement key rejected'));
+ expect(screen.queryByRole('status')).toBeNull();
+ expect(screen.queryByRole('button',{name:'Continue with Boltzmann models'})).toBeNull();
+ expect(field.value).toBe('');expect(ready).toHaveBeenCalledOnce();
+});
+
+it('preserves native provider choices and removes the extension cleanly',()=>{
+ const rows:PluginContribution[]=[];plugin.register({register:row=>rows.push(row)});
+ const contribution=rows.find(row=>row.area==='onboarding.provider')!;
+ const dispose=registry.register(contribution);
+ const props={context:{requestGateway:vi.fn()},onReady:vi.fn(),fallback:createElement('p',{},'Native providers')};
+ const view=render(createElement(ProviderChoice,props));
+ expect(screen.getByRole('heading',{name:'Boltzmann login'})).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Choose another model provider'}));
+ expect(screen.getByText('Native providers')).toBeTruthy();
+ act(()=>dispose());view.unmount();render(createElement(ProviderChoice,props));
+ expect(screen.getByText('Native providers')).toBeTruthy();
+ expect(request).not.toHaveBeenCalled();
+});

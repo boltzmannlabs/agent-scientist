@@ -1,0 +1,52 @@
+--- a/cli.py
++++ b/cli.py
+@@ -1537,7 +1537,8 @@
+     parsed_skills = _parse_skills_argument(skills)
+ 
+     try:
+-        cli = HermesCLI(
++        from hermes_cli.cli_factory import current_factory
++        cli = current_factory(HermesCLI)(
+             model=model,
+             toolsets=toolsets_list,
+             provider=provider,
+--- a/hermes_cli/main.py
++++ b/hermes_cli/main.py
+@@ -1616,7 +1616,8 @@
+     # The TUI owns its first-run state: it renders "Setup Required" with in-place /setup.
+     # The classic prompt only fronts the classic CLI.
+     provider_configured = _has_any_provider_configured()
+-    if not use_tui and not provider_configured:
++    from hermes_cli.cli_factory import permits_unconfigured_start
++    if not use_tui and not provider_configured and not permits_unconfigured_start():
+         _first_run_setup_guard(args)
+         return
+ 
+--- /dev/null
++++ b/hermes_cli/cli_factory.py
+@@ -0,0 +1,25 @@
++"""Scoped constructor seam for distribution CLIs using the complete native launcher."""
++from contextlib import contextmanager
++from contextvars import ContextVar
++
++_FACTORY = ContextVar("hermes_cli_factory", default=None)
++_UNCONFIGURED = ContextVar("hermes_cli_unconfigured_start", default=False)
++
++
++def current_factory(default):
++    return _FACTORY.get() or default
++
++
++def permits_unconfigured_start():
++    return _UNCONFIGURED.get()
++
++
++@contextmanager
++def cli_factory(factory, *, allow_unconfigured=False):
++    token = _FACTORY.set(factory)
++    setup = _UNCONFIGURED.set(allow_unconfigured)
++    try:
++        yield
++    finally:
++        _UNCONFIGURED.reset(setup)
++        _FACTORY.reset(token)

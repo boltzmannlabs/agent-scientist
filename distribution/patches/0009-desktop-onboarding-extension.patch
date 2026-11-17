@@ -1,0 +1,58 @@
+--- a/apps/desktop/src/components/onboarding/index.tsx
++++ b/apps/desktop/src/components/onboarding/index.tsx
+@@ -40,6 +40,7 @@
+ import type { OAuthProvider } from '@/types/hermes'
+ 
+ import { DocsLink, FlowPanel, Status } from './flow'
++import { ProviderChoice, ProviderHeader } from './contributions'
+ import { FreeTierSetupNotice } from './free-tier-setup-notice'
+ import { DecodedLabel } from './glyph'
+ import {
+@@ -440,7 +441,7 @@
+             : 'translate-y-0 scale-100 opacity-100 blur-0'
+         )}
+       >
+-        {showPicker || !ready ? <Header /> : null}
++        {showPicker || !ready ? <ProviderHeader fallback={<Header />} /> : null}
+         {onboarding.manual ? (
+           <Button
+             aria-label={t.common.close}
+@@ -459,7 +460,7 @@
+             freeTierIntro ? (
+               <FreeTierReadyPanel leaving={leaving} onDismiss={dismissFreeTierIntro} />
+             ) : showPicker ? (
+-              <Picker ctx={ctx} />
++              <ProviderChoice context={ctx} onReady={() => refreshOnboarding(ctx)} fallback={<Picker ctx={ctx} />} />
+             ) : (
+               <FlowPanel ctx={ctx} flow={flow} leaving={leaving} onBegin={finalizeOnboarding} />
+             )
+--- /dev/null
++++ b/apps/desktop/src/components/onboarding/contributions.tsx
+@@ -0,0 +1,27 @@
++import type { ComponentType, ReactNode } from 'react'
++import { ContribBoundary } from '@/contrib/react/boundary'
++import { useContributions } from '@/contrib/react/use-contributions'
++import type { OnboardingContext } from '@/store/onboarding'
++
++export const ONBOARDING_PROVIDER_AREA = 'onboarding.provider'
++export interface ProviderChoiceProps {
++  context: OnboardingContext
++  fallback: ReactNode
++  onReady: () => Promise<unknown>
++}
++export interface ProviderChoiceContribution {
++  Provider: ComponentType<ProviderChoiceProps>
++  Header?: ComponentType
++}
++
++export function ProviderChoice(props: ProviderChoiceProps) {
++  const choice = useContributions(ONBOARDING_PROVIDER_AREA).find(row => (row.data as ProviderChoiceContribution | undefined)?.Provider)
++  const Provider = (choice?.data as ProviderChoiceContribution | undefined)?.Provider
++  return choice && Provider ? <ContribBoundary id={choice.id}><Provider {...props} /></ContribBoundary> : props.fallback
++}
++
++export function ProviderHeader({ fallback }: { fallback: ReactNode }) {
++  const choice = useContributions(ONBOARDING_PROVIDER_AREA).find(row => (row.data as ProviderChoiceContribution | undefined)?.Provider)
++  const Header = (choice?.data as ProviderChoiceContribution | undefined)?.Header
++  return choice && Header ? <ContribBoundary id={choice.id}><Header /></ContribBoundary> : fallback
++}

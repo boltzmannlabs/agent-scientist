@@ -1,0 +1,34 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+!science/integrations/hermes/dashboard/dist/
+!science/integrations/hermes/dashboard/dist/index.js
+.env
+.env.*
+*.log
+.runtime/
+
+node_modules/
+*.tsbuildinfo
+ui/package-lock.json
+# Generated from the selected official pin, used only for desktop bridge type checks.
+ui/apps/desktop/electron/
+# Complete upstream desktop is generated from upstream.lock.yaml, never maintained as SCI source.
+ui/native/
+ui/native-baseline/
+
+# Generated installations and private state must stay outside maintained source.
+/upstream/
+/builds/
+/environments/
+/data/
+/evidence/
+/upgrade-rehearsals/
+/cache/
+/artifacts/
+/workspace/
+.DS_Store

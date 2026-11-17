@@ -1,0 +1,53 @@
+{
+  "source": "/home/boltzmann20/storage2/Perception_agent",
+  "reviewed_additions": [
+    {
+      "path": "plugins/boltzmann/file_validation.py",
+      "sha256": "266f36cb7f0bc970e0520cfca9ede7951e0f53ecc917ba5c29f2f42857583ea7"
+    },
+    {
+      "path": "web/src/pages/ProfilesPage.tsx",
+      "sha256": "9e322954183535e190ba738cb12f908d79bfdfe823a8110a37fd3bdcf0dd2899"
+    },
+    {
+      "path": "plugins/boltzmann/skills/boltzmann-tools/references/peppatch-complex-inputs.md",
+      "sha256": "acb83fce61aee37eb3cbc49d742242bc886d4496a391837fa6cb01239b40805e"
+    },
+    {
+      "path": "tests/plugins/test_boltzmann_peppatch.py",
+      "sha256": "bac3784a59252d14b567efd5b5c249e54d372a0ea4ac0899b55b4e4cef83ea96"
+    }
+  ],
+  "source_modified_by_prototype": false,
+  "coupled_extraction_updates": [
+    {
+      "source": "plugins/boltzmann/boltzyme_tools_input_structure_validation.py",
+      "destination": "science/boltzmann/boltzyme_tools_input_structure_validation.py",
+      "reviewed_sha256": "2fdae0aaac00bac1cf887c8f5760a7b8df15d853f9905d9099f066b6a68a64a1"
+    },
+    {
+      "source": "plugins/boltzmann/file_validation.py",
+      "destination": "science/boltzmann/file_validation.py"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/file-input-contracts.v1.json",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/file-input-contracts.v1.json",
+      "reviewed_sha256": "e589b6f18375ce865e49f808d2c11c944888ffb2ba88376e42854d8c118bc33b"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/modules/protein-toolbox.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/modules/protein-toolbox.md",
+      "reviewed_sha256": "02bfb80c710949d6ef6147839fdff80b98a37dc8a3c455b1002f460ce45965f7"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/peppatch-dual-analysis.md",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/peppatch-dual-analysis.md",
+      "reviewed_sha256": "8c0354c978f8f4421b01e2592d0fe8b84267d9122ff930c6c7b323aef3aa697e"
+    },
+    {
+      "source": "plugins/boltzmann/skills/boltzmann-tools/references/tool-contracts.v1.json",
+      "destination": "science/boltzmann/skills/boltzmann-tools/references/tool-contracts.v1.json",
+      "reviewed_sha256": "d8fe499f2719f4e33c3976b9095fb4d90cbe47fd62b11765903831932dd7e1f3"
+    }
+  ]
+}

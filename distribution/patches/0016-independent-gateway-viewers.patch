@@ -1,0 +1,16 @@
+--- a/hermes_cli/gateway_connection.py
++++ b/hermes_cli/gateway_connection.py
+@@ -189,6 +189,13 @@
+         # owner will not bind it to is refused as the thin client refuses it, never attached plain.
+         self.launch_api_key_typed = False
+ 
++    def fork_viewer(self):
++        """An independent event consumer on the same gateway route; no shared session or queue state."""
++        viewer=GatewayConnection(connect=self._connect)
++        viewer.launch_api_key=self.launch_api_key
++        viewer.launch_api_key_typed=self.launch_api_key_typed
++        return viewer
++
+     @classmethod
+     def shared(cls):
+         with cls._shared_lock:
