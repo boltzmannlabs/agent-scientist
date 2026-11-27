@@ -1,0 +1,12 @@
+--- a/tests/hermes_cli/test_gateway_model_switch_cli.py
++++ b/tests/hermes_cli/test_gateway_model_switch_cli.py
+@@ -99,7 +99,8 @@
+     conn.state(SID).info.update(model="old-model", provider="openrouter")
+     cli = _cli()
+ 
+-    def init_agent():  # main's _init_agent: the stand-in on this CLI's gateway session
++    def init_agent(*, for_model_switch):
++        assert for_model_switch
+         cli.agent = GatewayAgent(connection=conn, session_id=SID, model=cli.model, provider=cli.provider)
+         return True
+     cli._init_agent = init_agent

@@ -2,6 +2,8 @@
 
 Verified on Linux on November 18, 2026. This report qualifies an internal prototype against controlled services; it is not a production release or a full upstream test-suite result.
 
+This report records the earlier 19-patch candidate. The expanded SCI patch series uses Hermes v0.23.1. See [the current pin and upgrade procedure](UPGRADES.md).
+
 ## Source and workspace
 
 The candidate is the exact official Hermes commit `89488a115aae2d6d5c9cbb2d8547ab4c52149112`, labelled `unreleased-main-89488a11`. It is not a published Hermes release. Its native build provenance records base version `0.23.1` and distance `8027`; the full SHA identifies the source.

@@ -1,0 +1,164 @@
+--- a/agent/model_metadata.py
++++ b/agent/model_metadata.py
+@@ -274,7 +274,7 @@
+ 
+ 
+ # Sessions, model switches and cron jobs reject models below this (too little working memory).
+-MINIMUM_CONTEXT_LENGTH = 64_000
++MINIMUM_CONTEXT_LENGTH = 32_000
+ # In-process (model, base_url) -> (result, monotonic_ts) memo for local probes: one
+ # startup resolves the same model several times (banner, /model, compressor). Never persisted.
+ _LOCAL_CTX_PROBE_TTL_SECONDS = 30.0
+--- a/agent/context_compressor.py
++++ b/agent/context_compressor.py
+@@ -45,7 +45,7 @@
+ from agent.micro_compaction import MicroCompactionMixin
+ from agent.prompt_builder import STEER_DISPLAY_KIND
+ from agent.model_metadata import (
+-    CHARS_PER_TOKEN, MINIMUM_CONTEXT_LENGTH, get_model_context_length, estimate_messages_tokens_rough, estimate_tokens_rough,
++    CHARS_PER_TOKEN, get_model_context_length, estimate_messages_tokens_rough, estimate_tokens_rough,
+     strip_opaque_replay_items,
+ )
+ from agent.context_default_record import last_defaulted_context_length
+@@ -2684,6 +2684,7 @@
+             # main model); the caller re-runs the feasibility probe. A same-runtime recompute (overflow-reported
+             # window, grown local window, tier cap) keeps it: the summariser did not change (#114707).
+             self._aux_context_ceiling = None
++            self._summary_context_length = None
+         self._base_threshold_percent, self.threshold_percent, self.threshold_tokens = self._derive_trigger(
+             model, context_length, provider)
+         self._apply_threshold_tokens_cap()
+@@ -2710,7 +2711,9 @@
+         self._reset_proactive_prune_rearm()
+         self._clear_durable_proactive_prune_rearm()
+ 
+-    # When the MINIMUM_CONTEXT_LENGTH floor binds on a small window, trigger near the top instead.
++    # Admission and compaction cadence are independent; retain larger-window behavior.
++    _MIN_TRIGGER_TOKENS = 64_000
++    # When this trigger floor binds on a small window, trigger near the top instead.
+     _MIN_CTX_TRIGGER_RATIO = 0.85
+ 
+     # Anti-thrash recovery: after this long blocked, allow ONE probe (counters drop to 1 strike).
+@@ -2784,7 +2787,7 @@
+         """
+         effective_window = ContextCompressor._effective_input_window(context_length, max_tokens)
+         pct_value = int(effective_window * threshold_percent)
+-        floored = max(pct_value, MINIMUM_CONTEXT_LENGTH)
++        floored = max(pct_value, ContextCompressor._MIN_TRIGGER_TOKENS)
+         # The floor must not consume output headroom: cap at 85% when it is the binding term. Near-minimum windows
+         # otherwise trigger at ~98%, and providers that silently clip over-window prompts (ollama) never raise the
+         # overflow backstop, so the session wedges. An explicit threshold_percent above 85% is user intent; not capped.
+@@ -2822,6 +2825,7 @@
+         self.threshold_tokens_cap = self._coerce_threshold_tokens_cap(threshold_tokens_cap)
+         # Aux summariser window installed by the feasibility probe; None until it runs.
+         self._aux_context_ceiling: int | None = None
++        self._summary_context_length: int | None = None
+         self.protect_first_n, self.protect_last_n = protect_first_n, protect_last_n
+         # Proactive prune runs independently of the full-compression trigger. 0 = disabled.
+         self.proactive_prune_tokens = int(proactive_prune_tokens or 0)
+@@ -2978,6 +2982,10 @@
+         usage, or the estimate would be the only signal and compression could never fire (#2153);
+         the overflow handler compacts reactively in every case."""
+         if rough_tokens < self.threshold_tokens:
++            return False
++        if self.context_length < self._MIN_TRIGGER_TOKENS and rough_tokens >= self._effective_input_window(
++            self.context_length, self.max_tokens
++        ):
+             return False
+         if self.awaiting_real_usage_after_compression:
+             return True
+@@ -3908,6 +3916,11 @@
+             has_user_turn = self._transcript_has_real_user_turn(turns_to_summarize)
+         prompt = self._build_summary_prompt(content_to_summarize, summary_budget, focus_topic, memory_context, has_user_turn)
+         try:
++            from agent.compression_small_context import fit_summary_prompt
++            prompt = fit_summary_prompt(
++                self, prompt, content_to_summarize, summary_budget,
++                lambda content: self._build_summary_prompt(content, summary_budget, focus_topic, memory_context, has_user_turn),
++            )
+             content = self._call_summary_llm(prompt, prompt_started_at)
+             # Strip <think> blocks: they would be stored, injected, and compounded on every iterative update.
+             from agent.agent_runtime_helpers import strip_think_blocks
+--- a/agent/conversation_compression.py
++++ b/agent/conversation_compression.py
+@@ -2100,6 +2100,7 @@
+                 f"auxiliary.compression.context_length to override the "
+                 f"detected value if it is wrong."
+             )
++        agent.context_compressor._summary_context_length = aux_context
+         if aux_context < agent.context_compressor.threshold_tokens:
+             _lower_threshold_to_aux_context(
+                 agent, aux_model=aux_model, aux_context=aux_context, aux_provider=_aux_cfg_provider,
+--- a/agent/turn_preflight.py
++++ b/agent/turn_preflight.py
+@@ -223,6 +223,20 @@
+         # Any other gate blocking the forced preflight (e.g. uncompressible one-
+         # message request) must fail closed: the request is proven not to fit.
+         return _done("return", _exhausted_result())
++    from agent.context_compressor import ContextCompressor
++    if isinstance(compressor, ContextCompressor) and compressor.context_length < compressor._MIN_TRIGGER_TOKENS:
++        # Protected input and disabled compaction cannot consume the output reservation.
++        budget = max(0, compressor.context_length - (compressor.max_tokens or 0))
++        if request_pressure_tokens > budget:
++            v.api_call_count = _refund_api_call(agent, v.api_call_count)
++            v.final_response = (
++                f"The request is estimated at {request_pressure_tokens:,} input tokens, but this model has "
++                f"an input budget of {budget:,} after reserving {compressor.max_tokens or 0:,} output tokens "
++                f"within its {compressor.context_length:,}-token window. The provider call was not sent. "
++                "Reduce the input or output reservation, run /compress, or select a larger model."
++            )
++            v.failed, v._turn_exit_reason = True, "context_budget_exceeded"
++            return _done("break")
+     return _done("fallthrough")
+ 
+ 
+--- a/hermes_cli/context_switch_guard.py
++++ b/hermes_cli/context_switch_guard.py
+@@ -4,7 +4,6 @@
+ 
+ from typing import Any, Callable, List, Optional
+ 
+-from agent.model_metadata import MINIMUM_CONTEXT_LENGTH
+ from hermes_cli.model_switch import ModelSwitchResult, resolve_display_context_length
+ 
+ 
+@@ -21,7 +20,10 @@
+     preview = getattr(compressor, "preview_threshold_tokens", None)
+     if callable(preview):
+         return int(preview(model, context_length, provider))
+-    return max(int(context_length * float(getattr(compressor, "threshold_percent", 0.5))), MINIMUM_CONTEXT_LENGTH)
++    from agent.context_compressor import ContextCompressor
++    return ContextCompressor._compute_threshold_tokens(
++        context_length, float(getattr(compressor, "threshold_percent", 0.5)),
++        max_tokens=getattr(compressor, "max_tokens", None))
+ 
+ 
+ def _estimate_tokens(agent: Any, messages: Optional[list[dict]]) -> Optional[int]:
+--- /dev/null
++++ b/agent/compression_small_context.py
+@@ -0,0 +1,25 @@
++"""Fit summary requests for small helpers without changing large-window cadence."""
++from agent.model_metadata import estimate_tokens_rough
++
++
++def fit_summary_prompt(compressor, prompt, content, summary_budget, rebuild):
++    window = getattr(compressor, "_summary_context_length", None) or compressor.context_length
++    if window >= compressor._MIN_TRIGGER_TOKENS:
++        return prompt
++    # Reserve the requested summary, lean-mode session log, and framing/estimator
++    # headroom. Do not impose a wire max_tokens cap that could truncate a summary.
++    from agent.context_compressor import _LEAN_SESSION_LOG_BUDGET_TOKENS
++    output = summary_budget + (_LEAN_SESSION_LOG_BUDGET_TOKENS if compressor.tail_mode == "lean" else 0)
++    budget = window - max(window // 4, output) - 1024
++    if budget <= 0 or estimate_tokens_rough(rebuild("")) > budget:
++        raise ValueError("Compression instructions and retained summary exceed the helper's input budget; choose a larger compression model.")
++    for _ in range(8):
++        size = estimate_tokens_rough(prompt)
++        if size <= budget:
++            return prompt
++        # Only summarize a bounded excerpt of the turn data. The prompt's
++        # instructions, previous summary, focus and memory stay intact.
++        target = max(0, int(len(content) * budget / max(size, 1) * 0.8))
++        content = compressor._bound_oversized_record(content, target) if target else ""
++        prompt = rebuild(content)
++    raise ValueError("Compression input could not fit the helper's context window; no summary request was sent.")

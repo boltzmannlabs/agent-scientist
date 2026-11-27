@@ -75,3 +75,21 @@ def test_cursor_secret_reference_and_reenabled_mcp_are_verified_with_explicit_cu
     assert attempts==['fixture-new'],'Disabled connections and Cursor secret references need a fresh native handshake.'
     assert result[0]['config']['enabled'] and result[0]['config']['tools']['include']==['approved']
     assert result[0]['secrets']=={'SCI_FIXTURE_MCP_KEY':'fixture-new'}
+
+
+def test_edit_integrations_can_keep_reviewed_mcp_without_reconnecting(science_home):
+    reviewed = {'kind': 'mcp', 'name': 'pubmed', 'config': {'tools': {'include': ['fixture-tool']}},
+                'secrets': {'FIXTURE_KEY': 'draft-only'}, 'verified': True}
+
+    def many(title, options, selected=()):
+        if title == 'MCP connections':
+            assert list(selected) == ['mcp:pubmed']
+        return list(selected)
+
+    def choose(question, options):
+        assert question.startswith('pubmed: use the configuration already reviewed')
+        return 'Keep reviewed configuration'
+
+    ui = SimpleNamespace(many=many, choose=choose)
+    assert selections(ui, read_config(), target_home=science_home, draft_services=[reviewed]) == [reviewed]
+    assert not (science_home / '.env').exists()

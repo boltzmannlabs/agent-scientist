@@ -34,21 +34,3 @@ export function initialProfileScope(
   if (urlProfile !== null) return urlProfile;
   return bootstrapProfile || servingProfile;
 }
-
-export function shouldAdoptActiveProfile(
-  urlProfile: string | null,
-  bootstrapProfile: string,
-  currentProfile: string,
-  activeProfile: string,
-): boolean {
-  // Only the machine (default-hosted) dashboard aligns to the sticky active
-  // profile. A dashboard hosted by a named profile (`sci -p demo serve`)
-  // serves THAT agent: adopting the machine-global active_profile would
-  // silently retarget its banner, chat TUI env and model to another profile.
-  return (
-    urlProfile === null &&
-    !bootstrapProfile &&
-    currentProfile === "default" &&
-    activeProfile !== currentProfile
-  );
-}

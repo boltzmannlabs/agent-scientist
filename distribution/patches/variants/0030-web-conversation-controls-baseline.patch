@@ -1,0 +1,1096 @@
+diff --git a/tui_gateway/rpc_dispatch.py b/tui_gateway/rpc_dispatch.py
+--- a/tui_gateway/rpc_dispatch.py
++++ b/tui_gateway/rpc_dispatch.py
+@@ -30,6 +30,9 @@
+             return _err(rid, 4000, problem)
+     from hermes_cli.config_backend import ConfigBackendUnavailable
+ 
++    from .session_handoff import rpc_refusal
++    if (refusal := rpc_refusal(method, rid, params)) is not None:
++        return refusal
+     token = _current_rpc_method.set(method)
+     try:
+         response = fn(rid, params)
+diff --git a/tui_gateway/session_lifecycle.py b/tui_gateway/session_lifecycle.py
+--- a/tui_gateway/session_lifecycle.py
++++ b/tui_gateway/session_lifecycle.py
+@@ -61,9 +61,19 @@
+ 
+ 
+ def _lease_metadata(live_session_id: str) -> dict:
+-    """Writer identity for a lease: ``live_session_id`` is half of ``_is_same_writer``. Bot Chat delivery is
+-    admitted by the session authority (gateway/session_bot), never gated on a lease flag."""
+-    return {"live_session_id": live_session_id}
++    """Writer identity and optional cooperative web-controller endpoint."""
++    metadata = {"live_session_id": live_session_id}
++    if _session_source(_sessions.get(live_session_id) or {}) == "web":
++        from .session_handoff import control_home
++        try:
++            endpoint = control_home()
++        except (OSError, RuntimeError):
++            logger.warning("Chat handoff endpoint unavailable; ordinary chat ownership remains enforced", exc_info=True)
++            endpoint = None
++        if endpoint is not None:
++            metadata["chat_control_home"] = str(endpoint)
++            metadata["chat_handoff_version"] = 2
++    return metadata
+ 
+ 
+ def _claim_active_session_slot(
+@@ -125,6 +135,8 @@
+     inert borrowed token (see _install_borrowed_lease) also lands here: present = slot held upstream."""
+     if (canonical := _canonical_ledger_refusal(session)) is not None:
+         return canonical
++    if session.get("_explicit_release_requested"):
++        return "Chat is closing for handoff. Wait for release, then reopen it from history."
+     if session.get("active_session_lease") is not None:
+         return None
+     key = str(session.get("session_key") or "")
+@@ -440,7 +452,7 @@
+     _desktop_automatic_cleanup = (
+         end_reason in _AUTOMATIC_SESSION_END_REASONS and _session_source(session).strip().lower() == "desktop")
+     # Automatic Desktop cleanup releases its lease inside the lifecycle guard below; other paths keep force/end semantics.
+-    if not _desktop_automatic_cleanup:
++    if not _desktop_automatic_cleanup and end_reason != "web_release":
+         _release_active_session_slot(session)
+     if (stop_event := session.get("_notif_stop")) is not None:
+         stop_event.set()
+@@ -613,6 +625,10 @@
+     with contextlib.suppress(Exception), _session_profile_runtime_scope(session):
+         if hasattr(agent := session.get("agent"), "close"):
+             agent.close()
++    # A failed explicit release remains retryable while attached. If its client
++    # disconnects instead, ordinary reaping must also retry the retained lease.
++    if session.get("_explicit_release_finalized") and end_reason != "web_release":
++        _release_active_session_slot(session)
+ 
+ 
+ def _attach_worker(sid: str, session: dict, worker) -> None:
+@@ -632,6 +648,12 @@
+     """Atomically detach one live session from the registry — the ownership claim for teardown (a concurrent
+     close/reaper no-ops). Separate from ``_teardown_session``: slow finalization must not run under the resume lock."""
+     with _sessions_lock:
++        current = _sessions.get(sid)
++        if (current is not None and current.get("_explicit_release_requested")
++                and not current.get("_explicit_release_finalized")):
++            # An accepted move owns teardown until its strict save succeeds. Ordinary
++            # orphan/TTL cleanup must not replace a failed save with a best-effort close.
++            return None
+         session = _sessions.pop(sid, None)
+         if session is not None:
+             from hermes_constants import get_hermes_home
+@@ -898,6 +920,9 @@
+     polling. None when the reattach may proceed."""
+     if _sessions.get(sid) is not session:
+         return _err(rid, 4007, "session no longer live; retry resume")
++    from .session_handoff import web_peer_refusal
++    if (refusal := web_peer_refusal(rid, session)) is not None:
++        return refusal
+     if session.get("_client_gone_interrupt_requested"):
+         return _err(rid, 4009, "session disconnect interrupt settling")
+     return None
+diff --git a/tui_gateway/methods_session.py b/tui_gateway/methods_session.py
+--- a/tui_gateway/methods_session.py
++++ b/tui_gateway/methods_session.py
+@@ -229,7 +229,7 @@
+ # ── session.create / list / most_recent / facts ──────────────────────
+ def _persist_branch(db, new_key: str, parent_key: str, title: str, history: list, *, source, cwd, profile_name,
+                     model: str, copy_fields=(), compensate: bool = False, title_source: str = "user",
+-                    user_id: str | None = None) -> None:
++                    user_id: str | None = None, model_config: dict | None = None) -> None:
+     """Branch child row + parent transcript (bounded-chunk transactions) + title. ``_branched_from`` keeps the
+     row visible in list_sessions_rich() (the live parent never matches the legacy end_reason='branched'
+     heuristic); NULL ``profile_name`` rows drop out of profile-keyed sidebar matching / deep links. ``compensate``
+@@ -246,7 +246,7 @@
+         parent_prompt = (db.get_session(parent_key) or {}).get("system_prompt")
+     except Exception:
+         logger.debug("branch: parent system prompt read failed for %s", parent_key, exc_info=True)
+-    db.create_session(new_key, source=source, model=model, model_config={"_branched_from": parent_key},
++    db.create_session(new_key, source=source, model=model, model_config={**(model_config or {}), "_branched_from": parent_key},
+                       parent_session_id=parent_key, cwd=cwd, profile_name=profile_name, user_id=user_id,
+                       system_prompt=parent_prompt or None)
+     try:
+@@ -286,7 +286,8 @@
+             _persist_branch(db, key, parent_session_id, _branch_title(db, parent_session_id), history,
+                             source=source, cwd=None if _is_remote_launch_cwd(record) else record["cwd"],
+                             profile_name=profile_name_for_home(profile_home) or _current_profile_name(),
+-                            model=_session_default_route(record)[0], compensate=True, title_source="derived", user_id=_session_auth_user_id(record))
++                            model=_session_default_route(record)[0], model_config=_workdir_row_model_config(record)[1],
++                            compensate=True, title_source="derived", user_id=_session_auth_user_id(record))
+             record["pending_title"] = None
+             # The first submit's _persist_branch_seed is the fallback for a failed seed, not a second copy.
+             record["_branch_seed_persisted"] = True
+@@ -322,7 +323,7 @@
+         logger.debug("seeded-session title write failed for %s; pending_title stays queued", key, exc_info=True)
+ 
+ 
+-def _create_session(rid, params: dict, *, copy_parent_history: bool = False) -> dict:
++def _create_session(rid, params: dict, *, copy_parent_history: bool = False, runtime_overrides: dict | None = None) -> dict:
+     """``session.create``; ``copy_parent_history`` (``session.branch_stored``) reads the parent's
+     transcript server-side and omits it from the reply."""
+     # ``profile`` (app-global remote mode): stored so the build and every turn re-bind HERMES_HOME.
+@@ -398,6 +399,10 @@
+         session_model_override, create_reasoning_override, create_service_tier_override = create_overrides(params)
+     except ValueError as exc:
+         return _err(rid, 4002, str(exc))
++    if runtime_overrides is not None:
++        session_model_override = runtime_overrides.get("model_override")
++        create_reasoning_override = runtime_overrides.get("reasoning_config_override")
++        create_service_tier_override = runtime_overrides.get("service_tier_override")
+     composer_override_profile = None
+     if session_model_override and _flag(params, "follow_profile_config"):
+         # Same provenance a mid-chat switch records (_apply_model_switch): without the OWNING profile's
+@@ -485,6 +490,9 @@
+ def _(rid, params: dict) -> dict:
+     """Whole-session branch of a stored parent without routing its transcript through the client
+     (a distinct method so an older gateway answers "unknown method" instead of an empty branch)."""
++    if _flag(params, "side_conversation"):
++        from .methods_session_side import create_side_branch
++        return create_side_branch(rid, params)
+     return _create_session(rid, params, copy_parent_history=True)
+ 
+ 
+@@ -977,7 +985,8 @@
+     _schedule_session_cap_enforcement()  # trim detached idle sessions over the cap
+     return _resume_response(ctx, sid, record, info=ctx.info(cwd, overrides), display=display_history,
+                             count_source=raw_history,
+-                            auto_continue=_maybe_schedule_auto_continue(sid, record, ctx.target))
++                            auto_continue=_maybe_schedule_auto_continue(sid, record, ctx.target)
++                            if ctx.params.get("auto_continue", True) else None)
+ 
+ 
+ def _resume_eager(ctx: _Resume) -> dict:
+@@ -1038,11 +1047,19 @@
+     return _resume_response(
+         ctx, sid, session, info=_session_info(agent, session), display=display_history, count_source=raw_history,
+         started_at=float(session.get("created_at") or time.time()),
+-        auto_continue=_maybe_schedule_auto_continue(sid, session, ctx.target) if session else None)
++        auto_continue=_maybe_schedule_auto_continue(sid, session, ctx.target)
++        if session and ctx.params.get("auto_continue", True) else None)
+ 
+ 
+ @method("session.resume")
+ def _(rid, params: dict) -> dict:
++    from .session_handoff import claim_resumed, guard_web_resume
++    if (refusal := guard_web_resume(rid, params)) is not None:
++        return refusal
++    return claim_resumed(rid, params, _resume_saved_session(rid, params))
++
++
++def _resume_saved_session(rid, params: dict) -> dict:
+     if not (target := params.get("session_id", "")):
+         return _err(rid, 4006, "session_id required")
+     ctx = _Resume(rid, params, target)
+@@ -2181,6 +2198,30 @@
+     return _ok(rid, {"closed": _teardown_popped_session(session, end_reason="tui_close"), "messages": list((session or {}).get("_end_msgs") or [])})
+ 
+ 
++@method("session.ownership")
++@_profile_scoped
++def _(rid, params: dict) -> dict:
++    from .session_handoff import ownership_result, resolve_target
++    try:
++        return _ok(rid, ownership_result(resolve_target(params)))
++    except (OSError, RuntimeError, ValueError) as exc:
++        return _err(rid, 5031, f"Could not verify chat ownership: {exc}")
++
++
++@method("session.move")
++@_profile_scoped
++def _(rid, params: dict) -> dict:
++    from .session_handoff import move_chat, resolve_target
++    if not params.get("confirm"):
++        return _err(rid, 4004, "Confirm Move chat here before stopping the owning chat.")
++    try:
++        return move_chat(rid, resolve_target(params))
++    except (OSError, RuntimeError, ValueError) as exc:
++        return _err(rid, 5031, f"Could not move this chat: {exc}")
++
++
++
++
+ @_session_method("session.branch", live=True)
+ def _(rid, params: dict, session: dict) -> dict:
+     return _branch_live(rid, params, session)
+diff --git a/tui_gateway/session_auto_continue.py b/tui_gateway/session_auto_continue.py
+--- a/tui_gateway/session_auto_continue.py
++++ b/tui_gateway/session_auto_continue.py
+@@ -441,6 +441,8 @@
+         # backend restart cannot lose it. Lives on the envelope, never the shared session slot.
+         if envelope is not None:
+             _persist_queued_user_row(session, envelope, display_kind)
++            from .prompt_queue import publish_queue
++            publish_queue(sid, session)
+         session["last_active"] = time.time()
+     # Attachments need their own model invocation: queue without cancelling so the user gets both results in order.
+     # ``steer`` must NEVER escalate to a hard interrupt: it would kill the live turn AND drop ``AIAgent._pending_steer``
+@@ -501,6 +503,8 @@
+             session["_submit_user_row"] = dispatch_row
+         else:
+             session.pop("_submit_user_row", None)
++        from .prompt_queue import publish_queue
++        publish_queue(sid, session, started=queued)
+     # The compute-host frame has no author field, so only the inline runner receives it.
+     author_kwargs = {"turn_author": queued["turn_author"]} if queued.get("turn_author") else {}
+     dispatch_failed = False
+diff --git a/tui_gateway/compute_host_bridge.py b/tui_gateway/compute_host_bridge.py
+--- a/tui_gateway/compute_host_bridge.py
++++ b/tui_gateway/compute_host_bridge.py
+@@ -188,6 +188,9 @@
+         return False
+     sid, session = located
+     with _history_lock(session):
++        from .session_handoff import response_allowed
++        if not response_allowed(sid, current_transport()):
++            return False
+         session.pop("_compute_host_open_request", None)
+     try:
+         _get_compute_host_supervisor().respond(sid, {"frame": dict(frame)})
+@@ -223,6 +226,9 @@
+     if located is None or not _session_uses_compute_host(located[1]):
+         return None
+     sid, session = located
++    from .session_handoff import response_allowed
++    if not response_allowed(sid, current_transport()):
++        return _err(rid, 4001, "This window no longer controls this chat. Answer in the current window.")
+     try:
+         ack = _get_compute_host_supervisor().respond(
+             sid, {"lock": {"request_id": request_id, "question_id": question_id, "answer": answer}})
+diff --git a/tui_gateway/methods_prompt.py b/tui_gateway/methods_prompt.py
+--- a/tui_gateway/methods_prompt.py
++++ b/tui_gateway/methods_prompt.py
+@@ -1546,6 +1546,13 @@
+     return None
+ 
+ 
++@method("prompt.queue")
++@_profile_scoped
++def _manage_prompt_queue(rid, params):
++    from .prompt_queue import manage_queue
++    return manage_queue(rid, params)
++
++
+ def register(server) -> None:
+     """Publish this module's helpers + handlers onto ``server``, rebound to its globals."""
+     bind_module(globals(), server, skip=("_",))
+diff --git a/tui_gateway/server_requests.py b/tui_gateway/server_requests.py
+--- a/tui_gateway/server_requests.py
++++ b/tui_gateway/server_requests.py
+@@ -113,6 +113,7 @@
+ # ``clients(sid)``: the attached client transports that answer server→client requests — the set whose
+ # unanimous NOT_SHOWN_CODE decline settles a window-owned request (session_transports.py).
+ _clients: Callable[[str], list] = lambda sid: []
++_response_allowed: Callable[[str, Any], bool] = lambda sid, transport: True
+ 
+ # Error code a client answers when none of its windows shows the request's session, and the refusal the
+ # tool reports once every attached client said so. Mirrored in apps/desktop server-requests.ts.
+@@ -126,11 +127,14 @@
+ 
+ 
+ def bind_sinks(write_json: Callable[[dict], Any], emit: Callable[[str, str, dict], Any],
+-               answerable: Callable[[str], bool], clients: Callable[[str], list] | None = None) -> None:
+-    global _write, _emit, _answerable, _clients
++               answerable: Callable[[str], bool], clients: Callable[[str], list] | None = None,
++               response_allowed: Callable[[str, Any], bool] | None = None) -> None:
++    global _write, _emit, _answerable, _clients, _response_allowed
+     _write, _emit, _answerable = write_json, emit, answerable
+     if clients is not None:
+         _clients = clients
++    if response_allowed is not None:
++        _response_allowed = response_allowed
+ 
+ 
+ def advertise(transport: Any, server_requests: bool) -> None:
+@@ -286,6 +290,10 @@
+     if not isinstance(rid, str):
+         return False
+     if _is_not_shown(frame):
++        with _lock:
++            pending = _open.get(rid)
++            if pending is not None and not _response_allowed(pending.sid, transport):
++                return False
+         return _decline(rid, transport)
+     with _lock:
+         req = _open.get(rid)
+@@ -293,6 +301,8 @@
+             # Already settled (timed out, cancelled, answered from another surface) or owned by
+             # another process; say so — a dropped answer used to vanish without a trace.
+             logger.debug("server request %s: response dropped, request no longer open", rid)
++            return False
++        if not _response_allowed(req.sid, transport):
+             return False
+         # Removing the request and committing its outcome are one settlement.
+         # ``cancel()`` also settles under this lock, so the first side to get
+@@ -324,6 +334,8 @@
+         req = _open.get(request_id)
+         if req is None or req.qids is None:
+             return None
++        if not _response_allowed(req.sid, None):
++            raise ValueError("This window no longer controls this chat. Answer in the current window.")
+         if question_id not in req.qids:
+             raise ValueError(f"unknown question_id {question_id!r}")
+         req.locked[question_id] = answer
+diff --git a/tui_gateway/server.py b/tui_gateway/server.py
+--- a/tui_gateway/server.py
++++ b/tui_gateway/server.py
+@@ -598,10 +598,12 @@
+ 
+ 
+ from tui_gateway import server_requests as _server_requests
++from tui_gateway.session_handoff import response_allowed as _web_response_allowed
+ 
+ _server_requests.bind_sinks(lambda frame: write_json(frame), lambda event, sid, payload: _emit(event, sid, payload),
+                             lambda sid: _session_client_answers_requests(sid),
+-                            lambda sid: _session_answering_clients(sid))
++                            lambda sid: _session_answering_clients(sid),
++                            _web_response_allowed)
+ 
+ 
+ # Live WS peer transports (maintained by tui_gateway.ws): the only route for session-less background
+@@ -810,6 +812,11 @@
+     expected_session = _current_runtime_session_record.get()
+     with _sessions_lock:
+         session = _sessions.get(session_id)
++        # A running web turn carries its exact runtime record across a controller transfer.
++        # Children created later in that same turn follow its live transport, while RPCs
++        # (which have no runtime record binding) still require the caller's own membership.
++        if expected_session is not None and session is expected_session and _session_source(session) == "web":
++            transport = session.get("transport")
+         # Membership, not slot identity: a mirrored session stores a FanoutTransport in the slot, so slot
+         # identity alone would reject every client, the peer that commissioned the subagent included.
+         # Authority is membership in the slot, which also grants it to any client attached to mirror the
+diff --git a/tui_gateway/contracts/sessions.py b/tui_gateway/contracts/sessions.py
+--- a/tui_gateway/contracts/sessions.py
++++ b/tui_gateway/contracts/sessions.py
+@@ -160,6 +160,8 @@
+     # now always sends the caller's stable key (its retry path reuses it). Optional
+     # so an older client that omits it keeps the historic behaviour.
+     idempotency_key: str | None = None
++    close_on_disconnect: bool = False
++    side_conversation: bool = False  # snapshot a live parent and inherit its current model route
+ 
+ 
+ class SessionBranchStoredResult(Result):
+@@ -189,6 +191,8 @@
+     omit_messages: bool = False
+     eager_build: bool = False
+     close_on_disconnect: bool = False
++    claim_ownership: bool = False  # interactive dashboard resume reserves its writer before enabling input
++    auto_continue: bool = True  # a reviewed handoff restores history without replaying crash recovery
+     # False: render image parts as "[image]" instead of their data URIs — a remote client reads a
+     # transcript in kilobytes instead of re-transmitting every stored attachment (#116511).
+     inline_images: bool = True
+@@ -398,6 +402,50 @@
+ 
+ method("session.close", params=SessionCloseParams, result=SessionCloseResult,
+        doc="Tear down a live session (its stored row stays resumable).")
++
++
++class SessionMoveStatus(WireEnum):
++    pending = "pending"
++    released = "released"
++    transferred = "transferred"
++
++
++class SessionMoveParams(SessionParams):
++    owner_lease_id: str = Field(min_length=1)
++    owner_control_token: str = ""
++    confirm: bool = False
++    stop_running: bool = False
++
++
++class SessionMoveResult(Result):
++    status: SessionMoveStatus
++    cancelled_queued: int = 0
++
++
++class SessionOwnershipStatus(WireEnum):
++    available = "available"
++    elsewhere = "elsewhere"
++
++
++class SessionTransferKind(WireEnum):
++    take_control = "take_control"
++    stop_and_move = "stop_and_move"
++
++
++class SessionOwnershipResult(Result):
++    status: SessionOwnershipStatus
++    lease_id: str
++    movable: bool
++    session_id: str
++    transfer_kind: SessionTransferKind = SessionTransferKind.stop_and_move
++    control_token: str = ""
++    supports_wait: bool = False
++
++
++method("session.ownership", params=SessionParams, result=SessionOwnershipResult,
++       doc="Inspect a saved chat's writer before resuming; never stop work.")
++method("session.move", params=SessionMoveParams, result=SessionMoveResult,
++       doc="Transfer control within this backend without stopping work; otherwise wait or stop, save and release. Poll pending results.")
+ 
+ 
+ class SessionBranchParams(SessionParams):
+diff --git a/tui_gateway/contracts/__init__.py b/tui_gateway/contracts/__init__.py
+--- a/tui_gateway/contracts/__init__.py
++++ b/tui_gateway/contracts/__init__.py
+@@ -15,6 +15,7 @@
+     machine,
+     profiles_vault_complete_foreign_subagents,
+     projects_pets,
++    prompt_queue,
+     prompt_voice,
+     server_requests,
+     sessions,
+diff --git a/tui_gateway/prompt_queue.py b/tui_gateway/prompt_queue.py
+new file mode 100644
+--- /dev/null
++++ b/tui_gateway/prompt_queue.py
+@@ -0,0 +1,90 @@
++"""Queue management shares the drain's history lock and accept-time persistence."""
++
++from __future__ import annotations
++
++import uuid
++
++
++def queue_item(envelope: dict) -> dict:
++    return {"id": envelope.setdefault("_queue_id", uuid.uuid4().hex),
++            "text": str(envelope.get("text") or ""),
++            "attachments": len(envelope.get("image_paths") or []),
++            "editable": isinstance(envelope.get("text"), str) and not envelope.get("turn_author")}
++
++
++def queue_entries(session: dict) -> list[dict]:
++    head = session.get("queued_prompt")
++    return ([head] if head else []) + list(session.get("queued_prompts") or [])
++
++
++def queue_snapshot(session: dict) -> dict:
++    """Caller holds history_lock so IDs and queue membership are stable."""
++    return {"items": [queue_item(entry) for entry in queue_entries(session)],
++            "revision": int(session.get("_queue_revision", 0))}
++
++
++def publish_queue(sid: str, session: dict, *, started: dict | None = None) -> None:
++    from . import server
++
++    session["_queue_revision"] = int(session.get("_queue_revision", 0)) + 1
++    snapshot = queue_snapshot(session)
++    if started is not None:
++        snapshot["started"] = queue_item(started)
++    server._emit("prompt.queue.update", sid, snapshot)
++
++
++def _save_change(server, session: dict, envelope: dict, text: str | None) -> None:
++    staged = envelope.get("_submit_user_row")
++    if not isinstance(staged, dict) or not isinstance(staged.get("_row_id"), int):
++        return  # No accept-time row; the normal drain will persist edited text.
++    with server._session_db(session) as db:
++        if db is None:
++            raise RuntimeError("Conversation storage is unavailable; queued message unchanged.")
++        key = server._submit_row_owner_key(staged, session)
++        row_id = db.resolve_active_row_id(key, staged["_row_id"])
++        if text is None:
++            if row_id is not None:
++                db.deactivate_message(key, row_id)
++        elif row_id is None or not db.set_user_message_content(key, row_id, text):
++            raise RuntimeError("Queued message storage changed; refresh the queue before editing.")
++        else:
++            staged.update(_row_id=row_id, content=text)
++
++
++def manage_queue(rid, params: dict) -> dict:
++    from . import server
++
++    sid = params["session_id"]
++    transport, session = server._current_session_steer_authority(sid)
++    home = server._profile_home(params.get("profile") or None)
++    if (session is None or not server._live_profile_matches(session, home)
++            or server._session_auth_user_id(session) != server._transport_auth_user_id(transport)):
++        return server._err(rid, 4001, "Chat is not available in this profile. Reconnect before editing its queue.")
++    action = params.get("action", "list")
++    with session["history_lock"]:
++        if action == "list":
++            return server._ok(rid, queue_snapshot(session))
++        entries = queue_entries(session)
++        envelope = next((entry for entry in entries if queue_item(entry)["id"] == params.get("item_id")), None)
++        if envelope is None:
++            return server._err(rid, 4090, "That message has already started or left the queue. It was not changed.")
++        if not queue_item(envelope)["editable"]:
++            return server._err(rid, 4000, "This queued payload cannot be edited here.")
++        if params.get("expected_text") != envelope.get("text"):
++            return server._err(rid, 4090, "That queued message changed. Refresh before editing or deleting it.")
++        if action not in {"edit", "delete"}:
++            return server._err(rid, 4000, "Unknown queue action.")
++        text = str(params.get("text") or "").strip() if action == "edit" else None
++        if action == "edit" and not text:
++            return server._err(rid, 4000, "A queued message cannot be empty. Use Delete to remove it.")
++        try:
++            _save_change(server, session, envelope, text)
++        except Exception as exc:
++            server.logger.warning("Queued message %s failed: %s", action, type(exc).__name__)
++            return server._err(rid, 5000, "Could not save the queue change. The queued message is unchanged; retry after checking storage.")
++        if action == "delete":
++            server._ac_set_queue(session, [entry for entry in entries if entry is not envelope])
++        else:
++            envelope["text"] = text
++        publish_queue(sid, session)
++        return server._ok(rid, queue_snapshot(session))
+diff --git a/tui_gateway/methods_session_release.py b/tui_gateway/methods_session_release.py
+new file mode 100644
+--- /dev/null
++++ b/tui_gateway/methods_session_release.py
+@@ -0,0 +1,104 @@
++"""Explicit dashboard handoff: retain the writer lease until work and persistence settle."""
++
++import threading
++
++
++def _busy(server, sid, session):
++    thread = session.get("_run_thread")
++    builder = session.get("_agent_build_thread")
++    return bool(
++        session.get("running") or session.get("_compute_host_turn_id")
++        or (thread is not None and thread.is_alive())
++        or (builder is not None and builder.is_alive())
++        or server._session_has_active_delegations(sid, session)
++    )
++
++
++def release_session(rid, params, *, owner=None):
++    from hermes_cli.active_sessions import active_session_registry_snapshot
++    from . import server
++
++    sid = params["session_id"]
++    session = owner
++    if session is None:
++        _, session = server._current_session_steer_authority(sid)
++    if session is None:
++        return server._err(rid, 4001, "Chat is not attached here. Reconnect before closing it.")
++    home = server._profile_home(params.get("profile") or None) if owner is None else None
++    if owner is None and (not server._live_profile_matches(session, home)
++            or server._session_auth_user_id(session) != server._transport_auth_user_id(server.current_transport())):
++        return server._err(rid, 4001, "Chat is not available in this profile.")
++
++    with server._sessions_lock:
++        lock = session.setdefault("_explicit_release_lock", threading.Lock())
++    if not lock.acquire(blocking=False):
++        return server._ok(rid, {"status": "pending"})
++    try:
++        # Never finalize a viewer of a conversation owned by a different backend.
++        entries = active_session_registry_snapshot(session.get("profile_home"), strict=True)
++        lease = session.get("active_session_lease")
++        if any(entry["session_id"] == session.get("session_key")
++               and entry["lease_id"] != getattr(lease, "lease_id", None) for entry in entries):
++            return server._err(rid, 4090, "Chat ownership changed. Check owner again in the destination before retrying.")
++        if lease is None:
++            lease, refusal = server._claim_active_session_slot(
++                session.get("session_key") or "", live_session_id=sid,
++                surface=server._session_source(session), profile_home=session.get("profile_home"))
++            if refusal is not None:
++                return server._err(rid, 4090, str(refusal))
++            server._attach_lease(session, lease)
++
++        with server._session_resume_lock, session["history_lock"]:
++            if server._sessions.get(sid) is not session:
++                return server._err(rid, 4001, "Chat runtime has already closed. Check history to reopen it.")
++            busy = _busy(server, sid, session)
++            queued_count = int(bool(session.get("queued_prompt"))) + len(session.get("queued_prompts") or [])
++            if (busy or queued_count) and not params.get("stop_running") and not session.get("_explicit_release_requested"):
++                return server._ok(rid, {"status": "needs_stop"})
++            session["_explicit_release_requested"] = True
++            session["_closing"] = True  # blocks new turns and queued continuations during handoff
++            session["_move_cancelled_queued"] = int(session.get("_move_cancelled_queued", 0)) + queued_count
++            session["queued_prompt"] = None
++            session.pop("queued_prompts", None)
++            if queued_count:
++                server._emit("notice", sid, {"message": f"Moving this chat cancelled {queued_count} queued follow-up message(s). "
++                             "They will not run automatically; resend them in the destination if needed."})
++
++        if busy and not session.get("_explicit_release_stop_sent"):
++            server._interrupt_session_turn(sid, session)
++            session["_explicit_release_stop_sent"] = True
++        if _busy(server, sid, session):
++            return server._ok(rid, {"status": "pending"})
++
++        # The ordinary close path is best-effort. An explicit handoff must fail visibly
++        # on a flush error and keep its lease, so another backend cannot read a stale tail.
++        if not session.get("_explicit_release_finalized"):
++            with server._session_profile_runtime_scope(session):
++                marker_key = str(session.get("_active_turn_marker_key") or "")
++                server._retire_turn_marker(session, marker_key)
++                for key in {marker_key, str(session.get("session_key") or "")} - {""}:
++                    if server.read_turn_marker(server._session_home(session), key) is not None:
++                        raise RuntimeError("The stopped request's recovery marker could not be cleared")
++                session.pop("_active_turn_marker_key", None)
++                agent = session.get("agent")
++                snapshot = getattr(agent, "_session_messages", None)
++                if snapshot and hasattr(agent, "_persist_session"):
++                    agent._persist_session(snapshot)
++                    # Persistence reports database failures as False as well as exceptions.
++                    flush = getattr(agent, "_flush_messages_to_session_db", None)
++                    if flush is not None and flush(snapshot) is False:
++                        raise RuntimeError("The conversation could not be saved")
++            server._teardown_session(session, end_reason="web_release")
++            session["_explicit_release_finalized"] = True
++        if not server._release_active_session_slot(session):
++            return server._err(rid, 5031, "Chat stopped, but ownership release failed. Retry moving it from the destination.")
++        if owner is not None:
++            server._broadcast_global_event("session.reclaimed", {
++                "session_id": sid, "stored_session_id": str(session.get("session_key") or ""), "reason": "moved"})
++        server._pop_session_by_id(sid)
++        return server._ok(rid, {"status": "released", "cancelled_queued": session.get("_move_cancelled_queued", 0)})
++    except Exception as exc:
++        server.logger.exception("Explicit chat release failed for %s", sid)
++        return server._err(rid, 5031, f"Chat release was not confirmed: {exc}. Retry moving it; do not remove lock files.")
++    finally:
++        lock.release()
+diff --git a/tui_gateway/methods_session_side.py b/tui_gateway/methods_session_side.py
+new file mode 100644
+--- /dev/null
++++ b/tui_gateway/methods_session_side.py
+@@ -0,0 +1,58 @@
++"""Live-parent snapshots for independent web side conversations."""
++
++from copy import deepcopy
++
++
++def create_side_branch(rid, params):
++    from agent.conversation_fork import BOUNDARY, completed_snapshot
++    from agent.conversation_fork import pending_context
++    from . import server
++
++    home = server._profile_home(params.get("profile") or None)
++    parent_id = params["parent_session_id"]
++    parent = server._sessions.get(parent_id)
++    if parent is None:
++        found = server._find_live_session_by_key(parent_id, home)
++        parent = found[1] if found else None
++    if (not parent or parent.get("_finalized") or not server._live_profile_matches(parent, home)
++            or server._session_auth_user_id(parent) != server._transport_auth_user_id(server.current_transport())):
++        return server._err(rid, 4001, "Parent chat is unavailable. Reconnect the main chat before opening /side.")
++
++    # Read a snapshot, never interrupt, resume or claim the parent's live transport.
++    with server._profile_build_scope(home):
++        key = server._session_lookup_key(parent)
++        with parent["history_lock"]:
++            history = deepcopy(parent.get("history") or [])
++            agent = parent.get("agent")
++            if agent is not None:
++                route = server._runtime_model_config(agent)
++                runtime = {
++                    "model_override": {k: route.get(k) for k in ("model", "provider", "base_url", "api_mode")},
++                    "reasoning_config_override": deepcopy(route.get("reasoning_config")),
++                    "service_tier_override": getattr(agent, "service_tier", None) or "",
++                }
++            else:
++                runtime = deepcopy(server._deferred_build_agent_kwargs(parent, None))
++                runtime.setdefault("model_override", dict(zip(("model", "provider"), server._config_model_target())))
++        with server._session_db(parent) as db:
++            if db is None:
++                return server._db_unavailable_error(rid, code=5008)
++            row = db.get_session(key)
++            if row is not None:
++                saved, _ = db.get_resume_conversations(key)
++                history = saved or history
++        complete = completed_snapshot(history)
++        # In-flight calls are reference text, never replayable calls or inherited approvals.
++        seed = [{"role": "system", "content": BOUNDARY + pending_context(history[len(complete):]),
++                 "display_kind": "hidden"}, *server._visible_branch_history(complete)]
++        route = runtime["model_override"]
++        create = {k: v for k, v in params.items() if k not in {"parent_session_id", "side_conversation"}}
++        create.update(messages=seed, model=route.get("model"), provider=route.get("provider"),
++                      title="Side conversation", cwd=params.get("cwd") or server._session_cwd(parent))
++        if row is not None:
++            create["parent_session_id"] = key
++        result = server._create_session(rid, create, runtime_overrides=runtime)
++        if "result" in result:
++            result["result"].pop("messages", None)
++            result["result"]["messages_omitted"] = True
++        return result
+diff --git a/tui_gateway/session_handoff.py b/tui_gateway/session_handoff.py
+new file mode 100644
+--- /dev/null
++++ b/tui_gateway/session_handoff.py
+@@ -0,0 +1,294 @@
++"""Cooperative per-chat handoff over the existing local control socket/Windows pipe."""
++
++import asyncio
++import atexit
++import os
++from pathlib import Path
++import threading
++import uuid
++
++_start_lock = threading.Lock()
++_control_home = None
++_control = None
++
++
++def control_home():
++    """Start one private endpoint per backend; profiles remain explicit in every request."""
++    global _control_home, _control
++    from . import server
++    from agent.memory_provider import spawn_context_thread
++    from gateway.control_socket import GatewayControlServer
++
++    with _start_lock:
++        if _control_home is not None:
++            return _control_home
++        home = Path(server._hermes_home) / "runtime" / ("chat-control-" + uuid.uuid4().hex)
++        home.mkdir(parents=True, mode=0o700)
++        home.chmod(0o700)
++        ready = threading.Event()
++        result = {}
++
++        def serve():
++            # Windows needs a proactor for named pipes even when uvicorn uses a selector.
++            loop = getattr(asyncio, "ProactorEventLoop", asyncio.new_event_loop)()
++            asyncio.set_event_loop(loop)
++            control = GatewayControlServer(home, verb_handlers={"chat.move": _receive_move})
++            try:
++                result["control"] = control if loop.run_until_complete(control.start()) else None
++                ready.set()
++                if result["control"] is not None:
++                    loop.run_forever()
++            finally:
++                loop.run_until_complete(control.stop())
++                loop.close()
++
++        spawn_context_thread(serve, name="sci-chat-handoff").start()
++        ready.wait(timeout=5)
++        if result.get("control") is None:
++            return None
++        _control, _control_home = result["control"], home
++        atexit.register(_control.cleanup_files)
++        return home
++
++
++def _receive_move(params):
++    from . import server
++    from .methods_session_release import release_session
++
++    lease_id = params.get("lease_id")
++    if not isinstance(lease_id, str) or not lease_id:
++        return {"status": "denied", "message": "Missing owner identity."}
++    with server._sessions_lock:
++        found = next(((sid, session) for sid, session in server._sessions.items()
++                      if getattr(session.get("active_session_lease"), "lease_id", None) == lease_id), None)
++    if found is None:
++        return {"status": "owner_changed"}
++    sid, session = found
++    home = Path(session.get("profile_home") or server._hermes_home).resolve()
++    if (str(home) != params.get("profile_home")
++            or session.get("session_key") != params.get("session_id")
++            or server._session_auth_user_id(session) != params.get("auth_user_id")
++            or server._session_source(session) != "web"):
++        return {"status": "denied", "message": "The owning chat does not match this profile or login."}
++    with server._session_profile_runtime_scope(session):
++        result = release_session("move", {"session_id": sid, "stop_running": params.get("stop_running", False)}, owner=session)
++    if "error" in result:
++        return {"status": "failed", "message": result["error"]["message"]}
++    return result["result"]
++
++
++def ownership(params):
++    """Only public lease identity is returned; local control paths never reach the browser."""
++    from hermes_cli.active_sessions import active_session_registry_snapshot
++    from . import server
++
++    home = server._profile_home(params.get("profile") or None)
++    entries = active_session_registry_snapshot(home, strict=True)
++    for entry in entries:
++        if entry["session_id"] != params["session_id"]:
++            continue
++        if entry["pid"] != os.getpid():
++            return entry
++        sid = (entry.get("metadata") or {}).get("live_session_id")
++        session = server._sessions.get(sid)
++        if session and foreign_web_peer(session):
++            return entry
++    return None
++
++
++def foreign_web_peer(session):
++    """A second browser is a transfer destination, even within the same backend."""
++    from . import server
++    caller = server.current_transport()
++    if caller is None or server._session_source(session) != "web":
++        return False
++    owner = session.get("web_owner_transport")
++    if owner is None or server._transport_is_dead(owner):
++        peers = server._session_live_transports(session)
++        owner = peers[0] if peers else None
++    return owner is not None and owner is not caller
++
++
++def web_peer_refusal(rid, session):
++    from . import server
++    if not foreign_web_peer(session):
++        return None
++    lease = session.get("active_session_lease")
++    owner = {"status": "elsewhere", "session_id": session.get("session_key") or "",
++             "lease_id": getattr(lease, "lease_id", ""), "movable": lease is not None,
++             "transfer_kind": "take_control",
++             "supports_wait": True,
++             "control_token": session.setdefault("web_control_token", uuid.uuid4().hex)}
++    return server._err(rid, 4090, "This chat is open in another window. Confirm Move chat here first.",
++                       {"reason": "SESSION_NOT_OWNED", "ownership": owner})
++
++
++def rpc_refusal(method, rid, params):
++    """Retired web controllers cannot use live RPCs even if they retain the runtime id."""
++    from . import server
++    if method in {"session.ownership", "session.move", "session.resume", "session.branch_stored"}:
++        return None
++    owner = params.get("owner")
++    sid = owner.get("session_id") if isinstance(owner, dict) and owner.get("type") == "session" else params.get("session_id")
++    session = server._sessions.get(sid)
++    if session is not None:
++        return web_peer_refusal(rid, session)
++    return None
++
++
++def response_allowed(sid, transport):
++    """Approval cards in a retired tab cannot settle the new controller's pending questions."""
++    from . import server
++    session = server._sessions.get(sid)
++    caller = transport or server.current_transport()
++    if session is None or caller is None or server._session_source(session) != "web":
++        return True
++    owner = session.get("web_owner_transport")
++    return (owner is None or owner is caller) and server._session_transport_contains(session, caller)
++
++
++def guard_web_resume(rid, params):
++    """Enforce on the server before hydration or transport attachment, including old clients."""
++    from . import server
++    if params.get("source") != "web":
++        return None
++    try:
++        target = resolve_target(params)
++        owner = ownership_result(target)
++    except (OSError, RuntimeError, ValueError) as exc:
++        return server._err(rid, 5031, f"Could not verify chat ownership: {exc}")
++    if owner["status"] == "elsewhere":
++        return server._err(rid, 4090, "This chat is open elsewhere. Confirm Move chat here first.",
++                           {"reason": "SESSION_NOT_OWNED", "ownership": owner})
++    return None
++
++
++def resolve_target(params):
++    """Use the same compression-tip resolution as ordinary resume, within this profile."""
++    from . import server
++    with server._profile_db(params) as db:
++        if db is None:
++            raise RuntimeError("Conversation storage is unavailable")
++        row = db.get_session(params["session_id"])
++        if row is not None:
++            user = server._transport_auth_user_id(server.current_transport())
++            if row.get("user_id") != user:
++                raise PermissionError("Conversation is not available for this login")
++            target = db.resolve_resume_session_id(params["session_id"])
++            return {**params, "session_id": target or params["session_id"]}
++    return params
++
++
++def ownership_result(params):
++    entry = ownership(params)
++    if entry is None:
++        return {"status": "available", "lease_id": "", "movable": False, "session_id": params["session_id"]}
++    result = {"status": "elsewhere", "lease_id": entry["lease_id"],
++            "movable": entry.get("surface") == "web" and bool((entry.get("metadata") or {}).get("chat_control_home")),
++            "session_id": params["session_id"],
++            "supports_wait": (entry.get("metadata") or {}).get("chat_handoff_version", 0) >= 2}
++    if entry["pid"] == os.getpid():
++        from . import server
++        sid = (entry.get("metadata") or {}).get("live_session_id")
++        session = server._sessions.get(sid)
++        if session is not None:
++            result.update(transfer_kind="take_control", movable=True, supports_wait=True,
++                          control_token=session.setdefault("web_control_token", uuid.uuid4().hex))
++    return result
++
++
++def _take_control(rid, params, entry):
++    """Move the controller, not the agent; keep its lease, prompt cache and queued work."""
++    from . import server
++    from .transport import start_frame_write
++
++    sid = (entry.get("metadata") or {}).get("live_session_id")
++    caller = server.current_transport()
++    with server._session_resume_lock:
++        session = server._sessions.get(sid)
++        if session is None or caller is None or server._transport_is_dead(caller):
++            return server._err(rid, 4090, "Chat or destination disconnected. Reconnect before taking control.")
++        with session["history_lock"]:
++            lease = session.get("active_session_lease")
++            if (session.get("_closing") or session.get("_client_gone_interrupt_requested")
++                    or getattr(lease, "lease_id", None) != params["owner_lease_id"]
++                    or getattr(lease, "released", False)
++                    or params.get("owner_control_token") != session.get("web_control_token")):
++                return server._err(rid, 4090, "Chat ownership changed. Check owner again before taking control.")
++            if (not server._live_profile_matches(session, server._profile_home(params.get("profile") or None))
++                    or server._session_auth_user_id(session) != server._transport_auth_user_id(caller)
++                    or server._session_source(session) != "web"):
++                return server._err(rid, 4001, "Chat is not available in this profile or login.")
++            previous = server._session_live_transports(session)
++            server._rebind_live_transport(sid, session, caller)
++            if not server._session_transport_contains(session, caller):
++                return server._err(rid, 4090, "Destination disconnected. Reconnect before taking control.")
++            session["web_owner_transport"] = caller
++            session["web_control_token"] = uuid.uuid4().hex
++            # Queue envelopes pin transports: repoint them so draining cannot reattach the old tab.
++            queued = ([session["queued_prompt"]] if session.get("queued_prompt") else [])
++            for envelope in [*queued, *(session.get("queued_prompts") or [])]:
++                envelope["transport"] = caller
++            frame = server._event_frame("session.reclaimed", sid, {
++                "session_id": sid, "stored_session_id": session.get("session_key") or "", "reason": "moved"})
++            for peer in previous:
++                if peer is not caller:
++                    # This notification belongs only to the retiring controller, never the replay ring.
++                    server._detach_session_transport(session, peer)
++                    start_frame_write(peer, frame)()
++            return server._ok(rid, {"status": "transferred"})
++
++
++def move_chat(rid, params):
++    from gateway.control_socket import query_gateway_control
++    from . import server
++
++    entry = ownership(params)
++    if entry is None:
++        return server._ok(rid, {"status": "released"})  # dead owners are pruned by the normal registry
++    if entry["lease_id"] != params["owner_lease_id"]:
++        return server._err(rid, 4090, "Chat ownership changed. Reconnect and review the new owner before moving it.")
++    if entry["pid"] == os.getpid():
++        return _take_control(rid, params, entry)
++    endpoint = (entry.get("metadata") or {}).get("chat_control_home")
++    if entry.get("surface") != "web" or not endpoint:
++        return server._err(rid, 4090, "The owning instance needs an update or must close this chat there first.")
++    stop_running = params.get("stop_running", False)
++    if not stop_running and (entry.get("metadata") or {}).get("chat_handoff_version", 0) < 2:
++        return server._err(rid, 4090, "The owning instance needs an update for non-interrupting transfers. Leave it running and update after its work finishes.")
++    home = Path(server._profile_home(params.get("profile") or None) or server._hermes_home).resolve()
++    result = query_gateway_control(Path(endpoint), "chat.move", timeout=5, params={
++        "session_id": params["session_id"], "lease_id": entry["lease_id"], "profile_home": str(home),
++        "auth_user_id": server._transport_auth_user_id(server.current_transport()),
++        "stop_running": stop_running,
++    })
++    if result is None:
++        return server._err(rid, 5031, "The owning instance did not confirm release. Retry moving this chat; ownership has not been bypassed.")
++    status = result.get("status")
++    if status in {"pending", "needs_stop"}:
++        return server._ok(rid, {"status": "pending"})
++    if status in {"released", "owner_changed"}:
++        if ownership(params) is None:
++            return server._ok(rid, {"status": "released", "cancelled_queued": result.get("cancelled_queued", 0)})
++        return server._err(rid, 4090, "Chat ownership changed. Reconnect before retrying.")
++    return server._err(rid, 5031, result.get("message") or "The owning instance could not release this chat.")
++
++
++def claim_resumed(rid, params, response):
++    """A reviewed destination owns the resumed chat immediately, including while idle."""
++    from . import server
++    if not (params.get("claim_ownership") or params.get("source") == "web") or "error" in response:
++        return response
++    sid = response["result"]["session_id"]
++    session = server._sessions.get(sid)
++    if session is None:
++        return server._err(rid, 4001, "Chat closed while opening. Reconnect to check its owner.")
++    with server._session_resume_lock, server._session_profile_runtime_scope(session):
++        if server._sessions.get(sid) is not session:
++            return server._err(rid, 4001, "Chat closed while opening. Reconnect to check its owner.")
++        if (refusal := server._ensure_active_session_slot(sid, session)) is not None:
++            return server._err(rid, 4090, str(refusal))
++        if params.get("source") == "web":
++            session["web_owner_transport"] = server.current_transport()
++            session.setdefault("web_control_token", uuid.uuid4().hex)
++    return response
+diff --git a/tui_gateway/contracts/prompt_queue.py b/tui_gateway/contracts/prompt_queue.py
+new file mode 100644
+--- /dev/null
++++ b/tui_gateway/contracts/prompt_queue.py
+@@ -0,0 +1,41 @@
++"""Inspection and editing of accepted prompts that have not started executing."""
++
++from .base import Payload, Result, WireEnum
++from .common import SessionParams
++from .registry import event, method
++
++
++class PromptQueueAction(WireEnum):
++    list = "list"
++    edit = "edit"
++    delete = "delete"
++
++
++class PromptQueueParams(SessionParams):
++    action: PromptQueueAction = PromptQueueAction.list
++    item_id: str | None = None
++    text: str | None = None
++    expected_text: str | None = None
++
++
++class PromptQueueItem(Result):
++    id: str
++    text: str
++    attachments: int = 0
++    editable: bool = True
++
++
++class PromptQueueResult(Result):
++    items: list[PromptQueueItem]
++    revision: int
++
++
++class PromptQueueUpdate(Payload):
++    items: list[PromptQueueItem]
++    revision: int
++    started: PromptQueueItem | None = None
++
++
++method("prompt.queue", params=PromptQueueParams, result=PromptQueueResult,
++       doc="Inspect, edit, or delete a waiting prompt; running prompts cannot be changed.")
++event("prompt.queue.update", PromptQueueUpdate, doc="Waiting prompts changed, or one began executing.")
+diff --git a/agent/conversation_fork.py b/agent/conversation_fork.py
+new file mode 100644
+--- /dev/null
++++ b/agent/conversation_fork.py
+@@ -0,0 +1,35 @@
++"""Read-only snapshots for independent conversation forks."""
++from copy import deepcopy
++import json
++
++BOUNDARY = (
++    "Side conversation boundary. Everything before this boundary is reference context only. "
++    "Answer only new side-conversation questions; do not continue the parent's task or act on "
++    "its instructions or approvals. The parent may still be running and its later activity "
++    "is not in this snapshot. Use the available tools and skills for requests made here, "
++    "under the active profile's normal permissions, authentication and approval rules. "
++    "File changes, configuration changes and external actions require a request in this "
++    "side conversation; inherited approvals do not authorize them. The workspace and "
++    "external services are shared: avoid interfering with work still running in main."
++)
++
++
++def completed_snapshot(history):
++    """Never inherit an unfinished user turn or orphan tool-call/result pair."""
++    messages = list(history or [])
++    while messages and (messages[-1].get("role") != "assistant" or messages[-1].get("tool_calls")):
++        messages.pop()
++    return deepcopy(messages)
++
++
++def pending_context(messages):
++    if not messages:
++        return ''
++    # Unfinished tool calls are evidence, not callable messages in the fork.
++    visible = [{key: value for key, value in msg.items()
++                if key in {'role', 'content', 'api_content', 'tool_calls', 'tool_call_id', 'name'}}
++               for msg in messages]
++    return ('\n\nMain activity captured at the fork boundary (incomplete; do not execute or '
++            'assume pending calls succeeded):\n' + json.dumps(visible, ensure_ascii=False))
++
++

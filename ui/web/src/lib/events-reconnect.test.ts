@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  EVENTS_MAX_RECONNECT_ATTEMPTS,
   EVENTS_RECONNECT_BASE_MS,
   EVENTS_RECONNECT_MAX_MS,
-  eventsGaveUpMessage,
   eventsReconnectDelayMs,
   eventsReconnectingMessage,
   eventsRejectedMessage,
@@ -25,7 +23,7 @@ describe("eventsReconnectDelayMs", () => {
   it("clamps at the cap and never exceeds it", () => {
     for (
       let attempt = 0;
-      attempt <= EVENTS_MAX_RECONNECT_ATTEMPTS + 5;
+      attempt <= 100;
       attempt++
     ) {
       expect(eventsReconnectDelayMs(attempt)).toBeLessThanOrEqual(
@@ -81,7 +79,6 @@ describe("isEventsFeedMessage", () => {
     expect(isEventsFeedMessage(EVENTS_DISCONNECTED_MESSAGE)).toBe(true);
     expect(isEventsFeedMessage(eventsReconnectingMessage(4_000))).toBe(true);
     expect(isEventsFeedMessage(eventsRejectedMessage(4401))).toBe(true);
-    expect(isEventsFeedMessage(eventsGaveUpMessage())).toBe(true);
   });
 
   it("does not claim messages owned by other banner sources", () => {

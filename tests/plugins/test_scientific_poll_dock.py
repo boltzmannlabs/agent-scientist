@@ -35,20 +35,34 @@ def test_native_rpc_observes_bounded_polls_only_in_owning_profile_and_session(sc
     assert not worker.is_alive() and rpc({},session_id='owner')['rows']==[]
 
 
-def test_dock_reads_native_store_without_printing_or_retrying_tool(science_home):
+def test_dock_reads_native_store_without_printing_or_retrying_tool(science_home,monkeypatch):
     from science_layer.poll_dock import PollDock
+    from prompt_toolkit.data_structures import Size
+    from prompt_toolkit.utils import get_cwidth
     calls=[]
+    rows=[{'title':'fixture','status':'Waiting for result','foreground':True,
+           'recent_updates':['Waiting','Complete']}]
     def call(method,**kwargs):
-        calls.append((method,kwargs));return {'rows':[{'title':'fixture','recent_updates':['Waiting','Complete']}]}
-    cli=SimpleNamespace(session_id='owner',_session_db=SimpleNamespace(call=call),_app=None)
+        calls.append((method,kwargs));return {'rows':rows}
+    cli=SimpleNamespace(session_id='owner',_session_db=SimpleNamespace(call=call),
+                        _app=SimpleNamespace(output=SimpleNamespace(get_size=lambda:Size(rows=24,columns=40))))
     dock=PollDock(cli)
+    monkeypatch.setattr(dock,'start',lambda:None)
     try:
-        dock.refresh()
+        assert dock.refresh()
         assert dock.rows[0]['title']=='fixture'
         text=''.join(text for _,text in dock.fragments())
-        assert 'Waiting' in text and 'Complete' in text
+        assert text.startswith(' ◴ fixture — Waiting for result\n')
+        assert ' Waiting\n Complete\n' in text
+        assert all(get_cwidth(line)<=39 for line in text.splitlines())
+        assert dock.widget.content.style=='class:subagent-dock'
         assert calls==[('plugin.boltzmann.polls.get',{'session_id':'owner'})]
+        assert not dock.refresh(),'An unchanged snapshot must not trigger an idle redraw.'
         def failed(*args,**kwargs):raise RuntimeError('connection closed')
         cli._session_db.call=failed;dock.refresh()
         assert dock.error and not dock.rows
+        cli.session_id=None;assert dock.refresh()
+        assert not dock.error and not dock.rows
+        cli.session_id='owner';assert not dock.refresh()
+        assert not dock.error,'A missing optional progress provider must not paint errors on an idle CLI.'
     finally:dock.close()

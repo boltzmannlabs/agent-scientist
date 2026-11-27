@@ -1,0 +1,23 @@
+--- a/hermes_cli/gateway_tools_notify.py
++++ b/hermes_cli/gateway_tools_notify.py
+@@ -172,7 +172,8 @@
+     """Ahead of anything already queued: the gateway is running this turn NOW (typed inputs the
+     post-turn path re-queued are admitted behind it), and a typed turn run first would drop it."""
+     with pending.mutex:
+-        pending.queue.appendleft(item)
++        put_front = getattr(pending, "_put_front", pending.queue.appendleft)
++        put_front(item)
+         pending.unfinished_tasks += 1
+         pending.not_empty.notify()
+ 
+--- a/hermes_cli/gateway_queue.py
++++ b/hermes_cli/gateway_queue.py
+@@ -179,7 +179,7 @@
+             head = pending.queue[0]
+             if not (getattr(head, "admission_id", None) or isinstance(head, TimelineNotification)):
+                 return None
+-            pending.queue.popleft()
++            pending._get()
+             pending.unfinished_tasks = max(0, pending.unfinished_tasks - 1)
+         if getattr(head, "admission_id", None) == self.admission:
+             self.taken = True

@@ -3,9 +3,18 @@ from pathlib import Path
 import uuid
 import pytest
 
+@pytest.fixture
+def tmp_path():
+    # Keep SCI's explicitly activated fixture homes in the independent workspace.
+    # The native runner still owns separate per-file subprocess/temp roots.
+    from plugins.boltzmann.host import prototype_root
+    path=prototype_root()/'data/tests'/('fixtures-'+uuid.uuid4().hex)
+    path.mkdir(parents=True,mode=0o700)
+    return path
+
 @pytest.fixture(autouse=True)
 def no_external_network(monkeypatch):
-    import httpx, requests, socket
+    import httpx, requests, socket, io, json
     attempts=[]
     def blocked(*args,**kwargs):
         import traceback
@@ -27,7 +36,16 @@ def no_external_network(monkeypatch):
     monkeypatch.setattr(model_metadata_http,'stream',catalog_stream)
     monkeypatch.setattr(model_metadata,'fetch_model_metadata',lambda *a,**kw:{})
     monkeypatch.setattr(model_metadata,'fetch_endpoint_model_metadata',lambda *a,**kw:{})
+    monkeypatch.setattr(model_metadata,'detect_local_server_type',lambda *a,**kw:None)
     monkeypatch.setattr(models_dev,'_fetch_models_dev_from_network',lambda **kw:({},''))
+    # Native provider discovery is a separate urllib transport. Ordinary tests
+    # have a controlled catalog; wire tests replace this with a loopback server.
+    from hermes_cli import urllib_security
+    def model_catalog(request,**kwargs):
+        if not request.full_url.rstrip('/').endswith('/models'):return blocked()
+        return io.BytesIO(json.dumps({'data':[{'id':name} for name in
+            ('qwen','glm','discoveryrsi','codex')]}).encode())
+    monkeypatch.setattr(urllib_security,'open_credentialed_url',model_catalog)
     yield
     assert not attempts, 'Uncontrolled request stacks: '+str(attempts)
 

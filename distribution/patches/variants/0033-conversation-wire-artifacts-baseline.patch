@@ -1,0 +1,617 @@
+diff --git a/apps/shared/src/gateway-contract.generated.ts b/apps/shared/src/gateway-contract.generated.ts
+--- a/apps/shared/src/gateway-contract.generated.ts
++++ b/apps/shared/src/gateway-contract.generated.ts
+@@ -860,6 +860,7 @@
+   daybreak?: boolean
+   reasoning: boolean
+   can_disable_reasoning?: boolean | null
++  supported_efforts?: string[] | null
+ }
+ /** ``hermes_cli/inventory.py::_apply_pricing`` — formatted $/Mtok strings (``""`` unknown, ``"free"``); the sale fields are Nous Portal-only. */
+ export interface ModelPricing {
+@@ -2813,6 +2814,25 @@
+   ok: boolean
+   scale: number
+ }
++export interface PromptQueueParams {
++  session_id: string
++  profile?: string | null
++  action?: PromptQueueAction
++  item_id?: string | null
++  text?: string | null
++  expected_text?: string | null
++}
++export type PromptQueueAction = 'list' | 'edit' | 'delete'
++export interface PromptQueueResult {
++  items: PromptQueueItem[]
++  revision: number
++}
++export interface PromptQueueItem {
++  id: string
++  text: string
++  attachments?: number
++  editable?: boolean
++}
+ /** ``text`` is normally a string; the relay / hosted paths may hand a structured (parts list) payload, and the busy path renders it. Truncation (rewind / edit / regenerate) needs explicit consent: ``confirm_truncate`` plus one durable target (``truncate_before_row_id`` preferred, ``truncate_before_message_id``, or the legacy ``truncate_before_user_ordinal``). */
+ export interface PromptSubmitParams {
+   session_id: string
+@@ -3220,6 +3240,8 @@
+   source?: string | null
+   cwd?: string | null
+   idempotency_key?: string | null
++  close_on_disconnect?: boolean
++  side_conversation?: boolean
+ }
+ export interface SessionBranchStoredResult {
+   session_id: string
+@@ -3239,6 +3261,8 @@
+   omit_messages?: boolean
+   eager_build?: boolean
+   close_on_disconnect?: boolean
++  claim_ownership?: boolean
++  auto_continue?: boolean
+   inline_images?: boolean
+ }
+ export interface SessionResumeResult {
+@@ -3486,6 +3510,30 @@
+   closed: boolean
+   messages?: string[]
+ }
++export interface SessionOwnershipResult {
++  status: SessionOwnershipStatus
++  lease_id: string
++  movable: boolean
++  session_id: string
++  transfer_kind?: SessionTransferKind
++  control_token?: string
++  supports_wait?: boolean
++}
++export type SessionOwnershipStatus = 'available' | 'elsewhere'
++export type SessionTransferKind = 'take_control' | 'stop_and_move'
++export interface SessionMoveParams {
++  session_id: string
++  profile?: string | null
++  owner_lease_id: string
++  owner_control_token?: string
++  confirm?: boolean
++  stop_running?: boolean
++}
++export interface SessionMoveResult {
++  status: SessionMoveStatus
++  cancelled_queued?: number
++}
++export type SessionMoveStatus = 'pending' | 'released' | 'transferred'
+ export interface SessionBranchParams {
+   session_id: string
+   profile?: string | null
+@@ -6143,6 +6191,11 @@
+ }
+ /** ``change_watcher._CHANGE_WATCHES`` payload fn — ``{}`` for every watch except pet.changed. */
+ export type ChangeSignalPayload = Record<string, unknown>
++export interface PromptQueueUpdate {
++  items: PromptQueueItem[]
++  revision: number
++  started?: PromptQueueItem | null
++}
+ export type ConnectorErrorReason = 'INVALID_PARAMS' | 'NOT_OWNER' | 'UNSUPPORTED_RUNTIME' | 'CONNECTOR_REQUEST_FAILED' | 'INVALID_CONNECTOR_RESPONSE' | 'UNKNOWN_TARGET' | 'LINK_STILL_VALID' | 'REISSUE_REFUSED' | 'UNKNOWN_OPERATION' | 'INVALID_ANSWER' | 'NEEDS_NOUS_AUTH' | 'CONNECTOR_NOT_FOUND' | 'TOOLS_UNAVAILABLE' | 'CONNECTORS_UNAVAILABLE' | 'CATALOG_UNAVAILABLE' | 'ACCOUNTS_UNAVAILABLE' | 'CONNECTION_NOT_FOUND' | 'POLICY_UNAVAILABLE' | 'POLICY_CONFLICT' | 'FORBIDDEN_SCOPE' | 'ORG_REQUIRED' | 'ORG_ACCESS_DENIED' | 'INVALID_POLICY' | 'ALIAS_TAKEN'
+ 
+ // ── Client→server methods ──
+@@ -6483,6 +6536,8 @@
+   'prompt.background': { params: SideAgentParams; result: TaskIdResult }
+   /** Side question over a snapshot of the live conversation; the answer arrives as btw.complete. */
+   'prompt.btw': { params: SideAgentParams; result: TaskIdResult }
++  /** Inspect, edit, or delete a waiting prompt; running prompts cannot be changed. */
++  'prompt.queue': { params: PromptQueueParams; result: PromptQueueResult }
+   /** Send a user turn to a live session; busy sessions queue / steer / redirect instead of refusing. */
+   'prompt.submit': { params: PromptSubmitParams; result: PromptSubmitResult }
+   /** Re-read ~/.hermes/.env (CLI /reload parity); built agents keep their pool until /new. */
+@@ -6543,6 +6598,10 @@
+   'session.list': { params: SessionListParams; result: SessionListResult }
+   /** Most recent human-facing session; errors fold into a null session_id. */
+   'session.most_recent': { params: SessionMostRecentParams; result: SessionMostRecentResult }
++  /** Transfer control within this backend without stopping work; otherwise wait or stop, save and release. Poll pending results. */
++  'session.move': { params: SessionMoveParams; result: SessionMoveResult }
++  /** Inspect a saved chat's writer before resuming; never stop work. */
++  'session.ownership': { params: SessionParams; result: SessionOwnershipResult }
+   /** Redirect the active turn (queued for the next turn while the agent is still building). */
+   'session.redirect': { params: SessionCorrectionParams; result: SessionCorrectionResult }
+   /** Attach to a stored session: reuse it if live here, else lazy / deferred / cold / eager rebuild. */
+@@ -6840,6 +6899,7 @@
+   'projects.update',
+   'prompt.background',
+   'prompt.btw',
++  'prompt.queue',
+   'prompt.submit',
+   'reload.env',
+   'reload.mcp',
+@@ -6870,6 +6930,8 @@
+   'session.interrupt',
+   'session.list',
+   'session.most_recent',
++  'session.move',
++  'session.ownership',
+   'session.redirect',
+   'session.resume',
+   'session.save',
+@@ -7211,6 +7273,8 @@
+   'preview.restart.progress': PreviewRestartProgressPayload
+   /** projects.db moved; refetch the project list + tree. */
+   'projects.changed': ChangeSignalPayload
++  /** Waiting prompts changed, or one began executing. */
++  'prompt.queue.update': PromptQueueUpdate
+   /** Affection reaction detected in the user's message (hearts etc.). */
+   reaction: ReactionPayload
+   /** A completed reasoning block (non-streaming providers). */
+@@ -7328,6 +7392,7 @@
+   'preview.restart.complete',
+   'preview.restart.progress',
+   'projects.changed',
++  'prompt.queue.update',
+   'reaction',
+   'reasoning.available',
+   'reasoning.delta',
+diff --git a/apps/shared/src/gateway-contract.openrpc.json b/apps/shared/src/gateway-contract.openrpc.json
+--- a/apps/shared/src/gateway-contract.openrpc.json
++++ b/apps/shared/src/gateway-contract.openrpc.json
+@@ -3031,6 +3031,24 @@
+       }
+     },
+     {
++      "name": "prompt.queue",
++      "summary": "Inspect, edit, or delete a waiting prompt; running prompts cannot be changed.",
++      "params": [
++        {
++          "name": "params",
++          "schema": {
++            "$ref": "#/components/schemas/PromptQueueParams"
++          }
++        }
++      ],
++      "result": {
++        "name": "result",
++        "schema": {
++          "$ref": "#/components/schemas/PromptQueueResult"
++        }
++      }
++    },
++    {
+       "name": "prompt.submit",
+       "summary": "Send a user turn to a live session; busy sessions queue / steer / redirect instead of refusing.",
+       "params": [
+@@ -3567,6 +3585,42 @@
+         "name": "result",
+         "schema": {
+           "$ref": "#/components/schemas/SessionMostRecentResult"
++        }
++      }
++    },
++    {
++      "name": "session.move",
++      "summary": "Transfer control within this backend without stopping work; otherwise wait or stop, save and release. Poll pending results.",
++      "params": [
++        {
++          "name": "params",
++          "schema": {
++            "$ref": "#/components/schemas/SessionMoveParams"
++          }
++        }
++      ],
++      "result": {
++        "name": "result",
++        "schema": {
++          "$ref": "#/components/schemas/SessionMoveResult"
++        }
++      }
++    },
++    {
++      "name": "session.ownership",
++      "summary": "Inspect a saved chat's writer before resuming; never stop work.",
++      "params": [
++        {
++          "name": "params",
++          "schema": {
++            "$ref": "#/components/schemas/SessionParams"
++          }
++        }
++      ],
++      "result": {
++        "name": "result",
++        "schema": {
++          "$ref": "#/components/schemas/SessionOwnershipResult"
+         }
+       }
+     },
+@@ -24611,6 +24665,21 @@
+             ],
+             "default": null,
+             "title": "Can Disable Reasoning"
++          },
++          "supported_efforts": {
++            "anyOf": [
++              {
++                "items": {
++                  "type": "string"
++                },
++                "type": "array"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Supported Efforts"
+           }
+         },
+         "required": [
+@@ -32682,6 +32751,165 @@
+         "title": "PromptCancelParams",
+         "type": "object"
+       },
++      "PromptQueueAction": {
++        "enum": [
++          "list",
++          "edit",
++          "delete"
++        ],
++        "title": "PromptQueueAction",
++        "type": "string"
++      },
++      "PromptQueueItem": {
++        "additionalProperties": false,
++        "properties": {
++          "id": {
++            "title": "Id",
++            "type": "string"
++          },
++          "text": {
++            "title": "Text",
++            "type": "string"
++          },
++          "attachments": {
++            "default": 0,
++            "title": "Attachments",
++            "type": "integer"
++          },
++          "editable": {
++            "default": true,
++            "title": "Editable",
++            "type": "boolean"
++          }
++        },
++        "required": [
++          "id",
++          "text"
++        ],
++        "title": "PromptQueueItem",
++        "type": "object"
++      },
++      "PromptQueueParams": {
++        "additionalProperties": false,
++        "properties": {
++          "session_id": {
++            "title": "Session Id",
++            "type": "string"
++          },
++          "profile": {
++            "anyOf": [
++              {
++                "type": "string"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Profile"
++          },
++          "action": {
++            "$ref": "#/components/schemas/PromptQueueAction",
++            "default": "list"
++          },
++          "item_id": {
++            "anyOf": [
++              {
++                "type": "string"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Item Id"
++          },
++          "text": {
++            "anyOf": [
++              {
++                "type": "string"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Text"
++          },
++          "expected_text": {
++            "anyOf": [
++              {
++                "type": "string"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Expected Text"
++          }
++        },
++        "required": [
++          "session_id"
++        ],
++        "title": "PromptQueueParams",
++        "type": "object"
++      },
++      "PromptQueueResult": {
++        "additionalProperties": false,
++        "properties": {
++          "items": {
++            "items": {
++              "$ref": "#/components/schemas/PromptQueueItem"
++            },
++            "title": "Items",
++            "type": "array"
++          },
++          "revision": {
++            "title": "Revision",
++            "type": "integer"
++          }
++        },
++        "required": [
++          "items",
++          "revision"
++        ],
++        "title": "PromptQueueResult",
++        "type": "object"
++      },
++      "PromptQueueUpdate": {
++        "additionalProperties": false,
++        "properties": {
++          "items": {
++            "items": {
++              "$ref": "#/components/schemas/PromptQueueItem"
++            },
++            "title": "Items",
++            "type": "array"
++          },
++          "revision": {
++            "title": "Revision",
++            "type": "integer"
++          },
++          "started": {
++            "anyOf": [
++              {
++                "$ref": "#/components/schemas/PromptQueueItem"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null
++          }
++        },
++        "required": [
++          "items",
++          "revision"
++        ],
++        "title": "PromptQueueUpdate",
++        "type": "object"
++      },
+       "PromptReceiptParams": {
+         "additionalProperties": false,
+         "properties": {
+@@ -36394,6 +36622,16 @@
+             ],
+             "default": null,
+             "title": "Idempotency Key"
++          },
++          "close_on_disconnect": {
++            "default": false,
++            "title": "Close On Disconnect",
++            "type": "boolean"
++          },
++          "side_conversation": {
++            "default": false,
++            "title": "Side Conversation",
++            "type": "boolean"
+           }
+         },
+         "required": [
+@@ -38818,6 +39056,80 @@
+         "title": "SessionMostRecentResult",
+         "type": "object"
+       },
++      "SessionMoveParams": {
++        "additionalProperties": false,
++        "properties": {
++          "session_id": {
++            "title": "Session Id",
++            "type": "string"
++          },
++          "profile": {
++            "anyOf": [
++              {
++                "type": "string"
++              },
++              {
++                "type": "null"
++              }
++            ],
++            "default": null,
++            "title": "Profile"
++          },
++          "owner_lease_id": {
++            "minLength": 1,
++            "title": "Owner Lease Id",
++            "type": "string"
++          },
++          "owner_control_token": {
++            "default": "",
++            "title": "Owner Control Token",
++            "type": "string"
++          },
++          "confirm": {
++            "default": false,
++            "title": "Confirm",
++            "type": "boolean"
++          },
++          "stop_running": {
++            "default": false,
++            "title": "Stop Running",
++            "type": "boolean"
++          }
++        },
++        "required": [
++          "session_id",
++          "owner_lease_id"
++        ],
++        "title": "SessionMoveParams",
++        "type": "object"
++      },
++      "SessionMoveResult": {
++        "additionalProperties": false,
++        "properties": {
++          "status": {
++            "$ref": "#/components/schemas/SessionMoveStatus"
++          },
++          "cancelled_queued": {
++            "default": 0,
++            "title": "Cancelled Queued",
++            "type": "integer"
++          }
++        },
++        "required": [
++          "status"
++        ],
++        "title": "SessionMoveResult",
++        "type": "object"
++      },
++      "SessionMoveStatus": {
++        "enum": [
++          "pending",
++          "released",
++          "transferred"
++        ],
++        "title": "SessionMoveStatus",
++        "type": "string"
++      },
+       "SessionMutateParams": {
+         "additionalProperties": false,
+         "description": "``operation`` + ``payload`` are validated by ``hermes_state_mutations.validate_action``;\n``expected_generation`` is required for delete/rewind/reset/branch/model/compress/reasoning/workspace.\n``reasoning`` (``{effort}``) and ``workspace`` (``{cwd}``, refused ``session_busy`` mid-turn) rewrite\nthe session's frozen policy: session-scope ``/reasoning`` and Desktop's Move to project. ``edit_policy``\n(``{policy}``: ask / workspace_session / session) is an ACP session's edit approval (main's ACP modes).",
+@@ -38919,6 +39231,56 @@
+         "title": "SessionOwner",
+         "type": "object"
+       },
++      "SessionOwnershipResult": {
++        "additionalProperties": false,
++        "properties": {
++          "status": {
++            "$ref": "#/components/schemas/SessionOwnershipStatus"
++          },
++          "lease_id": {
++            "title": "Lease Id",
++            "type": "string"
++          },
++          "movable": {
++            "title": "Movable",
++            "type": "boolean"
++          },
++          "session_id": {
++            "title": "Session Id",
++            "type": "string"
++          },
++          "transfer_kind": {
++            "$ref": "#/components/schemas/SessionTransferKind",
++            "default": "stop_and_move"
++          },
++          "control_token": {
++            "default": "",
++            "title": "Control Token",
++            "type": "string"
++          },
++          "supports_wait": {
++            "default": false,
++            "title": "Supports Wait",
++            "type": "boolean"
++          }
++        },
++        "required": [
++          "status",
++          "lease_id",
++          "movable",
++          "session_id"
++        ],
++        "title": "SessionOwnershipResult",
++        "type": "object"
++      },
++      "SessionOwnershipStatus": {
++        "enum": [
++          "available",
++          "elsewhere"
++        ],
++        "title": "SessionOwnershipStatus",
++        "type": "string"
++      },
+       "SessionParams": {
+         "additionalProperties": false,
+         "description": "Any method addressed at one live session.",
+@@ -39109,6 +39471,16 @@
+           "close_on_disconnect": {
+             "default": false,
+             "title": "Close On Disconnect",
++            "type": "boolean"
++          },
++          "claim_ownership": {
++            "default": false,
++            "title": "Claim Ownership",
++            "type": "boolean"
++          },
++          "auto_continue": {
++            "default": true,
++            "title": "Auto Continue",
+             "type": "boolean"
+           },
+           "inline_images": {
+@@ -39818,6 +40190,14 @@
+         ],
+         "title": "SessionTitleResult",
+         "type": "object"
++      },
++      "SessionTransferKind": {
++        "enum": [
++          "take_control",
++          "stop_and_move"
++        ],
++        "title": "SessionTransferKind",
++        "type": "string"
+       },
+       "SessionUndoParams": {
+         "additionalProperties": false,
+@@ -50321,6 +50701,18 @@
+       ]
+     },
+     {
++      "name": "prompt.queue.update",
++      "summary": "Waiting prompts changed, or one began executing.",
++      "params": [
++        {
++          "name": "payload",
++          "schema": {
++            "$ref": "#/components/schemas/PromptQueueUpdate"
++          }
++        }
++      ]
++    },
++    {
+       "name": "reaction",
+       "summary": "Affection reaction detected in the user's message (hearts etc.).",
+       "params": [

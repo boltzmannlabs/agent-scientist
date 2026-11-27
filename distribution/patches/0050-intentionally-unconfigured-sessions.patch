@@ -1,0 +1,32 @@
+--- a/gateway/session_policy.py
++++ b/gateway/session_policy.py
+@@ -994,11 +994,17 @@
+     try:
+         policy = LocalSessionPolicy(**data)
+         from gateway.session_a2a import is_forward_policy
++        # A profile can explicitly leave inference unconfigured while it
++        # still opens a conversation for provider setup and model selection.
++        intentionally_unconfigured = (
++            policy.model is None
++            and profile_target(present_sections(json.loads(policy.config_json))) == ('', 'unconfigured')
++        )
+         surfaces = {**SURFACES, 'cron': 'cron', 'kanban': 'cli', 'bot_room': 'bot_room'}
+         if ((not is_forward_policy(policy) and
+              (policy.source not in surfaces or policy.platform != surfaces[policy.source]))
+                 or not isinstance(policy.cwd, str) or not Path(policy.cwd).is_absolute()
+-                or not isinstance(policy.model, str) or not policy.model.strip()
++                or (not intentionally_unconfigured and (not isinstance(policy.model, str) or not policy.model.strip()))
+                 or not isinstance(policy.toolsets, (list, tuple))
+                 or any(not isinstance(name, str) for name in policy.toolsets)
+                 or type(policy.safe_mode) is not bool or type(policy.ignore_user_config) is not bool
+--- a/gateway/session_local.py
++++ b/gateway/session_local.py
+@@ -313,7 +313,7 @@
+                 {**json.loads(policy.request_json), 'model_requested': raw_model, 'route_derived': derived},
+                 sort_keys=True))
+         marks = {LOCAL_DESKTOP_CHAT: True} if desktop_local and policy.source == 'gui' else {}
+-        if policy.model is None:
++        if policy.model is None and policy.provider != 'unconfigured':
+             from hermes_cli.anon_auth import GUEST_MODEL
+             policy = replace(policy, model=_resolve_gateway_model(policy.config()) or None)
+             if policy.model == GUEST_MODEL:

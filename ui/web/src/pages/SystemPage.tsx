@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ManagedUpdateNotice, SystemVersionDetails } from "@/components/SystemVersionDetails";
 import {
   Activity,
   Brain,
@@ -926,7 +925,7 @@ export default function SystemPage() {
               <div>
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">Sci</div>
                 <div className="flex items-center gap-2">
-                  <SystemVersionDetails version={stats?.sci_version} runtime={stats?.runtime_version} />
+                  <span>v{stats?.sci_version}</span>
                   {canUpdateSci &&
                     updateInfo &&
                     (updateInfo.update_available ? (
@@ -1032,8 +1031,6 @@ export default function SystemPage() {
           </CardContent>
         </Card>
       </section>
-
-      <ManagedUpdateNotice info={updateInfo} />
 
       {/* ── Portal ────────────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">

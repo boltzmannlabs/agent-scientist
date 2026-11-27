@@ -12,7 +12,6 @@ import { ProfileContext } from "@/contexts/profile-context";
 import {
   dashboardInitialProfile,
   initialProfileScope,
-  shouldAdoptActiveProfile,
 } from "@/lib/profile-bootstrap";
 
 /**
@@ -35,9 +34,9 @@ import {
  * This exists because "Set as active" on the Profiles page historically only
  * flipped the sticky active_profile file (future CLI/gateway runs). The
  * switcher is the dashboard's write-target selector for Chat and management
- * pages. We now sync the switcher when the sticky active profile differs from
- * the dashboard process on load, and ProfilesPage updates the switcher when
- * you click "Set as active".
+ * pages. Initial scope comes from the explicit URL, launch selection or serving
+ * profile; the sticky CLI selection does not retarget an open dashboard.
+ * ProfilesPage updates the switcher when you click "Set as active".
  */
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,8 +90,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    const urlProfile = searchParams.get("profile");
-
     Promise.all([api.getProfiles(), api.getActiveProfile()])
       .then(([profilesRes, info]) => {
         if (cancelled) return;
@@ -100,23 +97,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         setProfiles(profilesRes.profiles.map((p) => p.name));
 
         const current = info.current || "default";
-        const active = info.active || "default";
         setCurrentProfile(current);
-
-        // Explicit URL and unified-launch bootstrap scopes win. Without
-        // either, align the switcher with the sticky active profile so Chat
-        // and management pages match what Profiles shows as "active".
-        if (
-          shouldAdoptActiveProfile(
-            urlProfile,
-            bootstrapProfile,
-            current,
-            active,
-          )
-        ) {
-          setManagementProfile(active);
-          setProfileState(active);
-        }
       })
       .catch(() => {});
 
@@ -130,6 +111,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     (name: string) => {
       setManagementProfile(name);
       setProfileState(name);
+      setProfiles((previous) => previous.includes(name) || !name
+        ? previous
+        : [...previous, name]);
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);

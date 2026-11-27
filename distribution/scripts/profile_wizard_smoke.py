@@ -7,6 +7,7 @@ reuse/new-key input without contacting production services or changing real keys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import argparse
+import codecs
 import hashlib
 import importlib.util
 import json
@@ -114,13 +115,14 @@ child = None
 master = None
 output = ''
 terminal = pyte.Screen(140, 42); stream = pyte.Stream(terminal)
+decoder = None
 
 
 def pump(timeout=.1):
     global output
     ready, _, _ = select.select([master], [], [], timeout)
     if ready:
-        chunk = os.read(master, 65536).decode(errors='replace'); output += chunk; stream.feed(chunk)
+        chunk = decoder.decode(os.read(master, 65536)); output += chunk; stream.feed(chunk)
         report.with_suffix('.live.log').write_text(output)
 
 
@@ -153,36 +155,43 @@ def settings(owner):
 
 
 def settle():
-    end = time.monotonic() + .5
+    end = time.monotonic() + .2
     while time.monotonic() < end: pump()
 
 
 def choice(label):
-    # Read the actual modal, excluding transcript text with an older question.
-    # Numeric selection does not depend on a cursor left at Other while a long
-    # review prints. Wait for the native acknowledgement before the next action.
-    def button():
+    # Read the current card and use the same radio/checkbox navigation as the user.
+    def current_selection():
         text=screen()
         if '╭─ Agent Scientist needs your input' not in text:return None
         panel=text.rsplit('╭─ Agent Scientist needs your input',1)[-1].split('╰',1)[0]
-        for row in panel.splitlines():
-            match=re.search(r'(?:❯\s*)?([0-9])\.\s+(.+)',row)
-            if match and label in match[2]:return match[1]
-        return None
-    settle();until(lambda:button() is not None,'modal choice '+label)
-    start=len(output);send(button())
+        rows=[]
+        for line in panel.splitlines():
+            item=line.strip().strip('│').strip()
+            match=re.match(r'^(?:([◉○❯])\s+|(?=\[[ x]\]\s+))(.+)$',item)
+            if match:rows.append(match.groups())
+        selected=next((i for i,(cursor,_) in enumerate(rows) if cursor in ('◉','❯')),None)
+        target=next((i for i,(_,title) in enumerate(rows) if label in title),None)
+        return (selected,target) if selected is not None and target is not None else None
+    settle();until(lambda:current_selection() is not None,'modal choice '+label)
+    selected,target=current_selection()
+    if selected!=target:
+        send(('\x1b[B' if target>selected else '\x1b[A')*abs(target-selected))
+    until(lambda: (selection:=current_selection()) is not None and selection[0]==selection[1], 'selection '+label)
+    start=len(output);send('\r')
     until(lambda:'? Clarify:' in output[start:],'native choice acknowledgement: '+label)
     settle()
 
 
 def start(command, environment):
-    global child, master, terminal, stream
+    global child, master, terminal, stream, decoder
     master, slave = pty.openpty()
     import fcntl, struct, termios
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 42, 140, 0, 0))
     terminal = pyte.Screen(140, 42); stream = pyte.Stream(terminal)
+    decoder = codecs.getincrementaldecoder('utf-8')(errors='replace')
     child = subprocess.Popen(command, cwd=home / 'workspace', env=environment, stdin=slave, stdout=slave, stderr=slave, start_new_session=True)
-    os.close(slave); wait('Welcome to Agent Scientist'); wait('main conversation'); settle()
+    os.close(slave); wait('Welcome to Agent Scientist'); wait('[main]'); settle()
 
 
 def stop():
@@ -195,37 +204,46 @@ def stop():
     child = None; master = None
 
 
-def basic_sections(*, plugins=False):
-    wait('Scientific skills:'); choice('Select all')
-    choice('Clear selection')
-    # The first real skill follows Done in the bounded selector.
-    send('2'); settle(); choice('Done')
+def basic_sections(*, plugins=False, exercise_skill_controls=False):
+    wait('Scientific skills:')
+    if exercise_skill_controls:
+        choice('Select all'); choice('Clear selection'); choice('[ ]')
+    choice('Done')
     wait('MCP connections:'); choice('Done')
-    wait('Plugins (plugin-wide access):')
+    wait('Plugins (plugin-wide')
     if plugins:
         choice('plugin:boltzmann')
     choice('Done')
 
 
-def new_boltzmann_draft(name,key):
-    settle(); send('/Create_profile ' + name + '\r'); basic_sections(plugins=True)
-    wait('Boltzmann scientific modules:'); choice('Select all'); choice('Done')
-    wait('Use existing profile key'); choice('Enter new profile key'); wait('New profile Boltzmann API key')
+def enter_create_key(key):
+    choice('Enter new key for this profile')
+    wait('New BOLTZMANN_API_KEY for this profile')
     send(key); settle(); assert key not in output
-    send('\r'); wait('Optional sources:'); choice('Keep sources'); wait('Save these profile settings?'); choice('Save')
+    send('\r'); choice('Validate key')
+
+
+def new_boltzmann_draft(name, key):
+    settle(); send('/Create_profile ' + name + '\r'); basic_sections(plugins=True)
+    enter_create_key(key)
+
+
+def save_creation(activate):
+    wait('Optional sources:'); choice('Done')
+    choice('Create profile')
+    wait('Activate the new profile now?'); choice(activate)
 
 
 try:
     start([str(ROOT / 'bin/sci-prototype'), '--runtime', args.runtime, '--state-set', state, '--cli'], env)
     send('SCI_MAIN_BEFORE\r'); wait('SCI_MAIN_BEFORE_DONE'); settle()
     send('/Create_profile cancelled-draft\r'); wait('Scientific skills:'); send('\x03')
-    until(lambda: 'Setup cancelled.' in output, 'cancelled creation')
+    until(lambda: 'Profile creation cancelled.' in output, 'cancelled creation')
     assert not (home / 'profiles/cancelled-draft').exists()
     checks.append('real creation cancellation publishes no profile')
-    settle(); send('/Create_profile wizard-a\r'); basic_sections()
-    wait('Optional sources:'); choice('Add source reference'); wait('Local file/folder path')
-    send(str(source) + '\r'); wait('Optional sources:'); choice('Keep sources')
-    wait('Save these profile settings?'); choice('Save'); wait('Activate this profile now?'); choice('Activate now')
+    settle(); send('/Create_profile wizard-a\r'); basic_sections(exercise_skill_controls=True)
+    wait('Optional sources:'); choice('Add file/folder'); wait('Source path or public HTTPS URL')
+    send(str(source) + '\r'); choice('Reference only'); save_creation('Activate now')
     wait('Welcome to Agent Scientist'); wait('wizard-a ❯'); settle()
     target = home / 'profiles/wizard-a'
     assert target.is_dir()
@@ -248,18 +266,19 @@ try:
     send('/Update_profile wizard-a\r'); wait('Scientific skills:'); send('\x03'); settle()
     assert (target / 'config.yaml').read_bytes() == saved
     send('/Update_profile wizard-a\r'); wait('Scientific skills: 1 selected;'); choice('Clear selection'); choice('Done')
-    wait('MCP connections:'); choice('Done'); wait('Plugins (plugin-wide access):'); choice('Done')
-    wait('Optional sources:'); choice('Keep sources'); wait('Save these profile settings?'); choice('Save')
+    wait('MCP connections:'); choice('Done'); wait('Plugins (plugin-wide'); choice('Done')
+    wait('Optional sources:'); choice('Done'); wait('Save these profile settings?'); choice('Save')
     until(lambda: settings(target)['science']['skills'] == [], 'updated selection saved')
+    choice('Keep current conversation')
     assert settings(target)['science']['sources'] == target_config['science']['sources']
     assert (target / 'SOUL.md').read_bytes() == persona_before
     checks.append('real update preselects prior skills, cancellation preserves them, save disables them and retains sources/history')
-    settle(); send('/activate main\r'); wait('Welcome to Agent Scientist'); wait('[main]  main conversation'); settle()
+    settle(); send('/activate main\r'); wait('Welcome to Agent Scientist'); wait('[main]'); settle()
     send('SCI_MAIN_RETURN\r'); wait('SCI_MAIN_RETURN_DONE')
     request = next(r for r in requests if r.get('messages', [])[-1].get('content') == 'SCI_MAIN_RETURN')
-    assert 'SCI_MAIN_BEFORE' in json.dumps(request['messages']) and 'SCI_PROFILE_AFTER' not in json.dumps(request['messages'])
+    assert not any(marker in json.dumps(request['messages']) for marker in ('SCI_MAIN_BEFORE', 'SCI_PROFILE_AFTER'))
     assert (home / '.env').read_bytes() == before_key
-    checks.append('main → created profile → main restores main history and leaves main credentials unchanged')
+    checks.append('main → created profile → main starts a fresh main conversation with the original credentials')
     stop()
     # Authenticated service authoring uses the same panels in a fixture-only
     # assembly, rather than redirecting traffic in the distributable runtime.
@@ -272,21 +291,15 @@ try:
     authorized_key = (home / '.env').read_bytes()
     start([str(launch.interpreter(args.runtime)), '-m', 'science_layer.entry', '--cli'], fixture_env)
     send('/Create_profile reuse-boltz\r'); basic_sections(plugins=True)
-    wait('Boltzmann scientific modules:'); choice('Select all'); choice('Done')
-    wait('Use existing profile key'); choice('Use existing profile key')
-    wait('Optional sources:'); choice('Keep sources'); wait('Save these profile settings?'); choice('Save')
-    wait('Activate this profile now?'); choice('Stay here')
+    choice('Use existing key from source profile'); choice('Validate key')
+    save_creation('Stay in current profile')
     reused = home / 'profiles/reuse-boltz'
     assert fixture_key in (reused / '.env').read_text() and (home / '.env').read_bytes() == authorized_key
     assert settings(reused)['science']['modules']
     assert json.loads((reused / 'plugin-data/agent-plugin-boltzmann-07d90381/state.json').read_text())['authorization']
     checks.append('explicit existing-key choice creates a separate private credential and profile-specific authorization receipt')
-    settle(); send('/Create_profile new-boltz\r'); basic_sections(plugins=True)
-    wait('Boltzmann scientific modules:'); choice('Select all'); choice('Done')
-    wait('Use existing profile key'); choice('Enter new profile key'); wait('New profile Boltzmann API key')
-    send(new_key); settle(); assert new_key not in output
-    send('\r'); wait('Optional sources:'); choice('Keep sources'); wait('Save these profile settings?'); choice('Save')
-    wait('Activate this profile now?'); choice('Stay here')
+    new_boltzmann_draft('new-boltz', new_key)
+    save_creation('Stay in current profile')
     fresh = home / 'profiles/new-boltz'
     assert new_key in (fresh / '.env').read_text() and fixture_key not in (fresh / '.env').read_text()
     assert (home / '.env').read_bytes() == authorized_key and fixture_key in (reused / '.env').read_text()
@@ -295,35 +308,35 @@ try:
     # Retry is an explicitly selected repeat of the read-only authentication
     # check. The failed attempt must not have published any profile files.
     new_boltzmann_draft('retry-boltz',transient_key)
-    wait('Retry verification'); assert not (home / 'profiles/retry-boltz').exists()
-    choice('Retry verification'); wait('Save these profile settings?'); choice('Save')
-    wait('Activate this profile now?'); choice('Cancel')
-    until(lambda: 'Profile retry-boltz remains saved.' in output, 'saved-profile activation cancellation')
+    wait('Choose another credential'); assert not (home / 'profiles/retry-boltz').exists()
+    choice('Choose another credential'); enter_create_key(transient_key)
+    save_creation('Cancel')
+    until(lambda: 'Profile retry-boltz remains saved' in output, 'saved-profile activation cancellation')
     retried = home / 'profiles/retry-boltz'
-    assert transient_attempts == 2 and settings(retried)['science']['modules']
+    assert transient_attempts == 3 and settings(retried)['science']['modules'] == ['*']
     assert transient_key in (retried / '.env').read_text()
     checks.append('explicit authentication retry preserves the draft; cancelling activation honestly retains the saved profile')
     new_boltzmann_draft('replace-boltz',rejected_key)
     wait('Choose another credential'); assert not (home / 'profiles/replace-boltz').exists()
-    choice('Choose another credential'); wait('Use existing profile key'); choice('Use existing profile key')
-    wait('Save these profile settings?'); choice('Save'); wait('Activate this profile now?'); choice('Stay here')
+    choice('Choose another credential'); choice('Use existing key from source profile'); choice('Validate key')
+    save_creation('Stay in current profile')
     replacement = home / 'profiles/replace-boltz'
     assert fixture_key in (replacement / '.env').read_text() and settings(replacement)['science']['modules']
     checks.append('a rejected new key can be replaced with the explicitly reviewed active-profile key without repeating the selection flow')
     new_boltzmann_draft('remove-boltz',rejected_key)
     wait('Choose another credential'); assert not (home / 'profiles/remove-boltz').exists()
-    choice('Remove Boltzmann tools'); wait('Save these profile settings?'); choice('Save')
-    wait('Activate this profile now?'); choice('Stay here')
+    choice('Remove service'); save_creation('Stay in current profile')
     removed = home / 'profiles/remove-boltz'; removed_cfg = settings(removed)
     assert removed_cfg['science']['modules'] == [] and 'plugin:boltzmann' not in removed_cfg['science']['services']
     assert rejected_key not in ((removed / '.env').read_text() if (removed / '.env').exists() else '')
     checks.append('rejected credentials can remove Boltzmann tools and finish the same reviewed draft without publishing a key or grant')
     retained = {name:(fresh/name).read_bytes() for name in ('config.yaml','.env','SOUL.md','plugin-data/agent-plugin-boltzmann-07d90381/state.json')}
     settle(); send('/Update_profile new-boltz\r'); basic_sections()
-    wait('Boltzmann scientific modules:'); choice('Select all'); choice('Done')
     wait('Keep this profile’s saved key'); choice('Enter new profile key'); wait('New profile Boltzmann API key')
     send(rejected_key); settle(); assert rejected_key not in output
-    send('\r'); wait('Optional sources:'); choice('Keep sources'); wait('Save these profile settings?'); choice('Save')
+    send('\r'); wait('Optional sources:'); choice('Done'); choice('Edit integrations')
+    wait('MCP connections:'); choice('Done'); wait('Plugins (plugin-wide'); choice('Done')
+    choice('Save'); choice('Validate key and save')
     wait('Choose another credential'); choice('Cancel')
     settle()
     assert {name:(fresh/name).read_bytes() for name in retained} == retained

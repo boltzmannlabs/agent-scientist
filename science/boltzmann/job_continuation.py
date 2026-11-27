@@ -44,7 +44,7 @@ def checkpoint(session_id="", turn_id="", user_message="", conversation_history=
             "history": history, "allowed_tools": names, "model": model, "provider": provider}
     from .job_routes import capture_route
     data["notification_route"] = capture_route(session_id, platform)
-    from .specialist_bridge import current_policy
+    from .specialists.policy import current_policy
     # A specialist also carries path, skill, child-delegation and deadline grants.
     # A list of tool names alone cannot authorize a replacement unrestricted agent.
     data["restricted_specialist"] = current_policy() is not None

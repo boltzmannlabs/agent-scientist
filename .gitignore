@@ -35,6 +35,7 @@ ui/native-baseline/
 
 # SCI-owned dashboard build sources are required in a fresh clone.
 !ui/scripts/build/
+ui/scripts/build/*
 !ui/scripts/build/web.mjs
 !ui/scripts/build/frontend-common.mjs
 !ui/scripts/build/freshness.mjs

@@ -1,0 +1,209 @@
+--- a/providers/base.py
++++ b/providers/base.py
+@@ -399,6 +399,10 @@
+         """Optional CostResult from canonical usage; distinguish estimates from invoices."""
+         return None
+ 
++    def get_output_reservation(self, model: str, max_tokens: int | None) -> int | None:
++        """Budget actually sent by a route; gateways may ignore a caller's cap."""
++        return max_tokens
++
+     def get_max_tokens(self, model: str | None) -> int | None:
+         """Return the default max_tokens cap for *model*.
+ 
+--- a/agent/agent_init.py
++++ b/agent/agent_init.py
+@@ -1802,21 +1802,9 @@
+ 
+ 
+ def _compressor_max_tokens(agent):
+-    """``agent.max_tokens``, or the native-Gemini adapter default when unset: generateContent
+-    still sends maxOutputTokens=65,535 and the threshold is pct×(window − max_tokens), so
+-    reserving 0 let the provider 400 before compaction fired."""
+-    if agent.max_tokens is not None:
+-        return agent.max_tokens
+-    with suppress(Exception):
+-        from agent.gemini_native_adapter import (
+-            GEMINI_DEFAULT_MAX_OUTPUT_TOKENS, is_native_gemini_base_url
+-        )
+-        _gemini_provider = str(agent.provider or "").strip().lower() in {
+-            "gemini", "google", "google-gemini", "google-ai-studio",
+-        }
+-        if _gemini_provider or is_native_gemini_base_url(agent.base_url):
+-            return GEMINI_DEFAULT_MAX_OUTPUT_TOKENS
+-    return None
++    """Reserve the completion budget the selected route can actually send."""
++    from agent.context_budget import output_reservation
++    return output_reservation(agent.model, agent.provider, agent.base_url, agent.max_tokens)
+ 
+ 
+ def _build_context_engine(agent, _agent_cfg, cs, _custom_providers, _effective_context_length, session_db):
+--- a/agent/agent_runtime_helpers.py
++++ b/agent/agent_runtime_helpers.py
+@@ -2313,6 +2313,8 @@
+ def _update_switch_compressor(agent, custom_providers, effective_context_length, snapshot) -> None:
+     """Point the context compressor at the new model (rolls back the switch on failure)."""
+     from agent.model_metadata import get_model_context_length
++    from agent.context_budget import output_reservation
++    from agent.context_compressor import ContextCompressor
+     if custom_providers is None:
+         try:
+             from hermes_cli.config import get_compatible_custom_providers, load_config
+@@ -2334,6 +2336,9 @@
+             api_key=agent.api_key,  # context_compressor forwards to call_llm; callable preserved
+             provider=agent.provider,
+             api_mode=agent.api_mode,
++            **({"max_tokens": output_reservation(
++                agent.model, agent.provider, agent.base_url, getattr(agent, "max_tokens", None)
++            ) or 0} if isinstance(agent.context_compressor, ContextCompressor) else {}),
+         )
+     except Exception:
+         _restore_switch_snapshot(agent, snapshot)
+--- a/agent/chat_completion_helpers.py
++++ b/agent/chat_completion_helpers.py
+@@ -1972,9 +1972,14 @@
+         config_context_length=getattr(agent, "_config_context_length", None),
+         custom_providers=getattr(agent, "_custom_providers", None),
+     )
++    from agent.context_budget import output_reservation
++    from agent.context_compressor import ContextCompressor
+     compressor.update_model(  # callable api_key preserved → call_llm
+         model=agent.model, context_length=fb_context_length, base_url=agent.base_url,
+         api_key=getattr(agent, "api_key", ""), provider=agent.provider, api_mode=agent.api_mode,
++        **({"max_tokens": output_reservation(
++            agent.model, agent.provider, agent.base_url, getattr(agent, "max_tokens", None)
++        ) or 0} if isinstance(compressor, ContextCompressor) else {}),
+     )
+     # Fallback activation is an error path: refresh an EXISTING verdict eagerly (the ceiling was voided by
+     # update_model()), but a session that never probed keeps its lazy compaction-time probe rather than
+--- a/agent/context_compressor.py
++++ b/agent/context_compressor.py
+@@ -2263,6 +2263,7 @@
+         """Forget the real-usage state read by real_usage_pending()."""
+         self.last_real_prompt_tokens = self.last_compression_rough_tokens = 0
+         self.awaiting_real_usage_after_compression = self._provider_omits_usage = False
++        self._preflight_after_budget_shrink = False
+ 
+     def _reset_session_compaction_state(self) -> None:
+         """Shared per-session reset for /new, /reset and session end."""
+@@ -2644,7 +2645,7 @@
+             logger.debug("compression cancellation check failed", exc_info=True)
+             return False
+ 
+-    def _derive_trigger(self, model: str, context_length: int, provider: str) -> tuple[float, float, int]:
++    def _derive_trigger(self, model: str, context_length: int, provider: str, *, max_tokens: int | None = None) -> tuple[float, float, int]:
+         """``(base_percent, effective_percent, threshold_tokens)`` for a model/window, from the raw config
+         value so a switch away from an overridden model falls back correctly. Pure: the one place the
+         trigger math lives, shared by ``update_model`` and the switch guard's preview so the number the
+@@ -2652,7 +2653,8 @@
+         ceiling, which the feasibility probe re-derives per runtime."""
+         base_percent = resolve_model_threshold(model, self.model_thresholds, self._config_threshold_percent, provider)
+         effective_percent = self._effective_threshold_percent(context_length, base_percent)
+-        threshold = self._compute_threshold_tokens(context_length, effective_percent, self.max_tokens)
++        threshold = self._compute_threshold_tokens(context_length, effective_percent,
++            self.max_tokens if max_tokens is None else max_tokens)
+         cap = self._effective_threshold_cap(context_length)
+         if cap is not None:
+             threshold = min(threshold, cap)
+@@ -2663,15 +2665,16 @@
+         cap = self.threshold_tokens_cap
+         return min(cap, context_length) if cap is not None and cap > 0 else None
+ 
+-    def preview_threshold_tokens(self, model: str, context_length: int, provider: str = "") -> int:
++    def preview_threshold_tokens(self, model: str, context_length: int, provider: str = "", *, max_tokens: int | None = None) -> int:
+         """The trigger ``update_model`` would install, without mutating state."""
+-        return self._derive_trigger(model, context_length, provider)[2]
++        return self._derive_trigger(model, context_length, provider, max_tokens=max_tokens)[2]
+ 
+     def update_model(
+         self, model: str, context_length: int, base_url: str = "", api_key: Any = "", provider: str = "",
+         api_mode: str = "", max_tokens: int | None = None,
+     ) -> None:
+         """Update model info after a model switch or fallback activation."""
++        old_budget = self._effective_input_window(self.context_length, self.max_tokens)
+         runtime_changed = (model, provider, base_url, api_mode) != (self.model, self.provider, self.base_url, self.api_mode)
+         self.model, self.base_url, self.api_key, self.provider, self.api_mode = model, base_url, api_key, provider, api_mode
+         self.context_length = context_length
+@@ -2696,6 +2699,7 @@
+         # latch: the next response supplies usage or enables the usage-less fallback.
+         self.last_prompt_tokens = self.last_completion_tokens = self.last_total_tokens = 0
+         self._reset_real_usage_pairing()
++        self._preflight_after_budget_shrink = self._effective_input_window(context_length, self.max_tokens) < old_budget
+         # Strikes were judged against the previous threshold; void them durably too.
+         self._record_ineffective_compression_verdict(0)
+         self._prellm_skip_count = 0
+@@ -2903,6 +2907,7 @@
+         self._apply_real_prompt_verdict()
+         # Consume the flag once real usage arrives even without prompt_tokens, so it can't stay armed.
+         self._verify_compaction_cleared_threshold = self.awaiting_real_usage_after_compression = False
++        self._preflight_after_budget_shrink = False
+ 
+     def _apply_real_prompt_verdict(self) -> None:
+         """Pair the real prompt count with its rough estimate and judge the armed compaction verdict."""
+@@ -2989,6 +2994,8 @@
+             return False
+         if self.awaiting_real_usage_after_compression:
+             return True
++        if self._preflight_after_budget_shrink:
++            return False
+         # Estimate magnitude is not evidence of overflow, even past the full window.
+         # Let the provider adjudicate; its overflow error still triggers reactive recovery.
+         if self.last_real_prompt_tokens >= self.threshold_tokens:
+--- a/hermes_cli/context_switch_guard.py
++++ b/hermes_cli/context_switch_guard.py
+@@ -14,16 +14,19 @@
+         result.warning_message = text
+ 
+ 
+-def _threshold_tokens(compressor: Any, model: str, context_length: int, provider: str = "") -> int:
++def _threshold_tokens(compressor: Any, model: str, context_length: int, provider: str = "", max_tokens: int | None = None) -> int:
+     """The trigger the compressor WILL use after the switch (cap, model_thresholds and small-window
+     floor included), so the warning quotes the real number; duck-typed engines keep the plain ratio."""
+     preview = getattr(compressor, "preview_threshold_tokens", None)
+     if callable(preview):
++        from agent.context_compressor import ContextCompressor
++        if isinstance(compressor, ContextCompressor):
++            return int(preview(model, context_length, provider, max_tokens=max_tokens))
+         return int(preview(model, context_length, provider))
+     from agent.context_compressor import ContextCompressor
+     return ContextCompressor._compute_threshold_tokens(
+         context_length, float(getattr(compressor, "threshold_percent", 0.5)),
+-        max_tokens=getattr(compressor, "max_tokens", None))
++        max_tokens=max_tokens)
+ 
+ 
+ def _estimate_tokens(agent: Any, messages: Optional[list[dict]]) -> Optional[int]:
+@@ -99,7 +102,10 @@
+     if estimate is None:
+         return
+ 
+-    new_threshold = _threshold_tokens(cc, result.new_model, new_ctx, result.target_provider)
++    from agent.context_budget import output_reservation
++    reservation = output_reservation(result.new_model, result.target_provider,
++        result.base_url or getattr(agent, "base_url", ""), getattr(agent, "max_tokens", None))
++    new_threshold = _threshold_tokens(cc, result.new_model, new_ctx, result.target_provider, reservation or 0)
+     if estimate < new_threshold:
+         return
+ 
+--- /dev/null
++++ b/agent/context_budget.py
+@@ -0,0 +1,19 @@
++"""The route's output reservation, shared by startup, switching and previews."""
++
++
++def output_reservation(model, provider, base_url, max_tokens=None):
++    from providers import get_provider_profile
++
++    profile = get_provider_profile(provider)
++    reservation = profile.get_output_reservation(model, max_tokens) if profile else max_tokens
++    if reservation is not None:
++        return reservation
++    from agent.gemini_native_adapter import (
++        GEMINI_DEFAULT_MAX_OUTPUT_TOKENS, is_native_gemini_base_url,
++    )
++
++    if str(provider or "").strip().lower() in {
++        "gemini", "google", "google-gemini", "google-ai-studio",
++    } or is_native_gemini_base_url(base_url):
++        return GEMINI_DEFAULT_MAX_OUTPUT_TOKENS
++    return None

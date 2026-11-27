@@ -3,7 +3,7 @@
 // changes the path AND the param together (Profiles > "Manage skills & tools"
 // goes to /skills?profile=X) must switch the scope to X.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
@@ -16,11 +16,9 @@ import {
   type NavigateFunction,
 } from "react-router";
 
+const profileApi = vi.hoisted(() => ({ getProfiles: vi.fn(), getActiveProfile: vi.fn() }));
 vi.mock("@/lib/api", () => ({
-  api: {
-    getProfiles: () => new Promise(() => {}),
-    getActiveProfile: () => new Promise(() => {}),
-  },
+  api: profileApi,
   setManagementProfile: () => {},
 }));
 
@@ -76,6 +74,10 @@ async function mount(initialEntry: string, redirect = false) {
   );
 }
 
+beforeEach(() => {
+  profileApi.getProfiles.mockImplementation(() => new Promise(() => {}));
+  profileApi.getActiveProfile.mockImplementation(() => new Promise(() => {}));
+});
 afterEach(async () => {
   await act(async () => root?.unmount());
   container?.remove();
@@ -83,6 +85,15 @@ afterEach(async () => {
 });
 
 describe("ProfileProvider URL sync", () => {
+  it.each([["/chat", "default"], ["/chat?profile=beta", "beta"]])(
+    "keeps the intended dashboard scope when the CLI sticky profile differs: %s", async (url, expected) => {
+      window.__HERMES_DASHBOARD_PROFILE__ = "default";
+      profileApi.getProfiles.mockResolvedValue({ profiles: [{ name: "default" }, { name: "beta" }] });
+      profileApi.getActiveProfile.mockResolvedValue({ current: "default", active: "beta" });
+      await mount(url);
+      expect(seen().profile).toBe(expected);
+    },
+  );
   it("preserves a child route redirect while adding the backend profile scope", async () => {
     window.__HERMES_DASHBOARD_PROFILE__ = "default";
     await mount("/", true);

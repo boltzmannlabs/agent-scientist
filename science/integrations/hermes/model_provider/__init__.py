@@ -5,8 +5,16 @@ from providers.base import ProviderProfile
 class BoltzmannModels(ProviderProfile):
     credential_scope="profile"
 
+    def fetch_models(self,*,api_key=None,base_url=None,timeout=8.0):
+        from plugins.boltzmann.model_gateway import catalog_models,credentials,owner_scope
+        with owner_scope():
+            current=credentials()
+            if base_url and str(base_url).rstrip('/')!=current['base_url']:return []
+            if api_key and api_key!=current['api_key']:return []
+            return catalog_models(timeout=timeout)
+
     def missing_credentials_hint(self):
-        return "Sign in with Boltzmann login in this profile, or choose another provider."
+        return "Run /boltzmann_login in this profile to authenticate it, or choose another provider."
 
     def listed(self):
         return True
@@ -27,7 +35,14 @@ class BoltzmannModels(ProviderProfile):
     def get_model_context_length(self,model):
         from plugins.boltzmann.model_context import model_limits
         result=model_limits(model)
+        if result and result.source=='estimate':
+            from agent.context_default_record import mark_context_defaulted
+            mark_context_defaulted()
         return result.context if result else None
+
+    def get_output_reservation(self,model,max_tokens):
+        from plugins.boltzmann.model_context import output_reservation
+        return output_reservation(model,max_tokens)
 
     def get_max_tokens(self,model):
         from plugins.boltzmann.model_context import model_limits
@@ -35,7 +50,14 @@ class BoltzmannModels(ProviderProfile):
         return result.output if result else None
 
     def supported_reasoning_efforts(self,model=None):
-        return ()
+        from plugins.boltzmann.model_gateway import reasoning_efforts
+        return reasoning_efforts(model)
+
+    def build_api_kwargs_extras(self,*,reasoning_config=None,model=None,**kwargs):
+        from agent.reasoning_effort import clamp_effort,requested_effort
+        supported=self.supported_reasoning_efforts(model)
+        effort=clamp_effort(requested_effort(reasoning_config),supported) if supported else None
+        return {},{'reasoning_effort':effort} if effort else {}
 
     def fetch_account_usage(self,**kwargs):
         from plugins.boltzmann.model_gateway import account_usage
@@ -46,6 +68,10 @@ def setup(config,current_model,args):
     from plugins.boltzmann.model_gateway import setup_model
     return setup_model(current_model)
 
+def setup_efforts(model):
+    from plugins.boltzmann.model_gateway import reasoning_efforts
+    return reasoning_efforts(model)
+
 
 def classify(error,**context):
     status=context.get('status_code')
@@ -55,9 +81,9 @@ def classify(error,**context):
     return None
 
 register_provider(BoltzmannModels(name='boltzmann_models',aliases=('boltzmann-models',),
-    display_name='Boltzmann models',description='Qwen, DiscoveryRSI, GLM and Codex; requires Boltzmann login',
-    signup_url='https://app.boltzmann.co/home',base_url='http://100.87.197.84:8010/v1',
+    display_name='Boltzmann models',description='Boltzmann models — Qwen, DiscoveryRSI, GLM and Codex; requires Boltzmann login',
+    signup_url='https://app.boltzmann.co/home',base_url='https://sciagent.boltzmann.co.in/v1',
     auth_type='api_key',env_vars=('BOLTZMANN_API_KEY',),supports_streaming=False,
-    supports_health_check=False,supports_model_listing=False,
-    fallback_models=('qwen','discoveryrsi','glm','codex'),
-    model_setup_flow=setup,setup_reasoning_efforts=lambda model:(),classify_api_error=classify))
+    supports_health_check=False,supports_model_listing=True,
+    fallback_models=(),
+    model_setup_flow=setup,setup_reasoning_efforts=setup_efforts,classify_api_error=classify))

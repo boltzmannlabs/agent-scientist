@@ -12,7 +12,8 @@ def test_native_profiles_separate_state_and_preserve_updates(science_home,monkey
     onboarding.login(token='fixture-key')
     from plugins.boltzmann.host import update_config
     (science_home/'skins').mkdir();(science_home/'skins/company.yaml').write_text('name: company\n')
-    update_config(lambda c:c.update(display={'skin':'company'}))
+    start_model={'provider':'boltzmann_models','default':'codex','base_url':'https://example.test/v1'}
+    update_config(lambda c:c.update(display={'skin':'company'},model=start_model))
     original=(science_home/'config.yaml').read_bytes()
     local=science_home/'skills/company-science';local.mkdir(parents=True)
     (local/'SKILL.md').write_text('---\nname: company-science\ndescription: Company scientific protocol\n---\nKeep the sample identifiers.\n')
@@ -31,6 +32,7 @@ def test_native_profiles_separate_state_and_preserve_updates(science_home,monkey
     for home,allowed in [(a,True),(b,False),(a,True)]:
         with profile_scope(home):
             assert auth.available()==allowed
+            assert read_config()['model']==(start_model if allowed else {'provider':'unconfigured'})
             assert Path(read_config()['terminal']['cwd'])==home/'workspace'
     history=a/'history-fixture.json';history.write_text('retained')
     profiles.update('science-a',skills=['rdkit'],modules=['*'])

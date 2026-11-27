@@ -265,7 +265,7 @@ describe('ChatSidebar event socket reconnect', () => {
     expect(apiMocks.buildWsUrl).toHaveBeenCalledTimes(3)
   })
 
-  it("surfaces a gave-up banner when the sidecar redial budget is exhausted (#95951)", async () => {
+  it("keeps redialing the sidecar beyond the former retry budget", async () => {
     // The file-wide onState mock immediately reports "open" to every new
     // subscription — that would reset the sidecar's redial counter after
     // every rebuild and the budget would never exhaust. Collect the
@@ -282,10 +282,9 @@ describe('ChatSidebar event socket reconnect', () => {
       await render(<ChatSidebar channel="chat-1" />);
       expect(stateHandlers.length).toBeGreaterThanOrEqual(2);
 
-      // Exhaust the budget: each failed attempt re-runs the socket effect
-      // (new handler subscribed), so drive the LATEST subscription each
-      // round and advance past that round's backoff (250 * 2^n, capped 3s).
-      for (let round = 0; round < 5; round += 1) {
+      // Each failed attempt re-runs the socket effect. The wait remains
+      // bounded even after many failures; the number of retries does not.
+      for (let round = 0; round < 40; round += 1) {
         const handler = stateHandlers[stateHandlers.length - 1];
         await act(async () => {
           handler("error");
@@ -294,15 +293,7 @@ describe('ChatSidebar event socket reconnect', () => {
         expect(gatewayMocks.connect).toHaveBeenCalledTimes(2 + round);
       }
 
-      // One more drop with the budget spent: no further connect is
-      // scheduled, and the banner reports give-up.
-      const finalHandler = stateHandlers[stateHandlers.length - 1];
-      await act(async () => {
-        finalHandler("closed");
-      });
-      await advance(4_000);
-      expect(gatewayMocks.connect).toHaveBeenCalledTimes(6);
-      expect(container?.textContent ?? "").toContain("gave up after 5 attempts");
+      expect(container?.textContent ?? "").not.toContain("gave up");
     } finally {
       gatewayMocks.onState.mockImplementation(originalImpl!);
     }
@@ -361,7 +352,7 @@ describe('ChatSidebar event socket reconnect', () => {
     await renderSidebar()
 
     // 1s, then 2s, then 4s — a socket that never opens keeps backing off.
-    for (const [index, delay] of [1_000, 2_000, 4_000].entries()) {
+    for (const [index, delay] of [1_000, 2_000, 4_000, 8_000, 16_000, ...Array<number>(35).fill(30_000)].entries()) {
       await act(async () => {
         FakeWebSocket.instances[index].emit('close', { code: 1006 })
       })
@@ -372,7 +363,7 @@ describe('ChatSidebar event socket reconnect', () => {
         expect(FakeWebSocket.instances).toHaveLength(index + 1)
       }
 
-      await advance(delay)
+      await advance(index > 0 ? 1 : delay)
       expect(FakeWebSocket.instances).toHaveLength(index + 2)
     }
   })
@@ -435,7 +426,7 @@ describe('ChatSidebar event socket reconnect', () => {
     expect(FakeWebSocket.instances).toHaveLength(1)
   })
 
-  it('gives up after the attempt cap instead of retrying forever', async () => {
+  it('keeps the event feed retrying through a prolonged outage and recovers', async () => {
     await renderSidebar()
 
     for (let i = 0; i < 40; i++) {
@@ -446,8 +437,12 @@ describe('ChatSidebar event socket reconnect', () => {
       await advance(30_000)
     }
 
-    // 15 retries + the initial connection.
-    expect(FakeWebSocket.instances.length).toBeLessThanOrEqual(16)
+    expect(FakeWebSocket.instances.length).toBeGreaterThan(40)
+    const recovered = FakeWebSocket.instances.at(-1)!
+    await act(async () => recovered.emit('open', {}))
+    const connections = FakeWebSocket.instances.length
+    await advance(120_000)
+    expect(FakeWebSocket.instances).toHaveLength(connections)
   })
 
   it('clears its own banner on a successful reconnect', async () => {

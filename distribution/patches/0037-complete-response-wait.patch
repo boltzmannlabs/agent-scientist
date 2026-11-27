@@ -1,0 +1,100 @@
+--- a/agent/chat_completion_helpers.py
++++ b/agent/chat_completion_helpers.py
+@@ -1178,6 +1178,9 @@
+     # The effort floor on the STALE timeout lives inside _compute_non_stream_stale_timeout so the
+     # run-budget cap still bounds it; here the floor only raises the TTFB/idle implicit defaults.
+     stale_timeout = agent._compute_non_stream_stale_timeout(api_kwargs)
++    from agent.completion_wait import waits_for_complete_response, complete_response_stale_timeout
++    if waits_for_complete_response(agent):
++        stale_timeout = complete_response_stale_timeout(agent, streaming=False)
+     codex = agent.api_mode == "codex_responses"
+     openai_codex_backend = _is_openai_codex_backend(agent)
+     est_tokens = estimate_request_context_tokens(api_kwargs)
+@@ -2881,7 +2884,7 @@
+ 
+     # ── chat_completions wire ───────────────────────────────────────────
+ 
+-    def _stream_timeouts(self) -> tuple[float, float, float]:
++    def _stream_timeouts(self) -> tuple[float, float | None, float]:
+         """``(write, read, connect/pool)`` socket timeouts. Per-provider
+         ``request_timeout_seconds`` wins over HERMES_API_TIMEOUT (1800s) and
+         HERMES_STREAM_READ_TIMEOUT (120s); connect/pool cover the handshake, not
+@@ -2890,6 +2893,9 @@
+         base = cfg if cfg is not None else env_float("HERMES_API_TIMEOUT", 1800.0)
+         if cfg is not None:
+             return base, cfg, min(base, 60.0)
++        from agent.completion_wait import waits_for_complete_response
++        if waits_for_complete_response(self.agent) and 'HERMES_STREAM_READ_TIMEOUT' not in os.environ:
++            return base, None, 30.0
+         read = env_float("HERMES_STREAM_READ_TIMEOUT", 120.0)
+         stale = self._stream_stale_timeout
+         if read == 120.0 and self.agent.base_url and is_local_endpoint(self.agent.base_url):
+@@ -3851,6 +3857,10 @@
+         HERMES_LOCAL_STREAM_STALE_TIMEOUT — an infinite one stalled sessions on a
+         crashed endpoint forever. Cloud values scale with context size and are
+         floored for known reasoning models (else BrokenPipeError from the gateway)."""
++        from agent.completion_wait import waits_for_complete_response, complete_response_stale_timeout
++        if waits_for_complete_response(self.agent):
++            self._stream_stale_timeout = complete_response_stale_timeout(self.agent)
++            return
+         base = _configured_stale_base(self.agent)
+         if base == 180.0 and self.agent.base_url and is_local_endpoint(self.agent.base_url):
+             self._stream_stale_timeout = _local_stream_stale_timeout_default()
+--- a/agent/chat_completion_stream_monitor.py
++++ b/agent/chat_completion_stream_monitor.py
+@@ -195,6 +195,9 @@
+             watchdog = ("stream stale", stale - waiting_secs) if stale is not None and stale != float("inf") else None
+             diag = getattr(getattr(self, "clients", None), "diag", None)
+             phase = "post_chunk" if isinstance(diag, dict) and diag.get("first_chunk_at") else "first_chunk"
++            from agent.completion_wait import waits_for_complete_response
++            if waits_for_complete_response(self.agent):
++                phase = 'complete_response'
+             if not self._mon.wait_notice.should_emit(phase, watchdog):
+                 self.agent._touch_activity(f"waiting for stream response ({waiting_secs}s, {phase})")
+                 return
+--- a/agent/chat_completion_nonstream.py
++++ b/agent/chat_completion_nonstream.py
+@@ -165,6 +165,9 @@
+                 phase = "reconnect"
+             elif last_event_ts is not None:
+                 phase = "post_event"
++            from agent.completion_wait import waits_for_complete_response
++            if waits_for_complete_response(self.agent):
++                phase = 'complete_response'
+             watchdog = wn.codex_watchdog_deadline(stale_timeout=wd.stale_timeout,
+                 ttfb_enabled=wd.ttfb_enabled, ttfb_timeout=wd.ttfb_timeout,
+                 last_event_ts=last_event_ts, last_progress_ts=last_progress_ts,
+--- a/agent/chat_completion_wait_notice.py
++++ b/agent/chat_completion_wait_notice.py
+@@ -27,6 +27,7 @@
+     # Chat-completions streaming path
+     "first_chunk": "{n}s waiting for the first stream chunk",
+     "post_chunk": "stream open; {n}s without stream output",
++    "complete_response": "{n}s waiting for the complete response",
+ }
+ 
+ 
+--- /dev/null
++++ b/agent/completion_wait.py
+@@ -0,0 +1,21 @@
++"""Wait policy for adapters that synthesize chunks from a complete JSON response."""
++
++
++def waits_for_complete_response(agent):
++    # Read the adapter's declared capability, not an inferred provider/model name.
++    return getattr(type(getattr(agent, 'client', None)), 'completion_response_mode', None) == 'complete'
++
++
++def complete_response_stale_timeout(agent, *, streaming=True):
++    import os
++    from hermes_cli.timeouts import get_provider_stale_timeout
++    from agent.chat_completion_helpers import cap_to_run_budget, _stream_env_stale_base
++
++    explicit = get_provider_stale_timeout(agent.provider, agent.model)
++    if explicit is not None:
++        return explicit
++    if not streaming and 'HERMES_API_CALL_STALE_TIMEOUT' in os.environ:
++        value = float(os.environ['HERMES_API_CALL_STALE_TIMEOUT'])
++        return value if value > 0 else float('inf')
++    base, explicit_env = _stream_env_stale_base()
++    return base if explicit_env else cap_to_run_budget(agent, float('inf'))

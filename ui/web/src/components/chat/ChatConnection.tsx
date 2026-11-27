@@ -22,7 +22,6 @@ export function ChatConnection({ operation, onAnswer }: ChatConnectionProps) {
       <h4>{target.display || target.name} · {target.action}</h4>
       <p>{target.description || target.detail || target.instructions}</p>
       {target.repo && <p>Source: {target.repo}</p>}
-      {target.requirements?.length ? <p>Requirements: {target.requirements.join(', ')}</p> : null}
       {target.tools?.length ? <details><summary>Requested tools ({target.tools.length})</summary><p>{target.tools.join(', ')}</p></details> : null}
       {target.scan && <p>Scan: {target.scan.status} — {target.scan.summary}</p>}
       {target.required_env?.map(field => <label key={field.name}>{field.prompt || field.name}<input

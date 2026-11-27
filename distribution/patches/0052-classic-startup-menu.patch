@@ -1,0 +1,161 @@
+--- a/hermes_cli/curses_ui.py
++++ b/hermes_cli/curses_ui.py
+@@ -64,11 +64,14 @@
+ _NAV_ABORT = object()
+ 
+ 
+-def _read_numbered_choice(prompt_text: str) -> int | None | object:
++def _read_numbered_choice(prompt_text: str, *, labels: list[str] | None = None) -> int | None | object:
+     """Numbered-fallback choice as a 0-based index; ``None`` for empty input, ``_NAV_ABORT`` when
+     cancelled / backed out / interrupted / non-integer (scoped navigation is notified)."""
+     try:
+-        val = _read_numbered_input(prompt_text)
++        if labels is None:
++            val = _read_numbered_input(prompt_text)
++        else:
++            val = _read_numbered_input(prompt_text, portable_cancel=True)
+     except (KeyboardInterrupt, EOFError):
+         _notify_scoped_navigation(MenuNavigationEvent.CANCEL)
+         return _NAV_ABORT
+@@ -77,14 +80,18 @@
+         return _NAV_ABORT
+     if not val.strip():
+         return None
++    if labels is not None:
++        matches = [i for i, label in enumerate(labels) if label.casefold() == val.strip().casefold()]
++        if len(matches) == 1:
++            return matches[0]
+     idx = _parse_int(val.strip(), default=None)
+     return _NAV_ABORT if idx is None else idx - 1
+ 
+ 
+-def _read_numbered_input(prompt_text: str) -> str | _NumberedNavigation:
++def _read_numbered_input(prompt_text: str, *, portable_cancel: bool = False) -> str | _NumberedNavigation:
+     """Plain ``input()`` outside setup flows; inside a scoped flow prompt_toolkit supplies portable
+     Escape / Ctrl+C / Left bindings on POSIX and native Windows."""
+-    if _MENU_NAVIGATION_HANDLER.get() is None:
++    if _MENU_NAVIGATION_HANDLER.get() is None and not (portable_cancel and sys.stdin.isatty()):
+         return input(prompt_text)
+     from prompt_toolkit import PromptSession
+     from prompt_toolkit.formatted_text import ANSI
+@@ -532,7 +539,7 @@
+ def _run_curses_menu(
+     *, initial_cursor, item_count, draw_header, draw_row, on_action, reserve_bottom=1,
+     draw_footer=None, extra_color_pairs=False, fallback, cancel_value, searchable=False,
+-    search_labels=None, selectable=None, keyboard_fallback=None):
++    search_labels=None, selectable=None, keyboard_fallback=None, prefer_true_color=True):
+     """Shared curses single-/multi-select event loop: non-TTY guard, ``curses.wrapper`` setup,
+     clear/refresh cycle, scroll math, key dispatch with cursor wrap, KeyboardInterrupt /
+     curses-unavailable fallback.
+@@ -577,7 +584,8 @@
+         _notify(MenuNavigationEvent.RESOLVE, result)
+         return result
+ 
+-    if keyboard_fallback is not None and sys.stdout.isatty() and _keyboard_menu_preferred():
++    if (prefer_true_color and keyboard_fallback is not None
++            and sys.stdout.isatty() and _keyboard_menu_preferred()):
+         return _run_fallback()
+ 
+     try:
+@@ -929,9 +937,11 @@
+ 
+ def curses_single_select(
+     title: str, items: list[str], default_index: int = 0, *, cancel_label: str = "Cancel",
+-    searchable: bool = False) -> int | None:
++    searchable: bool = False, classic: bool = False) -> int | None:
+     """Curses single-select menu -> selected index or None on cancel. With ``searchable``, ``/``
+-    opens a type-to-filter prompt; the return value is always the original item index."""
++    opens a type-to-filter prompt; the return value is always the original item index.
++    The classic style prefers curses and uses a compact highlight and label entry in fallbacks.
++    """
+     all_items = list(items) + [cancel_label]
+     cancel_idx = len(items)
+ 
+@@ -950,23 +960,29 @@
+         initial_cursor=min(default_index, len(all_items) - 1), item_count=len(all_items),
+         draw_header=_simple_header(title, "ENTER confirm", "ESC/q cancel", searchable),
+         draw_row=_draw_row, on_action=_on_action,
+-        fallback=lambda: _numbered_single_fallback(title, all_items, cancel_idx),
+-        cancel_value=None, searchable=searchable,
++        fallback=lambda: _numbered_single_fallback(title, all_items, cancel_idx, classic=classic),
++        cancel_value=None, searchable=searchable, prefer_true_color=not classic,
+         search_labels=list(all_items) if searchable else None,
+         keyboard_fallback=lambda: _keyboard_menu(
+             title=title, labels=all_items, initial_cursor=min(default_index, len(all_items) - 1),
+             on_action=_on_action, cancel_value=None,
+             render_row=lambda i, active: f" {'→' if active else ' '} {all_items[i]}",
+-            searchable=searchable))
+-
+-
+-def _numbered_single_fallback(title: str, items: list[str], cancel_idx: int) -> int | None:
+-    """Text-based numbered fallback for single-select."""
++            searchable=searchable, reverse_selection=classic))
++
++
++def _numbered_single_fallback(
++    title: str, items: list[str], cancel_idx: int, *, classic: bool = False,
++) -> int | None:
++    """Text fallback for single-select."""
+     print(f"\n  {title}\n")
+     for i, label in enumerate(items, 1):
+-        print(f"  {i}. {label}")
++        marker = "○" if classic else f"{i}."
++        print(f"  {marker} {label}")
+     print()
+-    idx = _read_numbered_choice(f"  Choice [1-{len(items)}]: ")
++    if classic:
++        idx = _read_numbered_choice("  Choice (option label): ", labels=items)
++    else:
++        idx = _read_numbered_choice(f"  Choice [1-{len(items)}]: ")
+     return idx if isinstance(idx, int) and 0 <= idx < min(len(items), cancel_idx) else None
+ 
+ 
+--- a/hermes_cli/menu_fallback.py
++++ b/hermes_cli/menu_fallback.py
+@@ -8,7 +8,7 @@
+ 
+ def run_keyboard_menu(*, title, labels, initial_cursor, render_row, on_action,
+                       cancel_value, description='', searchable=False, search_labels=None,
+-                      status=None, multiple=False, selectable=None):
++                      status=None, multiple=False, selectable=None, reverse_selection=False):
+     from prompt_toolkit.application import Application
+     from prompt_toolkit.data_structures import Point
+     from prompt_toolkit.key_binding import KeyBindings
+@@ -48,11 +48,12 @@
+             row = render_row(index, index == cursor)
+             fragments = [("", row)] if isinstance(row, str) else row
+             if index == cursor:
+-                from prompt_toolkit.application import get_app_session
+-                from prompt_toolkit.formatted_text.utils import fragment_list_width
+-                width = get_app_session().output.get_size().columns
+                 result.extend(('class:selected', text) for _, text in fragments)
+-                result.append(('class:selected', ' ' * max(0, width - fragment_list_width(fragments))))
++                if not reverse_selection:
++                    from prompt_toolkit.application import get_app_session
++                    from prompt_toolkit.formatted_text.utils import fragment_list_width
++                    width = get_app_session().output.get_size().columns
++                    result.append(('class:selected', ' ' * max(0, width - fragment_list_width(fragments))))
+             else:
+                 result.extend(fragments)
+         return result or [('', '  No matches')]
+@@ -169,7 +170,7 @@
+         rgb = Color.parse(value).get_truecolor()
+         return f'#{rgb.red:02x}{rgb.green:02x}{rgb.blue:02x}'
+ 
+-    style = Style.from_dict({
++    palette = {
+         'title': 'bold ' + style_color('banner_title'),
+         'hint': 'italic ' + style_color('hint_text'),
+         'segment-dim': style_color('hint_text'),
+@@ -178,7 +179,10 @@
+         'segment-red': style_color('ui_error'),
+         '': (style_color('choice_text') or style_color('banner_text')) + (' bg:' + style_color('background') if style_color('background') else ''),
+         'selected': 'bold ' + style_color('banner_text') + (' bg:' + style_color('completion_menu_current_bg') if style_color('completion_menu_current_bg') else ' reverse'),
+-    })
++    }
++    if reverse_selection:
++        palette.update({'': '', 'hint': style_color('hint_text'), 'selected': 'reverse'})
++    style = Style.from_dict(palette)
+     control = FormattedTextControl(rows, focusable=True, get_cursor_position=lambda: Point(0, visible().index(cursor) if cursor in visible() else 0))
+     panes = [Window(FormattedTextControl(header), height=2)]
+     if description:

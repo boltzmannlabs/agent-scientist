@@ -1,10 +1,33 @@
 """Private specialist capability homes, using the existing scoped runtime infrastructure."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
 from hermes_constants import get_hermes_home
+
+_SETUP_MODEL_OWNER = ContextVar('sci_private_setup_model_owner', default=None)
+
+
+def setup_model_owner(home):
+    binding = _SETUP_MODEL_OWNER.get()
+    return binding[1] if binding and Path(home).resolve() == binding[0] else None
+
+
+@contextmanager
+def private_setup_scope(home):
+    """Keep model ownership separate from a setup agent's private tool/secret scope."""
+    owner = get_hermes_home().resolve()
+    home = Path(home).resolve()
+    if home.parent != owner / 'subagent-data':
+        raise PermissionError('Private setup must belong to the active profile.')
+    token = _SETUP_MODEL_OWNER.set((home, owner))
+    try:
+        with capability_scope(home):
+            yield
+    finally:
+        _SETUP_MODEL_OWNER.reset(token)
 
 
 def extension_home(item, owner=None):
@@ -90,7 +113,13 @@ def private_definitions(item):
                 if servers:
                     discover_mcp_tools(allowed_mcp_names=list(servers))
                 from hermes_cli.plugins import get_plugin_manager
-                get_plugin_manager().discover_and_load()
+                manager = get_plugin_manager()
+                from .plugin_runtime import configured, ready_host
+                if configured(cfg) and not ready_host(manager):
+                    # Do not replace a host serving an older conversation. Missing
+                    # tools are reported by the existing specialist readiness path.
+                    return []
+                manager.discover_and_load()
                 return model_tools.get_tool_definitions(cfg.get('platform_toolsets', {}).get('cli', []), quiet_mode=True,
                                                        skip_tool_search_assembly=True)
         finally:
@@ -112,7 +141,7 @@ def install_parent_proxies(policy, entries):
                 return registry.dispatch(_entry.name, args, **kwargs)
         registry.register(name=entry.name, toolset=entry.toolset, schema=entry.schema,
                           handler=handler, scope=policy.execution_home,
-                          check_fn=None)
+                          check_fn=None, execution_timeout=entry.execution_timeout)
 
 
 @contextmanager

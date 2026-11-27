@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from plugins.boltzmann import profiles
 from plugins.boltzmann.host import profile_scope,read_config,update_config
 from science_layer import wizards,service_wizard
+from science_layer.profile_wizard import profile_wizard
 
 
 def test_native_skill_policy_survives_unchanged_wizard_and_explicit_empty_selection(science_home,monkeypatch):
@@ -27,7 +28,7 @@ def test_native_skill_policy_survives_unchanged_wizard_and_explicit_empty_select
             expected=set(profiles.scientific_skills())-get_disabled_skill_names('cli')
             cfg=read_config()
             if 'skills' in cfg.get('science',{}):expected=set(cfg['science']['skills'])
-        assert wizards.profile_wizard(cli,name,update=True)
+        assert profile_wizard(cli,name,update=True)
         assert observed[-1]==expected,'Missing science metadata must use the native effective policy; explicit [] stays empty.'
         with profile_scope(home):assert set(read_config()['science']['skills'])==expected
     assert observed[0] and not observed[1] and observed[0]==observed[2]
@@ -49,3 +50,25 @@ def test_selected_scientific_skill_clears_cli_exclusion_without_changing_other_p
         assert 'biopython' not in get_disabled_skill_names('cli'),'Selecting a skill must actually enable it in CLI.'
         assert cfg['platform_disabled']['cli']==['owner-cli']
         assert cfg['platform_disabled']['telegram']==['biopython'] and cfg['config']=={'owner':'retained'}
+
+
+def test_update_profile_accepts_a_legacy_model_name(science_home):
+    home = profiles.create('legacy-model-name')
+    with profile_scope(home):
+        update_config(lambda cfg: cfg.update(model='fixture-legacy-model'))
+
+    class UI:
+        def show(self, text):
+            pass
+
+        def many(self, title, options, selected=()):
+            return ['biopython'] if title == 'Scientific skills' else []
+
+        def choose(self, question, options):
+            return options[0]
+
+    assert profile_wizard(SimpleNamespace(), 'legacy-model-name', update=True, ui=UI())
+    with profile_scope(home):
+        config = read_config()
+        assert config['model'] == 'fixture-legacy-model'
+        assert config['science']['skills'] == ['biopython']

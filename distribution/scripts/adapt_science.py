@@ -20,7 +20,7 @@ for path in (ROOT/'science/boltzmann').glob('*.py'):
  if path.name in {'onboarding.py','model_gateway.py','model_context.py','model_client.py','__init__.py'}:continue
  text=path.read_text()
  for old,new in replacements.items():text=text.replace(old,new)
- if path.name=='job_continuation.py':text=text.replace('from agent.specialist_policy import current_policy','from .specialist_bridge import current_policy')
+ if path.name=='job_continuation.py':text=text.replace('from agent.specialist_policy import current_policy','from .specialists.policy import current_policy')
  if path.name=='model_response.py':text=text.replace('from agent.account_usage import AccountUsageSnapshot','from .account_snapshot import AccountUsageSnapshot')
  path.write_text(text)
 (ROOT/'science/boltzmann/__init__.py').write_text('"""Boltzmann scientific integration; host registration is supplied by the runtime adapter."""\n')

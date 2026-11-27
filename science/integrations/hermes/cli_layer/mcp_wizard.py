@@ -42,22 +42,25 @@ def _discover(ui,row,owner,values,old):
         if action=='Remove service':return None
 
 
-def configure_mcp(ui,row,owner,old):
+def configure_mcp(ui, row, owner, old, *, reviewed=None):
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.mcp_config import probe_failure_class
     from .skill_add import Cancelled
     existing=build_profile_secret_scope(owner)
+    if reviewed is not None:
+        existing = {**existing, **reviewed.get('secrets', {})}
     values=credentials(ui,row,existing)
     if values is None:return None
     # Keeping an unchanged connection is a configuration review, not a new
     # authentication claim. Replacement keys and disabled connections always probe.
-    can_keep=old is not None and mcp_server_enabled(old) and all(existing.get(k)==v for k,v in values.items())
+    can_keep=(reviewed is None and old is not None and mcp_server_enabled(old)
+              and all(existing.get(k)==v for k,v in values.items()))
     if can_keep and ui.choose(row['name']+': keep the current saved connection and permissions? This does not probe connectivity.',
         ['Keep current selection','Reconnect and edit tools','Cancel'])=='Keep current selection':
         raw=deepcopy(old);verification='Saved configuration retained; connection not probed'
     else:
         while True:
-            try:raw=_discover(ui,row,owner,values,old);break
+            try:raw=_discover(ui,row,owner,values,reviewed['config'] if reviewed is not None else old);break
             except Cancelled:raise
             except Exception as error:
                 failure=probe_failure_class(error)

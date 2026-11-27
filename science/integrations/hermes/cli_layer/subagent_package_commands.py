@@ -17,7 +17,7 @@ def _destination(ui, name):
         return labels[ui.choose('Install into which profile? Existing conversations stay unchanged.', [*labels, 'Cancel'])]
     key = 'default' if name == 'main' else name
     if not profile_exists(key):
-        raise ValueError('Destination profile does not exist. Use /profiles_list.')
+        raise ValueError('Destination profile does not exist. Use /profile_list.')
     return get_profile_dir(key)
 
 

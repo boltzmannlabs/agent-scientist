@@ -1,0 +1,32 @@
+diff --git a/hermes_cli/inventory.py b/hermes_cli/inventory.py
+--- a/hermes_cli/inventory.py
++++ b/hermes_cli/inventory.py
+@@ -593,6 +593,17 @@
+                 elif detail:
+                     entry["can_disable_reasoning"] = not detail.get("mandatory")
+ 
++            # A provider extension knows its exact wire support. Aggregator catalogs
++            # remain advisory; never narrow their native controls from incomplete data.
++            from providers import get_provider_profile
++            profile = get_provider_profile(slug)
++            if profile is not None and profile.name != "custom":
++                supported = profile.supported_reasoning_efforts(model)
++                if supported is not None:
++                    entry["reasoning"] = bool(supported)
++                    entry["supported_efforts"] = [level for level in supported if level != "none"]
++                    entry["can_disable_reasoning"] = "none" in supported
++
+             caps[model] = entry
+ 
+         row["capabilities"] = caps
+diff --git a/tui_gateway/contracts/config_free_tier_control.py b/tui_gateway/contracts/config_free_tier_control.py
+--- a/tui_gateway/contracts/config_free_tier_control.py
++++ b/tui_gateway/contracts/config_free_tier_control.py
+@@ -479,6 +479,7 @@
+     daybreak: bool = False
+     reasoning: bool
+     can_disable_reasoning: bool | None = None
++    supported_efforts: list[str] | None = None
+ 
+ 
+ class ProviderLimit(Result):

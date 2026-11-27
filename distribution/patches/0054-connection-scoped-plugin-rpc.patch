@@ -1,0 +1,72 @@
+--- a/gateway/session_plugin_rpc.py
++++ b/gateway/session_plugin_rpc.py
+@@ -7,6 +7,8 @@
+ """
+ import asyncio
+ import contextlib
++from contextvars import ContextVar
++from threading import Lock
+ import json
+ import logging
+ 
+@@ -14,6 +16,36 @@
+ from hermes_state_runtime import RuntimeStoreError
+ 
+ logger = logging.getLogger(__name__)
++_invocation = ContextVar('plugin_rpc_invocation', default=None)
++_resources_lock = Lock()
++
++
++def plugin_rpc_invocation():
++    """The authenticated connection, session reference and owner loop for this handler."""
++    return _invocation.get()
++
++
++def connection_resources(connection, key, create):
++    """Return one connection-owned resource; its close() runs on disconnect."""
++    with _resources_lock:
++        resources = getattr(connection, '_plugin_rpc_resources', {})
++        if resources is None:
++            raise RuntimeStoreError('permission_denied')
++        connection._plugin_rpc_resources = resources
++        if key not in resources:
++            resources[key] = create()
++        return resources[key]
++
++
++async def close_connection_resources(connection):
++    with _resources_lock:
++        resources = getattr(connection, '_plugin_rpc_resources', None)
++        connection._plugin_rpc_resources = None
++    for resource in (resources or {}).values():
++        try:
++            await asyncio.to_thread(resource.close)
++        except Exception:
++            logger.exception('Failed to close plugin RPC connection resource')
+ 
+ 
+ async def _off_loop(connection, func):
+@@ -47,8 +79,12 @@
+             raise RuntimeStoreError('permission_denied')
+     try:
+         # Resolved in the worker: an ``async def`` handler's body must not run on the gateway loop.
+-        result = await _off_loop(connection, lambda: resolve_plugin_command_result(
+-            handler(dict(params), session_id=ref.session_id or None)))
++        token = _invocation.set((connection, ref, asyncio.get_running_loop()))
++        try:
++            result = await _off_loop(connection, lambda: resolve_plugin_command_result(
++                handler(dict(params), session_id=ref.session_id or None)))
++        finally:
++            _invocation.reset(token)
+         return json.loads(json.dumps(result, allow_nan=False))  # NaN/Infinity: not JSON, an error
+     except Exception as exc:  # the call's only answer: a plugin failure is the client's error, not a crash
+         logger.warning('plugin RPC %s failed', method, exc_info=True)
+--- a/gateway/session_controls.py
++++ b/gateway/session_controls.py
+@@ -979,4 +979,6 @@
+ 
+     async def close(self):
++        from gateway.session_plugin_rpc import close_connection_resources
++        await close_connection_resources(self)
+         for sibling in self._siblings.values():
+             await sibling.close()

@@ -86,6 +86,7 @@ export function getManagementProfile(): string {
 // has its own per-job profile params), profiles themselves — is machine-global or
 // self-scoped and must NOT be rewritten.
 const PROFILE_SCOPED_PREFIXES = [
+  "/api/plugins/boltzmann",
   "/api/status",
   "/api/gateway",
   "/api/analytics",
@@ -564,15 +565,18 @@ export const api = {
         }),
       },
     ),
-  listFiles: (path?: string) => {
-    const query = path ? `?path=${encodeURIComponent(path)}` : "";
-    return fetchJSON<ManagedFilesResponse>(`/api/files${query}`);
+  listFiles: (path?: string, scope?: { profile: string; sessionId?: string }) => {
+    const query = new URLSearchParams({ profile: scope?.profile || getManagementProfile() || 'default' });
+    if (path) query.set('path', path);
+    if (scope?.sessionId) query.set('session_id', scope.sessionId);
+    return fetchJSON<ManagedFilesResponse>(`${scope?.sessionId ? "/api/plugins/boltzmann/outputs/list" : "/api/files"}?${query}`);
   },
-  readFile: (path: string, signal?: AbortSignal) =>
-    fetchJSON<ManagedFileReadResponse>(
-      `/api/files/read?path=${encodeURIComponent(path)}`,
-      { signal },
-    ),
+  readFile: (path: string, signal?: AbortSignal, scope?: { profile: string; sessionId?: string }, maxBytes?: number) => {
+    const query = new URLSearchParams({ path, profile: scope?.profile || getManagementProfile() || 'default' });
+    if (scope?.sessionId) query.set('session_id', scope.sessionId);
+    if (maxBytes) query.set('max_bytes', String(maxBytes));
+    return fetchJSON<ManagedFileReadResponse>(`${scope?.sessionId ? "/api/plugins/boltzmann/outputs/read" : "/api/files/read"}?${query}`, { signal });
+  },
   uploadFile: (path: string, file: File, overwrite = true) => {
     // Stream the raw bytes as multipart/form-data. Do NOT set Content-Type —
     // the browser adds the multipart boundary automatically. Sending the file
@@ -966,14 +970,22 @@ export const api = {
   searchSessions: (
     q: string,
     profileOrOptions: string | SessionQueryOptions = getManagementProfile(),
+    search?: { scope?: "all" | "titles"; limit?: number },
   ) => {
     const options = normalizeSessionQueryOptions(profileOrOptions);
     return fetchJSON<SessionSearchResponse>(
       appendSessionFilters(
-        `/api/sessions/search?q=${encodeURIComponent(q)}`,
+        `/api/sessions/search?q=${encodeURIComponent(q)}${search?.scope ? `&scope=${search.scope}` : ""}${search?.limit ? `&limit=${search.limit}` : ""}`,
         options,
       ),
-    );
+    ).then(response => {
+      // Older running backends ignore unknown query parameters and would
+      // silently return message-content hits for this name-only search.
+      if (search?.scope === "titles" && response.scope !== "titles") {
+        throw new Error("Chat name search requires the updated server. Restart the dashboard (sci dashboard), then refresh this page.");
+      }
+      return response;
+    });
   },
 
   // OAuth provider management
@@ -1108,9 +1120,10 @@ export const api = {
     fetchJSON<ActionResponse>("/api/gateway/migrate", { method: "POST" }),
   updateSci: () => requestDistributionUpdate(fetchJSON),
   checkSciUpdate: (force = false) => readDistributionUpdate(fetchJSON, force),
-  getActionStatus: (name: string, lines = 200) =>
+  getActionStatus: (name: string, lines = 200, options?: { signal?: AbortSignal }) =>
     fetchJSON<ActionStatusResponse>(
       `/api/actions/${encodeURIComponent(name)}/status?lines=${lines}`,
+      { signal: options?.signal },
     ),
 
   // Dashboard plugins
@@ -1524,6 +1537,7 @@ export interface GatewayMigratePlan {
 }
 
 export interface ActionResponse {
+  action_id?: string;
   archive?: string;
   name: string;
   ok: boolean;
@@ -2022,6 +2036,8 @@ interface FetchJSONOptions {
 }
 
 export interface ActionStatusResponse {
+  action_id?: string;
+  receipt?: { outcome?: string; action_id?: string | null };
   exit_code: number | null;
   lines: string[];
   name: string;
@@ -2302,6 +2318,7 @@ export interface ManagedFileEntry {
 }
 
 export interface ManagedFilesResponse {
+  read_only?: boolean;
   root: string | null;
   path: string;
   parent: string | null;
@@ -2645,6 +2662,7 @@ export interface SessionSearchResult extends SessionInfo {
 
 export interface SessionSearchResponse {
   results: SessionSearchResult[];
+  scope?: "all" | "titles";
 }
 
 // ── Model info types ──────────────────────────────────────────────────
@@ -2670,6 +2688,7 @@ export interface ModelInfoResponse {
 export type { ModelOptionProvider, ModelOptionsResult };
 
 export interface AuxiliaryTaskAssignment {
+  reasoning_effort?: string | null;
   task: string;
   provider: string;
   model: string;
@@ -2678,7 +2697,7 @@ export interface AuxiliaryTaskAssignment {
 
 export interface AuxiliaryModelsResponse {
   tasks: AuxiliaryTaskAssignment[];
-  main: { provider: string; model: string };
+  main: { provider: string; model: string; reasoning_effort?: string };
 }
 
 export interface MoaModelSlot {
@@ -2715,6 +2734,7 @@ export interface MoaConfigResponse {
 }
 
 export interface ModelAssignmentRequest {
+  reasoning_effort?: string | null;
   confirm_expensive_model?: boolean;
   scope: "main" | "auxiliary";
   provider: string;

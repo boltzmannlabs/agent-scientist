@@ -99,6 +99,10 @@ def test_codex_file_reference_follows_rotation_without_copying_refresh_tokens(sc
     external=science_home/'codex-owner';external.mkdir()
     monkeypatch.setenv('CODEX_HOME',str(external))
     monkeypatch.setattr(codex,'_confirm',lambda *args,**kwargs:True)
+    from science_layer.inference_policy import provider_available
+    from hermes_cli import model_switch_providers
+    a=profiles.create('codex-a');b=profiles.create('codex-b')
+    with profile_scope(a):assert not provider_available('openai-codex')
     seen=[]
     def token(generation,account='account-one'):
         claims={'exp':int(time.time())+3600,'sub':'fixture-user','generation':generation,
@@ -118,11 +122,20 @@ def test_codex_file_reference_follows_rotation_without_copying_refresh_tokens(sc
             return httpx.Response(200,json={},request=httpx.Request('GET',url))
     from hermes_cli import auth_codex
     monkeypatch.setattr(auth_codex,'_codex_http_client',lambda **kwargs:Client())
-    a=profiles.create('codex-a');b=profiles.create('codex-b')
     with profile_scope(a):
         args=argparse.Namespace(provider='openai-codex',auth_type='oauth',browser=False,priority=None,label=None)
         auth_commands.auth_add_command(args)
     assert seen==['Bearer '+current]
+    monkeypatch.setattr(model_switch_providers,'_build_curated_lists',lambda *args,**kwargs:{'openai-codex':['gpt-6.2-sol']})
+    monkeypatch.setattr(model_switch_providers,'_live_or_curated_ids',lambda slug,*args,**kwargs:['gpt-6.2-sol'] if slug=='openai-codex' else [])
+    for home in (science_home,a,b,a):
+        with profile_scope(home):
+            assert provider_available('openai-codex')
+            rows=model_switch_providers.list_authenticated_providers(
+                current_provider='boltzmann_models',user_providers={},custom_providers=[],
+                excluded_providers=[],for_picker=True,non_blocking_catalogs=True)
+            codex_row=next((row for row in rows if row.get('slug')=='openai-codex'),None)
+            assert codex_row is not None and 'gpt-6.2-sol' in codex_row['models']
     stores=[science_home/'auth.json',a/'auth.json',b/'auth.json']
     for path in stores:
         if path.exists():assert 'external-refresh-' not in path.read_text() and current not in path.read_text()

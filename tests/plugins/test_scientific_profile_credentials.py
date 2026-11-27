@@ -6,19 +6,23 @@ from plugins.boltzmann import profiles,auth
 from plugins.boltzmann.authentication import AuthenticationResult
 from plugins.boltzmann.host import PluginState,profile_scope,read_config,update_config
 from science_layer import wizards,service_wizard
+from science_layer.profile_wizard import profile_wizard
 
 
 def editor(monkeypatch,replies,keys):
     prompts=[];messages=[];sections=[]
     def many(self,title,options,selected=()):
         sections.append(title)
-        return ['biopython'] if title=='Scientific skills' else ['protein-antibody-generation']
+        return (['biopython'] if title=='Scientific skills' else [] if title=='MCP connections' else
+                ['plugin:boltzmann'] if title=='Plugins (plugin-wide permissions)' else ['protein-antibody-generation'])
     def services(ui,*args,**kwargs):
         ui.reviewed_services=['plugin:boltzmann']
         return [{'kind':'plugin','name':'boltzmann','config':{},'verified':True}]
     def answer(questions):
         question=questions[0]['question'];prompts.append(question)
         return {'answers':{'sci_setup':replies(question)},'outcome':'submitted'}
+    from plugins.boltzmann import nodeapi_helpers
+    monkeypatch.setattr(nodeapi_helpers,'authenticate_api_key',lambda key:profiles.authenticate_api_key(key))
     monkeypatch.setattr(wizards.Wizard,'many',many)
     monkeypatch.setattr(service_wizard,'selections',services)
     monkeypatch.setattr(wizards.Wizard,'secret',lambda *args:next(keys))
@@ -33,24 +37,26 @@ def test_rejected_creation_can_choose_another_key_without_losing_reviewed_draft(
     PluginState('boltzmann').set('unrelated',{'preserve':True})
     baseline=(science_home/'config.yaml').read_bytes()
     reference=science_home/'reference.md';reference.write_text('Controlled reference; not uploaded.')
-    source_actions=iter(['Add source reference','Keep sources'])
+    source_actions=iter(['Add file/folder','Done'])
     def replies(question):
-        if 'credential for this profile' in question:return 'Enter new profile key'
+        if question.startswith('Credential BOLTZMANN_API_KEY'):return 'Enter new key for this profile'
         if question.startswith('Optional sources'):return next(source_actions)
-        if question.startswith('Local file/folder'):return str(reference)
-        if question.startswith('Save these'):return 'Save'
-        if question.startswith('Boltzmann verification failed'):return 'Choose another credential'
-        if question.startswith('Activate this'):return 'Stay here'
+        if question.startswith('Source path'):return str(reference)
+        if question=='Source access':return 'Reference only'
+        if question.startswith('Approve Boltzmann'):return 'Validate key'
+        if question.startswith('Create profile'):return 'Create profile'
+        if question.startswith('Key rejected or service unreachable'):return 'Choose another credential'
+        if question.startswith('Activate the new'):return 'Stay in current profile'
         raise AssertionError(question)
     cli,prompts,messages,sections=editor(monkeypatch,replies,iter(['fixture-bad','fixture-good']))
-    assert wizards.profile_wizard(cli,'recovered') is True
+    assert profile_wizard(cli,'recovered') is True
     target=science_home/'profiles/recovered'
     assert (target/'config.yaml').is_file(),'A rejected key must offer recovery while retaining the draft.'
-    assert calls==['fixture-bad','fixture-good'] and Counter(sections)=={'Scientific skills':1,'Boltzmann scientific modules':1}
+    assert calls==['fixture-bad','fixture-good','fixture-good'] and Counter(sections)=={'Scientific skills':1,'MCP connections':1,'Plugins (plugin-wide permissions)':1}
     with profile_scope(target):
         cfg=read_config()
         assert cfg['science']['skills']==['biopython']
-        assert cfg['science']['modules']==['protein-antibody-generation']
+        assert cfg['science']['modules']==['*']
         assert cfg['science']['sources']==[{'reference':str(reference),'access':'reference-only'}]
         assert auth.available() and auth.current_key()=='fixture-good'
     assert (science_home/'config.yaml').read_bytes()==baseline and not (science_home/'.env').exists()
@@ -71,15 +77,83 @@ def test_cancel_rejected_profile_key_update_preserves_all_saved_state(science_ho
     monkeypatch.setattr(profiles,'authenticate_api_key',reject)
     def replies(question):
         if 'credential for this profile' in question:return 'Enter new profile key'
-        if question.startswith('Optional sources'):return 'Keep sources'
+        if question.startswith('Optional sources'):return 'Done'
         if question.startswith('Save these'):return 'Save'
         if question.startswith('Boltzmann verification failed'):return 'Cancel'
+        if question.startswith('Approve Boltzmann'):return 'Validate key and save'
         raise AssertionError(question)
     cli,_,_,_=editor(monkeypatch,replies,iter(['fixture-rejected']))
-    assert wizards.profile_wizard(cli,'existing',update=True) is True
+    assert profile_wizard(cli,'existing',update=True) is True
     assert calls==['fixture-rejected'],'Updating an authorized profile must still allow choosing a replacement key.'
     assert {str(p.relative_to(target)):p.read_bytes() for p in target.rglob('*') if p.is_file()}==before
     with profile_scope(target):assert auth.available() and auth.current_key()=='fixture-old'
+
+
+def test_profile_editor_enables_full_connector_after_key_verification(science_home, monkeypatch):
+    target = profiles.create('editor-enabled')
+    monkeypatch.setattr(profiles, 'authenticate_api_key', lambda key: AuthenticationResult(key == 'fixture-new', 'verified'))
+
+    def replies(question):
+        if 'credential for this profile' in question:
+            return 'Enter new profile key'
+        if question.startswith('Optional sources'):
+            return 'Done'
+        if question.startswith('Save these'):
+            return 'Save'
+        if question.startswith('Approve Boltzmann'):
+            return 'Validate key and save'
+        raise AssertionError(question)
+
+    cli, _, _, sections = editor(monkeypatch, replies, iter(['fixture-new']))
+    assert profile_wizard(cli, 'editor-enabled', update=True)
+    assert sections == ['Scientific skills']
+    with profile_scope(target):
+        assert auth.available()
+        assert 'boltzmann' in read_config()['platform_toolsets']['cli']
+        assert profiles.capability_guard('boltzmann_submit', {'job_name': 'Binding_Site_Prediction'}) is None
+
+
+def test_edit_integrations_preserves_unsaved_boltzmann_selection_and_key(science_home, monkeypatch):
+    target = profiles.create('draft-profile')
+    verified = []
+
+    def verify(key):
+        verified.append(key)
+        return AuthenticationResult(True, 'verified')
+
+    monkeypatch.setattr(profiles, 'authenticate_api_key', verify)
+    plugin_defaults = []
+    main_actions = iter(['Edit integrations', 'Save'])
+    key_choices = []
+
+    class UI:
+        def show(self, text):
+            pass
+
+        def many(self, title, options, selected=()):
+            if not title.startswith('Plugins'):
+                return []
+            plugin_defaults.append(list(selected))
+            return ['plugin:boltzmann'] if len(plugin_defaults) == 1 else list(selected)
+
+        def choose(self, question, options):
+            if question.startswith('Boltzmann credential'):
+                key_choices.append(question)
+                return 'Enter new profile key'
+            if question.startswith('Save these'):
+                return next(main_actions)
+            if question.startswith('Optional sources'):
+                return 'Done'
+            return options[0]
+
+        def secret(self, *_):
+            return 'fixture-draft-key'
+
+    assert profile_wizard(SimpleNamespace(), 'draft-profile', update=True, ui=UI())
+    assert plugin_defaults == [[], ['plugin:boltzmann']]
+    assert len(key_choices) == 1 and verified == ['fixture-draft-key']
+    with profile_scope(target):
+        assert auth.available() and 'boltzmann' in read_config()['platform_toolsets']['cli']
 
 
 def test_updating_another_profile_uses_its_model_without_forcing_the_active_provider_key(science_home,monkeypatch):
@@ -94,7 +168,7 @@ def test_updating_another_profile_uses_its_model_without_forcing_the_active_prov
         q=questions[0];assert 'credential for this profile' not in q['question']
         return {'answers':{'sci_setup':q['choices'][0]},'outcome':'submitted'}
     cli=SimpleNamespace(_clarify_callback=answer,_console_print=lambda text:None)
-    assert wizards.profile_wizard(cli,'custom-profile',update=True) is True
+    assert profile_wizard(cli,'custom-profile',update=True) is True
     assert (science_home/'config.yaml').read_bytes()==before
     with profile_scope(target):assert read_config()['model']['provider']=='custom' and not auth.current_key()
 

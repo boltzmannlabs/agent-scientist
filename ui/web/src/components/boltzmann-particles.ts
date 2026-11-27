@@ -1,4 +1,4 @@
-import art from '../assets/science-terminal-art.json';
+import art from '../../../assets/science-terminal-art.json';
 import { moveParticle, type LogoPointer, type ParticleMotion } from './boltzmann-particle-motion';
 
 interface Particle { x: number; y: number; seed: number }

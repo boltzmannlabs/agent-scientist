@@ -1,0 +1,15 @@
+--- a/hermes_cli/cli_transcript_routing.py
++++ b/hermes_cli/cli_transcript_routing.py
+@@ -13,7 +13,11 @@
+     sink=_sink.get()
+     if sink is not None:
+         sink(text);return True
+-    from prompt_toolkit.application import get_app_or_none
++    try:
++        from prompt_toolkit.application import get_app_or_none
++    except ImportError:
++        # _cprint still supports plain stdout without the optional renderer.
++        return False
+     app=get_app_or_none()
+     interceptor=getattr(app,"transcript_interceptor",None) if app else None
+     return bool(interceptor and interceptor(text))

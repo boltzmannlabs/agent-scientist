@@ -1,0 +1,95 @@
+--- a/hermes_cli/cli_chat_turn_mixin.py
++++ b/hermes_cli/cli_chat_turn_mixin.py
+@@ -746,11 +746,7 @@
+                     else self.final_response_markdown)
+             if turn.use_streaming_tts and turn.box_opened and not is_error_response:
+                 # Text already printed sentence-by-sentence; just close the box.
+-                if modern:
+-                    from hermes_cli.cli_modern_layout import closing_separator
+-                    _cprint(closing_separator(True))
+-                else:
+-                    _cprint(f"\n{_ACCENT}╰{'─' * (self._scrollback_box_width() - 2)}╯{_RST}")
++                _cprint(self._stream_response_footer() if modern else "\n" + self._stream_response_footer())
+             elif already_streamed:
+                 # _flush_stream() already closed the streamed box; a post-stream transform
+                 # hook shows a suffix for append-only changes, else the full replacement.
+@@ -764,12 +760,8 @@
+                                     style=_resp_text, soft_wrap=True)  # terminal wraps; resize re-flows
+                 _cprint(closing_separator(True))
+             else:
+-                ChatConsole().print(Panel(
+-                    _render_final_assistant_content(response, mode=mode),
+-                    title=f"[{_resp_color} bold]{label}[/]", title_align="left", border_style=_resp_color,
+-                    style=_resp_text, box=rich_box.HORIZONTALS, padding=(1, 0),
+-                    width=self._scrollback_box_width(),
+-                ))
++                ChatConsole().print(self._build_response_panel(
++                    response, mode=mode, label=label, border_style=_resp_color, text_style=_resp_text))
+ 
+             # Billing CTA pins the single action (Nous → /topup, others → billing page) so it
+             # stays visible instead of scrolling away inside the response prose.
+@@ -807,3 +799,12 @@
+                     ))
+                 except Exception:
+                     pass
++
++    def _build_response_panel(self, response, *, mode, label, border_style, text_style):
++        """Wrapper presentation seam; turn state and billing actions stay native."""
++        from cli import _render_final_assistant_content
++        return Panel(
++            _render_final_assistant_content(response, mode=mode),
++            title=f"[{border_style} bold]{label}[/]", title_align="left", border_style=border_style,
++            style=text_style, box=rich_box.HORIZONTALS, padding=(1, 0),
++            width=self._scrollback_box_width())
+--- a/hermes_cli/cli_stream_mixin.py
++++ b/hermes_cli/cli_stream_mixin.py
+@@ -491,14 +491,7 @@
+                 self._stream_text_ansi = ""
+             if self.show_timestamps:
+                 label = f"{label} {datetime.now().strftime(getattr(self, 'timestamp_format', '%H:%M'))}"
+-            if getattr(self, "_modern_layout", False):
+-                from hermes_cli.cli_modern_layout import answer_label
+-                _cprint(answer_label(datetime.now().strftime(getattr(self, 'timestamp_format', '%H:%M'))
+-                                     if self.show_timestamps else ""))
+-            else:
+-                w = self._scrollback_box_width()
+-                fill = w - 2 - HermesCLI._status_bar_display_width(label)
+-                _cprint(f"\n{_ACCENT}╭─{label}{'─' * max(fill - 1, 0)}╮{_RST}")
++            _cprint(self._stream_response_header(label))
+ 
+         # Turn-level record of what actually reached the screen; survives _reset_stream_state at
+         # tool-call boundaries so an interrupted reply isn't re-rendered as a Panel (#65666).
+@@ -565,14 +558,27 @@
+             self._emit_stream_line(line)
+             self._stream_buf = ""
+         if self._stream_box_opened and getattr(self, "_stream_box_live", False):
+-            if getattr(self, "_modern_layout", False):
+-                from hermes_cli.cli_modern_layout import closing_separator
+-                _cprint(closing_separator(True))
+-            else:
+-                w = self._scrollback_box_width()
+-                _cprint(f"{_ACCENT}╰{'─' * (w - 2)}╯{_RST}")
++            _cprint(self._stream_response_footer())
+         self._stream_box_live = False
+         self._release_held_status_lines()
++
++    def _stream_response_header(self, label):
++        """Return response chrome without changing streaming or transcript ownership."""
++        from cli import HermesCLI, _ACCENT, _RST, datetime
++        if getattr(self, "_modern_layout", False):
++            from hermes_cli.cli_modern_layout import answer_label
++            return answer_label(datetime.now().strftime(getattr(self, 'timestamp_format', '%H:%M'))
++                                if self.show_timestamps else "")
++        fill = self._scrollback_box_width() - 2 - HermesCLI._status_bar_display_width(label)
++        return f"\n{_ACCENT}╭─{label}{'─' * max(fill - 1, 0)}╮{_RST}"
++
++    def _stream_response_footer(self):
++        """Shared closing chrome for normal streaming and streaming speech."""
++        from cli import _ACCENT, _RST
++        if getattr(self, "_modern_layout", False):
++            from hermes_cli.cli_modern_layout import closing_separator
++            return closing_separator(True)
++        return f"{_ACCENT}╰{'─' * (self._scrollback_box_width() - 2)}╯{_RST}"
+ 
+     def _reset_stream_state(self) -> None:
+         """Reset streaming state before each agent invocation."""

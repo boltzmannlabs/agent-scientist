@@ -55,8 +55,10 @@ def test_rejected_replacement_login_is_failure_even_when_previous_key_remains_au
         assert auth.available()
         with TestClient(app) as client:
             result=client.post('/login',json={'api_key':'fixture-rejected'}).json()
-        assert result=={'authorized':False,'message':'Replacement rejected'}
-        assert methods['login']({'api_key':'fixture-rejected'})==result
+        assert result['authorized'] is False and result['ok'] is False
+        assert result['message']=='Replacement rejected'
+        rpc_result=methods['login']({'api_key':'fixture-rejected'})
+        assert rpc_result['authorized'] is False and rpc_result['message']==result['message']
         assert (a/'.env').read_bytes()==before and auth.available()
     with profile_scope(b):
         assert not methods['login']({'api_key':'fixture-rejected'})['authorized']

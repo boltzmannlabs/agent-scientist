@@ -7,6 +7,8 @@ python3 distribution/scripts/test.py baseline
 python3 distribution/scripts/test.py baseline --upstream
 python3 distribution/scripts/test.py candidate
 python3 distribution/scripts/test.py candidate --upstream
+python3 distribution/scripts/test.py baseline --upstream-context
+python3 distribution/scripts/test.py candidate --upstream-context
 python3 distribution/scripts/verify.py baseline
 python3 distribution/scripts/verify.py candidate
 python3 distribution/scripts/fresh_assembly_check.py
@@ -78,13 +80,11 @@ Browser/desktop evidence paths are relative to the independent workspace, so a c
 
 The installer and bootstrap suites use real temporary Git repositories, verify pin mismatch/retry behavior, and preserve existing files/remotes. Runtime selection checks reject foreign interpreters and stale dependency provenance. The desktop layout tests treat platform layouts as data and exercise filesystem links on the actual host; a Linux run does not exercise Windows junction creation.
 
-The specialist-controls journey holds real children concurrently in main and side, checks rejected cross-conversation stop, queues steering during an in-flight model request, and stops the side child through its own composer. The persisted outcomes must distinguish completion from interruption. Terminal assertions use a PM-managed `pyte` screen, since raw ANSI writes can update only a portion of an existing line.
+The archived specialist-controls journey exercised the former saved-side implementation. It holds real children concurrently in main and side, checks rejected cross-conversation stop, queues steering during an in-flight model request, and stops the side child through its own composer. The persisted outcomes must distinguish completion from interruption. Terminal assertions use a PM-managed `pyte` screen, since raw ANSI writes can update only a portion of an existing line.
 
 The compression journey builds history through twelve ordinary chat turns, switches between controlled 131,072- and 65,536-token gateway windows, and verifies native summarization before continuing on the smaller model. It checks request budgets and identifier continuity. Its server returns 404 on unrelated discovery routes, preventing accidental LM Studio/Ollama detection. The fixture windows respect upstream's 64,000-token minimum; they are not advertised as real deployment limits.
 
-The interaction journey drives masked Boltzmann cancellation, actual main/side clarification tools, SGR mouse selection, drag-copy and Ctrl+C, bracketed multiline paste, explicit image transfer through `/btw`, and isolated main continuation. OSC52 clipboard writes go only into the captured private PTY; the OS clipboard is never changed. The fixture declares native image support and checks the exact PNG bytes. It waits for visible answer choices and completed side rendering, rather than matching an earlier spinner label. Failed exploratory/harness attempts remain in `evidence/history/`.
-
-Two routing/mouse invariants were red on the unfixed assembly: side modal summaries reached the main sink, and the side mouse filter was disabled. The mouse test covers the renderer's captured filter as well as `Application.mouse_support`. Attachment tests prove pending side images reach the native chat call once, while main attachments remain separate; they also cover image-only input and case-insensitive explicit side commands.
+The interaction journey drives masked login cancellation, real main and side clarification, mouse drag-copy, multiline paste, exact PNG transfer through `/side`, concurrent main and side turns, side selection with `/sides`, and targeted Ctrl+C. Its local inference fixture checks that main and sibling histories stay separate. The test also inspects the real session database and checks that temporary sides produce no saved chat rows or messages. OSC52 writes are captured by the private PTY.
 
 The scientific-wire evaluation uses a disposable qualification assembly whose HTTP/socket routes admit only loopback fixtures. It invokes tools through the actual native dispatcher, checks exact uploaded bytes, links the receipt to one returned job ID, observes a confirmed terminal fixture status and verifies a downloaded non-scientific artifact. It checks A→B→A authorization/state separation and retention without a real account. This standalone evaluation is separate from the canonical pytest counts.
 
@@ -157,3 +157,40 @@ The real pre-fix quick-setup cancellation traceback and two red focused regressi
 Separate `*-quick-setup-cancel-after.json` records repeat the original numbered-fallback terminal reproduction: exit status 0, no traceback, unchanged configuration and no saved key on both pins. The full setup evaluation also leaves the native read-only model metadata probes intact; unsupported Ollama/llama-compatible probe routes receive controlled 404s rather than being treated as scientific operations or application failures.
 
 The setup evaluation now also exercises five standalone `boltzmann-login` outcomes through the native registered command: fresh cancellation, and cancellation/empty/rejected/accepted replacement input with a saved authorized key. Failure/cancellation preserve configuration and the complete credential file; an unrelated fixture credential is checked after success too. The same run then opens the real CLI, renders `/help` and quits, checking that `/resume` remains offered and retired `/history` has no command row. Separate native-component regressions check palette, Tab completion and inline suggestions without mutating Hermes's base command registry. Red evidence remains in `history/standalone-login-red/` and `history/history-command-visibility-red/`.
+
+## Current parity regression pass
+
+The latest feature pass is tracked in [IMPLEMENTATION_PROGRESS.md](IMPLEMENTATION_PROGRESS.md)
+and [PARITY_REPORT.md](PARITY_REPORT.md). New focused suites cover reviewed skill publication,
+assignment effects, nested specialists, hierarchy packages, Omics creation, model-management
+children, queue editing, side snapshots, handoff, output authorization, speech container MIME,
+ranked history search and main-model effort persistence.
+
+```bash
+python3 evals/compatibility/profile_activation.py --runtime candidate
+python3 evals/compatibility/formulation_profiles.py --runtime candidate
+python3 evals/compatibility/conversation_endurance.py --runtime candidate
+```
+
+On native Windows, using the installed scientific interpreter:
+
+```powershell
+& ..\environments\candidate-science-<generation>\Scripts\python.exe .\evals\compatibility\windows_cli.py
+```
+
+The Windows journey uses ConPTY, two new profiles and a loopback model. It exercises
+chat, side/main switching, A → B → A, new/resume and retained human replies. It writes
+only beneath this installation's new data/evidence directories and blocks external HTTP.
+Linux results never stand in for this Windows journey. Native-only tests use the canonical
+runner on their actual host. Test transports remain outside normal runtime builds.
+
+The running-task menu has its own real native detach check on both POSIX pins:
+
+```bash
+python3 evals/compatibility/task_detach.py --runtime baseline
+python3 evals/compatibility/task_detach.py --runtime candidate
+```
+
+The extended Windows journey also holds one request, chooses Ctrl+C → Background,
+observes its single gateway completion and resumes the same retained result. It makes
+seven loopback requests in total. No detached request is resubmitted.

@@ -8,7 +8,7 @@ Run `./bin/sci-prototype --cli` from the distribution directory, or `./bin/sci-p
 
 ## Connect and select a model
 
-Use `/boltzmann_login` (also `/add_boltzmann` or `/add_boltz`) and enter the API key in the masked field. Get a key at https://app.boltzmann.co/home. Successful verification displays email and credits. Start `/new` after setup; choose qwen, discoveryrsi, glm or codex through `/model`. Other Hermes providers remain available through native model setup.
+Use `/boltzmann_login` and enter the API key in the masked field. Get a key at https://app.boltzmann.co/home. Successful verification displays email and credits. Start `/new` after setup; choose qwen, discoveryrsi, glm or codex through `/model`. Other Hermes providers remain available through native model setup.
 
 ## Scientific work
 

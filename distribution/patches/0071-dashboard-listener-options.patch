@@ -1,0 +1,181 @@
+--- a/hermes_cli/subcommands/dashboard.py
++++ b/hermes_cli/subcommands/dashboard.py
+@@ -81,6 +81,8 @@
+         description="Launch the Hermes Agent web dashboard for managing config, API keys, and sessions",
+     )
+     _add_server_runtime_args(dashboard_parser)
++    dashboard_parser.add_argument("--next-port", action="store_true", help=argparse.SUPPRESS)
++    dashboard_parser.add_argument("--dashboard-title", default="Hermes Web UI", help=argparse.SUPPRESS)
+     dashboard_parser.add_argument(
+         "--no-open", action="store_true", help="Don't open browser automatically")
+     # Compat shim: desktop shells <= 0.15.x spawn `hermes dashboard --no-open --tui ...`;
+--- a/hermes_cli/main.py
++++ b/hermes_cli/main.py
+@@ -2567,8 +2567,16 @@
+     _ssh_owner_nonce = _dashboard_validate_serve_args(args, _headless_backend, _token_file)
+     _dashboard_sanitize_desktop_env(_headless_backend)
+ 
+-    _attach_to_host_backend(args, _headless_backend)
++    next_port = getattr(args, "next_port", False)
++    if not next_port:
++        _attach_to_host_backend(args, _headless_backend)
+     _route_named_profile_dashboard(args, _headless_backend, _ssh_owner_nonce, _token_file)
++
++    # Keep the original host owner discoverable when opening another dashboard.
++    additional_dashboard = False
++    if next_port:
++        from hermes_cli.main_dashboard import _host_backend_attachment
++        additional_dashboard = _host_backend_attachment() is not None
+ 
+     # Apply the final process/profile policy after dashboard routing, but before
+     # importing the web server or opening dashboard state. Applying it before a
+@@ -2604,7 +2612,10 @@
+         allow_public=getattr(args, "insecure", False),
+         initial_profile=getattr(args, "open_profile", "") or "",
+         headless=_headless_backend,
+-        isolated=getattr(args, "isolated", False),
++        isolated=getattr(args, "isolated", False) or additional_dashboard,
++        next_port=next_port,
++        dashboard_title=getattr(args, "dashboard_title", "Hermes Web UI"),
++        publish_host=not additional_dashboard,
+         ssh_session_token=_ssh_session_token,
+         ssh_owner_nonce=_ssh_owner_nonce,
+         start_mcp_discovery_after_bind=_mcp_discovery_after_bind,
+--- a/hermes_cli/main_dashboard.py
++++ b/hermes_cli/main_dashboard.py
+@@ -1005,6 +1005,8 @@
+         (_ssh_owner_nonce, ["--ssh-owner-nonce", _ssh_owner_nonce]),
+         (_token_file, ["--ssh-session-token-file", _token_file]),
+         (args.no_open, ["--no-open"]),
++        (getattr(args, "next_port", False), ["--next-port"]),
++        (getattr(args, "dashboard_title", ""), ["--dashboard-title", getattr(args, "dashboard_title", "")]),
+         (getattr(args, "insecure", False), ["--insecure"]),
+         (getattr(args, "skip_build", False), ["--skip-build"])):
+         if enabled:
+--- a/hermes_cli/web_server_lifecycle.py
++++ b/hermes_cli/web_server_lifecycle.py
+@@ -435,6 +435,33 @@
+     finally:
+         probe.close()
+     return False
++
++
++def _bind_next_dashboard_port(host: str, port: int):
++    """Reserve the first free TCP listener at or above the requested port."""
++    import socket
++
++    if not 1 <= port <= 65535:
++        raise SystemExit("Dashboard port must be between 0 and 65535.")
++    family, _, _, _, address = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0]
++    for candidate in range(port, 65536):
++        listener = socket.socket(family, socket.SOCK_STREAM)
++        try:
++            if sys.platform == "win32":
++                listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
++            else:
++                listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
++            if family == socket.AF_INET6:
++                listener.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
++            listener.bind((address[0], candidate, *address[2:]))
++            listener.listen()
++        except OSError as exc:
++            listener.close()
++            if not _is_addr_in_use_error(exc):
++                raise
++        else:
++            return listener
++    raise SystemExit(f"No free dashboard port on {host} from {port} through 65535.")
+ 
+ 
+ def _write_machine_sentinel_line(line: str) -> None:
+--- a/hermes_cli/web_server.py
++++ b/hermes_cli/web_server.py
+@@ -69,6 +69,7 @@
+ 
+ from hermes_cli.web_server_lifecycle import (
+     PORT_IN_USE_EXIT_CODE,
++    _bind_next_dashboard_port,
+     _dashboard_forwarded_allow_ips,
+     _eager_reconcile_own_session_db,
+     _maybe_open_browser,
+@@ -1206,6 +1207,8 @@
+     initial_profile: str,
+     start_mcp_discovery_after_bind: bool,
+     ssh_lock_path: Optional[Path] = None,
++    dashboard_title: str = "Hermes Web UI",
++    publish_host: bool = True,
+ ) -> None:
+     """Post-bind arming on the serving loop right after ``server.startup()``.
+ 
+@@ -1286,7 +1289,8 @@
+     # for any profile find this process and attach instead of binding a second port. Published
+     # after the bind so the record carries the real port, and beside — not instead of — the
+     # spawn-ledger entry above, which Desktop's attach ladder reads.
+-    _best_effort("host rendezvous publish", lambda: _publish_host_rendezvous(host, actual_port))
++    if publish_host:
++        _best_effort("host rendezvous publish", lambda: _publish_host_rendezvous(host, actual_port))
+ 
+     _write_dashboard_ready_file(actual_port)
+     # Port-discovery sentinel parsed by the Desktop spawn. Written to fd 1:
+@@ -1308,7 +1312,7 @@
+     else:
+         from hermes_cli.url_utils import format_url_host
+ 
+-        print(f"  Hermes Web UI → http://{format_url_host(host)}:{actual_port}")
++        print(f"  {dashboard_title} → http://{format_url_host(host)}:{actual_port}", flush=True)
+     _maybe_open_browser(host, actual_port, open_browser, initial_profile)
+ 
+     if start_mcp_discovery_after_bind:
+@@ -1431,6 +1435,9 @@
+     ssh_owner_nonce: Optional[str] = None,
+     start_mcp_discovery_after_bind: bool = False,
+     ssh_lock_path: Optional[Path] = None,
++    next_port: bool = False,
++    dashboard_title: str = "Hermes Web UI",
++    publish_host: bool = True,
+ ):
+     """Start the web UI server.
+ 
+@@ -1492,7 +1499,7 @@
+     # indistinguishable from "backend broken". Probe first so a conflict
+     # surfaces as the BACKEND_PORT_IN_USE sentinel + distinct exit code.
+     # ``--port 0`` is skipped by the probe.
+-    if _port_bind_conflict(host, port):
++    if not next_port and _port_bind_conflict(host, port):
+         _report_port_in_use(host, port)
+         raise SystemExit(PORT_IN_USE_EXIT_CODE)
+ 
+@@ -1517,8 +1524,16 @@
+         if not config.loaded:
+             config.load()
+         server.lifespan = config.lifespan_class(config)
+-        with server.capture_signals():
+-            await server.startup()
++        from contextlib import nullcontext
++
++        # Hand uvicorn the reserved socket so another process cannot take the selected port.
++        with server.capture_signals(), (
++            _bind_next_dashboard_port(host, port) if next_port and port else nullcontext()
++        ) as listener:
++            if listener is None:
++                await server.startup()
++            else:
++                await server.startup(sockets=[listener])
+             if server.should_exit:
+                 return
+ 
+@@ -1532,6 +1547,8 @@
+                 initial_profile=initial_profile,
+                 start_mcp_discovery_after_bind=start_mcp_discovery_after_bind,
+                 ssh_lock_path=ssh_lock_path,
++                dashboard_title=dashboard_title,
++                publish_host=publish_host,
+             )
+             if headless:
+                 from hermes_cli.observability.shared_metrics_startup import record_process_ready
+@@ -1544,4 +1558,4 @@
+             if server.started:
+                 await server.shutdown()
+ 
+-    _run_serve(_serve, config, host, port)
++    _run_serve(_serve, config, host, 0 if next_port else port)

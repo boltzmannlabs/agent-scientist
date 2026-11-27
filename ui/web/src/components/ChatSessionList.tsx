@@ -4,13 +4,15 @@
 import { Button } from "@sci/ui/ui/components/button";
 import { ListItem } from "@sci/ui/ui/components/list-item";
 import { Spinner } from "@sci/ui/ui/components/spinner";
-import { AlertCircle, MessageSquarePlus, Pin, RefreshCw } from "lucide-react";
+import { Input } from "@sci/ui/ui/components/input";
+import { AlertCircle, MessageSquarePlus, Pin, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { ChatSessionActions } from "@/components/ChatSessionActions";
 import { useI18n } from "@/i18n";
 import { api, type SessionInfo } from "@/lib/api";
+import { rememberSession } from "@/components/chat/useWebChat";
 import { cn, timeAgo } from "@/lib/utils";
 
 const SESSION_LIMIT = 30;
@@ -53,6 +55,9 @@ export function ChatSessionList({
   const [sessions, setSessions] = useState<SessionInfo[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchButton = useRef<HTMLButtonElement>(null);
   // Bumped to force a refetch (after switching, on Refresh, on mount).
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -70,8 +75,9 @@ export function ChatSessionList({
     const myReq = ++reqRef.current;
     setLoading(true);
     setError(null);
-    api
-      .getSessions(SESSION_LIMIT, 0, scopeKey, "recent")
+    (query.trim()
+      ? api.searchSessions(query.trim(), scopeKey, { scope: "titles", limit: SESSION_LIMIT }).then(res => ({ sessions: res.results }))
+      : api.getSessions(SESSION_LIMIT, 0, scopeKey, "recent"))
       .then((res) => {
         if (reqRef.current !== myReq) return;
         setSessions(res.sessions);
@@ -83,16 +89,13 @@ export function ChatSessionList({
       .finally(() => {
         if (reqRef.current === myReq) setLoading(false);
       });
-  }, [scopeKey]);
+  }, [scopeKey, query]);
 
   useEffect(() => {
-    // Dashboard data surfaces fetch from an effect on mount + scope change;
-    // keep this local and explicit until the shared lint profile is updated
-    // for async loaders (matches FilesPage).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
+    const timer = setTimeout(load, query.trim() ? 250 : 0);
+    return () => { clearTimeout(timer); reqRef.current += 1; };
     // `reloadNonce` is a manual refetch trigger (Refresh button / row pick).
-  }, [load, reloadNonce, refreshKey]);
+  }, [load, reloadNonce, refreshKey, query]);
 
   const reload = useCallback(() => setReloadNonce((n) => n + 1), []);
 
@@ -125,9 +128,11 @@ export function ChatSessionList({
       onNewChat();
       return;
     }
+    rememberSession("default", "");
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
+        next.set("profile", "default");
         next.delete("resume");
         return next;
       },
@@ -159,11 +164,13 @@ export function ChatSessionList({
     if (!sessions || sessions.length === 0) {
       return (
         <div className="px-2 py-6 text-center text-xs text-text-secondary">
-          {t.sessions.noSessions}
+          {query.trim() ? t.common.noResults : t.sessions.noSessions}
         </div>
       );
     }
-    const visibleSessions = [...sessions].sort((left, right) =>
+    // Search is ranked before pagination by the backend; pins and recency must
+    // not move weaker name matches ahead of exact/prefix matches.
+    const visibleSessions = query.trim() ? sessions : [...sessions].sort((left, right) =>
       Number(Boolean(right.pinned)) - Number(Boolean(left.pinned))
       || right.last_active - left.last_active,
     );
@@ -187,7 +194,7 @@ export function ChatSessionList({
                 <span className="w-full truncate text-sm font-medium">
                   {rowLabel(s, t.sessions.untitledSession)}
                 </span>
-                {s.pinned && <Pin className="chat-session-pinned-icon" aria-label="Pinned conversation" />}
+                {Boolean(s.pinned) && <Pin className="chat-session-pinned-icon" aria-label="Pinned conversation" />}
                 <span className="flex w-full items-center gap-1.5 text-[0.6875rem] text-text-tertiary">
                   <span>{timeAgo(s.last_active)}</span>
                   {s.message_count > 0 && <><span aria-hidden>·</span><span>{s.message_count} msgs</span></>}
@@ -213,7 +220,7 @@ export function ChatSessionList({
         })}
       </div>
     );
-  }, [activeSessionId, error, loading, pick, reload, sessions, t]);
+  }, [activeSessionId, error, loading, pick, reload, sessions, t, query, onPicked, profile, setSearchParams]);
 
   return (
     <aside
@@ -226,6 +233,11 @@ export function ChatSessionList({
         <span className="text-display text-xs tracking-wider text-text-tertiary">
           {t.sessions.title}
         </span>
+        <div className="ml-auto flex items-center gap-1">
+        <button ref={searchButton} type="button" aria-label="Search chats" title="Search chats by name or ID"
+          aria-expanded={searchOpen} aria-controls="chat-name-search"
+          className="rounded p-1 text-text-secondary hover:bg-primary/10 hover:text-primary"
+          onClick={() => { setSearchOpen(open => !open); setQuery(""); }}><Search size={14} /></button>
         <Button
           ghost
           size="icon"
@@ -236,7 +248,15 @@ export function ChatSessionList({
         >
           <RefreshCw className={cn(loading && "animate-spin")} />
         </Button>
+        </div>
       </div>
+      {searchOpen && <div className="mx-2 mb-2 flex items-center gap-1" id="chat-name-search">
+        <Input autoFocus type="search" value={query} aria-label="Chat name" placeholder="Search chat names…"
+          onChange={event => setQuery(event.target.value)}
+          onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); setQuery(""); searchButton.current?.focus(); } }} />
+        <button type="button" aria-label="Close chat search" title="Close search" className="p-1 text-text-secondary hover:text-primary"
+          onClick={() => { setSearchOpen(false); setQuery(""); searchButton.current?.focus(); }}><X size={14} /></button>
+      </div>}
 
       <Button
         outlined

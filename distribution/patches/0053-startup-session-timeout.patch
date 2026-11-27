@@ -1,0 +1,33 @@
+--- a/hermes_cli/gateway_session_store.py
++++ b/hermes_cli/gateway_session_store.py
+@@ -63,6 +63,7 @@
+     a gateway hang-up stays truthy, and the next call redials."""
+ 
+     current: dict | None = None  # the opened session's snapshot; never ``__getattr__``'s refusal
++    startup_create_timeout: float | None = None
+ 
+     def __init__(self, connection=None):
+         self.connection = connection or GatewayConnection.shared()
+@@ -156,9 +157,9 @@
+             _check_resume_launch({**(launch or {}), "toolsets": getattr(cli, "_typed_toolsets", None),
+                                   "ignore_rules": getattr(cli, "_explicit_ignore_rules", None) or None}, snapshot)
+             return self._adopt(snapshot)
+-        return self.create(launch)
+-
+-    def create(self, launch=None, title=None, *, record_cwd=True):
++        return self.create(launch, timeout=self.startup_create_timeout)
++
++    def create(self, launch=None, title=None, *, record_cwd=True, timeout=None):
+         """``session.create`` with the launch policy (and ``title``: the owner's resolve -> create ->
+         title step); adopts and returns the new session id. ``record_cwd=False`` (``/new``,
+         ``--create-if-missing``) leaves the row's cwd empty, as main's explicit creates did."""
+@@ -174,7 +175,8 @@
+         if title:
+             params["title"] = title
+         params.update(self.client_env())
+-        snapshot = self.call("session.create", request_id=uuid.uuid4().hex, **params)
++        rpc_options = {"timeout": timeout} if timeout is not None else {}
++        snapshot = self.call("session.create", request_id=uuid.uuid4().hex, **rpc_options, **params)
+         warning = (snapshot.get("info") or {}).get("config_warning")
+         if warning:
+             print(f"Warning: {warning}", file=sys.stderr)

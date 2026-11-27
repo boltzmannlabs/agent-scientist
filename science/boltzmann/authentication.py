@@ -24,28 +24,31 @@ class AuthenticationResult:
     credits: int | float | None = None
     frozen_credits: int | float | None = None
 
-    def account_summary(self):
+    def account_panel(self,*,details=''):
+        from rich.panel import Panel
+        from rich.text import Text
         if not self.authenticated:
-            return self.message
+            return Panel(Text(self.message),title='Boltzmann login failed',border_style='red',expand=False)
+        credits=f"{self.credits:,.2f}" if self.credits is not None else 'not provided by the service'
+        frozen=f"{self.frozen_credits:,.2f}" if self.frozen_credits is not None else 'not provided by the service'
+        body=Text('Successfully authenticated with Boltzmann.\n\n',style='bold')
+        body.append(f"Email: {self.email or 'not provided by the service'}\n",style='bold')
+        body.append(f'Available credits: {credits}\n',style='bold')
+        body.append(f'Frozen credits: {frozen}',style='bold')
+        if details:body.append('\n\n'+details)
+        return Panel(body,title='✓ Boltzmann account',border_style='green',padding=(1,2),expand=False)
+
+    def account_summary(self):
+        if not self.authenticated:return self.message
         from io import StringIO
         import shutil
         from rich.console import Console
-        from rich.panel import Panel
-        from rich.text import Text
-        credits = f"{self.credits:,}" if self.credits is not None else "not provided by the service"
-        frozen = f"{self.frozen_credits:,}" if self.frozen_credits is not None else "not provided by the service"
-        body = Text("Successfully authenticated with Boltzmann.\n\n", style="bold")
-        body.append(f"Email: {self.email or 'not provided by the service'}\n\n", style="bold")
-        body.append(f"Credits: {credits}\n", style="bold")
-        body.append(f"Frozen credits: {frozen}", style="bold")
-        output = StringIO()
-        # This summary also goes through modals which sanitize control codes.
-        # Keep its framing printable so no ANSI/OSC fragments become visible.
-        console = Console(file=output, force_terminal=False, color_system=None,
-                          width=min(80, shutil.get_terminal_size((80, 24)).columns), highlight=False)
-        console.print(Panel(body, title=Text("✓ Boltzmann account", style="bold"),
-                            padding=(1, 2), expand=False))
-        return "\n" + output.getvalue().rstrip("\n") + "\n"
+        output=StringIO()
+        # Plain framing also works in transports that sanitize terminal controls.
+        console=Console(file=output,force_terminal=False,color_system=None,
+            width=min(80,shutil.get_terminal_size((80,24)).columns),highlight=False)
+        console.print(self.account_panel())
+        return '\n'+output.getvalue().rstrip('\n')+'\n'
 
 
 def _credit(value):

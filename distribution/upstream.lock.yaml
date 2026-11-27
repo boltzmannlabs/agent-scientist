@@ -8,11 +8,8 @@
       "commit": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19"
     },
     "candidate": {
-      "release": "unreleased-main-89488a11",
-      "kind": "commit",
-      "commit": "89488a115aae2d6d5c9cbb2d8547ab4c52149112",
-      "base_version": "0.23.1",
-      "distance": 8027
+      "release": "v0.23.1",
+      "commit": "3b421578588243f920886e6fe79a6faa87ea026e"
     }
   }
 }

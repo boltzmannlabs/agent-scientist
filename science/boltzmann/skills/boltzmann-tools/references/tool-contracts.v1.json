@@ -3174,7 +3174,7 @@
             "x-input-kind": "file"
           },
           "global_models": {
-            "description": "Selected model objects with name, min_threshold and max_threshold; preserve user-supplied bounds and documented empty bounds.",
+            "description": "Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection.",
             "type": "array",
             "items": {
               "type": "object",
@@ -3240,16 +3240,14 @@
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
                   "type": [
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -3259,7 +3257,8 @@
               ],
               "additionalProperties": false
             },
-            "x-input-kind": "value"
+            "x-input-kind": "value",
+            "minItems": 1
           },
           "custom_models": {
             "description": "Optional custom property models in `{id, min_threshold, max_threshold}` form.",
@@ -3299,7 +3298,8 @@
         },
         "required": [
           "ref_mol",
-          "library_path"
+          "library_path",
+          "global_models"
         ],
         "additionalProperties": true
       },
@@ -3753,7 +3753,7 @@
             "x-input-kind": "value"
           },
           "global_models": {
-            "description": "Selected model objects with name, min_threshold and max_threshold; preserve user-supplied bounds and documented empty bounds.",
+            "description": "Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection.",
             "type": "array",
             "items": {
               "type": "object",
@@ -3819,16 +3819,14 @@
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
                   "type": [
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -3838,7 +3836,8 @@
               ],
               "additionalProperties": false
             },
-            "x-input-kind": "value"
+            "x-input-kind": "value",
+            "minItems": 1
           },
           "custom_models": {
             "description": "Optional custom property models in `{id, min_threshold, max_threshold}` form.",
@@ -3879,7 +3878,8 @@
         "required": [
           "smiles",
           "n_mols",
-          "n_steps"
+          "n_steps",
+          "global_models"
         ],
         "additionalProperties": true
       },
@@ -4753,7 +4753,7 @@
             "x-input-kind": "value"
           },
           "global_models": {
-            "description": "Selected model objects with name, min_threshold and max_threshold; preserve user-supplied bounds and documented empty bounds.",
+            "description": "Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection.",
             "type": "array",
             "items": {
               "type": "object",
@@ -4819,16 +4819,14 @@
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
                   "type": [
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -4838,7 +4836,8 @@
               ],
               "additionalProperties": false
             },
-            "x-input-kind": "value"
+            "x-input-kind": "value",
+            "minItems": 1
           },
           "custom_models": {
             "description": "Optional custom property models in `{id, min_threshold, max_threshold}` form.",
@@ -4878,7 +4877,8 @@
         },
         "required": [
           "n_mols",
-          "hit_smile"
+          "hit_smile",
+          "global_models"
         ],
         "additionalProperties": true
       },
@@ -4924,7 +4924,7 @@
             "x-input-kind": "value"
           },
           "global_models": {
-            "description": "Selected model objects with name, min_threshold and max_threshold; preserve user-supplied bounds and documented empty bounds.",
+            "description": "Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection.",
             "type": "array",
             "items": {
               "type": "object",
@@ -4990,16 +4990,14 @@
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
                   "type": [
                     "number",
                     "string"
                   ],
-                  "x-numeric-string": true,
-                  "x-allow-empty": true
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -5009,7 +5007,8 @@
               ],
               "additionalProperties": false
             },
-            "x-input-kind": "value"
+            "x-input-kind": "value",
+            "minItems": 1
           },
           "custom_models": {
             "description": "Optional custom property models in `{id, min_threshold, max_threshold}` form.",
@@ -5050,7 +5049,8 @@
         "required": [
           "smiles",
           "n_mols",
-          "n_steps"
+          "n_steps",
+          "global_models"
         ],
         "additionalProperties": true
       },
@@ -13001,7 +13001,7 @@
         "submission": "accepted",
         "evidence": "User notebook saved response, execution 6, inspected 2026-11-12",
         "http_status": 200,
-        "doc_id": "6af59f71042419d6c2a5ed85",
+        "doc_id": "<historical-job-id-redacted>",
         "platform_status": "queued",
         "outputs_verified": false,
         "csv_mode_verified": false

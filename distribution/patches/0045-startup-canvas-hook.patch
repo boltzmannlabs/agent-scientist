@@ -1,0 +1,30 @@
+--- a/hermes_cli/cli_tui_runtime_mixin.py
++++ b/hermes_cli/cli_tui_runtime_mixin.py
+@@ -269,6 +269,14 @@
+             pass
+         raise KeyboardInterrupt()  # fallback for non-prompt_toolkit contexts
+ 
++    def _tui_prepare_startup_screen(self):
++        """Prepare the native inline canvas; distributions may choose a clean view."""
++        # Scroll the cursor to the last row so banner, responses and prompt pin to the bottom.
++        with suppress(Exception):
++            _term_lines = shutil.get_terminal_size().lines
++            if _term_lines > 2:
++                print("\n" * (_term_lines - 1), end="", flush=True)
++
+     def _tui_print_startup(self):
+         """Startup output: light-mode probe, banner, advisories, resume/welcome lines, tips."""
+         from cli import _accent_hex, _detect_light_mode
+@@ -278,11 +286,7 @@
+         _show_vscode_images_hint = False
+         with suppress(Exception):  # VS Code image probe: same pre-pt window, cached, ~10 ms
+             _show_vscode_images_hint = vscode_images_hint(self._inline_images_mode)
+-        # Scroll the cursor to the last row so banner, responses and prompt pin to the bottom.
+-        with suppress(Exception):
+-            _term_lines = shutil.get_terminal_size().lines
+-            if _term_lines > 2:
+-                print("\n" * (_term_lines - 1), end="", flush=True)
++        self._tui_prepare_startup_screen()
+ 
+         from hermes_cli.gateway_client import GatewayClientError
+         try:

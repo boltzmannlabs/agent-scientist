@@ -30,11 +30,26 @@ def save_view(kind,session_id,draft='',*,owner=None):
         atomic_json_write(home/'sci-views.json',state,mode=0o600,fsync_dir=True)
 
 
-def request(target_home,kind,session_id=None,seed=''):
-    home=get_home();target=Path(target_home).resolve()
-    from plugins.boltzmann.host import prototype_root
-    if not target.is_relative_to(prototype_root()/'data'):raise PermissionError('Target is outside the prototype.')
-    atomic_json_write(home/'sci-next-view.json',{'home':str(target),'view':kind,'session':session_id,'seed':seed},mode=0o600,fsync_dir=True)
+def validate_home(target_home):
+    from plugins.boltzmann.host import owns_home
+    target=Path(target_home).resolve()
+    if not owns_home(target):raise PermissionError('Target is owned by another installation.')
+    return target
+
+
+def transition(target_home,kind,session_id=None,seed='',*,move=None):
+    target=validate_home(target_home)
+    return {'home':str(target),'view':kind,'session':session_id,'seed':seed,'move':move}
+
+
+def request(target_home,kind,session_id=None,seed='',*,transition_id=None,move=None):
+    home=get_home()
+    if transition_id is not None:
+        import re
+        if not isinstance(transition_id,str) or not re.fullmatch(r'[0-9a-f]{32}',transition_id):
+            raise ValueError('Invalid view transition identity.')
+    filename=f'sci-next-view-{transition_id}.json' if transition_id else 'sci-next-view.json'
+    atomic_json_write(home/filename,transition(target_home,kind,session_id,seed,move=move),mode=0o600,fsync_dir=True)
 
 
 def human_sessions(rows):
@@ -46,7 +61,28 @@ def human_sessions(rows):
     return [row for row in rows if is_main(row)]
 
 
+def conversation_rows(store, query, limit, *, sources=('cli', 'web'), exclude_session_id=None):
+    """List saved conversations, including named drafts and durable queued input."""
+    from hermes_state_sessions import INTERNAL_LISTING_SOURCES
+
+    rows = []
+    batch_size = min(200, max(50, limit))
+    offset = 0
+    while len(rows) < limit:
+        batch = store.list_sessions_rich(
+            sources=list(sources), limit=batch_size, offset=offset,
+            exclude_sources=list(INTERNAL_LISTING_SOURCES), search_query=query.strip() or None,
+            order_by_last_active=True, compact_rows=True, skip_launch_stubs=True,
+        )
+        rows.extend(row for row in human_sessions(batch) if row['id'] != exclude_session_id)
+        if len(batch) < batch_size:
+            break
+        offset += len(batch)
+    return rows[:limit]
+
+
 def latest(home,kind='main'):
+    from hermes_cli.gateway_session_store import SurfaceLabelReader
     from plugins.boltzmann.host import profile_scope
     with profile_scope(home):
         state=read();saved=state.get(kind+'_session')
@@ -57,12 +93,13 @@ def latest(home,kind='main'):
         from hermes_state import SessionDB
         db=SessionDB(db_path=path,read_only=True)
         try:
+            reader = SurfaceLabelReader(db)
             deadline=time.monotonic()+2
             while True:
                 try:
-                    if saved and db.get_session(saved):return saved
-                    if kind=='side':return None
-                    rows=human_sessions(db.list_sessions_rich(limit=20,order_by_last_active=True))
+                    if kind=='side':
+                        return saved if saved and db.get_session(saved) else None
+                    rows=conversation_rows(reader, '', 1, sources=('cli',))
                     return rows[0]['id'] if rows else None
                 except sqlite3.OperationalError as error:
                     if not any(str(error).lower().startswith(prefix) for prefix in ('no such table:','no such column:','no such index:')):raise

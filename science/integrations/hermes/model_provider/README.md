@@ -5,14 +5,15 @@ scientific tools. It does not require a separate model API key.
 
 1. Run `/boltzmann_login` and authenticate your account.
 2. Open `/model` (or `sci-prototype model`), choose **boltzmann_models**, then choose
-   **qwen**, **discoveryrsi**, **glm**, or **codex**.
+   a model returned by your account's gateway catalog. Examples include **qwen**,
+   **discoveryrsi**, **glm**, and **codex**; the list is not hardcoded.
 3. Confirm the model selection. Saved defaults apply to new conversations;
    `/model` uses the existing explicit conversation-switch flow.
 
 The selected ID is sent as `model`, for example `"model": "glm"`. There is no
 additional `provider` request field. Responses may identify the underlying
 deployment with a different model name. This integration uses Chat Completions
-for all four routes, including `codex`; it does not use Codex OAuth.
+for gateway routes, including `codex`; it does not use Codex OAuth.
 
 ## Authentication and profiles
 
@@ -26,7 +27,16 @@ the same authorization checks, including asynchronous clients.
 There is no automatic switch to another account or provider after a failure.
 Removing or replacing the key is checked again on the next request, including
 requests using an already-created client. Login enables scientific tools for a
-new conversation; choosing a model is a separate explicit action.
+new conversation. First connection through the CLI/web/desktop login selects
+DiscoveryRSI with medium effort as the new-conversation default when that model is
+available. Reauthentication preserves a later model/effort choice. Quick setup
+retains its explicit model picker. Current conversations keep their saved state.
+
+DiscoveryRSI accepts low/medium/high reasoning effort. Other routes keep their
+server-managed effort. Thinking remains hidden by the SCI display setting.
+Leading system messages are combined only in the request copy, preserving saved
+history and instruction text. The non-streaming transport has no default read
+deadline; explicit caller timeouts remain effective and failed requests are not retried.
 
 ## Responses, usage and credits
 
@@ -72,22 +82,27 @@ The gateway owns deduction. Existing client ledger files and already confirmed
 deductions remain untouched; they are not refunded, deleted, or replayed.
 Restart SCI to load this response display and unload any older billing code.
 
-The exact approved rate card, token rules, rounding, wallet API contract, examples,
-server implementation requirements and cutover checklist are in the
-[gateway billing handoff](../../../website/docs/developer-guide/boltzmann-gateway-billing.md).
+Pricing and deduction policy belongs to the model gateway. This distribution does
+not recalculate charges or invoke the wallet update endpoint.
 
 ## Endpoint configuration
 
-The supplied gateway defaults to `http://100.87.197.84:8010/v1`; the CLI host must
+The supplied gateway defaults to `https://sciagent.boltzmann.co.in/v1`; the CLI host must
 be able to reach it. Configure a replacement endpoint in the owning profile's
 `config.yaml` before selecting the model:
 
 ```yaml
 providers:
   boltzmann_models:
-    base_url: http://100.87.197.84:8010/v1
+    base_url: https://sciagent.boltzmann.co.in/v1
 ```
 
 The URL must not contain credentials, query parameters or fragments. Existing
 clients reject an endpoint change until the provider is selected again. Keep the
 API key in the profile's secret storage, never in this configuration or prompts.
+
+On profile startup, the exact retired shipped private endpoint is migrated
+atomically in explicit Boltzmann model/provider/auxiliary routes. Custom endpoints,
+other providers, credentials and unrelated settings are preserved. A provider-level
+endpoint takes precedence over an older model-level endpoint. Locked profiles do
+not discover models; successful empty catalogs do not fall back to static names.

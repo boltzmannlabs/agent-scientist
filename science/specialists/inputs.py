@@ -11,12 +11,12 @@ def approved_paths(item, user_request):
         paths.update(reading_paths(item.source_manifest))
     if isinstance(user_request, str):
         try:
-            tokens = shlex.split(user_request)
+            tokens = shlex.split(user_request, posix=False)
         except ValueError:
             tokens = user_request.split()
         for token in tokens:
-            token = token.rstrip('.,;:)')
-            if token.startswith(('/', './', '../', '~/')):
+            token = token.rstrip('.,;:)').strip('`\'"')
+            if Path(token).is_absolute() or token.startswith(('./', '../', '~/')):
                 path = Path(token).expanduser()
                 if path.exists():
                     paths.add(str(path.resolve()))
@@ -30,6 +30,11 @@ def check_read(policy, name, args):
     if not isinstance(raw, str) or not raw.strip():
         return 'No implicit workspace search is permitted. Use an explicitly supplied task/reference path.'
     target = Path(raw).expanduser().resolve()
+    expected=dict(getattr(policy,'artifact_hashes',())).get(str(target))
+    if expected:
+        from .assignment import _digest
+        if not target.is_file() or _digest(target)!=expected:
+            return 'Dependent artifact bytes changed. Restore the exact recorded file before reading or delegating it.'
     for root in policy.read_paths:
         allowed = Path(root).expanduser().resolve()
         if target == allowed or (allowed.is_dir() and target.is_relative_to(allowed)):

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowUp, ChevronDown, Paperclip, Square, X, Gauge, Trash2 } from 'lucide-react';
+import { ChatVoiceControls, type ChatVoiceOptions } from './ChatVoiceControls';
 
 interface ChatComposerProps {
+  active?: boolean;
   disabled: boolean;
   busy: boolean;
   prefill: string;
@@ -16,8 +18,10 @@ interface ChatComposerProps {
   onSteer: (text: string) => Promise<boolean>;
   commands: Array<[string, string]>;
   toolbar?: ReactNode;
+  queue?: ReactNode;
+  voice?: ChatVoiceOptions;
 }
-export function ChatComposer({ disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar }: ChatComposerProps) {
+export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, voice }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [error, setError] = useState('');
@@ -27,7 +31,8 @@ export function ChatComposer({ disabled, busy, prefill, onSend, onStop, modelLab
   const picker = useRef<HTMLInputElement>(null);
   const [selectedCommand, setSelectedCommand] = useState(0);
   useEffect(() => { if (!busy) setBusyMode('queue'); }, [busy]);
-  useEffect(() => { if (prefill) { setText(prefill); field.current?.focus(); } }, [prefill]);
+  useEffect(() => { if (prefill) setText(prefill); }, [prefill]);
+  useEffect(() => { if (active && !disabled) field.current?.focus({ preventScroll: true }); }, [active, disabled, prefill]);
   useEffect(() => {
     if (field.current) { field.current.style.height = 'auto'; field.current.style.height = `${Math.min(field.current.scrollHeight, 200)}px`; }
     setSelectedCommand(0);
@@ -44,7 +49,8 @@ export function ChatComposer({ disabled, busy, prefill, onSend, onStop, modelLab
     const sentText = text;
     const ok = busy ? await (busyMode === 'queue' ? onQueue(sentText.trim()) : onSteer(sentText.trim())) : await onSend(sentText.trim(), images);
     if (ok) { setText(current => current === sentText ? '' : current); setImages([]); }
-    setSending(false); field.current?.focus();
+    setSending(false);
+    if (!field.current?.disabled && !field.current?.closest('[hidden]')) field.current?.focus();
   }
   const commandQuery = text.startsWith('/') && !/\s/.test(text);
   const commandMatches = commandQuery ? commands.filter(([name]) => name.toLowerCase().startsWith(text.toLowerCase())).slice(0, 9) : [];
@@ -58,6 +64,7 @@ export function ChatComposer({ disabled, busy, prefill, onSend, onStop, modelLab
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); }
   }
   return <div className="chat-composer-area">
+    {queue}
     {contextPercent != null && <div className="chat-context-wrap" title={`Context window ${Math.round(contextPercent)}% used${contextEstimated ? ' (estimated)' : ''}`}>
       <div className="chat-context-meter" role="progressbar" aria-label="Context window usage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, contextPercent))}>
         <Gauge size={14} /><span className="chat-context-track"><i style={{ width: `${Math.max(0, Math.min(100, contextPercent))}%` }} /></span><span>{Math.round(contextPercent)}%{contextEstimated ? ' est.' : ''}</span>
@@ -72,6 +79,9 @@ export function ChatComposer({ disabled, busy, prefill, onSend, onStop, modelLab
     </div>}
     <form className="chat-composer" onSubmit={e => { e.preventDefault(); void submit(); }}>
       {toolbar}
+      {voice && <ChatVoiceControls {...voice} enabled={active && !disabled} canConverse={!text.trim() && !images.length && !sending}
+        onDraft={transcript => { setText(current => current ? `${current}${/\s$/.test(current) ? '' : ' '}${transcript}` : transcript); field.current?.focus(); }}
+        onSend={transcript => onSend(transcript, [])} />}
       {images.length > 0 && <div className="chat-attachments">{images.map((file, index) => <span key={`${file.name}-${index}`}>{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImages(prev => prev.filter((_, i) => i !== index))}><X size={14} /></button></span>)}</div>}
       <textarea ref={field} aria-label="Message Agent Scientist" placeholder="Message Agent Scientist…" rows={2} value={text} disabled={disabled}
         onChange={e => setText(e.target.value)}

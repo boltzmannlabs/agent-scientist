@@ -1,0 +1,11 @@
+--- a/hermes_cli/commands.py
++++ b/hermes_cli/commands.py
+@@ -105,6 +105,8 @@
+     CommandDef("rewind", "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc)",
+                "Session", cli_only=True, args_hint="[N | fork N]", desktop="terminal"),
+     CommandDef("title", "Set a title for the current session", "Session", args_hint="[name]"),
++    CommandDef("rename", "Rename the current conversation", "Session", args_hint="[name]",
++               cli_only=True, desktop="terminal"),
+     CommandDef("handoff", "Hand off this session to a messaging platform (Telegram, Discord, etc.)", "Session",
+                args_hint="<platform>", cli_only=True, argument_mode="options"),
+     CommandDef("branch", "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here)",

@@ -2,7 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 
-from plugins.boltzmann.specialists.extensions import capability_scope
+from plugins.boltzmann.specialists.extensions import capability_scope, private_setup_scope
 
 
 def add_tool(cli, ui, home):
@@ -18,6 +18,19 @@ def add_tool(cli, ui, home):
     runtime = _resolve_child_runtime(parent, {}, key, model=None, override_provider=None,
         override_base_url=None, override_api_key=None, override_api_mode=None,
         override_acp_command=None, override_acp_args=None)
+    # The CLI's GatewayAgent deliberately carries no key. Resolve its selected route
+    # before entering private storage; that storage must never acquire a copied login.
+    if not runtime.get('api_key'):
+        from hermes_cli.runtime_provider import resolve_runtime_provider
+        resolved = resolve_runtime_provider(requested=runtime['requested_provider'],
+            target_model=runtime['model'], explicit_base_url=runtime.get('base_url'))
+        for field in ('api_key', 'credential_pool'):
+            if field in resolved:
+                runtime[field] = resolved[field]
+        if not runtime.get('api_mode'):
+            runtime['api_mode'] = resolved.get('api_mode')
+        if not runtime.get('acp_command') and resolved.get('command'):
+            runtime['acp_command'], runtime['acp_args'] = resolved['command'], resolved.get('args', [])
     # The setup task must not silently choose another model/provider if this route fails.
     runtime['fallback_model'] = []
     message = (
@@ -26,7 +39,10 @@ def add_tool(cli, ui, home):
         f'Install integrations, configuration, skills and credentials only beneath {home}. '
         'The parent profile and its other specialists must not be modified. Use the existing '
         'SCI installation, scanning, provenance, plugin capability-consent and PM dependency-admission '
-        'components, just as for a normal Add_tool request. Do not use ad hoc pip/uv installs into SCI. '
+        'components, just as for a normal Add_tool request. Prepare plugin files but leave plugins disabled: '
+        'the private review after this conversation obtains dependency/capability consent and performs native PM '
+        'admission before activation. Do not patch PM or write enabled-plugin settings to bypass admission. '
+        'Do not use ad hoc pip/uv installs into SCI. '
         'Prefer prepared plugins, existing MCP interfaces or documented local-program invocation. '
         'For a command-based integration, save its reviewed invocation skill and enable terminal only '
         'in this private home’s CLI toolsets; for plugins, use their actual registered toolsets. '
@@ -56,7 +72,7 @@ def add_tool(cli, ui, home):
     child = None
     previous = None
     try:
-        with capability_scope(home), _CHILD_CONSTRUCTION_LOCK, delegated_child_context():
+        with private_setup_scope(home), _CHILD_CONSTRUCTION_LOCK, delegated_child_context():
             previous = list(model_tools._last_resolved_tool_names)
             try:
                 child = AIAgent(**runtime, enabled_toolsets=['file', 'terminal', 'skills', 'clarify'],
@@ -67,21 +83,23 @@ def add_tool(cli, ui, home):
                     request_overrides=deepcopy(getattr(parent, 'request_overrides', {}) or {}))
             finally:
                 model_tools._last_resolved_tool_names = previous
-        with capability_scope(home), progress(ui, 'Private Add_tool setup'), delegated_child_context(child.session_id):
+        with private_setup_scope(home), progress(ui, 'Private Add_tool setup'), delegated_child_context(child.session_id):
             result = child.run_conversation(message)
         report = result.get('final_response') or 'The setup agent returned no final report.'
         ui.show('Private setup agent report:\n' + report)
         if result.get('error'):
             raise ValueError('Setup failed; private files/downloads may remain. Review the report before retrying.')
     finally:
-        if child is not None:
-            with capability_scope(home):
-                child.close()
-        if previous is not None:
-            with _CHILD_CONSTRUCTION_LOCK:
-                model_tools._last_resolved_tool_names = previous
-        from agent.compression_facade import _rebind_caller_session_context
-        _rebind_caller_session_context(parent)
+        try:
+            if child is not None:
+                with private_setup_scope(home):
+                    child.close()
+        finally:
+            if previous is not None:
+                with _CHILD_CONSTRUCTION_LOCK:
+                    model_tools._last_resolved_tool_names = previous
+            from agent.compression_facade import _rebind_caller_session_context
+            _rebind_caller_session_context(parent)
     # Importing newly installed plugin code is a distinct, explicit action.
     ui.choose('Discover private additions for access review? This may load installed plugin code and connect saved MCPs.',
               ['Review private additions', 'Cancel'])
@@ -95,16 +113,22 @@ def plugin_inventory(home, ui):
     from science_layer.selection import select_science_items
     from tools.registry import registry
     with capability_scope(home):
+        from science_layer.specialist_plugin_setup import admit_pending
+        admit_pending(home, ui)
         config = read_user_config_raw(home / 'config.yaml')
         enabled = set(config.get('plugins', {}).get('enabled', []))
         manifests = resolve_manifest_winners(collect_directory_manifests())
         selected = {key: manifest for key, manifest in manifests.items()
                     if key in enabled and manifest.path and Path(manifest.path).resolve().is_relative_to(home / 'plugins')}
+        manager = get_plugin_manager()
+        from plugins.boltzmann.specialists.plugin_runtime import configure
+        configure(ui, manager, selected)
+        from hermes_cli.plugin_isolation import isolation_mode
         for key, manifest in selected.items():
             ui.show(f'Private plugin: {key}. Declared host capabilities: '
                     f'{", ".join(manifest.capabilities) or "none declared"}. '
-                    'Plugin code runs in process; selecting tool names does not isolate its code or hooks.')
-        manager = get_plugin_manager()
+                    f'Execution: {isolation_mode()}. Tool selection does not provide OS-level isolation.')
+        config = read_user_config_raw(home / 'config.yaml')
         manager.discover_and_load(force=True)
         tools, toolsets = {}, set()
         skills = set()

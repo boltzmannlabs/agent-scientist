@@ -1,0 +1,132 @@
+diff --git a/tests/tui_gateway/test_queued_prompt_persistence.py b/tests/tui_gateway/test_queued_prompt_persistence.py
+--- a/tests/tui_gateway/test_queued_prompt_persistence.py
++++ b/tests/tui_gateway/test_queued_prompt_persistence.py
+@@ -15,6 +15,10 @@
+ from hermes_state import SessionDB
+ from run_agent import AIAgent
+ from tui_gateway import server
++
++
++# Queue updates are delivered during drain as well as accept.
++_TRANSPORT = types.SimpleNamespace(write=lambda frame: None)
+ 
+ 
+ def _desktop_session(monkeypatch, db):
+@@ -74,7 +78,7 @@
+     server._ensure_session_db_row(session)  # the lazy row a real first submit would have written
+     db.append_message(key, "user", content="prompt A")  # turn A's row, as A's turn would have written it
+     _busy(session)
+-    resp = server._handle_busy_submit("r1", sid, session, queued_text, "ws-1", queued=True, display_kind=None)
++    resp = server._handle_busy_submit("r1", sid, session, queued_text, _TRANSPORT, queued=True, display_kind=None)
+     assert resp["result"]["status"] == "queued"
+     db.append_message(key, "assistant", content="reply A")  # turn A concludes
+     with session["history_lock"]:
+@@ -94,7 +98,7 @@
+     session = server._sessions[sid]
+     try:
+         _busy(session)
+-        resp = server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", "ws-1",
++        resp = server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", _TRANSPORT,
+                                           queued=True, display_kind=None)
+         assert resp["result"]["status"] == "queued"
+         # The turn has not run: the cold resume read must already see the accepted message.
+@@ -133,7 +137,7 @@
+     session = server._sessions[sid]
+     try:
+         _busy(session)
+-        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", "ws-1",
++        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", _TRANSPORT,
+                                    queued=True, display_kind=None)
+         fresh = SessionDB(db_path=tmp_path / "state.db")  # a restarted backend opens a new handle
+         try:
+@@ -155,9 +159,9 @@
+     session = server._sessions[sid]
+     try:
+         _busy(session)
+-        assert server._handle_busy_submit("r1", sid, session, "first QUEUED-MARKER-A", "ws-1",
++        assert server._handle_busy_submit("r1", sid, session, "first QUEUED-MARKER-A", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+-        assert server._handle_busy_submit("r2", sid, session, "second", "ws-1",
++        assert server._handle_busy_submit("r2", sid, session, "second", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+         assert session["queued_prompt"]["text"] == "first QUEUED-MARKER-A\n\nsecond"
+         rows = [r for r in _active_rows(db, key) if r["role"] == "user"]
+@@ -176,7 +180,7 @@
+     session = server._sessions[sid]
+     try:
+         _busy(session)
+-        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", "ws-1",
++        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", _TRANSPORT,
+                                    queued=True, display_kind=None)
+         server._ac_set_queue(session, [])  # Stop / queue clear
+         assert not session.get("queued_prompt") and not session.get("queued_prompts")
+@@ -212,10 +216,10 @@
+         db.append_message(key, "user", content="prompt A")  # turn A's row
+         _busy(session)
+         session["attached_images"] = ["/tmp/b.png"]
+-        assert server._handle_busy_submit("r1", sid, session, "prompt B QUEUED-B", "ws-1",
++        assert server._handle_busy_submit("r1", sid, session, "prompt B QUEUED-B", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+         session["attached_images"] = ["/tmp/c.png"]
+-        assert server._handle_busy_submit("r2", sid, session, "prompt C QUEUED-C", "ws-1",
++        assert server._handle_busy_submit("r2", sid, session, "prompt C QUEUED-C", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+         db.append_message(key, "assistant", content="reply A")  # turn A concludes
+         with session["history_lock"]:
+@@ -257,7 +261,7 @@
+         server._ensure_session_db_row(session)
+         db.append_message(key, "user", content="prompt A")
+         _busy(session)
+-        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", "ws-1",
++        server._handle_busy_submit("r1", sid, session, "queued text QUEUED-MARKER", _TRANSPORT,
+                                    queued=True, display_kind=None)
+         _compact_in_place_while_queued(db, key)
+         db.append_message(key, "assistant", content="reply A")
+@@ -288,9 +292,9 @@
+         server._ensure_session_db_row(session)
+         db.append_message(key, "user", content="prompt A")
+         _busy(session)
+-        server._handle_busy_submit("r1", sid, session, "first QUEUED-MARKER", "ws-1", queued=True, display_kind=None)
++        server._handle_busy_submit("r1", sid, session, "first QUEUED-MARKER", _TRANSPORT, queued=True, display_kind=None)
+         _compact_in_place_while_queued(db, key)
+-        server._handle_busy_submit("r2", sid, session, "second", "ws-1", queued=True, display_kind=None)
++        server._handle_busy_submit("r2", sid, session, "second", _TRANSPORT, queued=True, display_kind=None)
+ 
+         queued = [r["content"] for r in _active_rows(db, key) if "QUEUED-MARKER" in str(r["content"])]
+         assert queued == ["first QUEUED-MARKER\n\nsecond"]
+diff --git a/tests/tui_gateway/test_queued_prompt_restart_retire.py b/tests/tui_gateway/test_queued_prompt_restart_retire.py
+--- a/tests/tui_gateway/test_queued_prompt_restart_retire.py
++++ b/tests/tui_gateway/test_queued_prompt_restart_retire.py
+@@ -11,6 +11,10 @@
+ 
+ from hermes_state import SessionDB
+ from tui_gateway import server
++
++
++# Queue updates are delivered during drain as well as accept.
++_TRANSPORT = types.SimpleNamespace(write=lambda frame: None)
+ 
+ 
+ def _desktop_session(monkeypatch, db):
+@@ -43,7 +47,7 @@
+     server._ensure_session_db_row(session)
+     db.append_message(key, "user", content="prompt A")
+     _busy(session)
+-    resp = server._handle_busy_submit("r1", sid, session, queued_text, "ws-1", queued=True, display_kind=None)
++    resp = server._handle_busy_submit("r1", sid, session, queued_text, _TRANSPORT, queued=True, display_kind=None)
+     assert resp["result"]["status"] == "queued"
+     db.append_message(key, "assistant", content="reply A")  # turn A concludes; the drain never runs
+ 
+@@ -109,10 +113,10 @@
+         db.append_message(key, "user", content="prompt A")
+         _busy(session)
+         session["attached_images"] = ["/tmp/b.png"]  # non-mergeable: two separate envelopes
+-        assert server._handle_busy_submit("r1", sid, session, "prompt B DRAIN-RESTART-B", "ws-1",
++        assert server._handle_busy_submit("r1", sid, session, "prompt B DRAIN-RESTART-B", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+         session["attached_images"] = ["/tmp/c.png"]
+-        assert server._handle_busy_submit("r2", sid, session, "prompt C DRAIN-RESTART-C", "ws-1",
++        assert server._handle_busy_submit("r2", sid, session, "prompt C DRAIN-RESTART-C", _TRANSPORT,
+                                           queued=True, display_kind=None)["result"]["status"] == "queued"
+         db.append_message(key, "assistant", content="reply A")
+         with session["history_lock"]:

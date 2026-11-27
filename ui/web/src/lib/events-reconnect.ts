@@ -10,7 +10,6 @@ import { reconnectBackoffDelayMs } from '@sci/shared'
 
 export const EVENTS_RECONNECT_BASE_MS = 1_000
 export const EVENTS_RECONNECT_MAX_MS = 30_000
-export const EVENTS_MAX_RECONNECT_ATTEMPTS = 15
 /** Bound ticket minting plus the WebSocket opening handshake. */
 export const EVENTS_CONNECT_TIMEOUT_MS = 15_000
 
@@ -74,10 +73,6 @@ export function eventsReconnectingMessage(delayMs: number): string {
 export function eventsRejectedMessage(code: number): string {
   void code
   return `${EVENTS_FEED_PREFIX}stopped (your login expired). Reload the page to resume.`
-}
-
-export function eventsGaveUpMessage(): string {
-  return `${EVENTS_FEED_PREFIX}stopped after ${EVENTS_MAX_RECONNECT_ATTEMPTS} reconnect attempts. Click Reconnect side panel, or reload the page.`
 }
 
 /** True for the auth-rejection message, which needs a Reload button rather than Reconnect. */

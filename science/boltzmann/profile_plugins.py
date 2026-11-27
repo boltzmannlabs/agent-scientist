@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
-from .host import prototype_root
+from .host import owns_home
 
 
 def _is_link(path):
@@ -47,7 +47,7 @@ def installed_links(home,services):
             name=Path(service['name'])
             if not name.parts or name.is_absolute() or '..' in name.parts:raise ValueError('Invalid plugin destination.')
             source=Path(raw).resolve(strict=True)
-            if not source.is_dir() or not source.is_relative_to(prototype_root()/'data'):
+            if not source.is_dir() or not owns_home(source):
                 raise ValueError('Selected plugin code must belong to this independent installation.')
             if not any((source/filename).is_file() for filename in ('plugin.yaml','plugin.yml','plugin.json')):
                 raise ValueError('Selected plugin has no native manifest.')

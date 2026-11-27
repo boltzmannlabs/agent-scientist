@@ -12,7 +12,7 @@ const BUILTIN: Record<string, keyof Translations["app"]["nav"]> = {
   "/profiles": "profiles",
   "/config": "config",
   "/env": "keys",
-  "/manual": "documentation",
+  "/docs": "documentation",
 };
 
 // Built-in routes without an i18n nav key. Keep these in sync with the

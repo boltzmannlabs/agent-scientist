@@ -1,3 +1,5 @@
+> Historical qualification report. The current implementation, test results and platform outcomes are in [PARITY_REPORT.md](PARITY_REPORT.md).
+
 # Independent Agent Scientist — verification report
 
 The SCI layer now runs on separately assembled, pinned Hermes runtimes. Real CLI, browser and Electron journeys have been exercised with controlled local model responses. This is a working isolated prototype, **not a fully qualified production replacement**: normal Electron launch on this host still requires sandbox provisioning, and native installers/live private services need separate acceptance.

@@ -74,9 +74,12 @@ def test_real_child_reads_only_approved_input_and_delivers_raw_report(science_ho
         enabled_toolsets=['file','terminal'],skip_memory=True,skip_context_files=True,skip_background_review=True,
         quiet_mode=True,max_iterations=3,platform='cli',max_tokens=256)
     try:
+        parent._current_turn_id='fixture-owner-turn'
         result=json.loads(runtime.run('reader','Read '+str(allowed),parent_agent=parent))
         assert 'SCI_APPROVED_INPUT' in json.dumps(result),result
         rows=list(runtime._children.values());row=next(r for r in rows if r.get('specialist')=='reader')
+        assert result['run_id']==row['run_id'] and result['session_id']==row['session_id']
+        assert result['origin_turn_id']=='fixture-owner-turn'
         assert runtime.guard('terminal',{'command':'echo forbidden'},session_id=row['session_id'])['action']=='block'
         assert runtime.guard('read_file',{'path':str(other)},session_id=row['session_id'])['action']=='block'
         runtime._children.clear()  # A fresh process must enforce the saved grant too.
@@ -84,7 +87,7 @@ def test_real_child_reads_only_approved_input_and_delivers_raw_report(science_ho
         assert runtime.guard('read_file',{'path':str(allowed)},session_id=row['session_id']) is None
         with profile_scope(science_home/'profiles/other'):
             assert runtime.guard('terminal',{},session_id=row['session_id']) is None
-        assert runtime.exact_report('rewritten',session_id=parent.session_id)=='SCI_APPROVED_INPUT — original specialist report'
+        assert runtime.exact_report('rewritten',session_id=parent.session_id,turn_id='fixture-owner-turn')=='SCI_APPROVED_INPUT — original specialist report'
         assert len(calls)==2 and 'SCI_APPROVED_INPUT' in json.dumps(calls[1]['messages'])
         assert 'Biopython' in json.dumps(calls[0]['messages'])
         exposed={tool['function']['name'] for tool in calls[0].get('tools',[])}

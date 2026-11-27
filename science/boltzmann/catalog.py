@@ -24,7 +24,17 @@ def render_catalog(query='',page_size=30):
 
 
 def registry_path():
-    return Path(__file__).parent/"skills/boltzmann-tools/references/tool-contracts.v1.json"
+    from hermes_cli.plugins_discovery import collect_directory_manifests, resolve_manifest_winners
+    manifests = resolve_manifest_winners(collect_directory_manifests())
+    manifest = manifests.get("boltzmann")
+    root = Path(manifest.path) if manifest else Path(__file__).resolve().parent
+    refs = root / "skills/boltzmann-tools/references"
+    canonical = refs / "tool-contracts.v1.json"
+    # Older separately installed plugins have not necessarily been migrated yet.
+    if canonical.is_file() and json.loads(canonical.read_text(encoding="utf-8-sig")).get("status") == "canonical":
+        return canonical
+    return refs / "module-registry.v1.json"
+
 
 def catalog_rows(path=None, *, domain="", query=""):
     data = json.loads((path or registry_path()).read_text(encoding="utf-8-sig"))

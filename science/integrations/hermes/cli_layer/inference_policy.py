@@ -4,10 +4,10 @@ from functools import wraps
 
 def active(config=None):
     from hermes_constants import get_hermes_home,get_default_hermes_root
-    from plugins.boltzmann.host import prototype_root
+    from plugins.boltzmann.host import owns_home
     from hermes_cli.config import read_user_config_raw
     home=get_hermes_home().resolve()
-    if not home.is_relative_to(prototype_root()/'data'):return False
+    if not owns_home(home):return False
     root=get_default_hermes_root(home=home)
     # The effective reader may be serving native last-known-good recovery. Re-reading
     # a broken root file here would defeat that contract, including for non-SCI homes.
@@ -17,13 +17,12 @@ def active(config=None):
 
 def config_view(config,*,home=None):
     from hermes_constants import get_hermes_home
-    if home is not None and home.resolve()!=get_hermes_home().resolve():
-        from plugins.boltzmann.host import profile_scope,prototype_root
-        if not home.resolve().is_relative_to(prototype_root()/'data'):return config
-        with profile_scope(home):return config_view(config)
-    from plugins.boltzmann.host import prototype_root
-    if not get_hermes_home().resolve().is_relative_to(prototype_root()/'data'):
-        return config
+    from plugins.boltzmann.host import owns_home,profile_scope
+    current=get_hermes_home().resolve()
+    owner=home.resolve() if home is not None else current
+    if not owns_home(owner):return config
+    if owner!=current:
+        with profile_scope(owner):return config_view(config)
     # Service-owned credentials and transports must not become named custom routes.
     # The service reads its endpoint settings from raw config; preserve native revocation.
     from providers import get_provider_profile
@@ -71,6 +70,27 @@ def credential(provider):
     if not active() or provider!='openai-codex':return None
     from .auth_codex_shared import external_credentials
     return external_credentials(read_only=True)
+
+
+def provider_available(provider):
+    """Expose shared authentication to pickers without copying credentials into profiles."""
+    if not active() or provider!='openai-codex':return False
+    from hermes_constants import get_hermes_home,get_default_hermes_root
+    from .shared_llm import _read_main_scope
+    from hermes_cli import auth
+    from agent.credential_pool import load_pool
+
+    main=get_default_hermes_root(home=get_hermes_home())
+    with _read_main_scope(main):
+        state=auth._load_auth_store().get('providers',{}).get('openai-codex') or {}
+        if state.get('external_codex_home'):
+            try:return credential(provider) is not None
+            except auth.AuthError:return False
+        try:
+            pool=load_pool(provider)
+            return pool.has_credentials() and pool.has_available()
+        except Exception:
+            return bool(state)
 
 
 def runtime_override(provider,*,explicit_api_key=None,explicit_base_url=None):

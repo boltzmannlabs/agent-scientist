@@ -30,8 +30,19 @@ def main(argv=None):
     version=parser.parse_args(argv).version
     build=BASE/'builds'/version
     core=venv_python(BASE/'environments'/version)
-    out=BASE/'environments'/(version+'-science')
     requirements=installed_requirements(core)+['gemmi>=0.7.5,<0.8','rdkit>=2026.9.1,<2027']
+    vendor=ROOT/'science/vendor/agriformulations'
+    from vendor_wheel import formulation_wheel
+    wheel,wheel_sha=formulation_wheel(vendor,BASE/'cache')
+    requirements.append('sci-agriformulations @ '+wheel.as_uri()+'#sha256='+wheel_sha)
+    identity={'requirements':requirements,'lock':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest(),
+        'commit':json.loads((build/'.sci-build.json').read_text())['commit'],'wheel_sha256':wheel_sha}
+    digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+    out=BASE/'environments'/(version+'-science-'+digest[:16])
+    target=BASE/'environments'/f'{version}.json'
+    current=json.loads(target.read_text()) if target.exists() else {}
+    if current.get('dependency_fingerprint')==digest and venv_python(out).is_file():
+        print('Managed scientific environment already matches the package inputs.');return 0
     evidence=BASE/'evidence';evidence.mkdir(parents=True,exist_ok=True)
     (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
     env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
@@ -41,12 +52,15 @@ def main(argv=None):
     request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+
         '\nprint(pm.build_requirements_environment(requirements,out=Path('+repr(str(out))+
         '),cache=Path('+repr(str(BASE/'cache/python'))+'),explicit=True,lock=Path('+repr(str(build/'uv.lock'))+')))\n')
-    result=subprocess.run([str(core),str(request)],cwd=build,env=env)
-    if result.returncode:return result.returncode
-    record={'python':str(venv_python(out)),'source_lock':str(build/'uv.lock'),
+    marker=out/'.sci-dependency-input.json'
+    if not (venv_python(out).is_file() and marker.is_file() and json.loads(marker.read_text())==identity):
+        result=subprocess.run([str(core),str(request)],cwd=build,env=env)
+        if result.returncode:return result.returncode
+        marker.write_text(json.dumps(identity,indent=2)+'\n');marker.chmod(0o600)
+    record={'dependency_fingerprint':digest,'python':str(venv_python(out)),'source_lock':str(build/'uv.lock'),
             'source_commit':json.loads((build/'.sci-build.json').read_text())['commit'],
             'source_lock_sha256':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest()}
-    target=BASE/'environments'/f'{version}.json';temporary=target.with_suffix('.json.tmp')
+    temporary=target.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(record,indent=2)+'\n');temporary.chmod(0o600);temporary.replace(target)
     return 0
 

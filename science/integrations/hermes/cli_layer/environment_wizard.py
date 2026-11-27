@@ -30,3 +30,28 @@ def bind_cancellation(cli,kb):
     def cancel(event):
         cli._sci_setup_cancel.set()
         event.app.invalidate()
+
+
+def prepare(ui, seed, destination):
+    """Review the inherited backend before final publication; never fall back to host."""
+    from copy import deepcopy
+    from hermes_cli.config import DEFAULT_CONFIG
+    from plugins.boltzmann.services import environment
+    from plugins.boltzmann.profile_environment import prepare as inspect, ImageUnavailable
+    terminal = deepcopy(DEFAULT_CONFIG.get('terminal', {}))
+    terminal.update(deepcopy(seed.get('terminal', {})))
+    removed = [name for name in ('docker_volumes', 'docker_extra_args', 'env_passthrough',
+               'docker_forward_env', 'credential_files', 'docker_env') if terminal.get(name)]
+    prepared = environment({'terminal': terminal}, destination)
+    if removed:
+        ui.show('Source mount/credential forwarding settings are not copied: ' + ', '.join(removed))
+    if prepared.get('backend', 'local') == 'local':
+        ui.show('Environment: existing host software, separate project workspace. This is profile separation, '
+                'not OS-level filesystem isolation. No software will be installed.')
+        return prepared
+    ui.show(f'Environment: Docker image {prepared.get("docker_image")}; separate container/workspace; no source credential mounts.')
+    while True:
+        try:
+            return inspect(prepared)
+        except ImageUnavailable as error:
+            recover(ui, error)

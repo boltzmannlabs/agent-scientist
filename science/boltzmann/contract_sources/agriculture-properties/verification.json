@@ -50,5 +50,19 @@
     "worker_runtime_identifiers_in_public_payload": false,
     "credits_used": 25
   },
-  "contract_correction": "Node API requires a SMILES string instead of an array; tested direct payload explicitly includes input_csv as an empty string. Earlier failed attempts remain unresolved."
+  "contract_correction": "Node API requires a SMILES string instead of an array; tested direct payload explicitly includes input_csv as an empty string. Earlier failed attempts remain unresolved.",
+  "backend_repair_report": {
+    "date": "2026-11-13",
+    "source": "tool owner in conversation",
+    "reported_fixed": true,
+    "independently_verified": false,
+    "verification_check": {
+      "job_name": "global_agriculture_properties",
+      "doc_id": "6af5af253fb9b718021334e2",
+      "status": "unknown",
+      "authorization_required": true,
+      "service_message": "You don't have permission to perform this action",
+      "new_submissions": 0
+    }
+  }
 }

@@ -1,0 +1,104 @@
+--- a/hermes_cli/cli_info_mixin.py
++++ b/hermes_cli/cli_info_mixin.py
+@@ -714,6 +714,10 @@
+             print(f"  {line}")
+         print()
+ 
++    def _usage_print(self, text=""):
++        """Wrapper output seam for an ordered, command-safe usage report."""
++        print(text)
++
+     def _show_usage(self):
+         """Rate limits + session token usage (when a live agent exists) + Nous credits.
+ 
+@@ -729,7 +733,7 @@
+             if self._print_nous_credits_block():
+                 self._print_usage_cta()
+             elif not shown:
+-                print(fallback)
++                self._usage_print(fallback)
+ 
+         if not self.agent:
+             _credits_or(t("cli.shared.no_active_agent"))
+@@ -743,9 +747,9 @@
+         rl_state = agent.get_rate_limit_state()
+         if rl_state and rl_state.has_data:
+             from agent.rate_limit_tracker import format_rate_limit_display
+-            print()
+-            print(format_rate_limit_display(rl_state))
+-            print()
++            self._usage_print()
++            self._usage_print(format_rate_limit_display(rl_state))
++            self._usage_print()
+ 
+         input_tokens = getattr(agent, "session_input_tokens", 0) or 0
+         output_tokens = getattr(agent, "session_output_tokens", 0) or 0
+@@ -758,10 +762,10 @@
+ 
+         def _label_row(key: str, value: str) -> None:
+             # Labels are re-padded here (not in the catalog) so translated widths still align.
+-            print(f"  {t(key):<26} {value}")
+-
+-        print(f"  {t('cli.usage.header_session')}")
+-        print(f"  {'─' * 40}")
++            self._usage_print(f"  {t(key):<26} {value}")
++
++        self._usage_print(f"  {t('cli.usage.header_session')}")
++        self._usage_print(f"  {'─' * 40}")
+         _label_row("cli.usage.label_model", str(agent.model))
+         _label_row("cli.usage.label_input_tokens", f"{input_tokens:>10,}")
+         _label_row("cli.usage.label_output_tokens", f"{output_tokens:>10,}")
+@@ -772,14 +776,14 @@
+         _label_row("cli.usage.label_total_tokens", f"{agent.session_total_tokens:>10,}")
+         _label_row("cli.usage.label_api_calls", f"{calls:>10,}")
+         _label_row("cli.usage.label_session_duration", f"{elapsed:>10}")
+-        print(f"  {'─' * 40}")
++        self._usage_print(f"  {'─' * 40}")
+         from agent.context_breakdown import context_display_source
+         mark = "~" if context_display_source(compressor) != "provider_usage" else ""
+         from agent.context_pin import agent_context_suffix
+         pin_suffix = agent_context_suffix(agent)  # " (pinned)" / " (fallback)"
+-        print(f"  {t('cli.usage.label_current_context'):<17} {mark}{last_prompt:,} / {ctx_len:,} ({mark}{pct:.0f}%){pin_suffix}")
+-        print(f"  {t('cli.usage.label_messages'):<17} {len(self.conversation_history)}")
+-        print(f"  {t('cli.usage.label_compressions'):<17} {compressor.compression_count}")
++        self._usage_print(f"  {t('cli.usage.label_current_context'):<17} {mark}{last_prompt:,} / {ctx_len:,} ({mark}{pct:.0f}%){pin_suffix}")
++        self._usage_print(f"  {t('cli.usage.label_messages'):<17} {len(self.conversation_history)}")
++        self._usage_print(f"  {t('cli.usage.label_compressions'):<17} {compressor.compression_count}")
+ 
+         self._print_account_limits()
+ 
+@@ -817,9 +821,9 @@
+         account_lines = [f"  {line}" for line in render_account_usage_lines(account_snapshot)]
+         if not account_lines:
+             return False
+-        print()
++        self._usage_print()
+         for line in account_lines:
+-            print(line)
++            self._usage_print(line)
+         return True
+ 
+     def _show_insights(self, command: str = "/insights"):
+--- a/hermes_cli/cli_render.py
++++ b/hermes_cli/cli_render.py
+@@ -784,7 +784,9 @@
+                 _record_output_history(text, force=True)
+             paint()
+         return _paint
+-    paint_pt = _painted(lambda: _pt_print(_ansi_with_raw(text, raw)))
++    app = None
++    paint_pt = _painted(lambda: _pt_print(_ansi_with_raw(text, raw),
++        **({"color_depth": app.color_depth} if app is not None else {})))
+     paint_fallback = _painted(lambda: _pt_print_ansi(text, raw))
+ 
+     try:
+@@ -826,7 +828,8 @@
+         from prompt_toolkit.formatted_text import to_formatted_text
+         from prompt_toolkit.renderer import print_formatted_text as _paint_formatted_text
+         from prompt_toolkit.styles import Style
+-        _paint_formatted_text(app.output, to_formatted_text(_ansi_with_raw(text, raw)) + [("", "\n")], Style([]))
++        _paint_formatted_text(app.output, to_formatted_text(_ansi_with_raw(text, raw)) + [("", "\n")],
++                              Style([]), color_depth=app.color_depth)
+     paint_now = _painted(_print_now)
+ 
+     def _schedule():

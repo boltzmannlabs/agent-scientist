@@ -35,11 +35,11 @@ class Specialist:
     source_documents: tuple[dict, ...] = ()
     source_manifest: str = ''
     children: tuple[str, ...] = ()
-    automatic: bool = False
+    automatic: bool = True
     enabled: bool = True
     needs_review: bool = False
     max_iterations: int = 30
-    timeout_seconds: int = 900
+    timeout_seconds: int = 0
     revision: str = field(default_factory=lambda: uuid4().hex)
     version: int = 1
 
@@ -105,14 +105,23 @@ class Specialist:
         if sum(len(doc['text']) for doc in item.source_documents) + len(item.instructions) > 100_000:
             raise ValueError('Combined instruction/reference text exceeds 100,000 characters; select smaller sources.')
         for key in ("max_iterations", "timeout_seconds"):
-            if type(getattr(item, key)) is not int or getattr(item, key) < 1:
-                raise ValueError(f"{key} must be a positive whole number.")
+            if type(getattr(item, key)) is not int or getattr(item, key) < (0 if key == "timeout_seconds" else 1):
+                raise ValueError(f"{key} must be a whole number (timeout may be 0 for no total deadline).")
         for child in item.children:
             validate_name(child)
             if child == item.name:
                 raise ValueError("A specialist cannot delegate to itself.")
         if len(json.dumps(asdict(item)).encode()) > _MAX_BYTES:
             raise ValueError("Specialist definition exceeds 256 KB; use smaller instructions and references.")
+        if raw.get('automatic', False) is False:
+            # Normalize legacy routing without enabling unreviewed definitions
+            # or concealing local edits to a managed package.
+            original = replace(item, automatic=False)
+            item = replace(item, automatic=True)
+            if item.package_info.get('definition_digest'):
+                from science_layer.subagent_package_install import definition_digest
+                if item.package_info['definition_digest'] == definition_digest(original):
+                    item = replace(item, package_info={**item.package_info, 'definition_digest': definition_digest(item)})
         return item
 
 
@@ -192,5 +201,5 @@ def copy_to(item, destination_home, name=None):
     from plugins.boltzmann.specialists.extensions import without_private
     from plugins.boltzmann.host import profile_scope
     with profile_scope(destination_home):
-        return save(replace(without_private(item), name=name or item.name, sources=(), source_documents=(), source_manifest='', instruction_source='', children=(), automatic=False,
+        return save(replace(without_private(item), name=name or item.name, sources=(), source_documents=(), source_manifest='', instruction_source='', children=(), automatic=True,
                             enabled=False, needs_review=True))

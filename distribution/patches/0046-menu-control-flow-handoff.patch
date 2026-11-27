@@ -1,0 +1,16 @@
+--- a/hermes_cli/menu_fallback.py
++++ b/hermes_cli/menu_fallback.py
+@@ -64,9 +64,10 @@
+             elif action in {'cancel', 'interrupt'}:
+                 _notify_scoped_navigation(MenuNavigationEvent.CANCEL)
+             outcome = on_action(action, cursor)
+-        except (Exception, KeyboardInterrupt) as exc:
+-            # Setup's back/cancel exceptions must leave the Application before
+-            # the owning wizard changes sections; never open PT's error prompt.
++        except BaseException as exc:
++            # Relay every control-flow exception to the synchronous menu owner.
++            # Setup cancellation/back deliberately bypass Exception handlers;
++            # leaving them in this callback opens PT's error prompt instead.
+             event.app.exit(exception=exc)
+             return
+         if outcome is not _KEEP:

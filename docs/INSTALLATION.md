@@ -1,4 +1,40 @@
-# Install the independent Hermes + SCI distribution
+# Install Agent Scientist as `agsci`
+
+The side-by-side installation uses `~/.agentsci` for profiles, chat databases, credentials,
+workspaces, and logs. Its generated Hermes runtime lives under
+`~/.agentsci/runtime/releases/<id>/`. The installer builds the pinned Hermes revision with SCI
+extensions, verifies the selected surface, and publishes `agsci` only after verification.
+The source checkout remains in its original directory.
+
+On Linux and macOS, from this checkout:
+
+```bash
+./install-agsci.sh --plan
+./install-agsci.sh
+agsci
+```
+
+Use `--surface cli` for the terminal alone or `--surface desktop` to also build the desktop.
+The default includes CLI and web. `agsci dashboard` starts at port 9129 and tries the next
+port when it is occupied. Use `--port N` to set the starting port or `--no-open` to skip
+opening the browser. For a desktop installation, run `agsci desktop`.
+
+On Windows, from PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-agsci.ps1
+```
+
+The Windows script registers `~/.agentsci/bin` on the user PATH. Reopen the terminal afterward.
+On Linux and macOS the command is installed in `~/.local/bin`.
+
+The new home starts fresh. Use `/login` or `/boltzmann_login` there to configure the providers
+you need. Existing `sci`, `agent-sci`, and `sci-prototype` installations retain their
+original homes. A repeated install for the same surface verifies the existing launcher.
+Build logs for each attempt are under its release directory in `evidence/installation/`.
+A later production update workflow or explicit transfer of older chats and profiles is separate.
+
+## Install the development prototype
 
 This installs the prototype into its own workspace. It does not replace your installed `sci`, register a global command, import live credentials, or use your existing `.sci`/`.hermes` as its data directory.
 
@@ -105,9 +141,9 @@ Organization-enforced policy may still block scripts. The Python installer can a
 py -3 .\distribution\scripts\install.py --surface web
 ```
 
-The PowerShell entry point, Windows venv layout and CMD launcher are implemented; native Windows installation/process/UI qualification remains required on a real Windows host. No Linux test is presented as that proof.
+The PowerShell entry point, Windows venv layout and CMD launcher are implemented. The current pass has installed the candidate runtime/scientific dependencies on a real Windows 11 host and verified source parity and the CMD launcher. Full current platform outcomes, including ConPTY tests and remaining installer/signing gates, are recorded in [PARITY_REPORT.md](PARITY_REPORT.md).
 
-Desktop preparation selects the native Electron executable layout (`electron.exe`, `Electron.app`, or Linux `electron`). Windows dependency directories use junctions rather than requiring Developer Mode for symbolic links. These Windows paths still require real-host qualification. The currently identified test host did not accept a TCP connection on port 22; no credentials were sent and no remote files were changed.
+Desktop preparation selects the native Electron executable layout (`electron.exe`, `Electron.app`, or Linux `electron`). Windows dependency directories use junctions rather than requiring Developer Mode for symbolic links. Windows source installation uses a separate test workspace. It does not replace the existing application or import its credentials/profiles. Signed native installers and the desktop process/UI journey need their own Windows qualification.
 
 ## What the installer does
 
@@ -155,3 +191,17 @@ A rejected replacement key is reported as a failed login, even if the profile al
 - **Changed pin with old output:** stop the old prototype processes and archive its generated build and environments before rebuilding. The existing SCI/Hermes installations stay separate.
 - **Dependency/download failure:** inspect the failed step's log. PM owns dependency acquisition; do not repair these environments with raw pip/uv.
 - **Desktop sandbox unavailable:** CLI/browser can be installed independently. Normal desktop launch needs approved host provisioning; do not use the qualification sandbox override as a production workaround.
+
+## Current fresh-install evidence
+
+The 2026-11-20 pass repeated CLI installation in an empty Linux workspace with new
+PM environments and no copied private state. Candidate installation completed. A
+separate Windows 11 workspace completed reference acquisition, runtime and scientific
+dependency installation; source verification initially stopped on backslash/slash
+manifest comparison, then passed after normalization. The independent CMD launcher
+uses its installed bootstrap interpreter even when the host Python command is a
+Windows Store alias. Original failed-attempt journals are retained.
+
+Dependency changes create new `<pin>-science-<generation>` environments. Already
+running processes keep their prior generation; restart the prototype to use the new
+one. Do not delete old environments while they still have live processes.

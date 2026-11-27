@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useProfileScope } from "@/contexts/useProfileScope";
 import { H2 } from "@sci/ui/ui/components/typography/h2";
 import { Card, CardContent } from "@sci/ui/ui/components/card";
 import { Badge } from "@sci/ui/ui/components/badge";
@@ -33,6 +34,7 @@ const emptyServiceDraft: ServiceDraft = {
 
 export default function ProfileBuilderPage() {
   const navigate = useNavigate();
+  const { setProfile } = useProfileScope();
   const { toast, showToast } = useToast();
   const [step, setStep] = useState<Step>("Project");
   const [options, setOptions] = useState<NativeScienceProfileOptions | null>(null);
@@ -84,6 +86,19 @@ export default function ProfileBuilderPage() {
     return Boolean(draft?.discoveryToken && draft.selectedTools.length);
   }) && selectedPlugins.every(service => serviceDrafts[service.key]?.approveScope) &&
     (!boltzmann || Boolean(boltzmannKey.trim() || boltzmann.credential_ready) && approveBoltzmannValidation);
+  const incompleteServices = selectedServices.flatMap(service => {
+    const draft = serviceDrafts[service.key];
+    if (service.kind === "mcp" && !draft?.discoveryToken) return [`${service.name}: connect and discover its tools.`];
+    if (service.kind === "mcp" && !draft?.selectedTools.length) return [`${service.name}: select at least one discovered tool.`];
+    if (service.kind === "plugin" && !draft?.approveScope) return [`${service.name}: approve its complete plugin permission scope.`];
+    return [];
+  });
+  if (boltzmann && !(boltzmannKey.trim() || boltzmann.credential_ready)) {
+    incompleteServices.push("Boltzmann: provide an API key.");
+  }
+  if (boltzmann && !approveBoltzmannValidation) {
+    incompleteServices.push("Boltzmann: approve read-only API-key validation.");
+  }
 
   function updateService(key: string, update: Partial<ServiceDraft>) {
     setServiceDrafts(previous => ({ ...previous, [key]: { ...emptyServiceDraft, ...previous[key], ...update } }));
@@ -161,7 +176,8 @@ export default function ProfileBuilderPage() {
   async function activateCreated() {
     if (!created) return;
     try {
-      await api.setActiveProfile(created.name);
+      const { active } = await api.setActiveProfile(created.name);
+      setProfile(active);
       navigate("/chat");
     } catch (error) {
       showToast(`Profile created, but activation failed: ${errorMessage(error)}`, "error");
@@ -169,7 +185,7 @@ export default function ProfileBuilderPage() {
   }
 
   const stepIndex = STEPS.indexOf(step);
-  const canContinue = step === "Project" ? validName : step === "Review" ? readyToSave : true;
+  const canContinue = step === "Project" ? validName : step === "Tools" ? readyToSave : true;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 p-4 pb-12">
@@ -264,6 +280,10 @@ export default function ProfileBuilderPage() {
               })}
               {!filteredServices.length && <p className="rounded border border-border p-4 text-sm text-muted-foreground">No prepared integrations are available. Add/configure an MCP server or plugin first; this wizard will not invent a connector.</p>}
             </div>
+            {selectedServices.length > 0 && incompleteServices.length > 0 && <div role="status" className="rounded border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">
+              <p className="font-medium">Complete these access steps before continuing:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">{incompleteServices.map(issue => <li key={issue}>{issue}</li>)}</ul>
+            </div>}
             <p className="text-xs text-muted-foreground">Selected service connections are copied into the new profile only after final review. Existing profile configuration is unchanged.</p>
           </div>}
 
@@ -288,20 +308,26 @@ export default function ProfileBuilderPage() {
             <dl className="grid gap-3 rounded border border-border p-4 text-sm md:grid-cols-[150px_1fr]">
               <dt className="text-muted-foreground">Name</dt><dd>{name}</dd>
               <dt className="text-muted-foreground">Science skills</dt><dd>{selectedSkills.length ? selectedSkills.join(", ") : "None"}</dd>
-              <dt className="text-muted-foreground">Services/tools</dt><dd>{selectedServices.length ? selectedServices.map(service => `${service.name} (${service.kind === "mcp" ? serviceDrafts[service.key]?.selectedTools.length + " selected tools" : "plugin-wide access"})`).join("; ") : "None"}</dd>
+              <dt className="text-muted-foreground">Services/tools</dt><dd>{selectedServices.length ? selectedServices.map(service => {
+                const count = serviceDrafts[service.key]?.selectedTools.length || 0;
+                return service.kind === "mcp" ? `${service.name} (${count ? `${count} selected tools` : "no tools selected — setup incomplete"})` : `${service.name} (plugin-wide access)`;
+              }).join("; ") : "None"}</dd>
               <dt className="text-muted-foreground">Sources/access</dt><dd>{sources.length ? sources.map(source => `${source.location} [${source.access}]`).join("; ") : "None"}</dd>
               <dt className="text-muted-foreground">Environment</dt><dd>{options.environment.backend}{options.environment.backend === "docker" && options.environment.docker_image ? ` · ${options.environment.docker_image}` : ""}</dd>
               <dt className="text-muted-foreground">Persona/login</dt><dd>Scientific persona supplied automatically · shared LLM login reused</dd>
             </dl>
             {options.environment.backend === "local" && <p className="rounded border border-amber-400/30 bg-amber-400/5 p-3 text-xs text-amber-100">Local execution uses the host's existing software and a separate workspace. This is profile separation, not OS-level filesystem isolation. No software is installed.</p>}
             {options.environment.backend === "docker" && <label className="flex items-start gap-2 rounded border border-border p-3 text-sm"><Checkbox checked={approveImageDownload} onCheckedChange={value => setApproveImageDownload(Boolean(value))} /><span>Approve downloading the configured Docker image if it is missing. Downloaded layers may remain if creation is cancelled.</span></label>}
-            {!readyToSave && <p role="alert" className="text-sm text-amber-200">Finish MCP discovery and explicit tool selection, approve each selected plugin's complete scope, and approve Boltzmann validation if selected.</p>}
+            {!readyToSave && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">
+              <div><p className="font-medium">Profile setup is incomplete:</p><ul className="mt-1 list-disc pl-5">{incompleteServices.map(issue => <li key={issue}>{issue}</li>)}</ul></div>
+              <Button type="button" outlined onClick={() => setStep("Tools")}>Return to Tools</Button>
+            </div>}
             <p className="text-xs text-muted-foreground">Existing configuration and history stay unchanged. Missing scientific software does not block saving; prerequisites are reported for setup. No research job will be run.</p>
           </div>}
 
           <div className="flex items-center justify-between border-t border-border pt-4">
             <Button type="button" ghost disabled={stepIndex === 0 || creating} onClick={() => setStep(STEPS[stepIndex - 1])}>Back</Button>
-            {step !== "Review" ? <Button type="button" disabled={!canContinue} onClick={() => setStep(STEPS[stepIndex + 1])}>Continue</Button> : <Button type="button" disabled={!readyToSave || creating || !validName} onClick={() => void handleCreate()}>{creating ? "Creating profile…" : "Create profile"}</Button>}
+            {step !== "Review" ? <div className="flex flex-col items-end gap-1"><Button type="button" disabled={!canContinue} onClick={() => setStep(STEPS[stepIndex + 1])}>Continue</Button>{step === "Tools" && !canContinue && <span className="text-right text-xs text-muted-foreground">Complete the selected services above first.</span>}</div> : <Button type="button" disabled={!readyToSave || creating || !validName} onClick={() => void handleCreate()}>{creating ? "Creating profile…" : "Create profile"}</Button>}
           </div>
         </CardContent></Card>
       </>}

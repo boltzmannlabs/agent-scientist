@@ -26,9 +26,10 @@ an interactive session, not a plain-text list of questions. Batch independent
 questions in one form. Use documented choices for enum fields and open-ended
 questions for text, numbers and file paths; never invent scientific options.
 Reuse explicit inputs already given; do not ask for CCO or its input mode again.
-If clarify is unavailable or its result is undelivered, explain that the input
-dialog is unavailable and ask in plain text. A skipped, cancelled or timed-out
-question is not an answer or approval; stop work that depends on that input.
+If clarify is unavailable or undelivered, explain and ask in plain text.
+An unanswered question is not an answer or approval; only a YOLO policy_response
+can supply supported defaults.
+Follow clarify's YOLO policy; explicit false keeps a requested validation gate.
 
 For random-antibody requests, start with
 references/modules/protein-antibody-generation.md. Preserve the requested
@@ -39,9 +40,13 @@ When the contract matches the requested inputs/outputs, use Boltzmann plugin too
 Supporting skills may prepare/validate data, never switch providers or install a
 local generator. Do not inspect GPUs before choosing the execution provider.
 
-If the session cannot discover the required plugin tools or boltzmann:tools,
-stop and explain the missing setup/session access; request a restart of sci-prototype
-after /add_boltzmann. Do not treat deferred activation as 'no suitable tool exists'.
+If boltzmann:tools is missing while this profile is authorized, stop and report a
+workflow registration/setup problem. Do not ask for /boltzmann_login or a new key
+to fix missing instructions. The execution gateway needs its plugin registration
+reloaded, or a gateway restart when idle; /new or reopening a terminal alone does
+not restart a gateway. Explicitly disabled skills must stay disabled.
+If required tools were just enabled, start /new to load the saved selection.
+Do not treat deferred activation as 'no suitable tool exists'.
 If authentication fails, a contract is blocked, or inputs are missing, explain
 the blocker; do not silently switch providers. Get approval before alternative
 scientific execution unless the user explicitly requested that alternative.

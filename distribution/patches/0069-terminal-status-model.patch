@@ -1,0 +1,19 @@
+--- a/hermes_cli/cli_status_bar_mixin.py
++++ b/hermes_cli/cli_status_bar_mixin.py
+@@ -190,11 +190,14 @@
+             return ""
+         return f"✓ {format_duration_compact(max(0.0, time.time() - last_finished_at))}"
+ 
++    def _status_bar_model_name(self) -> str:
++        # The agent reports the model that actually ran, including fallbacks.
++        return getattr(getattr(self, "agent", None), "model", None) or self.model or t("cli.shared.unknown")
++
+     def _get_status_bar_snapshot(self) -> dict[str, Any]:
+         from cli import _reverse_alias_for_display, datetime, format_duration_compact
+         agent = getattr(self, "agent", None)
+-        # Prefer the agent's model name — it updates on fallback; self.model never changes.
+-        model_name = (getattr(agent, "model", None) or self.model or t("cli.shared.unknown"))
++        model_name = self._status_bar_model_name()
+         # Friendly display: reverse-alias from config ``model_aliases:`` first (turns long
+         # Palantir RIDs into the user's short name), else slash/length truncation.
+         model_short = _reverse_alias_for_display(model_name)

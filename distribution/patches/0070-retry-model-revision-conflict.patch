@@ -1,0 +1,22 @@
+--- a/hermes_cli/gateway_agent.py
++++ b/hermes_cli/gateway_agent.py
+@@ -328,7 +328,18 @@
+         snapshot = self.connection.call("session.resume", session_id=self.session_id)
+         fence = dict(session_id=self.session_id, operation="model", expected_revision=snapshot["revision"],
+                      expected_generation=snapshot["execution_generation"])
+-        result = self.connection.call("session.mutate", request_id=uuid.uuid4().hex, payload=payload, **fence) or {}
++        try:
++            result = self.connection.call("session.mutate", request_id=uuid.uuid4().hex, payload=payload, **fence) or {}
++        except GatewayRPCError as exc:
++            if str(exc) != "revision_conflict":
++                raise
++            # A finishing turn can advance the revision while leaving the route generation intact.
++            # The owner refused this write. Refresh its revision once while keeping the same generation fence.
++            latest = self.connection.call("session.resume", session_id=self.session_id)
++            if latest["execution_generation"] != fence["expected_generation"]:
++                raise
++            fence["expected_revision"] = latest["revision"]
++            result = self.connection.call("session.mutate", request_id=uuid.uuid4().hex, payload=payload, **fence) or {}
+         if result.get("status") == "confirmation_required":
+             if self.model_confirm_callback is None:
+                 raise GatewayClientError(model_refusal_text(result))

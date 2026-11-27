@@ -4,7 +4,7 @@ from pathlib import Path
 import json,os,uuid
 from .host import get_home,mkdir_private,storage_lock,atomic_json_write,atomic_write_bytes
 
-_ALLOWED={'config.yaml','.env','plugin-data/agent-plugin-boltzmann-07d90381/state.json'}
+_ALLOWED={'config.yaml','SOUL.md','.env','plugin-data/agent-plugin-boltzmann-07d90381/state.json'}
 _LIMIT=16*1024*1024
 
 def digest(data):return sha256(data).hexdigest() if data is not None else None

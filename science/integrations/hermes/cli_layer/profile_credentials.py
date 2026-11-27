@@ -11,19 +11,19 @@ class CredentialChoice:
 
     @property
     def label(self):
-        return {'unchanged':'keep this profile’s saved key','reuse':'copy the reviewed active-profile key',
+        return {'unchanged':'keep this profile’s saved key','reuse':'copy the reviewed source-profile key',
                 'new':'new profile key','unconfigured':'Boltzmann tools not selected; saved credentials retained'}[self.mode]
 
 
 def choose(ui,*,target_home=None,configured=False):
-    # Snapshot the selected source key. Rotation in the active profile during
+    # Snapshot the selected source key. Rotation in the reviewed source profile during
     # review must not copy a different key than the one the user approved.
     existing=current_key()
     options=[]
     if configured:options.append('Keep this profile’s saved key')
     if existing and not (configured and target_home==get_home()):options.append('Use existing profile key')
     options.extend(['Enter new profile key','Leave Boltzmann unconfigured','Cancel'])
-    answer=ui.choose('Boltzmann credential for this profile; existing means a private copy from the active profile. Values stay hidden.',options)
+    answer=ui.choose('Boltzmann credential for this profile; existing means a private copy from the reviewed source profile. Values stay hidden.',options)
     if answer=='Keep this profile’s saved key':return CredentialChoice('unchanged')
     if answer=='Use existing profile key':return CredentialChoice('reuse',existing)
     if answer=='Enter new profile key':return CredentialChoice('new',ui.secret('BOLTZMANN_API_KEY','New profile Boltzmann API key'))

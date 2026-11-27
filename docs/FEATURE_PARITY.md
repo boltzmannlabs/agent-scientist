@@ -26,11 +26,11 @@ This ledger distinguishes implemented/controlled verification from production/pl
 | Capability overview | Configured/selected/live-conversation distinctions; no probes | Actual conversation tool names read from the native proxy; unprobed connections labeled honestly; API invariants |
 | Named specialists | Owned definitions/editor/package adapters over native delegation | Instructions/MD, references, grants, modules, copy/import review, private execution, run records and frozen revisions tested. Actual CLI → discovery bridge → child → approved file → exact original report passes. |
 | Background specialist controls | Native child ownership and run records | Both pins pass twelve named runs in six overlapping main/side pairs across two profiles: eleven completed, one explicitly interrupted, maximum two concurrent child requests. Hidden completions stay buffered; cross-owner stop is denied; steering reaches its child. A read-only native history audit confirms each complete 42-line report is saved exactly once, without a parent rewrite. This does not qualify arbitrary fan-out or long-running private MCP tasks. |
-| Side conversations | Separate native sessions and independent viewer queues | Repeated actual concurrent PTY: side multi-turn; main completion hidden until return; profile round trip restores side context |
-| Side scrolling/copy/modal UX | Owned prompt-toolkit surface using native controls | Actual 300-line head/tail scrolling, masked cancellation, main/side clarification, mouse drag-copy, Ctrl+C selection copy and multiline paste pass. Side modal summaries use the native scoped sink. Mouse reporting follows side visibility and preserves main's native setting. Extended terminal/platform endurance remains separate qualification. |
+| Side conversations | Connection-scoped memory and independent agents | `/side` forks main; `/sides` picks a fork; Ctrl+/ switches views; Ctrl+C closes only the focused side. Saved chat history excludes temporary sides. |
+| Side scrolling/copy/modal UX | Owned prompt-toolkit surface using native controls | Actual 300-line head/tail scrolling, masked cancellation, main/side clarification, mouse drag-copy, Ctrl+C to close and multiline paste. Side modal summaries use the native scoped sink. Mouse reporting follows side visibility and preserves main's native setting. Extended terminal/platform endurance remains separate qualification. |
 | Side image attachments | Explicit handoff plus native image routing | Exact PNG bytes reach the side assignment in controlled live CLI checks. Pending images are consumed once; image-only side input is accepted. Main continuation excludes side data. Toggling the view alone does not transfer attachments. |
 | Full human resume | Native retained transcript rendering, tools/events hidden; side filtering | Resume tests + actual PTY restoration + desktop reload; no stored tool activity rerun. SCI hides retired `/history` from help, palette, completion and suggestions through the existing native visibility hook. The native base registry remains unchanged; direct legacy typing receives `/resume` guidance. `/export-chat` exports retained human text without tool payloads in main or side. |
-| SCI browser UI | Complete SCI web renderer and native API adaptations | Frontend typecheck/build/366 tests; actual 21-page navigation plus browser chat and science-profile creation, invalid-name rejection, skill selection and reference-only URL. Initial session-store 503 recovers after gateway initialization. |
+| SCI browser UI | Complete SCI web renderer and native API adaptations | Frontend typecheck/build/424 tests; actual earlier 21-page navigation plus current nine-page chat/control journey plus browser chat and science-profile creation, invalid-name rejection, skill selection and reference-only URL. Initial session-store 503 recovers after gateway initialization. |
 | Current native desktop | Current official renderer/host + SCI branding/onboarding/scientific navigation | Both pinned renderers build and pass frontend checks/20 focused tests each; actual Electron chat, reload/context and scientific search pass under private Xvfb. Each release retains its own pinned package-manager/dependency tree. |
 | Normal sandboxed desktop launch | Native Electron, no blanket sandbox disable | Current Linux host fails both SUID and namespace sandbox probes. Host setup is required; OS security settings were not changed. Xvfb test success is not normal-launch proof |
 | Native UI surface parity | Native desktop plus separate SCI web UI | The source SCI app has CLI-only specialist authoring, not a dedicated desktop specialist editor. Those commands remain marked terminal-only; native desktop bots remain available. Every unrelated native pane is not exhaustively tested. |
@@ -50,3 +50,20 @@ This ledger distinguishes implemented/controlled verification from production/pl
 Nothing in this ledger authorizes an external scientific job, production deployment, Git push, live-state migration or modification of existing runtimes.
 
 The dashboard-contract audit adds 21 ready-page checks per backend, a collision-free bundled `/manual`, separate SCI/Hermes version display and no-process distribution-update refusal. The bounded 57-request CLI journey verifies three profile round trips, four main/side conversations, unchanged wire prefixes and complete retained human resume on both pins. These checks do not qualify live scientific services or a production release feed.
+
+## Current parity implementation
+
+The implementation pass adds public-gateway migration, model discovery/default behavior,
+32K context budgeting, scientific YOLO decisions, fresh-main activation, nested specialist
+assignments/hierarchy packages, editable queues, side forks/handoff, voice controls, output
+tickets, Omics instruction creation and the managed AgriFormulations package. Detailed
+current counts and platform boundaries are in [PARITY_REPORT.md](PARITY_REPORT.md) and
+the [20-step implementation ledger](IMPLEMENTATION_PROGRESS.md). Earlier evidence in this
+file remains historical; it does not replace the current qualification report.
+
+## Management-command parity
+
+The current command/editor pass aligns profile lists, scientific catalogs, capability
+browsing, native-profile create/update and saved-specialist create/update with SCI.
+See [MANAGEMENT_UI_PARITY.md](MANAGEMENT_UI_PARITY.md) for behavior, ownership,
+controlled-test results and actual-terminal qualification boundaries.

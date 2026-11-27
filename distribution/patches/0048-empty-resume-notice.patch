@@ -1,0 +1,32 @@
+--- a/hermes_cli/cli_agent_setup_mixin.py
++++ b/hermes_cli/cli_agent_setup_mixin.py
+@@ -255,6 +255,8 @@
+ class CLIAgentSetupMixin:
+     """Agent construction + session-resume display methods for ``HermesCLI``."""
+ 
++    _show_empty_resume_notice = True
++
+     def _ensure_runtime_credentials(self) -> bool:
+         """Re-resolve provider credentials before agent use so key rotation / token
+         refresh are picked up without restarting the CLI. False on auth failure."""
+@@ -636,7 +638,7 @@
+                 f"[bold {_accent_hex()}]{_escape(t('cli.resume.resumed_session'))}[/] [bold]{_escape(self.session_id)}[/]"
+                 f"[bold {_accent_hex()}]{_escape(title_part)}[/] {counts}")
+             self._restore_session_state(session_meta, quiet=_quiet_mode)
+-        else:
++        elif self._show_empty_resume_notice:
+             no_messages = t("cli.resume.session_no_messages", session_id=self.session_id)
+             _say(no_messages, f"[bold {_accent_hex()}]{_escape(no_messages)}[/]")
+         self._reopen_session()
+@@ -853,8 +855,9 @@
+         restored, display_history = self._session_db.get_resume_conversations(self._resume_read_id)
+         accent_color = _accent_hex()
+         if not restored:
+-            self._console_print(
+-                f"[{accent_color}]{_escape(t('cli.resume.session_no_messages', session_id=self.session_id))}[/]")
++            if self._show_empty_resume_notice:
++                self._console_print(
++                    f"[{accent_color}]{_escape(t('cli.resume.session_no_messages', session_id=self.session_id))}[/]")
+             return False
+         restored = [m for m in restored if m.get("role") != "session_meta"]
+         self.conversation_history = restored

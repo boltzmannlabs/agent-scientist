@@ -1,0 +1,1955 @@
+{
+  "base_commit": "20da60cf13fa54ea6457781d6a55ddb3483fe377",
+  "files": [
+    {
+      "path": "README.md",
+      "change": "M",
+      "sha256": "6b6bff65a44ad223caf3263018d2618422840cd66d5ee22bef95fe24d2f6e344"
+    },
+    {
+      "path": "bin/sci-prototype.cmd",
+      "change": "M",
+      "sha256": "0886cdf062e4bf595ecc836366e0973225a5d5c399d1cc08545815eb7153df9c"
+    },
+    {
+      "path": "distribution/branding/desktop-brand-mark.tsx",
+      "change": "M",
+      "sha256": "25a2e9d512a2f7c67030ff9e069a83b4392551bc329984a85b6d22b40baba5d0"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Square150x150Logo-dark.png",
+      "change": "A",
+      "sha256": "539b7328eef66a7f38d85b439a64a40df8ab362e857c50e60bdbaf8e637e38b4"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Square150x150Logo.png",
+      "change": "A",
+      "sha256": "5a13a1ad2965e4ff4e5e36b683334f55eb088957fcab1d406b30eec608dc92b5"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Square44x44Logo-dark.png",
+      "change": "A",
+      "sha256": "b16df512118c3aa225d6518a88fe828d70f9498f9af11993ec9d120881b9eaea"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Square44x44Logo.png",
+      "change": "A",
+      "sha256": "022ebc89e637c0689f85e0088c7162bd1eb63def37f7a96973244db5a1cd7cb1"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/StoreLogo-dark.png",
+      "change": "A",
+      "sha256": "80996bd9062aea1b4d5c0d2c5dabca81f1210d3f6889ad0e93c1f0dae71138a2"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/StoreLogo.png",
+      "change": "A",
+      "sha256": "5e9c3666d65003db7f563a4f7ba59cd5dde2f41c6361dc4eb87cfefa426b58a4"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Wide310x150Logo-dark.png",
+      "change": "A",
+      "sha256": "95e6eb9903532cea25d4a82ed5efea4f39e36d3eb4b5776587545471344f0f3a"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/appx/Wide310x150Logo.png",
+      "change": "A",
+      "sha256": "606a06661cc74a7b3c3feb50bbd2f5c23f1afb3295e09e0791e20890845f6a0d"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/icon-dark.icns",
+      "change": "A",
+      "sha256": "e484135276a6c69d108cb40a68c15e0813ce3e2dfe522ab315edf0d119897426"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/icon-dark.ico",
+      "change": "A",
+      "sha256": "8127331b5276ced4a95e0e7064e116b988b4d85c5191aeaf15bf3ba076b7e7c2"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/icon-dark.png",
+      "change": "A",
+      "sha256": "378cc3ffc445b70ab1809e72df87a9f393f036c8dcb815847790194d08727876"
+    },
+    {
+      "path": "distribution/branding/desktop-icons/icon-mac.png",
+      "change": "A",
+      "sha256": "b4736d5c12bb51bf601ed5a7e56bd97d456ba55ed65dda68479eefc267d773f4"
+    },
+    {
+      "path": "distribution/branding/desktop-presentation.json",
+      "change": "A",
+      "sha256": "89ba5f23292215baf4ce6dfc85021837a9a6c8e2bceb82981bcb6bdf1748a3e4"
+    },
+    {
+      "path": "distribution/branding/desktop-product.cjs",
+      "change": "M",
+      "sha256": "faf1eceffcb6e3aa29d621fc9a49fc33302b50bafc6907b60803efbcb288a763"
+    },
+    {
+      "path": "distribution/branding/desktop-public/apple-touch-icon.png",
+      "change": "A",
+      "sha256": "c18977817ef6973c9cf9e7f7e623b3f90b286a3ee3ca4b76bae7f9dfa42a3c93"
+    },
+    {
+      "path": "distribution/branding/desktop-public/sci-mark-dark.png",
+      "change": "A",
+      "sha256": "b24c336c8ab080d02b01e31b0e267fb36c1b56d8da402a35c5beef787e4afa4f"
+    },
+    {
+      "path": "distribution/branding/desktop-public/sci-mark.png",
+      "change": "A",
+      "sha256": "b972fce7c27fcd369a55a6d8083610e0213b6496ba4ccd094d37b02295bbd4d1"
+    },
+    {
+      "path": "distribution/branding/neon-theme.yaml",
+      "change": "M",
+      "sha256": "24bca5c13bad508426e6c0f03c4b807284d245134577635211d1c4bf213c6863"
+    },
+    {
+      "path": "distribution/patches/0022-small-context-budgeting.patch",
+      "change": "A",
+      "sha256": "25fc4b9f22b1e572259161d6e405631bd7c2c8a3cd6f96549585392b9152524b"
+    },
+    {
+      "path": "distribution/patches/0023-route-output-budget.patch",
+      "change": "A",
+      "sha256": "8d5b9f753cef6575677f17f87a0057203f7675f64beb99298a0094aece5cb348"
+    },
+    {
+      "path": "distribution/patches/0024-small-context-regression-contracts.patch",
+      "change": "A",
+      "sha256": "4d3f2002f9424062e4103bf0acabf2e87b6983727295311cb2038dd9036205f1"
+    },
+    {
+      "path": "distribution/patches/0025-scoped-human-input-timeout.patch",
+      "change": "A",
+      "sha256": "19a6af5d183901b0b00f30636e21a940f7951a7974bb34d16ab4d8c2b3c233d6"
+    },
+    {
+      "path": "distribution/patches/0026-reviewed-skill-staging.patch",
+      "change": "A",
+      "sha256": "7df963af42491e51617f5f01d6a17182fe5af23a57cc02b00963fdb26811f342"
+    },
+    {
+      "path": "distribution/patches/0027-compact-queue-view.patch",
+      "change": "A",
+      "sha256": "5f30ce4793a66b4f2347548e6add538c15b6f8fdb29d7e1a77fcff6e6ffca38b"
+    },
+    {
+      "path": "distribution/patches/0028-audio-container-mime.patch",
+      "change": "A",
+      "sha256": "220121c8e91a68636dc0e6f0a5b938e61905b21fc5e893326c2d15adfe0c183a"
+    },
+    {
+      "path": "distribution/patches/0029-title-search-ranking.patch",
+      "change": "A",
+      "sha256": "c5fa09d0f0d3660f99f486d5bf9bb37c89299afb0b34882041d42e61e08617f8"
+    },
+    {
+      "path": "distribution/patches/0030-web-conversation-controls.patch",
+      "change": "A",
+      "sha256": "7c53a9110bb57e3cfc69ffe83ab5a3a3006d4725f1fbcef3528b97435ce1066d"
+    },
+    {
+      "path": "distribution/patches/0031-editable-queue-and-handoff-transport.patch",
+      "change": "A",
+      "sha256": "70b4a5c405fa75ee388617cb713a373c7942f00337e1fd7a1c09f920ae047c91"
+    },
+    {
+      "path": "distribution/patches/0032-provider-owned-reasoning-capabilities.patch",
+      "change": "A",
+      "sha256": "68ba937f09e738fb383bd28147833a769d3fa4325650382f83822d94585ebbb5"
+    },
+    {
+      "path": "distribution/patches/0033-conversation-wire-artifacts.patch",
+      "change": "A",
+      "sha256": "fda8017fe7cb94ac6eb6b55d9edabc20b2e59ca2a1ca0bebc88db51382b14c49"
+    },
+    {
+      "path": "distribution/patches/0034-baseline-title-ranking-parameter.patch",
+      "change": "A",
+      "sha256": "47ab5c0ec3c2531c544935d1a3a6bcc3779cb05a5d9549cb13e6fd6f1ff44117"
+    },
+    {
+      "path": "distribution/patches/0035-main-model-effort-persistence.patch",
+      "change": "A",
+      "sha256": "fb584f74dc51e09698572e48e02bf44929b1fbc7527e0b37b05ba72d510ca4d3"
+    },
+    {
+      "path": "distribution/patches/0036-queue-regression-transports.patch",
+      "change": "A",
+      "sha256": "babb297e78af7a7f079027a454c9346a5b3a220d13f2e153a4226498579212a3"
+    },
+    {
+      "path": "distribution/patches/0037-complete-response-wait.patch",
+      "change": "A",
+      "sha256": "c92eabd304744d266f171ca6e8a0366519045738cf77de0f10262e3553b1eb4e"
+    },
+    {
+      "path": "distribution/patches/0038-themed-terminal-menus.patch",
+      "change": "A",
+      "sha256": "d5b2f47def3834675cf31ebf3add6afa05cc7a585a792c4c116d2e13a4c6f975"
+    },
+    {
+      "path": "distribution/patches/0039-shared-custom-menu-theme.patch",
+      "change": "A",
+      "sha256": "5652b4093ff0758683a5d495c2ad7ee54bc8907f48a184eb180657104c090d7a"
+    },
+    {
+      "path": "distribution/patches/0040-authored-terminal-colors.patch",
+      "change": "A",
+      "sha256": "e8b86de1ce73dae1a2f41d0ac4a8be77c93e4c8f4c6493f426cb991c5508e4f7"
+    },
+    {
+      "path": "distribution/patches/0041-response-presentation-hooks.patch",
+      "change": "A",
+      "sha256": "9cb977d98ac1af03e5b85a75e0222303f9c2721f16a47604f08ced4c76d365e8"
+    },
+    {
+      "path": "distribution/patches/0042-ordered-usage-output.patch",
+      "change": "A",
+      "sha256": "cd07d12616836d0ab52ab4e39b30207a7502ab55722583a4d2456bf6eb493262"
+    },
+    {
+      "path": "distribution/patches/0043-transcript-plain-output-fallback.patch",
+      "change": "A",
+      "sha256": "a68d2cc56ca69872f23f8c5942d3d67148992666f385349bd5399ff2db7d25d9"
+    },
+    {
+      "path": "distribution/patches/0044-cancellable-mcp-setup-probes.patch",
+      "change": "A",
+      "sha256": "6140fd7f37324be9885644243b00dd3b51d23f35918572b44704135244fce3b4"
+    },
+    {
+      "path": "distribution/patches/0045-startup-canvas-hook.patch",
+      "change": "A",
+      "sha256": "9088e5aa18ed9513315bc79e638c0a2aea3181f271230cf20b4f52a52d40baf9"
+    },
+    {
+      "path": "distribution/patches/0046-menu-control-flow-handoff.patch",
+      "change": "A",
+      "sha256": "945cafc7e4f42b0e53bf58c16e510df8321132088fa474c3ca51cbe02f512bee"
+    },
+    {
+      "path": "distribution/patches/README.md",
+      "change": "M",
+      "sha256": "447630909daa57b1af4d8bc42e58083553c3af5e974558a97b04e3869bb5f119"
+    },
+    {
+      "path": "distribution/patches/variants/0029-title-search-ranking-baseline.patch",
+      "change": "A",
+      "sha256": "0543961e3224b20825d000910d914de0fd837602e9ffc47ab00650a9b608fc85"
+    },
+    {
+      "path": "distribution/patches/variants/0030-web-conversation-controls-baseline.patch",
+      "change": "A",
+      "sha256": "5f9fc02fda98825c01c0035d097031691f5dcb6607ccf85d366937530a5faa84"
+    },
+    {
+      "path": "distribution/patches/variants/0033-conversation-wire-artifacts-baseline.patch",
+      "change": "A",
+      "sha256": "0e0c17ab83d38ef3a268c85e7bf2f78fc1b5504cb3e49331374089014d8b33e7"
+    },
+    {
+      "path": "distribution/product.yaml",
+      "change": "M",
+      "sha256": "072770b9e143e0c157a396ff26cf5cbc486286fe3733fdc89fb97da607146bcf"
+    },
+    {
+      "path": "distribution/scripts/adapt_science.py",
+      "change": "M",
+      "sha256": "2ceac6f2c7bd75d9ed6a9b6f58fd466193d03e955c4cb29141d315f3c8effdf8"
+    },
+    {
+      "path": "distribution/scripts/assemble.py",
+      "change": "M",
+      "sha256": "9f4d43aa05a4372233c6f2bf04b9928cefba9bff9da1ecfa491acdae81064adc"
+    },
+    {
+      "path": "distribution/scripts/build.py",
+      "change": "M",
+      "sha256": "2418246725817e421c1a2ede01561ce8cad6357228d6d373be12b3fb33b4aae9"
+    },
+    {
+      "path": "distribution/scripts/dependencies.py",
+      "change": "M",
+      "sha256": "d746446b06b9ae3c9ff160f6737ded8dde71f2634ceaae6629e3e676176b835f"
+    },
+    {
+      "path": "distribution/scripts/desktop.py",
+      "change": "M",
+      "sha256": "8fc2a6c41384500ea275ccf362e2049693691573c58238440738cf5664ecd70a"
+    },
+    {
+      "path": "distribution/scripts/desktop_branding.py",
+      "change": "M",
+      "sha256": "b00b232dcb0aef84143e830bb7e92849040cd821278ecbc9dcad5c94a3bd538a"
+    },
+    {
+      "path": "distribution/scripts/install.py",
+      "change": "M",
+      "sha256": "e340fd60a39e41bd9b6def55d13d84829e82e955890fa6936762f238bcc95c0a"
+    },
+    {
+      "path": "distribution/scripts/launch.py",
+      "change": "M",
+      "sha256": "fca697df79a61d45d068d596bf5e05a6a21a192c4cc00af49f8d0297ca16504a"
+    },
+    {
+      "path": "distribution/scripts/patches.py",
+      "change": "M",
+      "sha256": "304c8ceeb25f11047bb7a39803f1ed885882271a1dfea1b5f08d5ee5ee0b7024"
+    },
+    {
+      "path": "distribution/scripts/qualify.py",
+      "change": "M",
+      "sha256": "21a69c71ce6a0d3fb8a2be5e39c0ff08779508165a9ac4ae8fcc816b8828e5c1"
+    },
+    {
+      "path": "distribution/scripts/test.py",
+      "change": "M",
+      "sha256": "b18286db62914f450e87ec9ccb18ab47bd75f5d250924fd1d3ccb5d00ab7b8fb"
+    },
+    {
+      "path": "distribution/scripts/vendor_wheel.py",
+      "change": "A",
+      "sha256": "11ae21ac6db3fa945de2e36e5c801f18b99384abd792d6ece677322635e18b3b"
+    },
+    {
+      "path": "distribution/scripts/verify.py",
+      "change": "M",
+      "sha256": "0c4841c66626cef96f83123714369c69ca5f04acd6fb1aa050855b30da872242"
+    },
+    {
+      "path": "docs/ACCEPTANCE.md",
+      "change": "M",
+      "sha256": "a8cb2497a06cde9eeac29e89f1387ce7eb17965e7f7a6ce0170a17e030302921"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "change": "M",
+      "sha256": "b986f4d8fff844d9118e9f2d1c7fe4710a9cc8898b86c29a642dc8a38e72e4c1"
+    },
+    {
+      "path": "docs/BOLTZMANN_EXECUTION_PARITY.md",
+      "change": "A",
+      "sha256": "4f4446916f371ffb810bd338bd49e3ffebbf161eed35fa0ede779b9cdee3a503"
+    },
+    {
+      "path": "docs/BOLTZMANN_WORKFLOW_ACTIVATION.md",
+      "change": "A",
+      "sha256": "340b230f0533521dea2848159e7ced662c0e2029dc31abdec4997833cab26e1c"
+    },
+    {
+      "path": "docs/EXPERIMENT_APPROVALS.md",
+      "change": "A",
+      "sha256": "5a857126153665bafb114b542e1306ee9effd14d1c10356a000c31aff59ce1f4"
+    },
+    {
+      "path": "docs/FEATURE_PARITY.md",
+      "change": "M",
+      "sha256": "2ae0ef1fd98cddf1e6cdda9169884077f7fd180d4bd474a859ac61444f0f9603"
+    },
+    {
+      "path": "docs/FORMULATIONS.md",
+      "change": "A",
+      "sha256": "cb0eec7ca71a75001825debe666356e70e834379efa004ed15dbc9f98ce93de9"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PROGRESS.md",
+      "change": "A",
+      "sha256": "fce0d6974f59fb6c0485816ff0b4e7c0f70b61b3fdbcb9cf9e122eac9118d2c5"
+    },
+    {
+      "path": "docs/INSTALLATION.md",
+      "change": "M",
+      "sha256": "ce90bba43ee46ff076061034e34c515b32286573e7cdf97b09ad1b907ec7002c"
+    },
+    {
+      "path": "docs/MANAGEMENT_UI_PARITY.md",
+      "change": "A",
+      "sha256": "1d4b122eadd88983f6824085f6436733ab89157fbf6be99c44d30d7918086ee5"
+    },
+    {
+      "path": "docs/PARITY_REPORT.md",
+      "change": "A",
+      "sha256": "c2155678e20751e7774038c697109bf956de0048ba4662bcaf05e2dace1341c7"
+    },
+    {
+      "path": "docs/QUICK_START.md",
+      "change": "M",
+      "sha256": "50566908ddb1e2c61b6b74b92b8993f86da8a3e41c2c1c5384353ba6a4f5bcac"
+    },
+    {
+      "path": "docs/REPORT.md",
+      "change": "M",
+      "sha256": "cf75a4a4c9502d09ee36f0e2b9123f38ad50356bbae1be8f11470fff4de28f5f"
+    },
+    {
+      "path": "docs/RESUME_UI_FIX.md",
+      "change": "A",
+      "sha256": "a8ec619b62c043c2b32ef89542a1930129d6a74e2df9b4ff4adf2bbf20473ffd"
+    },
+    {
+      "path": "docs/SCI_ACTIVITY_LAYOUT.md",
+      "change": "A",
+      "sha256": "ce1ad3eb9461a97a23b2ca5a14c292539112d8a3851c6e3acb9e14266e7946b1"
+    },
+    {
+      "path": "docs/SCI_BOLTZMANN_STATUS.md",
+      "change": "A",
+      "sha256": "4da360f40c3a31ce788f9e4909cff5d8133789634185f5cc2b9cc67334bf531e"
+    },
+    {
+      "path": "docs/SCI_COLOR_PARITY.md",
+      "change": "A",
+      "sha256": "e21a263d94d458bdfc3fb044330ffc627fea026fc8c7e6130a640170ec729210"
+    },
+    {
+      "path": "docs/SCI_COMMAND_LOGIN_PARITY.md",
+      "change": "A",
+      "sha256": "3c2bc3b50e53929e0991264e56143127cc67e94db7091cde2706553ab1effaca"
+    },
+    {
+      "path": "docs/SCI_MCP_PROFILE_SETUP.md",
+      "change": "A",
+      "sha256": "41ebda031057ab7076cee2f263eb7b4814148bcd92da5aaa3b1a2e4a98afe735"
+    },
+    {
+      "path": "docs/SCI_PROFILE_CREATION_PARITY.md",
+      "change": "A",
+      "sha256": "ade48858d4b0b5d6f2a806118fb35e0c40ebf6b1540b24247cd0cbef5fb6dd0b"
+    },
+    {
+      "path": "docs/SCI_RESPONSE_FOOTER.md",
+      "change": "A",
+      "sha256": "38bc02c90dfa3578bf2a997eb8d8d01a85f3c9caaa729e160a34f27b162144fa"
+    },
+    {
+      "path": "docs/SCI_RESUME_PARITY.md",
+      "change": "A",
+      "sha256": "8c7f12d992f799fcc4b95114c82657f3f89b21f0e62d0d926d78226682c6629e"
+    },
+    {
+      "path": "docs/SCI_SPECIALIST_OPTIONAL_EDITS.md",
+      "change": "A",
+      "sha256": "e19e3a0b4c33a2ed239c633f34693858895d5384ff79e413d7e68f93322d2269"
+    },
+    {
+      "path": "docs/SCI_SUBAGENT_DEFAULTS_PARITY.md",
+      "change": "A",
+      "sha256": "4d57fba3a1f18ca4b13daef09393acd80aaf3dd3accc90c7465cc70203d11563"
+    },
+    {
+      "path": "docs/SCI_TERMINAL_STARTUP.md",
+      "change": "A",
+      "sha256": "54f2d4d6e48d64f0a0f6ede6da58394b6f6123c4cfc22a73f1e1edc14bfd8eb2"
+    },
+    {
+      "path": "docs/SCI_USAGE_PARITY.md",
+      "change": "A",
+      "sha256": "be6e9686a5b5a0eee8363115d33fe3d9993666f0eac9cb7c66be53d71438671a"
+    },
+    {
+      "path": "docs/SHARED_PICKERS.md",
+      "change": "A",
+      "sha256": "cebe94437541a4e821a1c44c3297b034e56d5fb0070631321079f98b9d1934fd"
+    },
+    {
+      "path": "docs/TESTING.md",
+      "change": "M",
+      "sha256": "92fbc2d64a966f011434a7d01c29b0e489881d92c640dc576f430ec7314d9124"
+    },
+    {
+      "path": "docs/UI_PRESENTATION_PARITY.md",
+      "change": "A",
+      "sha256": "d7f348b0f1bd0b8d06588d645974a3da2d66ee9cc4d11ec7f65fe20d15d8d6c5"
+    },
+    {
+      "path": "evals/compatibility/boltzmann_wire.py",
+      "change": "M",
+      "sha256": "a431609df3b03d1407bf6559acce4bdec7eb9626daef1eeaa54ce6d354ece678"
+    },
+    {
+      "path": "evals/compatibility/conversation_endurance.py",
+      "change": "M",
+      "sha256": "961b1c9cc9e46690066764379b11700373bdf0837325401cd399d772c283d5c5"
+    },
+    {
+      "path": "evals/compatibility/formulation_profiles.py",
+      "change": "A",
+      "sha256": "2a0815e4296fa35cb30778eb4c6d7448fd0b904fdc0434def298fbefaa1b3f88"
+    },
+    {
+      "path": "evals/compatibility/presentation_compare.py",
+      "change": "A",
+      "sha256": "88d18d73a9f67ac1b3203fc6d4efe69ec0edeb9f29a93b9a66ab0e61c077fbc7"
+    },
+    {
+      "path": "evals/compatibility/profile_activation.py",
+      "change": "A",
+      "sha256": "b36009ebc58bfb22804b1267b9c034811b4b9fcc11cf6bf0edbbb6bbc15365e5"
+    },
+    {
+      "path": "evals/compatibility/resume_login_ui.py",
+      "change": "A",
+      "sha256": "3a5eae402c75bb454bb383aaab1aa3a283aed5dd139db456da34c65495fa931d"
+    },
+    {
+      "path": "evals/compatibility/science_activity_ui.py",
+      "change": "A",
+      "sha256": "85c01918c9fc870fc76fdfa2ce2bdd4d80bee8d997f7f1b955f3ce8cb9a4b517"
+    },
+    {
+      "path": "evals/compatibility/science_command_setup_ui.py",
+      "change": "A",
+      "sha256": "f69c424110be09dbc322038f1f598349b95dc05d903940811971c053d56aa0d0"
+    },
+    {
+      "path": "evals/compatibility/science_management_ui.py",
+      "change": "A",
+      "sha256": "c0f2d7a04f0970d5530a235c7be6526397a5d114d1ea81f22bf3ed9299a1e053"
+    },
+    {
+      "path": "evals/compatibility/science_response_ui.py",
+      "change": "A",
+      "sha256": "986bf84723aad55906f4f9402f699df8702e54570a8f178cfdca2b64aa22d274"
+    },
+    {
+      "path": "evals/compatibility/science_standalone_picker_ui.py",
+      "change": "A",
+      "sha256": "0274f1a1d1715f75241bb501d6cd713aa70975522dbd6205deb887d2bda6d918"
+    },
+    {
+      "path": "evals/compatibility/science_startup_ui.py",
+      "change": "A",
+      "sha256": "6922213694b5c5d0b8a0a0b04a4ef6cb4a61bec21d7c155ed8f8e5eaa62cbf3c"
+    },
+    {
+      "path": "evals/compatibility/scientific_poll_ui.py",
+      "change": "A",
+      "sha256": "7ce0149fa1d2401a984856064dd3eb1052ef8b0bad0141fdae051e14b514bc4b"
+    },
+    {
+      "path": "evals/compatibility/task_detach.py",
+      "change": "A",
+      "sha256": "afbaed562e8edd57dd47e644bec3159063967378d6715f3e31ef96927047b7a2"
+    },
+    {
+      "path": "evals/compatibility/tooluniverse_profile_creation.py",
+      "change": "A",
+      "sha256": "87a0050a81c805825f88871f868aafff9e9bd9e6734b62cf7e6eecbd3ab6de06"
+    },
+    {
+      "path": "evals/compatibility/windows_cli.py",
+      "change": "A",
+      "sha256": "181e3ccaca42fd736d37df4252993716e644b0f7767383f8fbc49465b397ad68"
+    },
+    {
+      "path": "science/boltzmann/assignment_evidence.py",
+      "change": "A",
+      "sha256": "1a62461454a7fa05ffd064b0fcee02b06bb244f8777bbce814f82b523b2c9086"
+    },
+    {
+      "path": "science/boltzmann/authentication.py",
+      "change": "M",
+      "sha256": "3dafa52879272b8930d7c58c2d318947fcf8f6b169ff90a7744f73891fe19933"
+    },
+    {
+      "path": "science/boltzmann/boltzmann_mcp_server.py",
+      "change": "M",
+      "sha256": "3738643e827d18faa301dbd6f3fbd0e4a974d1bd40a711cd82c85ea183a5a27c"
+    },
+    {
+      "path": "science/boltzmann/catalog.py",
+      "change": "M",
+      "sha256": "941dd410ded28275b2fe15e77a5d3134886e68e502122f09d8f8ea99574e1a6c"
+    },
+    {
+      "path": "science/boltzmann/contract_sources/agriculture-properties/verification.json",
+      "change": "M",
+      "sha256": "dee6fdc51eb1262d5e9f0b32515d637313ae685dfd6a77c126030c5a8b382290"
+    },
+    {
+      "path": "science/boltzmann/execution_policy.py",
+      "change": "M",
+      "sha256": "b3e89384da58cb49904c13d60ac7a0a717eb72a13f728a19d46f0d31a341f314"
+    },
+    {
+      "path": "science/boltzmann/gateway_activation.py",
+      "change": "A",
+      "sha256": "a0a337ccfef96077e915c618b1b8444ac5cb8e62c629cad01fcc6fa0b6190708"
+    },
+    {
+      "path": "science/boltzmann/job_continuation.py",
+      "change": "M",
+      "sha256": "035d62a98207f34bd5b0ef2cd4eafc3a32138766a62d44dda0634811fe98633d"
+    },
+    {
+      "path": "science/boltzmann/model_client.py",
+      "change": "M",
+      "sha256": "7a4d8cc09a3df54fa78ec0310a6f9380a4fc38ad29529e79a1a3a20a83c17a62"
+    },
+    {
+      "path": "science/boltzmann/model_context.py",
+      "change": "M",
+      "sha256": "a815cbb7c0091270007953907f27c7994f5463bf6a7e4af38e6b1875c94d2335"
+    },
+    {
+      "path": "science/boltzmann/model_endpoints.py",
+      "change": "A",
+      "sha256": "d0999ecf7d60e703c7f361c6ad5040086e20b2f63c6c936dd97743075209ccf0"
+    },
+    {
+      "path": "science/boltzmann/model_gateway.py",
+      "change": "M",
+      "sha256": "760dfff2598b0ea6bda510d5129cae62321bba157e638b7e76b0e6c726a16389"
+    },
+    {
+      "path": "science/boltzmann/onboarding.py",
+      "change": "M",
+      "sha256": "883acd28f4703babbfe0f6a74e409037fa255c520d69808228e3e2c73b576c8e"
+    },
+    {
+      "path": "science/boltzmann/plugin.yaml",
+      "change": "M",
+      "sha256": "02063f6d45304dd6b3b64bf4e26fd72e79e5ba597e5ec765cf44535cda93f788"
+    },
+    {
+      "path": "science/boltzmann/preflight.py",
+      "change": "M",
+      "sha256": "d277dc5fa24d4661f79af3b664c9e7c601a26e85a39bb85f6226e5dc423eb523"
+    },
+    {
+      "path": "science/boltzmann/presentation.py",
+      "change": "M",
+      "sha256": "85de8de88b4e46d4d9128d6f4d88548293690a53f05b5d3be319c1a6f5ff1d82"
+    },
+    {
+      "path": "science/boltzmann/profile_setup_services.py",
+      "change": "M",
+      "sha256": "cc9b77650f0654bfe2e9b3388e4bb1b3da756827ccd3eaca5f935ad4bd2d6cc4"
+    },
+    {
+      "path": "science/boltzmann/profile_transactions.py",
+      "change": "M",
+      "sha256": "224217abd2755f3d65afa22fe5060f0ee928ac53414bd73c971bc268c8211a40"
+    },
+    {
+      "path": "science/boltzmann/profiles.py",
+      "change": "M",
+      "sha256": "d95f76cfad528a6e47e811a8eb046e7242590f4af63048b772fca66ccd7b0b6d"
+    },
+    {
+      "path": "science/boltzmann/receipt_store.py",
+      "change": "M",
+      "sha256": "bb9957b4ec312ed3a511eb92ce17a34f78b564897592d6e8d78191b1984beb07"
+    },
+    {
+      "path": "science/boltzmann/schemas.py",
+      "change": "M",
+      "sha256": "129cd062c70bad3655205a628196891eef324430a2a2ad9bf3e36ab15c30c065"
+    },
+    {
+      "path": "science/boltzmann/skills/boltzmann-tools/SKILL.md",
+      "change": "M",
+      "sha256": "0e327481cccb81146ef7daa88c83ec29eb6945d1ffc040e8aa342f5b8bb29b46"
+    },
+    {
+      "path": "science/boltzmann/skills/boltzmann-tools/references/agriculture-properties.md",
+      "change": "M",
+      "sha256": "907f327fa94997add307b182ad9ea30aad82f32948e1972831fa14224c15ac58"
+    },
+    {
+      "path": "science/boltzmann/skills/boltzmann-tools/references/tool-contracts.v1.json",
+      "change": "M",
+      "sha256": "06987e8c39fe17fea73288e548263d904a5566e2ceaed24e42563a4f4121db68"
+    },
+    {
+      "path": "science/boltzmann/specialist_bridge.py",
+      "change": "D",
+      "sha256": null
+    },
+    {
+      "path": "science/boltzmann/tools.py",
+      "change": "M",
+      "sha256": "6ce69960ba9c32b9a1af92ce77f55ea7740915e67c5651dfaaac9ffbaedcac13"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/activity_layout.py",
+      "change": "A",
+      "sha256": "11f9c7b07943a2a2342dd23e46ac96b346276a3d48e9b0954f0e7a480952b7b1"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/agri.py",
+      "change": "A",
+      "sha256": "e852ce27c44e6742e17dba68f8edb37e7b614de1a425ba31681728d9671e5f29"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/banner_art.py",
+      "change": "A",
+      "sha256": "4fe814d6c8101cd269d5e847f8a1f479079f2e1bcc467dae5ece18ce25abd300"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/banner_science.py",
+      "change": "A",
+      "sha256": "969a32506cb684c9560bdacd2df2ecabc92746a7ffef24b1159808ec2729d996"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/boltzmann_login.py",
+      "change": "A",
+      "sha256": "49370b89c1010d726e70106875c7d68b6021e4dcb9a8077a9fcee7793609de24"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/boltzmann_status.py",
+      "change": "A",
+      "sha256": "89fe4d1ea7def6fa8d82ee113b549d517607bb184028595508b9d583f45244ba"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/clarification.py",
+      "change": "A",
+      "sha256": "98242b2459a7a66c6f3312f5e41c5b35447c76d142f1395c01834d554f463d11"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/clarification_policy.py",
+      "change": "A",
+      "sha256": "3b2e6965b3999601cd4a0a2481ebfab24a0541dd543b6e6127deb6b7bc31d034"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/cli.py",
+      "change": "M",
+      "sha256": "5cb181e2c0bfbf8d97d8023fd905f9554dde785a2cb5cf5e32b265cded4cd838"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/cli_context_meter.py",
+      "change": "A",
+      "sha256": "0ac8d858ad08c64287435926ada43d76e6ae16baeb145d7330e012d83360b852"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/cli_input_queue.py",
+      "change": "A",
+      "sha256": "0b2b4b1c64ed1080ec49458bb5f24b1afa3cd95d21e9ba154e7ba4409426257f"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/cli_queue_picker.py",
+      "change": "A",
+      "sha256": "0a5c3ffbdcd3189fea4acad759c9730d7aaa7ca7f5d01810f0c90258949c4e8c"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/command_completion.py",
+      "change": "A",
+      "sha256": "19a169ce67941557994b2d3dc55208b3658a3c55b13b52fbef7fc0b24f8a216a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/command_visibility.py",
+      "change": "A",
+      "sha256": "e8c8724a3abadd0a07cffa6e35f824f8ababce42d4237611234f4e64f04435e2"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/boltzmann-spin.json",
+      "change": "A",
+      "sha256": "e278e1577963afb82cdb29a07a0c0daf506455cf9a8972fc5870239f0eb7b08f"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/omics-contracts.schema.json",
+      "change": "A",
+      "sha256": "9dc603ede94ead5c11a84fbe512fcc7798dc6c2ea6eea46fb767a5b574b758b3"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/omics-foundation.json",
+      "change": "A",
+      "sha256": "7a1d8fd74c3275999c3ae264b9652ce397a27444b3e7f7dc72a44e40e52ef4e8"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/omics-starter.json",
+      "change": "A",
+      "sha256": "6bc9d6435e80425d4f30431a94f4b92dfe56403dba24fabab6cab581130f8430"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/science-terminal-art.json",
+      "change": "A",
+      "sha256": "59086bf11723e180511ad2951991bb06dc1c7a5b0f50da28cef2e8ebf9b43d6f"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/data/terminal-base-style.json",
+      "change": "A",
+      "sha256": "7595899c299367d64961b1f22e720708bb30ff27bd3c159886cd0d6b7a036237"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/entry.py",
+      "change": "M",
+      "sha256": "6b7dc047065480eae0f24afde8676277da431f4a04eba2e302e69dcec875f6d4"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/environment_wizard.py",
+      "change": "M",
+      "sha256": "68ce1651e501582c0e3655af97328010bd5fdb1a547fa5afac72faa691c53636"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/inventory_capabilities.py",
+      "change": "A",
+      "sha256": "9bf05b2f358968621cf5c2a273c525ce4e8905159e28bea0876d637141366be1"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/inventory_catalog.py",
+      "change": "A",
+      "sha256": "f5178806e841354fdd50ffcd3586ecd533b7b014f84891c049e135f70b3d6241"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/inventory_commands.py",
+      "change": "A",
+      "sha256": "2fbd0ef8e8c5ee3421fde9146c8d84f8aadc03d66109961a7907f28913cb9f35"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/inventory_metadata.py",
+      "change": "A",
+      "sha256": "b3e3e7f8cd8eda5c44cd65613f1b192a507e1853a0c50c4b1af8b9fa85a3c94e"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/inventory_setup.py",
+      "change": "A",
+      "sha256": "0ca33131a35b5f776225ee8e130ef10efa6f0ef9e27376901ae0ef7a6cc8db98"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/job_dock.py",
+      "change": "A",
+      "sha256": "82de928b817210aeb0b3a5cc9d7338af5ef12509790cc860524530dace51cbb0"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/logo_animation.py",
+      "change": "A",
+      "sha256": "f01e60d94715687287f3750077ad81ee460a519747e135d74f973fbada23f50a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/model_login.py",
+      "change": "A",
+      "sha256": "8ab48664cbdb45bd4f6e0408ba131df390aef945059f01a67f432f14960e5c4b"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/omics_foundation.py",
+      "change": "A",
+      "sha256": "91e4b5150fc4a74366cb956a41c20450d5daf2e0c4b34acf2dd77a3b74c43759"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/omics_seed.py",
+      "change": "A",
+      "sha256": "4f30a53672dcca2a1b16d6938a9eeb23e6ba7236ca05e6cc4c37ddc571f63cc7"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/omics_starter.py",
+      "change": "A",
+      "sha256": "59452d7658752cd0a9c1e681ac6e6171eda28345c2590b81d64169a0af7636d4"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/picker_panel.py",
+      "change": "A",
+      "sha256": "c7cdf7a6f2249f21196c7e07491a7ccdde8f7f55ae819777855d0add9b01f52c"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/picker_panels.py",
+      "change": "A",
+      "sha256": "a9db8b9be8588dd47b788872baa8b3c7fae94ba434d61b1e7c7042a150362d58"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/picker_viewport.py",
+      "change": "A",
+      "sha256": "c3fe57ef1bec02ce908c94fae92357b6634836897b7ea565c062ddaf581dd288"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/pickers.py",
+      "change": "A",
+      "sha256": "0fc3c5bbcf7484334f1e52d26e6320b6406333938656ac83b2985e12f6dc1285"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/poll_dock.py",
+      "change": "M",
+      "sha256": "32588664f74e439f5e20b6f3a04bb616f5c2e3e7698879c76fb83e6a0b2d5b58"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/presentation.py",
+      "change": "A",
+      "sha256": "d4feac7c03d8a31339bd7def3085970526bd1d871030b5db8205bd37bb87142d"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/profile_creation.py",
+      "change": "A",
+      "sha256": "aca0cbffd20cafe35509f8274873c3e796b6240774029c7ee97c4b413b27b06a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/profile_creation_services.py",
+      "change": "A",
+      "sha256": "2bd368838547ff9b2a0f5f5ac27b774e5795517c8641d72a02ad588dd5192ef7"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/profile_credentials.py",
+      "change": "M",
+      "sha256": "b4f8e64ebbde012af8f2fc4a68f674ff5ad88151732867c8757e475aed3d8c0d"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/profile_label.py",
+      "change": "M",
+      "sha256": "066425b39d92fa507d07f96993116fdd20880ba40664048747185dfb3fc3dfda"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/profile_wizard.py",
+      "change": "A",
+      "sha256": "ead4783b653438bd1dc7ddb0377017e4a230af3edc81330adcc35e6320bc91b8"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/question_panel.py",
+      "change": "A",
+      "sha256": "891dd44be2e54cb5ac457b7a76b1c82b4ff3e4f6c63f21131f48f2dd3a073921"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/response_presentation.py",
+      "change": "A",
+      "sha256": "f9934eb1659048da9263358adee775292ef4f402d0159d0360750971e8970d80"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/resume_picker.py",
+      "change": "A",
+      "sha256": "1537e77e91b6159a84e1e4e001082eb018d0419b6067d0437eaadeca748782ad"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/setup.py",
+      "change": "M",
+      "sha256": "1830267aba07e97e58bd9b0db3b79b5c4895d09368802c6014314383aafc129e"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/side_session.py",
+      "change": "M",
+      "sha256": "e82a1a5e8956385cc86ada6993471fc82a084b9d5e95ae13b6ab796c5c7dcf6a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/side_surface.py",
+      "change": "M",
+      "sha256": "6d07aa384e846f9cde05651320d3c7ab326c2450d19fcd12b5663a4616ee0748"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/skin_defaults.py",
+      "change": "A",
+      "sha256": "5d75a8f9f71c87ab0610a1bdc7e187bbe64bdc8afaa78bf5ba81af8620549eae"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_browser.py",
+      "change": "A",
+      "sha256": "b8504e3f9e0c5dcdd90e4c16910bc76f31d06583a7a2f7d37403703a880451ba"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_children.py",
+      "change": "A",
+      "sha256": "2bbebb70aa28513cb1d645815181d900a11aa45edbacd6836c527d4cf86270d7"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_commands.py",
+      "change": "M",
+      "sha256": "3e0543731016d1cb133f902bd4f7126ac211c034fe82f8949eeff2093e7a25a4"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_editor_state.py",
+      "change": "M",
+      "sha256": "2677c9dfc50094006adff5b243465d36d14158191dfe81987cfcca7d994f8781"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_private_setup.py",
+      "change": "M",
+      "sha256": "3b23516b4fcf5a8980ed16d75e8430b94966f891b0df63b6f0d5439ba3524aee"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_source_setup.py",
+      "change": "M",
+      "sha256": "cb65bc67253ab3565b063f1edb90612b47304c74af6facf2875144038a1de488"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/specialist_wizard.py",
+      "change": "M",
+      "sha256": "f462959a8880b1242100d2b6ee498bce492485def72cbacbd3d8f7ee9ddf1a26"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/status_bar.py",
+      "change": "A",
+      "sha256": "595585815265c3855d3eff53dac8b87bfc236ecd3574a608b8ab2631ee329f28"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_catalog.py",
+      "change": "M",
+      "sha256": "6628e5bb77489315ef5d0e5de1ad41a09f2234fd3506379b3f3ab6ad277900f1"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_graph.py",
+      "change": "A",
+      "sha256": "c7a943ce88e235658dfa94922f74f7b9c3dfd263628734556bf188ef7395c079"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_hierarchy.py",
+      "change": "A",
+      "sha256": "1df7d98cfff7644973c4fde9c9827a659913e65e7015d5782f556fbc5b7ebb36"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_install.py",
+      "change": "M",
+      "sha256": "58ea95ef75d1d173c8cc767913bec9959f9de48a40cc359f8ec557184cf235d9"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_io.py",
+      "change": "M",
+      "sha256": "99b0d8b70cc6a210d0673548bf63db48b829bf1dccbdb093413704d8bb067e55"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_review.py",
+      "change": "M",
+      "sha256": "7f0b550bf8087b4bd13fbbc021a77b7dc8eb3e64b59e5a44d8626528134db715"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/subagent_package_schema.py",
+      "change": "M",
+      "sha256": "b0bb50d9a640237b994fda0e5780c9fd138cf6ddd8a273620e66d92eaf36f14a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/task_controls.py",
+      "change": "A",
+      "sha256": "f64c1f1ac90b906cead54c1b1bcb55ac12e6b44a1ead0fc283507658a7bb9b68"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/terminal_activity.py",
+      "change": "A",
+      "sha256": "be6b4f644cb28e17f1dcdcef0f22badc94d3768a4e0f8b558cfff230674c6e08"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/terminal_appearance.py",
+      "change": "A",
+      "sha256": "d0b7d0f151b25a8e0a9d0b9547b860421312ea4d83c55f1091c4932ae835b10a"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/terminal_startup.py",
+      "change": "A",
+      "sha256": "520e4f3064c50ca4610d9c69675729aacf4ac3784832cabedd7a5c59c6a2634d"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/terminal_tables.py",
+      "change": "A",
+      "sha256": "1338f91d5275c88f70f182e72ad9ccaef19df36fd648fe2af1f3c928505f342f"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/theme.py",
+      "change": "A",
+      "sha256": "8b3a8a8a45409b8a90f990b20d746e321ce0bc4fba197844dfb17bc256d33454"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/usage_view.py",
+      "change": "M",
+      "sha256": "013b72a09f9e73f221d9ba81846779b678df34ab8dd1a50c071e21b04abf0069"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/welcome_animation.py",
+      "change": "A",
+      "sha256": "6ac345bf5a32eaed0579b008de8ef3bae1f80f7d6a1f2aa91f427e10b543708f"
+    },
+    {
+      "path": "science/integrations/hermes/cli_layer/wizards.py",
+      "change": "M",
+      "sha256": "fd60f6b549db6b57fe08d348a8a4c7f306d4f72dca9914884073004e6975cdb0"
+    },
+    {
+      "path": "science/integrations/hermes/dashboard/output_api.py",
+      "change": "A",
+      "sha256": "34a66d158cfb4751142251cf8bf9b43221cfc6daae91591b38e4a62c48e60f96"
+    },
+    {
+      "path": "science/integrations/hermes/dashboard/plugin_api.py",
+      "change": "M",
+      "sha256": "2c58e6f09ffc248368bbdbc4b25415fc9382c50f6775ff2a8abb384f7730414f"
+    },
+    {
+      "path": "science/integrations/hermes/model_provider/README.md",
+      "change": "M",
+      "sha256": "d27896d6fe9392570adb0815b50ec38e42d0b390f13a5eb4b2991784528e6360"
+    },
+    {
+      "path": "science/integrations/hermes/model_provider/__init__.py",
+      "change": "M",
+      "sha256": "6ae0f0df9fd12a5de191cac1d4ee68a4d0c32251ba31dddaa20ebcb9f278ea58"
+    },
+    {
+      "path": "science/integrations/hermes/plugin.py",
+      "change": "M",
+      "sha256": "ddc00254a4caca9a2c70435d43232950fe27c7c6a19904ef29edbe094551fbbe"
+    },
+    {
+      "path": "science/integrations/hermes/rpc.py",
+      "change": "M",
+      "sha256": "6ced0999c0865e1ebcd2777c019e6105f40fa2c71fc2b7609c4e54ffb7d16da2"
+    },
+    {
+      "path": "science/skills/agriculture/agri-evidence-and-data/SKILL.md",
+      "change": "A",
+      "sha256": "80b9fd4fc5521e2452fa768ebb2672743568b8e555f9c395c12e965baff948f1"
+    },
+    {
+      "path": "science/skills/agriculture/agri-formulation-workflow/SKILL.md",
+      "change": "A",
+      "sha256": "ef5aefe3e3b8d6a9924df1729d653cdc7d7613939431fbc3a5307cfc699cd745"
+    },
+    {
+      "path": "science/skills/agriculture/agri-formulation-workflow/references/agent-choice.md",
+      "change": "A",
+      "sha256": "4a15f2c62fbc7022fa788c94d57ac1da293e4193a2c67f315498a429bcbd8daa"
+    },
+    {
+      "path": "science/skills/agriculture/agri-formulation-workflow/references/cost-performance-optimization.md",
+      "change": "A",
+      "sha256": "e2ec23582ddfcfb2e79fe8c450c97ecf7a3ea766b6c54aa79783f5a3e75c256c"
+    },
+    {
+      "path": "science/skills/agriculture/agri-formulation-workflow/references/mode-selection.md",
+      "change": "A",
+      "sha256": "f41718b636d22591c00f00fa9dd4e3d41ce000ffb2009c51dbaab50894687aa2"
+    },
+    {
+      "path": "science/skills/agriculture/agri-formulation-workflow/references/recipe-naming.md",
+      "change": "A",
+      "sha256": "aeca3762b9a09e6fd5451b49af31f953f38361b9cbc83425757c0b9dae1fb88b"
+    },
+    {
+      "path": "science/skills/agriculture/agri-models-and-design/SKILL.md",
+      "change": "A",
+      "sha256": "aac60f3f9ca61d1046733e8c4194b5237a832f392472e4f67a26a66d40977a53"
+    },
+    {
+      "path": "science/skills/agriculture/agri-models-and-design/references/ai-physics-inputs.md",
+      "change": "A",
+      "sha256": "6e26c8325583118febed819573a0c5c810cd4520eec23a36d308938b036fe439"
+    },
+    {
+      "path": "science/skills/agriculture/agri-models-and-design/references/design-setup.md",
+      "change": "A",
+      "sha256": "4342b251b095da268ba28ba8925dc3c40f3e519e5bc5f3decd69e3affc4fcef6"
+    },
+    {
+      "path": "science/skills/agriculture/agri-models-and-design/references/draft-commands.md",
+      "change": "A",
+      "sha256": "8346ec9d36eb243818b3948c493398a15dced26ba059978227be6cea2a94163e"
+    },
+    {
+      "path": "science/skills/agriculture/agri-models-and-design/scripts/scenario_draft.py",
+      "change": "A",
+      "sha256": "cbd8d3ab4f7d9a1784f84d374e7d691a9e59be77862523d41fc054d4018b1fa8"
+    },
+    {
+      "path": "science/skills/agriculture/formulation-results/SKILL.md",
+      "change": "A",
+      "sha256": "9c5c112e33cf884a48595d10c60ec7604c649bdf510251424d3f6d6b50c2a127"
+    },
+    {
+      "path": "science/skills/agriculture/formulation-results/references/report-delivery.md",
+      "change": "A",
+      "sha256": "dd1d541727e23f2a1f4993419520bec25eb088249580870d0d71c48eb2154290"
+    },
+    {
+      "path": "science/skills/agriculture/formulation-results/references/report-template.md",
+      "change": "A",
+      "sha256": "f645efc1aa2f9cbe1499b5f9be546a498f0737cad035d9d26d4f06202e55c161"
+    },
+    {
+      "path": "science/specialists/assignment.py",
+      "change": "A",
+      "sha256": "54463afdb25dbb48d216c8860468fa84718b377ca0071b28afb38806248709e1"
+    },
+    {
+      "path": "science/specialists/assignment_bindings.py",
+      "change": "A",
+      "sha256": "7f94ec027d62246693004a70fa4d1d5c2601ab556f8094ecbf2660439298c855"
+    },
+    {
+      "path": "science/specialists/grants.py",
+      "change": "M",
+      "sha256": "afb85e655dd3018dae1fb5085f8d9c866c38a036fb7e71e015648cdf1e5c8bcb"
+    },
+    {
+      "path": "science/specialists/inputs.py",
+      "change": "M",
+      "sha256": "9f2625d3f2d6f3439ff3bfed902b2a53b3e9a809010e1b1079a572b1b5423417"
+    },
+    {
+      "path": "science/specialists/policy.py",
+      "change": "M",
+      "sha256": "3ba4ef982193eaeecd23666191f4d70786e99ac2ff0dd008bac31de8c4d1362d"
+    },
+    {
+      "path": "science/specialists/runs.py",
+      "change": "M",
+      "sha256": "acc737e66688ce6f7ab9f99d90070a2a67fa770365ca0206ddae6408a704639d"
+    },
+    {
+      "path": "science/specialists/runtime.py",
+      "change": "M",
+      "sha256": "2b826cc0f213141cc66ec543a21f61c5c389d400cd981428fde2899ce62d9841"
+    },
+    {
+      "path": "science/specialists/store.py",
+      "change": "M",
+      "sha256": "1f2f06104557de8ded8a06664c474b0cc81af696d1010f31c260b3a14c2903b4"
+    },
+    {
+      "path": "science/templates/subagent/README.md",
+      "change": "A",
+      "sha256": "0cae824b0884b8f6c81a349210cec956e3cf7312b6284165d4f1a37a6753ca7e"
+    },
+    {
+      "path": "science/templates/subagent/instructions.md",
+      "change": "A",
+      "sha256": "36ac9a4609c1f572d4665ae42b286d22bb1bd26729d604a0ee44550543ac442f"
+    },
+    {
+      "path": "science/templates/subagent/manifest.yaml",
+      "change": "A",
+      "sha256": "f9d7d5efd84961ee09f743fc342e2adb233ea6de9ce3a973525070337d9cf156"
+    },
+    {
+      "path": "science/templates/subagent/skills/table-quality/SKILL.md",
+      "change": "A",
+      "sha256": "92339987bc244518352e6877537b768540660250835e904504aa575a951e7774"
+    },
+    {
+      "path": "science/templates/subagent/tests/expected.json",
+      "change": "A",
+      "sha256": "27024e3c08a600b1d7d721f50eb9a96c16c0dce8a078e6462c39da3bf520731a"
+    },
+    {
+      "path": "science/templates/subagent/tests/sample.csv",
+      "change": "A",
+      "sha256": "651d4eb31083e90c0be38258db9397c8c4e855c473edc1d0cd53c036d0a83b6f"
+    },
+    {
+      "path": "science/templates/subagent/tests/validation.json",
+      "change": "A",
+      "sha256": "3f9f971406d6f35651da184d887f15df69c566776e9e6061fcf42da185edcd49"
+    },
+    {
+      "path": "science/vendor/agriformulations/README.md",
+      "change": "A",
+      "sha256": "92269a9107992725b2c15f9a01fb8f7c5ebd02238d367eb77eb50b8e04c74498"
+    },
+    {
+      "path": "science/vendor/agriformulations/manifest.json",
+      "change": "A",
+      "sha256": "1cfc25fb731f1fa17755f683652695459d8d554d7ab6dc05c76175f68d10260e"
+    },
+    {
+      "path": "science/vendor/agriformulations/patches/0001-portable-owner-probe.patch",
+      "change": "A",
+      "sha256": "c2de299ac18823842380b620a97e30b3588eadef34b5d2529a38d5e0c3d5d17f"
+    },
+    {
+      "path": "science/vendor/agriformulations/sci_agriformulations-1.3.0-py3-none-any.whl",
+      "change": "A",
+      "sha256": "3c8603726f412c9be23103cc86b6dc7d4bc24d2b6abef3c8489753864a161760"
+    },
+    {
+      "path": "tests/plugins/conftest.py",
+      "change": "M",
+      "sha256": "3f4e10bc1c7afe12f1de051a98069de42e9a9fbcb7f0adb6ae114d011ca6fdf9"
+    },
+    {
+      "path": "tests/plugins/test_boltzmann_skill_registration.py",
+      "change": "A",
+      "sha256": "f651badffba6749dd9ba3326f90a03aa6ee3a3f84a775974a21e7ce2cb8da11b"
+    },
+    {
+      "path": "tests/plugins/test_scientific_activity_layout.py",
+      "change": "A",
+      "sha256": "d864ef823da5e197b3729d405dafd3f846256a4b936703548b850dee4bbe5f6d"
+    },
+    {
+      "path": "tests/plugins/test_scientific_assignment_effects.py",
+      "change": "A",
+      "sha256": "d61b563762b1f2c3c9565489d2afe17afa531d45afa74f5306e635a50a34feb7"
+    },
+    {
+      "path": "tests/plugins/test_scientific_boltzmann_login_flow.py",
+      "change": "A",
+      "sha256": "96429712998557de2567f80a51c630bc9d151c524229ca4ebd7b2caebaaf09cc"
+    },
+    {
+      "path": "tests/plugins/test_scientific_boltzmann_status.py",
+      "change": "A",
+      "sha256": "330bd83738fe2aa5630f804b50c816dd7be3062f8a162bd600fb058346936103"
+    },
+    {
+      "path": "tests/plugins/test_scientific_capability_viewer.py",
+      "change": "A",
+      "sha256": "8396c6a3137413c519197ddd24bedb73733862cb8b549ca585dd764f9c233b74"
+    },
+    {
+      "path": "tests/plugins/test_scientific_catalog_picker.py",
+      "change": "A",
+      "sha256": "bf9b4033d77a8d21758bd247c4ab89886b1d7a435c3d5ec55cceb4536a1cd1aa"
+    },
+    {
+      "path": "tests/plugins/test_scientific_clarification.py",
+      "change": "A",
+      "sha256": "9d843e3d97f05bc725c61d89012af77b3c3b92a3851cfbe8bb4821c50c2ae7dd"
+    },
+    {
+      "path": "tests/plugins/test_scientific_color_surfaces.py",
+      "change": "A",
+      "sha256": "50639a25eae41cd1903c13c49bcadfdecec99db5f0496b660077da9793e2372c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_command_completion.py",
+      "change": "A",
+      "sha256": "1ab0ccdd6e646296d800a2b422dec034f3828879e2163744f74ffb7d74f8d429"
+    },
+    {
+      "path": "tests/plugins/test_scientific_command_visibility.py",
+      "change": "A",
+      "sha256": "aa822d3e3787ba061b3ae8f9dff985d1c11921f46376ef2785ef57df822345c2"
+    },
+    {
+      "path": "tests/plugins/test_scientific_complete_response_wait.py",
+      "change": "A",
+      "sha256": "b1f822dd290342615d2aa6f3e8a1964ef86f52fb9df9f74afcccc60e1cb8a836"
+    },
+    {
+      "path": "tests/plugins/test_scientific_dependency_setup.py",
+      "change": "M",
+      "sha256": "a16fe2d743634bc5f2c2b19d5543946df6a1235f7ba13c75bf72d3dba1cca00b"
+    },
+    {
+      "path": "tests/plugins/test_scientific_discovery.py",
+      "change": "M",
+      "sha256": "c9259e4c7ea5dcaa754ae6c3c2ade53e2bf664f0805be645d28579f8d389e16e"
+    },
+    {
+      "path": "tests/plugins/test_scientific_foreground_polling.py",
+      "change": "A",
+      "sha256": "88dab2225998853df8a761b1a132c76e987f2485a4c95d029ed82cc533d36fd1"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_advanced_workflows.py",
+      "change": "A",
+      "sha256": "66cbf0c4b2056e6e1250d173541c155926907debf083e20665655f097fc598c9"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_creation_recovery.py",
+      "change": "A",
+      "sha256": "4c6e854bd0b56bcade0ac1552833f9dd7189da72318799632a23cebd9a206ca6"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_legacy.py",
+      "change": "A",
+      "sha256": "78d1f1f90490f9edf7fe9e13b2a9f9f682b2553c51acc8e46c5d71f5c286a721"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_numerical_limits.py",
+      "change": "A",
+      "sha256": "af835e5549d71ae18e27345937f63d2f2dc49e71329a952557835ca95f578b46"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_scenario_edit_flow.py",
+      "change": "A",
+      "sha256": "5bf3f7cb8219b50e5770f545146191cde12a69f009c63324420673bd4aa8ea90"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_service.py",
+      "change": "A",
+      "sha256": "8daf8ba7a60f1f8e0d40620516f9fd97ed966d52dff12b253511a4975e03f001"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_service_audit.py",
+      "change": "A",
+      "sha256": "ef02352aa71f49e977aaafc80e038a7c6e341fabb228bc29de4387c2c63da68c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_formulation_wettability.py",
+      "change": "A",
+      "sha256": "b87d3d6b0fe3617fa929ef520cefcf8120f3d2977297d314c41833ed9eaccb6e"
+    },
+    {
+      "path": "tests/plugins/test_scientific_gateway_activation.py",
+      "change": "A",
+      "sha256": "bc118f804e77ff1a8eae083b00a5ca923e55a5891ae873a74ab4c55459dabdd6"
+    },
+    {
+      "path": "tests/plugins/test_scientific_gateway_catalog.py",
+      "change": "A",
+      "sha256": "911c22ba56921b5a953062f6561b37e2c50df7bf067286ef6b6a5dab0faf4bc8"
+    },
+    {
+      "path": "tests/plugins/test_scientific_inventory_commands.py",
+      "change": "A",
+      "sha256": "bd9a562c5b857ce354d533850723918f1b55ab2eb736b3297f5b3281db954944"
+    },
+    {
+      "path": "tests/plugins/test_scientific_launch_recovery.py",
+      "change": "M",
+      "sha256": "f8e0a6d9b1cff99f16bd2dfffbfc19567034b20a3f3ac43a353b09ab39052152"
+    },
+    {
+      "path": "tests/plugins/test_scientific_login_activation.py",
+      "change": "A",
+      "sha256": "ed892a13e4ea3cc1942713bb6f42122b2340cc2aac1d503f22b3153830f63334"
+    },
+    {
+      "path": "tests/plugins/test_scientific_login_presentation.py",
+      "change": "A",
+      "sha256": "f79435f33b67f14dbdf01da0aeb62e3b4370519f3f234672ee77cf67a5b84635"
+    },
+    {
+      "path": "tests/plugins/test_scientific_management_dispatch.py",
+      "change": "A",
+      "sha256": "561191bbde0fb157e06fd55b8413f83f58eb684605cea04724dbf7ae6a112572"
+    },
+    {
+      "path": "tests/plugins/test_scientific_mcp_schemas.py",
+      "change": "A",
+      "sha256": "bccfab1d136d1a28988f2db02aff9bf8702870cf69cbfa6c0b30f644675c7c33"
+    },
+    {
+      "path": "tests/plugins/test_scientific_model_behavior.py",
+      "change": "A",
+      "sha256": "102caded1cf9c77b6e349d0c1a3070f55e8b59be293bf1316dcd99152857c8fd"
+    },
+    {
+      "path": "tests/plugins/test_scientific_model_login.py",
+      "change": "A",
+      "sha256": "5fffb1384ff3c1e39acc2fab7a9fdaaa2c15ad6aeee360d5ef2746150fbb173d"
+    },
+    {
+      "path": "tests/plugins/test_scientific_model_login_handoff.py",
+      "change": "A",
+      "sha256": "7a6c9a8905ad7a051fba8a3e9681d16c8767436534b017dc6800c52abf7bf118"
+    },
+    {
+      "path": "tests/plugins/test_scientific_models.py",
+      "change": "M",
+      "sha256": "d317f04e4844955af583e17d70c9fd9dc949f98088f35a8afadd2c61e0022e60"
+    },
+    {
+      "path": "tests/plugins/test_scientific_nested_specialists.py",
+      "change": "A",
+      "sha256": "543d665ccb339122af58500e5446927d61403596684a8c3fa45e50ba8bc0b720"
+    },
+    {
+      "path": "tests/plugins/test_scientific_omics_starter.py",
+      "change": "A",
+      "sha256": "af713dfbbafc939a909072a4afb6f3591f1897ae9e9df967c999d853993142f1"
+    },
+    {
+      "path": "tests/plugins/test_scientific_output_access.py",
+      "change": "A",
+      "sha256": "8b81e745ce3f05eba5cab411c5de9460c2cd1a17f05dba65d03d0d45dd897052"
+    },
+    {
+      "path": "tests/plugins/test_scientific_output_budget.py",
+      "change": "A",
+      "sha256": "a4fe692843da1a171ae9af4a49ac5448da1030a9c884d6d9893ed72d7c802bfe"
+    },
+    {
+      "path": "tests/plugins/test_scientific_package_hierarchy.py",
+      "change": "A",
+      "sha256": "cac7eaecddc584452a5d39dc25e722c651b42a43f0fee3095d6919c06c68e628"
+    },
+    {
+      "path": "tests/plugins/test_scientific_poll_dock.py",
+      "change": "M",
+      "sha256": "aa21f61e33f5708d652d5fc354b323fe51fef946da3a8638ea5146b61cfbd88c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_presentation.py",
+      "change": "A",
+      "sha256": "7669fa14ad1f74c290ece387dc66c82d856ff90d23cba2fd0b72615989bac8ec"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_activation.py",
+      "change": "A",
+      "sha256": "4c10b715759e7a792756a20da1565b3b0230a8bd252c5b9e42ac1c0fcfa93e21"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_creation_parity.py",
+      "change": "A",
+      "sha256": "5b8297c1a04b6fa98400ea531e955d125d98b1979de1aa1962b07462e05674cc"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_credentials.py",
+      "change": "M",
+      "sha256": "e5e92b0dc3e11130d4f9844d735b1516c1f1b918da74b328124f4256e8d5ccde"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_defaults.py",
+      "change": "M",
+      "sha256": "0d384561c16b9566679ec79c6d1b906fb1427dd1fe90152383c924a08cb80a97"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_mcp_discovery.py",
+      "change": "A",
+      "sha256": "1f0e249b8f268ded1d6354ab15dd3b7cc89bab805c63d9cbbb9852edd67e86f1"
+    },
+    {
+      "path": "tests/plugins/test_scientific_profile_review.py",
+      "change": "A",
+      "sha256": "652a0ab6ada25dfdb3a3153b9830d183915adfe5b5efe4802bc6cc938caea52f"
+    },
+    {
+      "path": "tests/plugins/test_scientific_queue_picker.py",
+      "change": "A",
+      "sha256": "262724d178e26d1ad328411e85b60355cba6e96c21402970d5eca3fcf4ef6c45"
+    },
+    {
+      "path": "tests/plugins/test_scientific_response_presentation.py",
+      "change": "A",
+      "sha256": "3b9ee5edda871069f8bb1c3f68e9581a152cbd222d357235cae6b3a4d553f9ad"
+    },
+    {
+      "path": "tests/plugins/test_scientific_resume_picker.py",
+      "change": "A",
+      "sha256": "f64fc0956b7f6a53f5e36a4d59d8072ca8cfeefabdbced9db7e75ff9e79c1ad7"
+    },
+    {
+      "path": "tests/plugins/test_scientific_saved_model_effort.py",
+      "change": "A",
+      "sha256": "dd301ecd9b9a07eb7c84913ed1ff111e0551da70bbc65ee3307ab1af4e238e1c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_setup_navigation.py",
+      "change": "A",
+      "sha256": "e0a4fbccbe563460b746df4fea00aac91a40198b1e9ed0b7457dc823d545a542"
+    },
+    {
+      "path": "tests/plugins/test_scientific_shared_pickers.py",
+      "change": "A",
+      "sha256": "08f7174e32e7ea9ec6712c9a6d6284d1f74f9d9c3c97c31a8b14d55abb13f38a"
+    },
+    {
+      "path": "tests/plugins/test_scientific_side_rendering.py",
+      "change": "M",
+      "sha256": "ecc7cb3b99d4841551769bd3b0ea1f4c6ad396c60bdd5fbec9f33d1b5ac9b454"
+    },
+    {
+      "path": "tests/plugins/test_scientific_skill_installation.py",
+      "change": "A",
+      "sha256": "6a25c96cef91451ee54ee19a6b12fea1a3137dca0a58e5fca9d9b0537586637b"
+    },
+    {
+      "path": "tests/plugins/test_scientific_small_context.py",
+      "change": "A",
+      "sha256": "878c58bf85fa425ab5ab6dc47614c4dc14e9251944b848cbd7a586ebe596756d"
+    },
+    {
+      "path": "tests/plugins/test_scientific_specialist_defaults.py",
+      "change": "A",
+      "sha256": "fe0089a6b0a8fe6de3e89adffbd2d59803a5d395f43056b8a4fee16ff39fc85a"
+    },
+    {
+      "path": "tests/plugins/test_scientific_specialist_instruction_editor.py",
+      "change": "A",
+      "sha256": "417ab4f3b8b415e54e253981384ced5910845284fa2eecb0316e45ed15629479"
+    },
+    {
+      "path": "tests/plugins/test_scientific_specialist_optional_input.py",
+      "change": "A",
+      "sha256": "97aa85195db2df72f5702c68847e33058fe0e2df6e40cf0bbb965ffb322d5c58"
+    },
+    {
+      "path": "tests/plugins/test_scientific_specialist_review_parity.py",
+      "change": "A",
+      "sha256": "091dc7ee1c8bf7d19330596296b61e94a90677f3c9f63139e4ebc2b5a273a34c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_task_controls.py",
+      "change": "A",
+      "sha256": "a8fe4a586a8e00be90d017b092f5424ae3c9bba7f901540eede95edb32b1ab7c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_terminal_startup.py",
+      "change": "A",
+      "sha256": "189a759ff839f7ec264227eab817cae9618d47b504d0cab2d4e97f4fd6063b4c"
+    },
+    {
+      "path": "tests/plugins/test_scientific_ui_api.py",
+      "change": "M",
+      "sha256": "910041814d2ddb83e9596733d375595b690d087900724de5daa9a30fabc391a1"
+    },
+    {
+      "path": "tests/plugins/test_scientific_usage.py",
+      "change": "M",
+      "sha256": "254f6ea294f1124ab64d386a4da0f897763e9ea868740feb22e9baa5071504e8"
+    },
+    {
+      "path": "tests/plugins/test_scientific_validation_policy.py",
+      "change": "A",
+      "sha256": "b3b74c3340f90ed600cfb3124af6f7c16a3472d561247ba7d633d7fb079b6a6a"
+    },
+    {
+      "path": "tests/plugins/test_scientific_vendor_wheel.py",
+      "change": "A",
+      "sha256": "c9ad22445157e40e1717948d1089cda8cef8d1f1dde4c89e2b2bb259901424bd"
+    },
+    {
+      "path": "tests/plugins/test_scientific_views.py",
+      "change": "M",
+      "sha256": "adf0e59c9f941294f636910e10cbb307e5c2105f4662a702e7c5ffc8ddc504ac"
+    },
+    {
+      "path": "tests/plugins/test_scientific_web_handoff.py",
+      "change": "A",
+      "sha256": "a0da5e722172adeb5489ca02e6411331e58e641460753c1d077262d9a0c11dee"
+    },
+    {
+      "path": "tests/plugins/test_scientific_web_queue.py",
+      "change": "A",
+      "sha256": "1e5f4d9cbc818a67fd0acdacd84d65eb157721e9acd22ab19e521275db9b96e7"
+    },
+    {
+      "path": "tests/plugins/test_scientific_web_search.py",
+      "change": "A",
+      "sha256": "6f45af6ec1d303b8b95205304973c45e4a4cef3573f69b19d4a6875682fd8e46"
+    },
+    {
+      "path": "tests/plugins/test_scientific_web_side.py",
+      "change": "A",
+      "sha256": "f687d68651e1f2189b079055cdd48d7268598fe05a140571120bbb3cd4c86dec"
+    },
+    {
+      "path": "tests/plugins/test_scientific_web_speech.py",
+      "change": "A",
+      "sha256": "20be8924c0bc7cbbc33e24968392c3945778808897e7eb52be5c78caee75bd99"
+    },
+    {
+      "path": "ui/apps/shared/src/gateway-contract.generated.ts",
+      "change": "M",
+      "sha256": "bbcb45b728853cc4ee73e359579d61bdc76a469f09eb67766273edd6e6209dfd"
+    },
+    {
+      "path": "ui/apps/shared/src/gateway-contract.openrpc.json",
+      "change": "M",
+      "sha256": "5cd564830d5cbf01e2783977d33e55231faa8d4822c982bef193f0ccaa330cce"
+    },
+    {
+      "path": "ui/assets/science-terminal-art.json",
+      "change": "A",
+      "sha256": "59086bf11723e180511ad2951991bb06dc1c7a5b0f50da28cef2e8ebf9b43d6f"
+    },
+    {
+      "path": "ui/parity-port.json",
+      "change": "A",
+      "sha256": "b7bf9c3a2c96b9292e0c6081e9a1db66302a2b11a5d616e53f327ace13071e21"
+    },
+    {
+      "path": "ui/web/browser-smoke.mjs",
+      "change": "M",
+      "sha256": "0e56dd8cb172592ee040b841057d357865e43546b78339d9a99f477c09dbd726"
+    },
+    {
+      "path": "ui/web/src/App.tsx",
+      "change": "M",
+      "sha256": "b82634e73871da13a20efc785d13f5d85724a91dd8c6bd10a9ef88be28b8a3e7"
+    },
+    {
+      "path": "ui/web/src/components/BoltzmannMark.tsx",
+      "change": "A",
+      "sha256": "9656e93f29ad85c2798b142fd45ca894cb3793e77faa2a1fddcf6b7ec1a5e267"
+    },
+    {
+      "path": "ui/web/src/components/ChatSessionActions.tsx",
+      "change": "M",
+      "sha256": "1afc4f8d9bd6df12e14fbdf173abd279047c3b98c01439387b72653b944b49d1"
+    },
+    {
+      "path": "ui/web/src/components/ChatSessionList.tsx",
+      "change": "M",
+      "sha256": "4cb9c5715ebbc972d4f14d4d5efe97f5ecb478d9b6e39d713d9fd12da3467a59"
+    },
+    {
+      "path": "ui/web/src/components/ChatSidebar.test.tsx",
+      "change": "M",
+      "sha256": "88e30aa8f1b9189dc0da703cf96d3da76196f1d759d4c6fd4de84c70cf61bd01"
+    },
+    {
+      "path": "ui/web/src/components/ChatSidebar.tsx",
+      "change": "M",
+      "sha256": "f5fe7b6716294ac28518242e1eb15391e5a99232ac05df37fe080c30166d34ca"
+    },
+    {
+      "path": "ui/web/src/components/ConfirmDialog.tsx",
+      "change": "M",
+      "sha256": "e36e18484999956173c9c5b03ab87e3c43ed791fa5d8272ac3e260bce3be1703"
+    },
+    {
+      "path": "ui/web/src/components/ModelPickerDialog.test.tsx",
+      "change": "A",
+      "sha256": "2ac6601b94a7bfff3c961d486bf10960104b5101376711312926e0dfe9afb427"
+    },
+    {
+      "path": "ui/web/src/components/ModelPickerDialog.tsx",
+      "change": "M",
+      "sha256": "917076bd35dabbc11585f08eb23a53d4e0e5c58044905a5d728ac8a5b12c08eb"
+    },
+    {
+      "path": "ui/web/src/components/ModelReasoningControl.tsx",
+      "change": "A",
+      "sha256": "1a5ff599f744e68d6d0226daa52f8119243fdd9e338576df81dfc7e03583305a"
+    },
+    {
+      "path": "ui/web/src/components/ProfileScopeBanner.tsx",
+      "change": "M",
+      "sha256": "8a031b2f5b0dc34edc3dff840dbeded642bc1cd74291bdcd6de21074fdfec703"
+    },
+    {
+      "path": "ui/web/src/components/ProfileSwitcher.tsx",
+      "change": "M",
+      "sha256": "d30c0a808f475cf86811bb3acad392132c312a457ea1c343de81abddaeb9ffa0"
+    },
+    {
+      "path": "ui/web/src/components/SidebarNameSearch.test.tsx",
+      "change": "A",
+      "sha256": "8f1781a0c19b7a0d2f9dd223292ac1cb37baff34c6ffc1f46ca199d518f6fd6f"
+    },
+    {
+      "path": "ui/web/src/components/boltzmann-particles.ts",
+      "change": "M",
+      "sha256": "52adaf7bfbd9a402ca5d2c302175a48e36bb98265a7abc015160d04a17cf739c"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatComposer.tsx",
+      "change": "M",
+      "sha256": "ba7aa6935c6bbfff93bbefe6602fe775125003e902bef22de77374c3ab865c8d"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatConnection.tsx",
+      "change": "M",
+      "sha256": "7b26fabb8c3483c560f120db7e7661ef499bb6c6aaac7a0c673df63a09275d3d"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatQueue.tsx",
+      "change": "A",
+      "sha256": "173f742d3a89ddda2534e058b6b04a1b9339854d5cb5506f7b145e6d52fe232a"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatTranscript.tsx",
+      "change": "M",
+      "sha256": "282d6abcc264a360c563c4054fa4066a5dfbb2658096ac46a19beb95d716ae8b"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatVoice.test.tsx",
+      "change": "A",
+      "sha256": "96a36903744f91cd22e24966d9335d1198a831e847c8a76f487e2b14aed1c21d"
+    },
+    {
+      "path": "ui/web/src/components/chat/ChatVoiceControls.tsx",
+      "change": "A",
+      "sha256": "3f42d5042e8c702d4d6abc6872ff5b1702f78f375acfdb8adbc98462cf8ff569"
+    },
+    {
+      "path": "ui/web/src/components/chat/MoveChatNotice.tsx",
+      "change": "A",
+      "sha256": "63e175db46f8a6efe329dfc26dd37f7374f43e7b3d44d4219c73ccedddd70850"
+    },
+    {
+      "path": "ui/web/src/components/chat/ToolActivity.test.tsx",
+      "change": "A",
+      "sha256": "c3e69f25e90dc264e3087b02cb3730bd8506d45f66865397882a572b4e015918"
+    },
+    {
+      "path": "ui/web/src/components/chat/chat.css",
+      "change": "M",
+      "sha256": "f08922b9e675fc36431c083fae33e5d136958afd9e9afb01d1691e2af74cd0cb"
+    },
+    {
+      "path": "ui/web/src/components/chat/useChatRecorder.ts",
+      "change": "A",
+      "sha256": "ee5b08ff98d2c066734cc4e51a42bb3c381bff02ec2c8b753d7eba88b7ad34b6"
+    },
+    {
+      "path": "ui/web/src/components/chat/useChatSpeech.ts",
+      "change": "A",
+      "sha256": "3319937f9eb29f65b15b1a3c8bc68ff07643b1cd7ef16574bd59a1b68d6b75cb"
+    },
+    {
+      "path": "ui/web/src/components/chat/useWebChat.ts",
+      "change": "M",
+      "sha256": "c6dca5ab55e1e2f67ce54d9cf4520d348473419e457c0c2cac5afdd51b175785"
+    },
+    {
+      "path": "ui/web/src/components/files/OutputFile.test.tsx",
+      "change": "A",
+      "sha256": "40f7fea45ba97bcb7ac4601964b209dc6bb80f8a66033550875622b2fdb55808"
+    },
+    {
+      "path": "ui/web/src/components/files/OutputFile.tsx",
+      "change": "A",
+      "sha256": "90e985e0d717704271d123c10a492b55b80be14c46f281f1fd2f73d162184b29"
+    },
+    {
+      "path": "ui/web/src/components/structure/StructureViewport.tsx",
+      "change": "M",
+      "sha256": "030fd12da0f5fdb261cae29ea23640b3c002c8d4ae9ff237d033c52d8c67891a"
+    },
+    {
+      "path": "ui/web/src/contexts/ProfileProvider.test.tsx",
+      "change": "M",
+      "sha256": "7b8862a8990e6c8473594a76ea861974540843a9e6b61ca4e8579875abb56e0f"
+    },
+    {
+      "path": "ui/web/src/contexts/ProfileProvider.tsx",
+      "change": "M",
+      "sha256": "0f126589d60848f7016d4111b36d5644c357d60294d059dd5e86be73132aea06"
+    },
+    {
+      "path": "ui/web/src/contexts/SystemActions.test.tsx",
+      "change": "A",
+      "sha256": "6051c92659d60ff9826133f9c0f9e9c0e083a146760604a3a499c235570de947"
+    },
+    {
+      "path": "ui/web/src/contexts/SystemActions.tsx",
+      "change": "M",
+      "sha256": "c450684e75070b64896d283fae25f71a3d0544520f31f8b75c37c00a72af72cd"
+    },
+    {
+      "path": "ui/web/src/contexts/system-actions-context.ts",
+      "change": "M",
+      "sha256": "79fc957b030f94c8839dddd29dfc2f3ed6c6eab994bdd324f50353d6b2632203"
+    },
+    {
+      "path": "ui/web/src/lib/api.test.ts",
+      "change": "M",
+      "sha256": "54db8c87f5c0578842b0f3b3ddf8c554416b392a8091e6a3d68c652d5019a034"
+    },
+    {
+      "path": "ui/web/src/lib/api.ts",
+      "change": "M",
+      "sha256": "3a5e6ed94c7868f591427071e2a9076e729b370776f252cca332dae483ee3713"
+    },
+    {
+      "path": "ui/web/src/lib/chat-audio.test.ts",
+      "change": "A",
+      "sha256": "e6f5e479d0b26ecd438a4a3a38e76359e29a789d4ef712ffd00cfb3e59002710"
+    },
+    {
+      "path": "ui/web/src/lib/chat-audio.ts",
+      "change": "A",
+      "sha256": "223ea8aec91a1165d02e6c72fe3b66c7c0db14122647d8a733febb809b43bfc1"
+    },
+    {
+      "path": "ui/web/src/lib/chat-sidebar-banner.ts",
+      "change": "M",
+      "sha256": "fa30e3a30e96c8255df77cc76af67644dec33e06f54f183486494e076bc5bb3f"
+    },
+    {
+      "path": "ui/web/src/lib/events-reconnect.test.ts",
+      "change": "M",
+      "sha256": "5ff2a1915e92ad933a9f3a5b87ebf40d45171b7542b1939386f6a7c913bc4796"
+    },
+    {
+      "path": "ui/web/src/lib/events-reconnect.ts",
+      "change": "M",
+      "sha256": "ed2b5931ac03356138f7270fed398c7b68822884ecdbf0700eb410b9f5004623"
+    },
+    {
+      "path": "ui/web/src/lib/model-picker-reasoning.ts",
+      "change": "A",
+      "sha256": "2264ee9cf147278f31f56da016acc34f5db4cb89178f723f04adba2cab55e4fe"
+    },
+    {
+      "path": "ui/web/src/lib/output-files.test.ts",
+      "change": "A",
+      "sha256": "e33e2280cf1fc9a367643ca3ab3d724fc49e56c6abedaadc727940ac0574a175"
+    },
+    {
+      "path": "ui/web/src/lib/output-files.ts",
+      "change": "A",
+      "sha256": "4de7554873b838862f84cbd9725612706871eb43c976bd138a69b9d108ef2e9d"
+    },
+    {
+      "path": "ui/web/src/lib/profile-bootstrap.test.ts",
+      "change": "M",
+      "sha256": "45487f25e85d638b6446938a60556066c0c44dd06fec3433ab85e74096360171"
+    },
+    {
+      "path": "ui/web/src/lib/profile-bootstrap.ts",
+      "change": "M",
+      "sha256": "673cae1e11dc835cfa7878c6f7dd62a44da9ba6830a8f3c5bb6c51cc95c90188"
+    },
+    {
+      "path": "ui/web/src/lib/resolve-page-title.ts",
+      "change": "M",
+      "sha256": "10b554fdb60ecd52605a7b078851fcf28e86c518b7fc6c275f1deaff1507d7a7"
+    },
+    {
+      "path": "ui/web/src/lib/structure-source.ts",
+      "change": "M",
+      "sha256": "e587b8c0441b3cd72bce1527388f015b8e18285d3898a5ad3d917728e7246d48"
+    },
+    {
+      "path": "ui/web/src/lib/tool-activity.ts",
+      "change": "A",
+      "sha256": "3a1cd1eabdaff24330f35e1d235faef48145456f249fe04d2ea4be54b1a6962f"
+    },
+    {
+      "path": "ui/web/src/lib/web-chat-state.test.ts",
+      "change": "M",
+      "sha256": "ef0dfe4491b90fcb421493fbeca52dd4e4dcd51a88ffba4d32caa4481bf348b7"
+    },
+    {
+      "path": "ui/web/src/lib/web-chat-state.ts",
+      "change": "M",
+      "sha256": "f4273b8971f769b534efc0dfad3f20b6ed857936d9500f52802d9e3a07c8251f"
+    },
+    {
+      "path": "ui/web/src/pages/BoltzmannPage.test.tsx",
+      "change": "A",
+      "sha256": "e41ef68d1da8534e2627205b6fd3a7d8a3b56b5f66dde2cef8ea7d2bbb96b331"
+    },
+    {
+      "path": "ui/web/src/pages/BoltzmannPage.tsx",
+      "change": "A",
+      "sha256": "a0ac80beda34e799bfad991b0195d646097a0ad19e8c5f74799077d6852e66b7"
+    },
+    {
+      "path": "ui/web/src/pages/ChatPage.test.tsx",
+      "change": "M",
+      "sha256": "72b39276ded574cb4f2bf66b3636f5123733bab8ca5cbb5d9fbc2be1894597e1"
+    },
+    {
+      "path": "ui/web/src/pages/ChatPage.tsx",
+      "change": "M",
+      "sha256": "72f5272681d8f07decd09565b8eb61f079a4dd359ac7a04482e64a925e8c6ced"
+    },
+    {
+      "path": "ui/web/src/pages/DocsPage.tsx",
+      "change": "M",
+      "sha256": "08a07da9f08d3a39fb4fb4bf94af78277c8a0c5221d9bce967c2808fcbafec89"
+    },
+    {
+      "path": "ui/web/src/pages/FilesPage.test.tsx",
+      "change": "A",
+      "sha256": "72040e33bca705c589a67b894f2e01855827021d5325a541dd40c400d57a1ee0"
+    },
+    {
+      "path": "ui/web/src/pages/FilesPage.tsx",
+      "change": "M",
+      "sha256": "b078f5613fcf33aa1db8de461edf39c83d98ecbd5c70747df14d56553f1571bd"
+    },
+    {
+      "path": "ui/web/src/pages/ModelsPage.tsx",
+      "change": "M",
+      "sha256": "5a0dfd4e9c076d9fda4d2aee527fd607105024baf1ac924c2dc701f72c40255c"
+    },
+    {
+      "path": "ui/web/src/pages/ProfileBuilderPage.tsx",
+      "change": "M",
+      "sha256": "dc346aaecdc2ec656c7d384213feb26d52313998fbcdcc530f9f8ed63a2a7f67"
+    },
+    {
+      "path": "ui/web/src/pages/SystemPage.tsx",
+      "change": "M",
+      "sha256": "564595ecb5d36d8a31bbceb80f15c71dcc96a54a11d71a9b22e09fa15a66aadb"
+    },
+    {
+      "path": "ui/web/src/pages/boltzmann.css",
+      "change": "A",
+      "sha256": "10ac7f2487896642cb93a8cc3687e54d6df542f07fc358923ab141b86166641f"
+    }
+  ]
+}

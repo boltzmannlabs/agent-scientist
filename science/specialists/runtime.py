@@ -1,6 +1,9 @@
 """Named specialists use Hermes delegation with per-child execution grants."""
 from dataclasses import asdict,replace
+from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib,json,re,threading,time,uuid
+from collections import OrderedDict
 from pathlib import Path
 from ..host import get_home,home_key,atomic_json_write,mkdir_private
 from . import store,grants
@@ -12,8 +15,30 @@ from .results import assess_entry
 BLOCKED=frozenset({"clarify","memory","send_message","cronjob_manage","skill_manage","manage_connections"})
 EXECUTION_TOOLS=frozenset({"terminal","execute_code"})
 
-_pending={};_children={};_reports={};_lock=threading.RLock()
+_pending={};_children={};_reports={};_requests=OrderedDict();_lock=threading.RLock()
 _TAG=re.compile(r'^\[SCI specialist ([a-f0-9]{32})\]')
+_request_scope=ContextVar('sci_specialist_request',default=None)
+
+
+
+def capture_request(session_id='',turn_id='',user_message='',**kwargs):
+    if not session_id or current_policy() is not None:return
+    _request_scope.set((home_key(),session_id,turn_id,user_message))
+    with _lock:
+        key=(home_key(),session_id)
+        _requests[key]=(turn_id,user_message)
+        _requests.move_to_end(key)
+        for report in list(_reports):
+            if report[:2]==key and report[2]!=turn_id:_reports.pop(report)
+        while len(_requests)>256:
+            expired,_=_requests.popitem(last=False)
+            for report in list(_reports):
+                if report[:2]==expired:_reports.pop(report)
+
+
+def track_artifacts(tool_name='',result=None,**kwargs):
+    from .assignment import track_file_result
+    return track_file_result(tool_name,result) if current_policy() else None
 
 
 def available():
@@ -27,11 +52,11 @@ def prompt(info):
     owner=current_policy()
     selected=[f'{item.name}: {item.purpose[:200]}' for item in items.values()
               if not owner or item.name in owner.children]
-    return ('Saved SCI specialists: '+ '; '.join(selected)+'. Use sci_specialist_run for a named specialist. Match relevant assignments when appropriate. Never claim delegation without calling it. Definitions/permissions are checked again at execution.') if selected else ''
+    return ('Saved SCI specialists: '+ '; '.join(selected)+'. Use sci_specialist_run for a named specialist. Match relevant assignments when appropriate. Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.') if selected else ''
 
 
 class CapabilityParent:
-    def __init__(self,parent,allowed,private_toolsets=()):
+    def __init__(self,parent,allowed,private_toolsets=(),*,enabled=None,disabled=None):
         import weakref
         from tools.registry import registry
         from toolsets import TOOLSETS
@@ -40,13 +65,13 @@ class CapabilityParent:
         # fallback. Keep the permission proxy in that chain without rewriting
         # the real parent's own ancestry or weakening session ownership checks.
         object.__setattr__(self,'_delegate_parent_ref',weakref.ref(parent))
-        object.__setattr__(self,'enabled_toolsets',list(getattr(parent,'enabled_toolsets',[]) or [])+list(private_toolsets))
+        object.__setattr__(self,'enabled_toolsets',list(enabled if enabled is not None else (getattr(parent,'enabled_toolsets',[]) or []))+list(private_toolsets))
         denied=[]
         for name in set(registry.get_all_tool_names())-set(allowed):
             key='sci-deny-'+hashlib.sha256(name.encode()).hexdigest()[:16]
             TOOLSETS[key]={'tools':[name],'includes':[],'description':'Specialist execution restriction'}
             denied.append(key)
-        object.__setattr__(self,'disabled_toolsets',list(getattr(parent,'disabled_toolsets',[]) or [])+denied)
+        object.__setattr__(self,'disabled_toolsets',list(disabled if disabled is not None else (getattr(parent,'disabled_toolsets',[]) or []))+denied)
     def __getattr__(self,name):return getattr(self._parent,name)
     def __setattr__(self,name,value):setattr(self._parent,name,value)
 
@@ -70,6 +95,7 @@ def child_started(parent_session_id='',child_session_id='',child_goal='',child_s
         row={'run_id':child_subagent_id,'specialist':plan['item'].name,'session_id':child_session_id,
             'parent_session_id':parent_session_id,'revision':plan['item'].revision,'status':'running',
             'started_at':time.time(),'_policy':plan['policy']}
+        if plan['policy'].assignment:row['assignment_id']=plan['policy'].assignment.id
         _children[(home_key(),child_session_id)]=row
         plan['row']=row
     try:
@@ -78,14 +104,27 @@ def child_started(parent_session_id='',child_session_id='',child_goal='',child_s
     except (OSError,ValueError):row['error']='Could not persist run ownership; execution stopped.'
 
 
-def guard(tool_name,args=None,session_id='',**kwargs):
+def execution_record(session_id):
     with _lock:row=_children.get((home_key(),session_id))
     if row is None and session_id:
         try:row=grants.restore(session_id)
         except (OSError,ValueError,KeyError,TypeError,PermissionError):
-            return {'action':'block','message':'Specialist execution grant could not be read; no tool ran.'}
+            return {'error':'Specialist execution grant could not be read; no tool ran.'}
         if row is not None:
             with _lock:_children[(home_key(),session_id)]=row
+    return row
+
+
+@contextmanager
+def execution_scope(session_id):
+    row=execution_record(session_id)
+    if row and row.get('error'):raise PermissionError(row['error'])
+    with specialist_scope(row['_policy'] if row else current_policy()):
+        yield
+
+
+def guard(tool_name,args=None,session_id='',**kwargs):
+    row=execution_record(session_id)
     if row is None:return None
     if row.get('error'):return {'action':'block','message':row['error']}
     policy=row['_policy'];params=args or kwargs.get('tool_args') or {}
@@ -109,21 +148,31 @@ def guard(tool_name,args=None,session_id='',**kwargs):
         module=ContractStore().tool(params['job_name']).get('module_id')
         if 'boltzmann:tools#references/modules/'+str(module)+'.md' not in current.skill_files:
             reason='This scientific module is not approved for the specialist.'
-    else:reason=check_read(policy,tool_name,params)
+    else:
+        from .assignment import check_arguments
+        with specialist_scope(policy):
+            reason=check_arguments(tool_name,params) or check_read(policy,tool_name,params)
     return {'action':'block','message':reason} if reason else None
 
 
-def run(specialist,task,*,parent_agent=None,**kwargs):
+def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,parent_agent=None,**kwargs):
     if parent_agent is None:return json.dumps({'error':'A live parent conversation is required.'})
     from ..host import read_config
-    if read_config().get('plugins',{}).get('isolation')=='host':
-        return json.dumps({'error':'This prototype specialist adapter requires in-process plugin hooks; no child started.'})
+    if delivery not in {None,'final','intermediate'}:raise ValueError('delivery must be final or intermediate.')
     from .snapshots import capture
     from .extensions import extension_home,fingerprint,private_definitions
     from ..host import profile_scope
     owner=current_policy()
     owning_home=owner.home if owner else home_key()
+    # Bind admission before delegation: the parent can move to another turn while
+    # interrupted or detached work finishes. Completion must not adopt that new turn.
+    origin_session=getattr(parent_agent,'session_id','')
+    origin_turn=getattr(parent_agent,'_current_turn_id','') or ''
+    captured=_request_scope.get()
+    captured_request=(captured[2],captured[3]) if captured and captured[:2]==(owning_home,origin_session) else None
     with profile_scope(owning_home):
+        if read_config().get('plugins',{}).get('isolation')=='host':
+            return json.dumps({'error':'This prototype specialist adapter requires in-process owning-profile hooks; no child started.'})
         snapshot=getattr(parent_agent,'_sci_specialist_snapshot',None)
         if snapshot is None:
             snapshot=capture(parent_agent.session_id,existing_prompt=bool(getattr(parent_agent,'_cached_system_prompt',None)))
@@ -137,19 +186,42 @@ def run(specialist,task,*,parent_agent=None,**kwargs):
         if set(item.tools)&BLOCKED:raise PermissionError('Specialist contains authoring or configuration tools that cannot be delegated.')
         if owner and (specialist not in owner.children or specialist in owner.ancestry):
             raise PermissionError('This named child is not approved, or would create a delegation cycle.')
+        parent_agent._sci_specialist_snapshot=snapshot
+        if not owner:
+            with _lock:active_request=_requests.get((home_key(),parent_agent.session_id))
+            request=captured_request or active_request
+            if captured_request and active_request and captured_request[0]!=active_request[0]:
+                return json.dumps({'error':'This delegation belongs to an earlier user turn. No child started; inspect its original task before retrying.',
+                                   'status':'not_started','origin_turn_id':captured_request[0]})
+            if request:
+                turn,message=request
+                origin_turn=turn
+                if getattr(parent_agent,'_sci_specialist_request_turn',None)!=turn:
+                    parent_agent._sci_specialist_assignment=None
+                    parent_agent._sci_specialist_request_turn=turn
+                parent_agent._sci_specialist_user_request=message if isinstance(message,str) else json.dumps(message)
+            elif not getattr(parent_agent,'_sci_specialist_user_request',None):
+                parent_agent._sci_specialist_user_request=task
+        from .assignment import prepare, verified_artifacts, artifact_snapshot, persist
+        prepare(parent_agent,[{'specialist':specialist}],assignment)
+        handoff=getattr(parent_agent,'_sci_specialist_assignment',None)
+        artifact_paths=verified_artifacts(handoff,artifacts) if artifacts and handoff else ()
+        if artifacts and not handoff:raise ValueError('Dependent artifacts require an originating assignment.')
         allowed=set(item.tools)
         if item.skills:allowed|={'skill_view','skills_list'}
         if item.children:allowed.add('sci_specialist_run')
         from model_tools import _select_tool_names
         cfg=read_config()
         from tools.registry import registry
-        live=_select_tool_names(cfg.get('platform_toolsets',{}).get('cli',getattr(parent_agent,'enabled_toolsets',None)),getattr(parent_agent,'disabled_toolsets',None),quiet_mode=True)
-        # Parent permission revocations always beat the saved maximum grant.
-        parent_names=_select_tool_names(getattr(parent_agent,'enabled_toolsets',None),getattr(parent_agent,'disabled_toolsets',None),quiet_mode=True)
+        enabled=owner.owner_toolsets if owner else getattr(parent_agent,'enabled_toolsets',None)
+        disabled=owner.owner_disabled_toolsets if owner else (getattr(parent_agent,'disabled_toolsets',None) or [])
+        disabled=tuple(set(disabled)|set(cfg.get('agent',{}).get('disabled_toolsets',[])))
+        with specialist_scope(None):
+            live=_select_tool_names(cfg.get('platform_toolsets',{}).get('cli',enabled),disabled,quiet_mode=True)
+            parent_names=set(owner.owner_tools) if owner else _select_tool_names(enabled,disabled,quiet_mode=True)
         ready=set(live)&set(parent_names)
         execution_home='';private_sets=()
         if item.extension_id:
-            if owner:raise PermissionError('Private capabilities require a direct assignment from the owning profile.')
             private=extension_home(item)
             if not item.extension_revision or fingerprint(private)!=item.extension_revision:
                 raise PermissionError('Private capabilities changed. Review this specialist and start /new.')
@@ -162,47 +234,72 @@ def run(specialist,task,*,parent_agent=None,**kwargs):
             private_sets=tuple(read_user_config_raw(private/'config.yaml').get('platform_toolsets',{}).get('cli',[]))
         missing=allowed-ready
         allowed-=missing
-        if owner and (not allowed<=owner.tools or not set(item.skills)<=owner.skills):
-            raise PermissionError('Child permissions exceed the owning specialist grant.')
         from .sources import READ_TOOLS
-        paths=approved_paths(item,task) if not allowed-(READ_TOOLS|{'skill_view','skills_list','sci_specialist_run'}) else None
+        paths=approved_paths(item,handoff.request if handoff else task) if not allowed-(READ_TOOLS|{'skill_view','skills_list','sci_specialist_run'}) else None
+        if paths is not None:
+            paths=tuple(sorted(set(paths)|set(artifact_paths)|set(owner.read_paths or () if owner else ())))
         if paths==():allowed-=READ_TOOLS
-        deadline=min(time.monotonic()+item.timeout_seconds,owner.deadline) if owner else time.monotonic()+item.timeout_seconds
+        deadline=time.monotonic()+item.timeout_seconds if item.timeout_seconds else float('inf')
+        if owner:deadline=min(deadline,owner.deadline)
         policy=SpecialistPolicy(name=item.name,home=owning_home,revision=item.revision,tools=frozenset(allowed),
             skills=frozenset(item.skills),children=frozenset(item.children),ancestry=(*owner.ancestry,item.name) if owner else (item.name,),
             deadline=deadline,read_paths=paths,unavailable_tools=frozenset(missing),execution_home=execution_home,
-            private_tools=frozenset(item.private_tools),private_skills=frozenset(item.private_skills),private_toolsets=private_sets)
+            private_tools=frozenset(item.private_tools),private_skills=frozenset(item.private_skills),private_toolsets=private_sets,
+            owner_tools=frozenset(parent_names),owner_toolsets=tuple(enabled) if enabled is not None else None,
+            owner_disabled_toolsets=disabled,assignment=handoff,artifact_hashes=artifact_snapshot(artifact_paths))
+        persist(parent_agent)
     token=uuid.uuid4().hex
     plan={'home':owning_home,'item':item,'policy':policy,'row':None}
     with _lock:_pending[token]=plan
     from .skills import instructions
     context='Unavailable selected tools: '+', '.join(sorted(policy.unavailable_tools))+'. Report a blocker only if this assignment needs them. Do not substitute another provider.\nPurpose: '+item.purpose+'\nInstructions: '+item.instructions+'\nExpected output: '+item.output+'\n'+reference_context(item)+'\n'+instructions(item)
+    if policy.assignment:context+='\n\n'+policy.assignment.context()
+    if artifact_paths:
+        context+='\n\nVerified dependent artifacts (read only these exact unchanged files):\n'+'\n'.join(artifact_paths)
     try:
         from tools.delegate_tool import delegate_task
         from agent.delegation_factory import child_factory
         from .execution import factory
         with child_factory(factory(policy,snapshot,item.max_iterations)):
             response=delegate_task(goal=f'[SCI specialist {token}] {task}',context=context,
-                max_iterations=item.max_iterations,background=False,parent_agent=CapabilityParent(parent_agent,policy.tools,policy.private_toolsets))
+                max_iterations=item.max_iterations,background=False,parent_agent=CapabilityParent(parent_agent,policy.tools,policy.private_toolsets,
+                    enabled=policy.owner_toolsets,disabled=policy.owner_disabled_toolsets))
         result=json.loads(response)
-        entries=result.get('results',[])
-        if not entries and result.get('summary'):entries=[result]
-        for entry in entries:assess_entry(entry)
         row=plan.get('row')
         if row is not None:
-            row.update(status=entries[0].get('status','unknown') if entries else 'unknown',finished_at=time.time(),
-                result=result,model=str(getattr(parent_agent,'model','')),provider=str(getattr(parent_agent,'provider','')))
-            _receipt(row)
+            result.update(run_id=row['run_id'],session_id=row['session_id'],specialist=item.name,
+                          origin_turn_id=origin_turn)
+        entries=result.get('results',[])
+        if not entries and result.get('summary'):entries=[result]
+        from .handoff import record as record_handoff
+        record_handoff(policy,result,token)
+        from .assignment import evidence
+        facts=evidence(type('Run',(),{'_sci_specialist_policy':policy})())
+        for entry in entries:
+            assess_entry(entry)
+            entry.update(facts)
         text='\n\n'.join(str(e.get('summary','')) for e in entries if e.get('summary'))
-        if text:
-            with _lock:_reports.setdefault((home_key(),getattr(parent_agent,'session_id','')),[]).append((row.get('started_at',0) if row else 0,text))
+        delivery_state='intermediate'
+        if text and (delivery or ('intermediate' if owner else 'final'))=='final':
+            with _lock:
+                active=_requests.get((owning_home,origin_session))
+                current=active[0] if active else getattr(parent_agent,'_current_turn_id','')
+                delivery_state='pending' if origin_turn and current==origin_turn else 'history_only'
+                if delivery_state=='pending':
+                    _reports.setdefault((owning_home,origin_session,origin_turn),[]).append((row.get('started_at',0) if row else 0,text))
+        if row is not None:
+            row.update(status=entries[0].get('status','unknown') if entries else 'unknown',finished_at=time.time(),
+                result=result,model=str(getattr(parent_agent,'model','')),provider=str(getattr(parent_agent,'provider','')),
+                origin_turn_id=origin_turn,delivery_state=delivery_state)
+            _receipt(row)
         return json.dumps(result)
     finally:
         with _lock:_pending.pop(token,None)
 
 
-def exact_report(response_text,session_id='',**kwargs):
-    with _lock:reports=_reports.pop((home_key(),session_id),[])
+def exact_report(response_text,session_id='',turn_id='',**kwargs):
+    if not turn_id:return None
+    with _lock:reports=_reports.pop((home_key(),session_id,turn_id),[])
     return '\n\n'.join(text for _,text in sorted(reports)) if reports else None
 
 
@@ -229,9 +326,19 @@ def register(ctx):
     ctx.register_command('subagents',inventory_command,description='List this profile’s saved specialists')
     ctx.register_system_prompt_section('sci.specialists',prompt,max_chars=4000)
     ctx.register_hook('subagent_start',child_started)
+    ctx.register_hook('pre_llm_call',capture_request)
+    ctx.register_hook('transform_tool_result',track_artifacts)
     ctx.register_hook('pre_tool_call',guard)
     ctx.register_hook('transform_llm_output',exact_report,hold_stream=available())
     ctx.register_tool(name='sci_specialist_run',toolset='science_specialists',check_fn=available,
         schema={'name':'sci_specialist_run','description':'Run a reviewed, named scientific specialist through Hermes delegation. Return its original report.',
-            'parameters':{'type':'object','properties':{'specialist':{'type':'string'},'task':{'type':'string'}},'required':['specialist','task']}},
-        handler=lambda args,**kw:run(**args,**kw))
+            'parameters':{'type':'object','properties':{'specialist':{'type':'string'},'task':{'type':'string'},
+                'assignment':{'type':'object','description':'Freeze inputs (an array of exact local path strings), tool_arguments and max_submissions before scientific execution. Omit optional fields instead of passing null. Descendants inherit unchanged. Use resume alone with an assignment_id to reconcile existing effects.',
+                    'properties':{'inputs':{'type':'array','items':{'type':'string'}},
+                        'tool_arguments':{'type':'object','additionalProperties':{'anyOf':[
+                            {'type':'object'},{'type':'array','items':{'type':'object'}}]}},
+                        'max_submissions':{'type':'object','additionalProperties':{'type':'integer','minimum':1}},
+                        'resume':{'type':'string'}},'additionalProperties':False},
+                'artifacts':{'type':'array','items':{'type':'string'},'description':'Exact frozen input or recorded output paths for a dependent child. For an audit, include the preceding result.report_artifacts; mentioning paths in task text does not authorize them.'},
+                'delivery':{'type':'string','enum':['final','intermediate'],'description':'Use intermediate for an internal review; final returns the original report to the user.'}},'required':['specialist','task']}},
+        handler=lambda args,**kw:run(**args,**kw),execution_timeout=0)

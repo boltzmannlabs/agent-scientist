@@ -1,5 +1,6 @@
 """SCI management commands remain discoverable without Boltzmann authentication."""
 from types import SimpleNamespace
+import pytest
 from science_layer.service_add import queue_request
 
 
@@ -19,9 +20,94 @@ def test_add_service_queues_native_turn_only_and_preserves_draft():
     queue_request(cli,'','MCP server')
     assert draft.text=='existing draft' and cli._pending_agent_seed is None
     queue_request(cli,'https://example.test/mcp','MCP server')
-    assert cli._pending_agent_seed=='add this MCP server: https://example.test/mcp'
+    assert cli._pending_agent_seed.startswith('add this MCP server: https://example.test/mcp\n')
     queue_request(cli,'add the locally supplied parser','tool')
-    assert cli._pending_agent_seed=='add the locally supplied parser'
+    assert cli._pending_agent_seed.startswith('add this tool: add the locally supplied parser\n')
+
+
+@pytest.mark.parametrize('setup_request', [
+    'togo',
+    'https://example.test/mcp',
+    'add this MCP server: togo',
+    'togo; inspect only, do not install or connect yet',
+])
+def test_mcp_slash_handoff_preserves_setup_intent_and_user_constraints(setup_request):
+    from science_layer.cli import ScientistCLI
+    cli=ScientistCLI.__new__(ScientistCLI)
+    cli._pending_agent_seed=None
+    draft=SimpleNamespace(text='existing draft')
+    cli._app=SimpleNamespace(current_buffer=draft)
+
+    seed=cli._tui_run_slash_input('/add_mcp '+setup_request)
+
+    prefix='add this MCP server: '
+    expected=setup_request if setup_request.startswith(prefix) else prefix+setup_request
+    assert seed.splitlines()[0]==expected
+    assert 'official' in seed.lower() and 'verify' in seed.lower()
+    assert cli._pending_agent_seed is None and draft.text=='existing draft'
+    assert 'agent' not in cli.__dict__
+
+
+@pytest.mark.parametrize('setup_request', [
+    'rdkit',
+    'https://example.test/tool',
+    'add this tool: rdkit',
+    'add the locally supplied parser',
+    '"/tmp/local tool"; inspect only, do not install or execute yet',
+])
+def test_tool_slash_handoff_preserves_setup_intent_and_constraints(setup_request):
+    from science_layer.cli import ScientistCLI
+    cli=ScientistCLI.__new__(ScientistCLI)
+    cli._pending_agent_seed=None
+    draft=SimpleNamespace(text='existing draft')
+    cli._app=SimpleNamespace(current_buffer=draft)
+
+    seed=cli._tui_run_slash_input('/add_tool '+setup_request)
+
+    prefix='add this tool: '
+    expected=setup_request if setup_request.startswith(prefix) else prefix+setup_request
+    assert seed.splitlines()[0]==expected
+    assert 'official' in seed.lower() and 'verify' in seed.lower()
+    assert cli._pending_agent_seed is None and draft.text=='existing draft'
+    assert 'agent' not in cli.__dict__
+
+
+@pytest.mark.parametrize(('source','menu_choice'), [
+    ('statistical-analysis', None),
+    ('https://example.test/skill', None),
+    ('"C:\\Users\\Test\\my skills\\SKILL.md"', None),
+    ('statistical-analysis; inspect only, do not install yet', None),
+    ('"/tmp/my skills/SKILL.md"', 'Provide a file/folder'),
+    ('https://example.test/skill', 'Paste a link'),
+    (None, 'Cancel'),
+])
+def test_skill_source_uses_native_handoff_and_cancellation_leaves_no_request(source,menu_choice):
+    from science_layer.cli import ScientistCLI
+    from science_layer.skill_add_status import status_for
+    cli=ScientistCLI.__new__(ScientistCLI)
+    cli._pending_agent_seed=None
+    draft=SimpleNamespace(text='existing draft')
+    cli._app=SimpleNamespace(current_buffer=draft,is_running=True)
+    answers=iter([menu_choice,source])
+    questions=[]
+    def clarify(entries):
+        questions.extend(entries)
+        return {'outcome':'submitted','answers':{'skill_add':next(answers)}}
+    cli._clarify_callback=clarify
+
+    command='/add_skill' if menu_choice else '/add_skill '+source
+    seed=cli._tui_run_slash_input(command)
+
+    assert cli._pending_agent_seed is None and draft.text=='existing draft'
+    assert 'agent' not in cli.__dict__
+    if source is None:
+        assert seed is None and status_for(cli).phase=='CANCELLED'
+    else:
+        assert seed is not None
+        assert seed.splitlines()[0]=='add this skill: '+source
+        assert status_for(cli).phase=='HANDED TO AGENT'
+    expected_questions=(1 if source is None else 2) if menu_choice else 0
+    assert len(questions)==expected_questions
 
 
 def test_retired_history_is_hidden_only_in_the_scientific_cli(science_home,monkeypatch):

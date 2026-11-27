@@ -1,0 +1,12 @@
+--- a/hermes_cli/main.py
++++ b/hermes_cli/main.py
+@@ -1967,7 +1967,8 @@
+             # Registered plugin profile with no bespoke flow: the generic one, keyed by its auth_type.
+             flow = lambda c, m, a: _model_flow_plugin_provider(c, selected_provider, m)
+         if flow is not None:
+-            flow(config, current_model, args)
++            if flow(config, current_model, args) is False:
++                return  # Provider setup ended without selecting a model.
+         elif (
+             selected_provider.startswith("custom:")
+             or selected_provider in _custom_provider_map

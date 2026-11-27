@@ -1,0 +1,35 @@
+diff --git a/hermes_cli/web_routers/audio.py b/hermes_cli/web_routers/audio.py
+--- a/hermes_cli/web_routers/audio.py
++++ b/hermes_cli/web_routers/audio.py
+@@ -53,7 +53,8 @@
+ 
+ _SPEAK_MIME_BY_EXT = {
+     ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav",
+-    ".flac": "audio/flac",
++    ".flac": "audio/flac", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac",
++    ".webm": "audio/webm",
+ }
+ 
+ 
+@@ -328,8 +329,6 @@
+     if not file_path or not os.path.isfile(file_path):
+         raise HTTPException(status_code=500, detail="Audio file missing")
+ 
+-    mime_type = _SPEAK_MIME_BY_EXT.get(os.path.splitext(file_path)[1].lower(), "audio/mpeg")
+-
+     def _read_and_unlink() -> bytes:
+         # Off-loop: synthesized audio can be several MB; reading it inline
+         # blocks the uvicorn event loop. Unlink rides the same thread hop so
+@@ -345,6 +344,12 @@
+     except OSError as exc:
+         raise HTTPException(status_code=500, detail=f"Could not read audio: {exc}")
+ 
++    # Providers can return WAV bytes in a requested .mp3 file (notably Piper).
++    # Browser decoders need a MIME matching the actual container, not its name.
++    from tools.audio_container import sniff_audio_ext
++
++    extension = sniff_audio_ext(audio_bytes, os.path.splitext(file_path)[1].lower() or ".mp3")
++    mime_type = _SPEAK_MIME_BY_EXT.get(extension, "audio/mpeg")
+     encoded = base64.b64encode(audio_bytes).decode("ascii")
+     return {
+         "ok": True, "data_url": f"data:{mime_type};base64,{encoded}", "mime_type": mime_type,

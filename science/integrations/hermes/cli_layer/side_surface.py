@@ -2,17 +2,25 @@
 
 from copy import copy
 
+from .cli_input_queue import PendingInputQueue
+
 
 def create_surface(parent):
     # Configuration is the same, but no mutable conversation, modal, queue or stream
     # state is shared. Avoid the CLI constructor: it opens stores and runs startup.
     ui = copy(parent)
     ui._init_ui_state()
+    ui._pending_input = PendingInputQueue()
     ui._reset_stream_state()
     ui._side_surface = True
+    ui.busy_input_mode = "queue"
+    ui._welcome_animation = None
+    ui._terminal_appearance = None
     ui._side_owner = parent
-    ui._side_controller = ui._side_view = None
+    ui._side_controller = ui._side_view = ui._side_deck = None
+    ui._sci_view = "side"
     ui._session_db = ui.agent = None
+    ui._gateway_session_open = False
     ui.conversation_history = []
     ui._connection_state = None
     ui._legacy_science_gate = None

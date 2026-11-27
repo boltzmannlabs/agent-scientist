@@ -1,4 +1,19 @@
-"""Profile-local authorization granted only by the reviewed /add_boltzmann flow."""
+"""Profile-local authorization granted only by the reviewed /boltzmann_login flow."""
+
+
+def has_local_login_state():
+    """Whether the active profile has a key or authorization receipt to remove.
+
+    Keep this definition before module imports: command visibility may query it
+    while the plugin package is still resolving its imports.
+    """
+    try:
+        from agent.secret_scope import build_profile_secret_scope
+        from .host import get_home, PluginState
+        return bool(build_profile_secret_scope(get_home()).get("BOLTZMANN_API_KEY")
+                    or PluginState('boltzmann').get('authorization', ''))
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 import hashlib
 import hmac
@@ -10,7 +25,7 @@ from .host import PluginState
 from .nodeapi_helpers import validate_api_key
 
 KEY_NAME = "BOLTZMANN_API_KEY"
-AUTH_MESSAGE = "Boltzmann is locked. Run /boltzmann_login or /add_boltzmann in this profile and enter a valid API key."
+AUTH_MESSAGE = "Boltzmann is locked. Run /boltzmann_login in this profile and enter a valid API key."
 
 
 def _profile_context():

@@ -19,7 +19,6 @@ def test_interrupted_transition_is_archived_once_without_replaying_seed(science_
     path.write_text(json.dumps(payload))
     archive=module.recover_transition(science_home)
     assert not path.exists() and json.loads(archive.read_text())==payload
-    assert archive.stat().st_mode & 0o777==0o600
     assert module.recover_transition(science_home) is None
 
 
@@ -155,3 +154,11 @@ def test_quick_setup_model_cancellation_keeps_verified_login_and_previous_model(
     output=capsys.readouterr().out
     assert 'Model selection cancelled' in output and 'Boltzmann login saved' in output
     assert 'Setup saved. Launch' not in output and 'fixture-new-key' not in output
+
+
+@pytest.mark.platforms('posix')
+def test_transition_archive_is_private_on_posix(science_home):
+    module=launcher()
+    (science_home/'sci-next-view.json').write_text('{}')
+    archive=module.recover_transition(science_home)
+    assert archive.stat().st_mode & 0o777==0o600

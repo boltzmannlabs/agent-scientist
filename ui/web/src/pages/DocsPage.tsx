@@ -3,7 +3,7 @@ import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { Markdown } from "@/components/Markdown";
 import { PluginSlot } from "@/plugins";
-import manual from "../assets/manual.md?raw";
+import manual from "../../../README.md?raw";
 
 export default function DocsPage() {
   const { t } = useI18n();

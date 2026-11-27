@@ -11,38 +11,52 @@ class PollDock:
         self.error=''
         self._stop=threading.Event()
         self._thread=None
-        self.widget=ConditionalContainer(Window(FormattedTextControl(self.fragments),wrap_lines=False),
+        self.widget=ConditionalContainer(Window(FormattedTextControl(self.fragments),wrap_lines=False,style='class:subagent-dock'),
                                          filter=Condition(lambda:bool(self.rows or self.error)))
 
     def refresh(self):
         store=getattr(self.cli,'_session_db',None)
         session=getattr(self.cli,'session_id',None)
-        if store is None or not session:return
+        previous=(self.rows,self.error)
+        if store is None or not session:
+            self.rows=[];self.error=''
+            return previous!=(self.rows,self.error)
         try:
             result=store.call('plugin.boltzmann.polls.get',session_id=session)
             self.rows=result['rows']
             self.error=''
-        except (OSError,RuntimeError,ValueError) as error:
+        except (OSError,RuntimeError,ValueError):
             # Status display failure must never interrupt, retry or resubmit a job.
-            self.error='Boltzmann progress unavailable; the running operation is unchanged.'
+            self.error=('Boltzmann progress unavailable; the running operation is unchanged.'
+                        if self.rows or self.error else '')
             self.rows=[]
+        return previous!=(self.rows,self.error)
 
     def fragments(self):
         if self._thread is None:self.start()
-        def clean(value):return ''.join(c for c in str(value) if c.isprintable())[:180]
-        result=[('class:status',self.error)] if self.error else []
-        for row in self.rows[:2]:
-            result.append(('class:status','Boltzmann · '+clean(row['title'])+'\n'))
-            for update in row.get('recent_updates',[])[-5:]:result.append(('',clean(update)+'\n'))
-        return result
+        from hermes_cli.cli_subagent_monitor import _clip
+        from .job_dock import dock_lines
+        app=getattr(self.cli,'_app',None)
+        if app is not None:
+            size=app.output.get_size()
+        else:
+            import shutil
+            size=shutil.get_terminal_size((80,24))
+        columns=getattr(size,'columns',80)
+        rows=getattr(size,'rows',getattr(size,'lines',24))
+        lines=[self.error] if self.error else dock_lines(self.rows,rows=rows)
+        # Preserve SCI's dock clipping, then its outer leading cell.
+        return [('class:subagent-dock.heading' if index==0 else '',
+                 ' '+_clip(' '+''.join(c for c in line if c.isprintable()),max(0,columns-2))+'\n')
+                for index,line in enumerate(lines)]
 
     def start(self):
         if self._thread is not None:return
         def run():
             while not self._stop.wait(1):
-                self.refresh()
+                changed=self.refresh()
                 app=getattr(self.cli,'_app',None)
-                if app is not None:app.invalidate()
+                if changed and app is not None:app.invalidate()
         from agent.memory_provider import spawn_context_thread
         self._thread=spawn_context_thread(run,name='science-poll-view',daemon=True)
         self._thread.start()

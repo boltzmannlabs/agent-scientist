@@ -7,7 +7,7 @@ const errors=[],failed=[],startupRecovered=[];
 page.on('pageerror',error=>errors.push(error.message));
 page.on('response',r=>{if(r.status()>=400 && r.url().includes('/api/'))failed.push({path:new URL(r.url()).pathname,status:r.status(),beforeChat:!results.some(row=>row.path==='/chat')})});
 const origin=process.argv[2]||'http://127.0.0.1:19363';
-const paths=['/','/chat','/profiles','/profiles/new','/models','/skills','/sessions','/science'];
+const paths=['/','/chat','/profiles','/profiles/new','/models','/skills','/sessions','/boltzmann','/science'];
 const results=[];
 try {
  for(const path of paths){
@@ -18,6 +18,17 @@ try {
    await field.fill('Reply with the controlled browser marker.');
    await page.getByRole('button',{name:'Send message',exact:true}).click();
    await page.getByLabel('Conversation',{exact:true}).getByText('SCI_LOCAL_CHAT_OK',{exact:true}).waitFor({timeout:60000});
+   await field.fill('/side');
+   await page.getByRole('button',{name:'Send message',exact:true}).click();
+   await page.getByRole('button',{name:'Switch to main conversation',exact:true}).waitFor();
+   const sideField=page.getByRole('textbox',{name:'Message Agent Scientist',exact:true});
+   await sideField.fill('Reply with the side browser marker.');
+   await page.getByRole('button',{name:'Send message',exact:true}).click();
+   await page.locator('.chat-side-surface').getByText('SCI_LOCAL_CHAT_OK',{exact:true}).last().waitFor({timeout:60000});
+   await page.keyboard.press('Control+/');
+   await page.getByRole('button',{name:'Switch to side conversation',exact:true}).waitFor();
+   startupRecovered.push('real-independent-side-chat-and-keyboard-toggle');
+
   }
   if(path==='/profiles/new'){
    const name='browser-profile-'+Date.now();
@@ -43,7 +54,7 @@ try {
   if(path==='/science'){
    await page.getByRole('heading',{name:'Agent Scientist',exact:true}).waitFor({timeout:15000});
    // Controlled UI error only: no key goes to an authentication service.
-   await page.route('**/api/plugins/boltzmann/login',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authorized:false,message:'Controlled replacement key rejected'})}));
+   await page.route('**/api/plugins/boltzmann/login*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({authorized:false,message:'Controlled replacement key rejected'})}));
    const key=page.getByLabel('Boltzmann API key',{exact:true});
    await key.fill('fixture-rejected');
    await page.getByRole('button',{name:'Sign in to Boltzmann',exact:true}).click();
@@ -64,4 +75,4 @@ try {
  await writeFile(evidencePath('browser-smoke.json'),JSON.stringify({results,errors,failed:unresolved,startupRecovered},null,2));
  if(errors.length||unresolved.length)throw new Error(JSON.stringify({errors,unresolved}));
  console.log(JSON.stringify({paths:results.map(r=>r.path),errors,startupRecovered,failed:[...new Map(unresolved.map(x=>[x.path+':'+x.status,x])).values()]},null,2));
-}finally{await browser.close()}
+}catch(error){await page.screenshot({path:evidencePath('browser-failure.png'),fullPage:true});await writeFile(evidencePath('browser-failure.json'),JSON.stringify({error:String(error),results,errors,failed,html:await page.locator('body').innerText()},null,2));throw error;}finally{await browser.close()}

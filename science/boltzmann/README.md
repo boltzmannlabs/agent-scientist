@@ -25,12 +25,15 @@ continuations through the shared download handler. Existing results are not move
 ## Authorization
 
 The CLI setup command is available even when this plugin is not enabled in a profile.
-Seeing `/boltzmann_login` or `/add_boltzmann` does not authorize any scientific tools. Successful explicit setup enables
+Seeing `/boltzmann_login` does not authorize any scientific tools. Successful explicit setup enables
 only Boltzmann, preserving unrelated plugin selections.
 
 Quick Setup offers **Boltzmann login** before model-provider and terminal setup. You can skip it
-and connect later. In the interactive CLI, run `/boltzmann_login` or `/add_boltzmann`
-(case-insensitive). Both commands share the same setup and account display.
+and connect later. In the interactive CLI, run `/boltzmann_login` (case-insensitive).
+
+Use `/boltzmann_logout` to clear the active profile's saved key and local authorization.
+It appears in command suggestions only when that profile has login state. Logout does not
+revoke the key on Boltzmann's server or cancel submitted jobs; job records and outputs remain.
 
 Log in at [Boltzmann](https://app.boltzmann.co/user-profile) to obtain an API key. The terminal displays
 a clickable link and captures the key in a masked prompt, never as an argument or chat message.
@@ -59,13 +62,15 @@ session; their reviewed policy adds only the five Boltzmann operations, with per
 access approval. Local sandbox restrictions and pending local setup remain unchanged.
 Missing, changed, removed, rejected, or revoked credentials block execution, including
 status reads and signed-file downloads. Service outages also fail closed. A saved key alone
-does not authorize the connector: `/boltzmann_login` or `/add_boltzmann` must complete in each owning profile.
+does not authorize the connector: `/boltzmann_login` must complete in each owning profile.
 
-Profile creation and execution checks use this same verification endpoint. Upload, submission and
-result endpoints are unchanged. Scientific workflow allowlists remain enforced; logging in does
-not widen a restricted profile's grants or configure an LLM. Boltzmann-hosted models are not part
-of this login feature. If authentication succeeds but storage/enablement fails, SCI reports the
-retained key or partial settings and does not claim successful activation.
+Profile creation and execution checks use this same verification endpoint.
+Boltzmann models use the profile's account login and can respond even when the profile has no
+scientific tools enabled. `/boltzmann_status` shows the saved scientific tool selection
+separately from the account verification. Select the Boltzmann plugin in `/Update_profile`
+and verify or keep the profile's existing authorization to enable all modules. Start a new
+conversation to load the tools. If authentication succeeds but storage or enablement fails,
+SCI reports the retained key or partial settings.
 
 The optional stdio MCP adapter uses the same gate. It must run with the owning profile's
 `HERMES_HOME` and the Sci runtime with MCP support. Nothing here creates a remote MCP

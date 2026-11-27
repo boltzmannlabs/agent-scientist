@@ -10,7 +10,9 @@ def test_plugin_and_provider_discovery(science_home,monkeypatch):
     discover_plugins(force=True)
     manager=get_plugin_manager()
     commands=get_plugin_commands()
-    for name in ('boltzmann_login','add_boltzmann','add_boltz','boltzmann_tools'):assert name in commands
+    assert 'boltzmann_login' in commands and 'add_boltzmann' not in commands
+    assert 'boltzmann_tools' in commands
+    assert 'add_boltz' not in commands
     provider=get_provider_profile('boltzmann_models')
     assert provider and provider.listed()
     from tools.registry import registry

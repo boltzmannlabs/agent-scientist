@@ -1,0 +1,90 @@
+--- a/hermes_cli/gateway_connection.py
++++ b/hermes_cli/gateway_connection.py
+@@ -83,6 +83,8 @@
+         # ``/queue`` inputs this viewer admitted there (``admission_id -> text``), so the turn the owner
+         # runs for one is painted like a typed turn (``gateway_tools_notify.queue_admitted_turn``).
+         self.pending: list = []
++        # A foreground prompt briefly appears in the owner's pending list before its claim.
++        self.foreground_input_id: str | None = None
+         self.queued_inputs: dict = {}
+         # Started ``/queue`` admissions waiting for their turn (``admission_id -> receipt-like``), and the
+         # one whose item the input loop just took (``gateway_tools_notify.arm_adopted``).
+--- a/hermes_cli/gateway_agent.py
++++ b/hermes_cli/gateway_agent.py
+@@ -719,6 +719,19 @@
+             params["model_override"] = {"model": self._moa_preset, "provider": "moa"}
+         return params
+ 
++    def _submit_foreground(self, turn, params):
++        state = self.connection.state(turn.session_id)
++        input_id = params["submission_id"]
++        # Pending events can arrive before the submit reply tells this viewer the admission ID.
++        state.foreground_input_id = input_id
++        try:
++            return self.connection.call("prompt.submit", **{**params, "session_id": turn.session_id})
++        except GatewayClientError:
++            # An ambiguous result may have left a waiting admission the user needs to see.
++            if state.foreground_input_id == input_id:
++                state.foreground_input_id = None
++            raise
++
+     def _take_turn_route(self):
+         """The ``/model --once`` pick for the admission being built, consumed here: one admission carries
+         it, even when a later ``run_conversation`` submits while this one's ``prompt.submit`` still blocks.
+@@ -788,7 +801,7 @@
+                 params = self._submit_params(user_message, persist_user_message, turn_author)
+                 if self._stop(turn)():
+                     raise CallStopped("prompt.submit")
+-                receipt = self.connection.call("prompt.submit", **{**params, "session_id": turn.session_id})
++                receipt = self._submit_foreground(turn, params)
+             except CallStopped:  # main moved on (a later turn, /new, Ctrl-C's bound) before the submit
+                 self._give_back_turn_route()  # nothing was sent: the pick is still owed
+                 return self._failed(history, user_message, "Stopped before the prompt was sent; nothing was sent.")
+--- a/hermes_cli/gateway_queue.py
++++ b/hermes_cli/gateway_queue.py
+@@ -67,6 +67,14 @@
+     return admission
+ 
+ 
++def _is_waiting(state, row):
++    if not isinstance(row, dict) or row.get("status") != "queued" or not row.get("admission_id"):
++        return False
++    # The viewer is already processing its foreground submission, or adopted this started turn.
++    current = state.foreground_input_id
++    return (current is None or row.get("input_id") != current) and row["admission_id"] not in state.adopted
++
++
+ def queued_rows(cli, store) -> list[tuple[str, str]]:
+     """``[(admission_id, text)]`` still queued in the owner's FIFO, in run order.
+ 
+@@ -76,7 +84,7 @@
+     state = _state(cli, store)
+     rows: dict[str, tuple[int, str]] = {}
+     for row in state.pending or ():
+-        if isinstance(row, dict) and row.get("status") == "queued" and row.get("admission_id"):
++        if _is_waiting(state, row):
+             rows[row["admission_id"]] = (int(row.get("sequence") or 0), str(row.get("text") or ""))
+     for admission, text in list(state.queued_inputs.items()):
+         try:
+@@ -108,9 +116,10 @@
+     rows = [row for row in state.pending or () if isinstance(row, dict)]
+     known = {row.get("admission_id") for row in rows}
+     fresh = [(admission, text, True) for admission, text in state.queued_inputs.copy().items()
+-             if admission not in known and state.queued_at.get(admission, -1) >= state.pending_seq]
++             if admission not in known and admission not in state.adopted
++             and state.queued_at.get(admission, -1) >= state.pending_seq]
+     queued = [(row["admission_id"], str(row.get("text") or ""), "replace" in (row.get("controls") or ()))
+-              for row in rows if row.get("status") == "queued" and row.get("admission_id")]
++              for row in rows if _is_waiting(state, row)]
+     return queued + fresh
+ 
+ 
+--- a/hermes_cli/cli_session_dock.py
++++ b/hermes_cli/cli_session_dock.py
+@@ -97,5 +97,5 @@
+     if pending is None:
+         return [text for text in map(_prompt_text, owned) if text]
+     with pending.mutex:
+-        items = list(pending.queue)
++        items = [item for item in pending.queue if not getattr(item, "admission_id", None)]
+     return [text for text in map(_prompt_text, owned + items) if text]

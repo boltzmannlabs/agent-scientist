@@ -9,7 +9,7 @@ from utils import atomic_json_write
 
 
 def record(child, goal, result=None):
-    policy = getattr(child, "_specialist_policy", None)
+    policy = getattr(child, "_sci_specialist_policy", None)
     from plugins.boltzmann.specialists.policy import SpecialistPolicy
     if not isinstance(policy, SpecialistPolicy):
         return
@@ -34,6 +34,8 @@ def record(child, goal, result=None):
         row = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {"run_id": run_id, "specialist": policy.name}
         row.update({"status": result.get("status", "unknown"), "finished_at": time.time(),
                     "result": {k: v for k, v in result.items() if not k.startswith("_")}})
+    from .assignment import evidence
+    row.update(evidence(child))
     atomic_json_write(path, row, mode=0o600)
 
 
@@ -48,6 +50,7 @@ def history(home=None):
         if path.is_symlink():
             continue
         row = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not row.get('run_id'):continue  # Assignment journals are shared evidence, not extra worker runs.
         if isinstance(row.get('result'), dict):
             from plugins.boltzmann.specialists.results import assess_entry
             row['result'] = assess_entry(dict(row['result']))

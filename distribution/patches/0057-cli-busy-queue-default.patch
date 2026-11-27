@@ -1,0 +1,26 @@
+--- a/hermes_cli/config_defaults.py
++++ b/hermes_cli/config_defaults.py
+@@ -812,5 +812,5 @@
+         # calls: ...]` lines; False shows them inline.
+         "resume_skip_tool_only": True,
+-        "busy_input_mode": "interrupt",  # interrupt | queue | steer
++        "busy_input_mode": "queue",  # interrupt | queue | steer
+         # steer mode: false hides only the "Steered into current run" bubble; steering itself still
+         # happens.
+--- a/hermes_cli/cli_config_load.py
++++ b/hermes_cli/cli_config_load.py
+@@ -183,5 +183,6 @@
+ def _cli_config_defaults():
+     """Built-in defaults for every config key the CLI reads (the file overlays these)."""
++    from hermes_cli.config_defaults import DEFAULT_CONFIG
+     from hermes_cli.config_defaults import DEFAULT_SANDBOX_IMAGE as img
+     return {
+         "model": {"default": "", "base_url": "", "provider": "auto"},
+@@ -205,5 +206,6 @@
+             "resume_display": "full", "resume_exchanges": 10, "resume_max_user_chars": 300,
+             "resume_max_assistant_chars": 200, "resume_max_assistant_lines": 3, "resume_skip_tool_only": True,
+-            "show_reasoning": True, "reasoning_full": False, "streaming": True, "busy_input_mode": "interrupt",
++            "show_reasoning": True, "reasoning_full": False, "streaming": True,
++            "busy_input_mode": DEFAULT_CONFIG["display"]["busy_input_mode"],
+             "cli_layout": "modern",
+             "persistent_output": True, "persistent_output_max_lines": 200,

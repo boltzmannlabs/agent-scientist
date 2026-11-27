@@ -86,7 +86,7 @@ def tool_menu(tools, selected):
     options = {k: v for k, v in tools.items() if k not in helpers}
     if ready or selected & helpers:
         options = {BOLTZMANN_PACKAGE: ("Complete upload, submit, status, download and diagnostic operations."
-                                     if ready else "Unavailable here; use /add_boltzmann in this profile. No job access until authorized."),
+                                     if ready else "Unavailable here; use /boltzmann_login in this profile. No job access until authorized."),
                    **options}
     picked = [BOLTZMANN_PACKAGE] if selected & helpers else []
     return options, [*picked, *sorted(selected - helpers)]

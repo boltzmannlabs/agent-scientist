@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/hermes_cli/inference_library.py
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,39 @@
 +"""Optional installed distribution policy for inference libraries, never general config inheritance."""
 +from functools import lru_cache, wraps
 +from importlib.metadata import entry_points
@@ -27,6 +27,11 @@
 +    return run
 +
 +
++def provider_available(provider):
++    extension=policy()
++    return bool(extension and extension.provider_available(provider))
++
++
 +def publish(provider,**kwargs):
 +    extension=policy()
 +    if extension:extension.publish(provider,**kwargs)
@@ -35,6 +40,27 @@
 +def enforce_access(provider):
 +    extension=policy()
 +    if extension:extension.enforce_access(provider)
+--- a/hermes_cli/model_switch_providers.py
++++ b/hermes_cli/model_switch_providers.py
+@@ -308,10 +308,16 @@ def _auth_store_has_provider(*keys: str) -> bool:
+         from hermes_cli.auth import _load_auth_store
+         store = _load_auth_store()
+         providers_store = store.get("providers", {})
+-        return bool(store and any(k in providers_store for k in keys))
++        if store and any(k in providers_store for k in keys):
++            return True
+     except Exception as exc:
+         logger.debug("Auth store check failed for %s: %s", keys[0] if keys else "", exc)
+-        return False
++    try:
++        from hermes_cli.inference_library import provider_available
++        return any(provider_available(key) for key in keys)
++    except Exception as exc:
++        logger.debug("Shared provider availability check failed for %s: %s", keys[0] if keys else "", exc)
++    return False
+ 
+ 
+ def _raw_pool_usable(hermes_id: str, *, for_picker: bool = False) -> bool:
 --- a/hermes_cli/runtime_provider.py
 +++ b/hermes_cli/runtime_provider.py
 @@ -32,6 +32,7 @@

@@ -1,6 +1,6 @@
 """Run an assembled SCI prototype with a clean environment and explicit state roots."""
 from pathlib import Path
-import argparse,hashlib,json,os,subprocess,sys,signal,time
+import argparse,hashlib,json,os,subprocess,sys,signal,time,uuid
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT.parent
 
@@ -26,13 +26,39 @@ def interpreter(version):
             raise ValueError('Managed dependency lock differs from the assembled runtime. Archive its stopped generated environment and rebuild.')
     return path
 
+def installed_release():
+    marker = BASE / '.agsci-release.json'
+    if not marker.exists():
+        return None
+    home = Path.home() / '.agentsci'
+    if (BASE.parent != home / 'runtime' / 'releases'
+            or any(path.is_symlink() for path in (marker, BASE, BASE.parent, BASE.parent.parent, home))):
+        raise ValueError('The Agent Scientist release is outside its managed installation.')
+    release = json.loads(marker.read_text(encoding='utf-8'))
+    if (not isinstance(release, dict) or release.get('runtime') not in ('candidate', 'baseline')
+            or release.get('surface') not in ('cli', 'web', 'desktop')):
+        raise ValueError('Invalid Agent Scientist release manifest.')
+    return release
+
+
+def installed_home():
+    return Path.home() / '.agentsci' if installed_release() else None
+
+
 def runtime_for_home(home):
+    home = Path(home)
+    if (root := installed_home()) and home.is_relative_to(root) and not home.is_relative_to(BASE/'data'):
+        return installed_release()['runtime']
     parts=Path(home).relative_to(BASE/'data').parts
     if len(parts)>1 and parts[1] in {'baseline','candidate'}:return parts[1]
     if parts and parts[0] in {'baseline','candidate'}:return parts[0]
     return json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())['selected']
 
 def data_root(version,state_set=None):
+    if state_set is None and (home := installed_home()):
+        if version != installed_release()['runtime']:
+            raise ValueError('This agsci installation owns a single Hermes runtime.')
+        return home
     generation=state_set or json.loads((ROOT/'distribution/product.yaml').read_text()).get('data_generation','')
     if generation and any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789_-' for c in generation):raise ValueError('Invalid state-set name.')
     return BASE/'data'/generation/version if generation else BASE/'data'/version
@@ -53,6 +79,9 @@ def inherited_selection(environment):
     version=next((name for name in ('baseline','candidate') if Path(install).resolve()==BASE/'builds'/name),None)
     if version is None:return None
     owner=Path(home).resolve()
+    if (data := installed_home()) and (owner == data or owner.parent == data/'profiles'):
+        profile = 'main' if owner == data else 'profile:main' if owner.name == 'main' else owner.name
+        return {'runtime': version, 'state_set': None, 'profile': profile}
     if not owner.is_relative_to(BASE/'data'):return None
     parts=owner.relative_to(BASE/'data').parts
     if len(parts)==2 and parts[1]==version:return {'runtime':version,'state_set':parts[0],'profile':'main'}
@@ -75,10 +104,16 @@ def recover_transition(home):
 
 def checked_state_path(path):
     path=Path(path)
-    if not path.is_relative_to(BASE/'data'):raise ValueError('State must remain under the independent prototype data directory.')
-    for component in (path,*path.parents):
-        if component==BASE:break
-        if component.is_symlink():raise ValueError('Prototype state directories cannot use symbolic links.')
+    root = BASE / 'data'
+    if not path.is_relative_to(root):
+        root = installed_home()
+    if root is None or not path.is_relative_to(root) or '..' in path.parts:
+        raise ValueError('State must remain under the owning Agent Scientist home.')
+    for component in (path, *path.parents):
+        if component.is_symlink():
+            raise ValueError('Agent Scientist state directories cannot use symbolic links.')
+        if component == root:
+            break
     return path
 
 
@@ -89,12 +124,13 @@ def environment(version,profile='main',state_set=None):
         data.mkdir(parents=True,exist_ok=True,mode=0o700);initialize(data)
     home.mkdir(parents=True,exist_ok=True,mode=0o700)
     runtime=data/'.runtime';runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
-    env={key:os.environ[key] for key in ('HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','ComSpec','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME') if key in os.environ}
+    env={key:os.environ[key] for key in ('HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','PROMPT_TOOLKIT_COLOR_DEPTH','TERM_PROGRAM','SSH_CONNECTION','SSH_CLIENT','SSH_TTY','NO_COLOR','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','ComSpec','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME') if key in os.environ}
     env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
         HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(BASE/'cache'/version),
         HERMES_GATEWAY_LOCK_DIR=str(runtime/'gateway-locks'),XDG_RUNTIME_DIR=str(runtime),
         XDG_STATE_HOME=str(data/'.state'),XDG_CONFIG_HOME=str(data/'.config'),XDG_DATA_HOME=str(data/'.data'),
         PYTHONPYCACHEPREFIX=str(BASE/'cache'/version/'pycache'),PYTHONNOUSERSITE='1',
+        PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1',
         PATH=os.pathsep.join([str(ROOT/'bin'),str(interpreter(version).parent),os.environ.get('PATH','')]),
         PYTHONPATH=str(BASE/'builds'/version),HERMES_WEB_DIST=str(BASE/'builds'/version/'sci-web-dist'),TZ='UTC')
     return home,env
@@ -131,18 +167,23 @@ def initialize(home):
             'display':{'skin':'neon-theme','show_reasoning':False,'resume_exchanges':0,'resume_max_user_chars':0,'resume_max_assistant_chars':0,'resume_max_assistant_lines':0,'resume_show_tool_calls':False,'resume_show_events':False},
             'dashboard':{'theme':'sci-neon'},'plugins':{'enabled':['boltzmann'],'entries':{'boltzmann':{'settings':{'shared_inference':True}}}},'platform_toolsets':{'cli':['hermes-cli','boltzmann']},
             'terminal':{'backend':'local','cwd':str(home/'workspace')},
-            'agent':{'show_reasoning':False},'compression':{'enabled':True},'auth':{'adopt_external_logins':False}}
+            'agent':{'show_reasoning':False,'clarify_timeout':3600},'compression':{'enabled':True},'auth':{'adopt_external_logins':False}}
+        # Recreating a lost config must not opt historical chats into deletion.
+        if not (home/'state.db').exists():
+            settings['sessions']=json.loads((ROOT/'science/boltzmann/session-defaults.json').read_text())
         config.write_text(json.dumps(settings,indent=2)+'\n');config.chmod(0o600)
     (home/'workspace').mkdir(exist_ok=True)
     soul=home/'SOUL.md'
     if not soul.exists():shutil.copy2(ROOT/'distribution/branding/SOUL.md',soul)
 
 def main():
-    selected=json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())['selected']
+    release = installed_release()
+    selected = release['runtime'] if release else json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())['selected']
     parser=argparse.ArgumentParser(add_help=False,allow_abbrev=False)
     parser.add_argument('--runtime',choices=['baseline','candidate'],default=None)
     parser.add_argument('-p','--profile',default=None)
     parser.add_argument('--state-set',default=None)
+    parser.add_argument('--no-daemon',action='store_true')
     # Retain the prototype's old runtime-selection spelling without consuming native --version.
     incoming=list(sys.argv[1:])
     for index in range(len(incoming)-1):
@@ -154,25 +195,45 @@ def main():
     if args.state_set is None and same_runtime:args.state_set=inherited.get('state_set')
     args.profile=args.profile or (inherited.get('profile') if same_runtime and args.state_set==inherited.get('state_set') else None) or 'main'
     args.version=args.runtime
+    if release and (args.state_set is not None or args.runtime != selected):
+        raise ValueError('Use sci-prototype for development state sets and alternate Hermes pins.')
     if args.profile not in {'main','default'} and not (profile_path(data_root(args.version,args.state_set),args.profile)/'config.yaml').is_file():
-        raise SystemExit('Unknown prototype profile. Use sci-prototype profile create NAME or /Create_profile.')
+        name = 'agsci' if release else 'sci-prototype'
+        raise SystemExit(f'Unknown profile. Use {name} profile create NAME or /Create_profile.')
     home,env=environment(args.version,args.profile,args.state_set);initialize(home)
     exe=interpreter(args.version)
     if not exe.exists():raise SystemExit('Prototype environment is not built. See docs/IMPLEMENTATION.md.')
     if command[:1]==['--']:command=command[1:]
+    if release and command == ['desktop']:
+        if release['surface'] != 'desktop':
+            raise ValueError('This installation does not include the desktop surface.')
+        if args.profile not in {'main', 'default'}:
+            raise ValueError('Open the desktop from main and select your profile inside it.')
+        return subprocess.call([sys.executable, str(ROOT/'distribution/scripts/desktop.py'),
+                                'run', '--runtime', selected])
+    if release and command[:2] == ['profile', 'create'] and '--no-alias' not in command:
+        command.append('--no-alias')
+    if release and command[:1] == ['dashboard']:
+        if release['surface'] == 'cli':
+            raise ValueError('This installation does not include the web dashboard.')
+        if not any(arg == '--port' or arg.startswith('--port=') for arg in command[1:]):
+            command.extend(['--port', '9129'])
     if command[:1]==['--run-module']:
         if len(command)<2:raise SystemExit('Usage: sci-prototype --run-module MODULE [ARGS]')
-        return subprocess.call([str(exe),'-m',*command[1:]],cwd=home/'workspace',env=env)
+        module='science_layer.agri' if command[1]=='agri_tool' else command[1]
+        return subprocess.call([str(exe),'-m',module,*command[2:]],cwd=home/'workspace',env=env)
     recovered=recover_transition(home)
     if recovered:print('Recovered an interrupted view handoff at '+str(recovered)+'. No saved message was resent.',flush=True)
     view='main'
+    transition_id=uuid.uuid4().hex
     while True:
-        control=home/'sci-next-view.json'
+        control=home/f'sci-next-view-{transition_id}.json'
         if control.exists():raise SystemExit('Unconsumed view transition exists. Inspect '+str(control)+' before relaunching.')
-        child=['-m','science_layer.entry','--sci-view',view,*command]
+        child=['-m','science_layer.entry','--sci-view',view,'--sci-transition-id',transition_id,*command]
+        if args.no_daemon:child.append('--sci-no-daemon')
         with subprocess.Popen([str(exe),*child],cwd=home/'workspace',env=env) as process:
             previous=signal.signal(signal.SIGTERM,lambda signum,frame:process.send_signal(signum) if process.poll() is None else None)
-            try:result=process.wait()
+            try:result=wait_for_child(process)
             finally:signal.signal(signal.SIGTERM,previous)
         if not control.exists():return result
         request=json.loads(control.read_text());control.unlink()
@@ -185,7 +246,28 @@ def main():
         view=request['view'];command=[]
         if request.get('session'):command+=['--resume',request['session']]
         if request.get('seed'):command+=['--sci-seed',request['seed']]
+        if move:=request.get('move'):
+            command+=['--sci-move-worker',move['worker']]
+            if move.get('viewer'):command+=['--sci-move-viewer',move['viewer']]
+
+
+def wait_for_child(process):
+    if os.name != 'posix' or not sys.stdin.isatty():
+        return process.wait()
+    while True:
+        try:
+            _, status = os.waitpid(process.pid, os.WUNTRACED)
+        except ChildProcessError:
+            # The signal forwarder may have already observed a child exit.
+            return process.wait()
+        if not os.WIFSTOPPED(status):
+            process.returncode = os.waitstatus_to_exitcode(status)
+            return process.returncode
+        # The shell tracks the launcher, so it must also stop before handing
+        # back the prompt. Its fg command continues the launcher and viewer.
+        os.kill(os.getpid(), signal.SIGSTOP)
+
 
 if __name__=='__main__':
     try:raise SystemExit(main())
-    except (ValueError,OSError) as error:raise SystemExit('SCI prototype launcher stopped: '+str(error))
+    except (ValueError,OSError) as error:raise SystemExit('Agent Scientist launcher stopped: '+str(error))

@@ -10,11 +10,14 @@ def assemble(version,*,target=None):
  if target.parent!=(BASE/'builds').resolve():raise ValueError('Assembly output must be a dedicated prototype build.')
  if target.exists():raise ValueError(f'Build already exists: {target}; choose a fresh build directory.')
  target.parent.mkdir(parents=True,exist_ok=True)
+ print('Assembling '+version+': reading the pinned source archive.',flush=True)
  with tempfile.TemporaryFile() as archive:
   subprocess.run(['git','archive','--format=tar',pin['commit']],cwd=reference,stdout=archive,check=True)
   archive.seek(0);target.mkdir()
+  print('Extracting the complete Hermes runtime (large source tree).',flush=True)
   with tarfile.open(fileobj=archive) as tar:tar.extractall(target,filter='data')
- original={str(p.relative_to(target)):hashlib.sha256(p.read_bytes()).hexdigest() for p in target.rglob('*') if p.is_file() and not p.is_symlink()}
+ print('Checking extracted source and adding SCI extensions.',flush=True)
+ original={p.relative_to(target).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in target.rglob('*') if p.is_file() and not p.is_symlink()}
  (target/'.sci-upstream-tree.json').write_text(json.dumps(original,sort_keys=True))
  from skill_overlays import apply as apply_skills
  apply_skills(ROOT,target)

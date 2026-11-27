@@ -1,0 +1,11 @@
+diff --git a/hermes_state_sessions.py b/hermes_state_sessions.py
+--- a/hermes_state_sessions.py
++++ b/hermes_state_sessions.py
+@@ -1308,6 +1308,7 @@
+         id_query: str | None = None, search_query: str | None = None, compact_rows: bool = False,
+         include_pinned: bool = False, session_key: str | None = None, include_hidden: bool = False,
+         include_subagents: bool = False, local_created_sources: Sequence[str] | None = None,
++        rank_search_matches: bool = False,
+     ) -> list[dict[str, Any]]:
+         """List sessions with preview and ``last_active`` in one query. ``order_by_last_active`` sorts
+         by the chain TIP via a recursive CTE (the only path honouring ``id_query`` / ``search_query``);

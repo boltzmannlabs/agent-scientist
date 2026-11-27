@@ -1,0 +1,311 @@
+{
+  "source_revision": "159146332ddecaee1cf459dc060ea5eebfceef52",
+  "includes_reviewed_worktree_changes": true,
+  "files": [
+    {
+      "source": "web/src/App.tsx",
+      "sha256": "769969a72f61a63b2d44419727e5ead2a5e86bea61b46d9989a9b655658c7fd2",
+      "target": "ui/web/src/App.tsx"
+    },
+    {
+      "source": "web/src/components/BoltzmannMark.tsx",
+      "sha256": "9656e93f29ad85c2798b142fd45ca894cb3793e77faa2a1fddcf6b7ec1a5e267",
+      "target": "ui/web/src/components/BoltzmannMark.tsx"
+    },
+    {
+      "source": "web/src/components/ChatSessionActions.tsx",
+      "sha256": "1afc4f8d9bd6df12e14fbdf173abd279047c3b98c01439387b72653b944b49d1",
+      "target": "ui/web/src/components/ChatSessionActions.tsx"
+    },
+    {
+      "source": "web/src/components/ChatSessionList.tsx",
+      "sha256": "4cb9c5715ebbc972d4f14d4d5efe97f5ecb478d9b6e39d713d9fd12da3467a59",
+      "target": "ui/web/src/components/ChatSessionList.tsx"
+    },
+    {
+      "source": "web/src/components/ChatSidebar.test.tsx",
+      "sha256": "88e30aa8f1b9189dc0da703cf96d3da76196f1d759d4c6fd4de84c70cf61bd01",
+      "target": "ui/web/src/components/ChatSidebar.test.tsx"
+    },
+    {
+      "source": "web/src/components/ChatSidebar.tsx",
+      "sha256": "f5fe7b6716294ac28518242e1eb15391e5a99232ac05df37fe080c30166d34ca",
+      "target": "ui/web/src/components/ChatSidebar.tsx"
+    },
+    {
+      "source": "web/src/components/ConfirmDialog.tsx",
+      "sha256": "e36e18484999956173c9c5b03ab87e3c43ed791fa5d8272ac3e260bce3be1703",
+      "target": "ui/web/src/components/ConfirmDialog.tsx"
+    },
+    {
+      "source": "web/src/components/ModelPickerDialog.test.tsx",
+      "sha256": "2ac6601b94a7bfff3c961d486bf10960104b5101376711312926e0dfe9afb427",
+      "target": "ui/web/src/components/ModelPickerDialog.test.tsx"
+    },
+    {
+      "source": "web/src/components/ModelPickerDialog.tsx",
+      "sha256": "917076bd35dabbc11585f08eb23a53d4e0e5c58044905a5d728ac8a5b12c08eb",
+      "target": "ui/web/src/components/ModelPickerDialog.tsx"
+    },
+    {
+      "source": "web/src/components/ModelReasoningControl.tsx",
+      "sha256": "1a5ff599f744e68d6d0226daa52f8119243fdd9e338576df81dfc7e03583305a",
+      "target": "ui/web/src/components/ModelReasoningControl.tsx"
+    },
+    {
+      "source": "web/src/components/ProfileScopeBanner.tsx",
+      "sha256": "8a031b2f5b0dc34edc3dff840dbeded642bc1cd74291bdcd6de21074fdfec703",
+      "target": "ui/web/src/components/ProfileScopeBanner.tsx"
+    },
+    {
+      "source": "web/src/components/ProfileSwitcher.tsx",
+      "sha256": "d30c0a808f475cf86811bb3acad392132c312a457ea1c343de81abddaeb9ffa0",
+      "target": "ui/web/src/components/ProfileSwitcher.tsx"
+    },
+    {
+      "source": "web/src/components/SidebarNameSearch.test.tsx",
+      "sha256": "8f1781a0c19b7a0d2f9dd223292ac1cb37baff34c6ffc1f46ca199d518f6fd6f",
+      "target": "ui/web/src/components/SidebarNameSearch.test.tsx"
+    },
+    {
+      "source": "web/src/components/boltzmann-particles.ts",
+      "sha256": "fa66128edc7c56447a941c40825db916bbdd73803463fd6f0305879ebcca8656",
+      "target": "ui/web/src/components/boltzmann-particles.ts"
+    },
+    {
+      "source": "web/src/components/chat/ChatComposer.tsx",
+      "sha256": "ba7aa6935c6bbfff93bbefe6602fe775125003e902bef22de77374c3ab865c8d",
+      "target": "ui/web/src/components/chat/ChatComposer.tsx"
+    },
+    {
+      "source": "web/src/components/chat/ChatQueue.tsx",
+      "sha256": "173f742d3a89ddda2534e058b6b04a1b9339854d5cb5506f7b145e6d52fe232a",
+      "target": "ui/web/src/components/chat/ChatQueue.tsx"
+    },
+    {
+      "source": "web/src/components/chat/ChatTranscript.tsx",
+      "sha256": "282d6abcc264a360c563c4054fa4066a5dfbb2658096ac46a19beb95d716ae8b",
+      "target": "ui/web/src/components/chat/ChatTranscript.tsx"
+    },
+    {
+      "source": "web/src/components/chat/ChatVoice.test.tsx",
+      "sha256": "fee8759beefc6d7fb3d6ff515964114e88fbb2a060c213b410e452196a8e9562",
+      "target": "ui/web/src/components/chat/ChatVoice.test.tsx"
+    },
+    {
+      "source": "web/src/components/chat/ChatVoiceControls.tsx",
+      "sha256": "3f42d5042e8c702d4d6abc6872ff5b1702f78f375acfdb8adbc98462cf8ff569",
+      "target": "ui/web/src/components/chat/ChatVoiceControls.tsx"
+    },
+    {
+      "source": "web/src/components/chat/MoveChatNotice.tsx",
+      "sha256": "63e175db46f8a6efe329dfc26dd37f7374f43e7b3d44d4219c73ccedddd70850",
+      "target": "ui/web/src/components/chat/MoveChatNotice.tsx"
+    },
+    {
+      "source": "web/src/components/chat/ToolActivity.test.tsx",
+      "sha256": "c3e69f25e90dc264e3087b02cb3730bd8506d45f66865397882a572b4e015918",
+      "target": "ui/web/src/components/chat/ToolActivity.test.tsx"
+    },
+    {
+      "source": "web/src/components/chat/chat.css",
+      "sha256": "f08922b9e675fc36431c083fae33e5d136958afd9e9afb01d1691e2af74cd0cb",
+      "target": "ui/web/src/components/chat/chat.css"
+    },
+    {
+      "source": "web/src/components/chat/useChatRecorder.ts",
+      "sha256": "ee5b08ff98d2c066734cc4e51a42bb3c381bff02ec2c8b753d7eba88b7ad34b6",
+      "target": "ui/web/src/components/chat/useChatRecorder.ts"
+    },
+    {
+      "source": "web/src/components/chat/useChatSpeech.ts",
+      "sha256": "3319937f9eb29f65b15b1a3c8bc68ff07643b1cd7ef16574bd59a1b68d6b75cb",
+      "target": "ui/web/src/components/chat/useChatSpeech.ts"
+    },
+    {
+      "source": "web/src/components/chat/useWebChat.ts",
+      "sha256": "c6dca5ab55e1e2f67ce54d9cf4520d348473419e457c0c2cac5afdd51b175785",
+      "target": "ui/web/src/components/chat/useWebChat.ts"
+    },
+    {
+      "source": "web/src/components/files/OutputFile.test.tsx",
+      "sha256": "40f7fea45ba97bcb7ac4601964b209dc6bb80f8a66033550875622b2fdb55808",
+      "target": "ui/web/src/components/files/OutputFile.test.tsx"
+    },
+    {
+      "source": "web/src/components/files/OutputFile.tsx",
+      "sha256": "90e985e0d717704271d123c10a492b55b80be14c46f281f1fd2f73d162184b29",
+      "target": "ui/web/src/components/files/OutputFile.tsx"
+    },
+    {
+      "source": "web/src/components/structure/StructureViewport.tsx",
+      "sha256": "030fd12da0f5fdb261cae29ea23640b3c002c8d4ae9ff237d033c52d8c67891a",
+      "target": "ui/web/src/components/structure/StructureViewport.tsx"
+    },
+    {
+      "source": "web/src/contexts/ProfileProvider.test.tsx",
+      "sha256": "b871a7fc7d0fd520578c9dee1cfd9baef6503105343d368081dee274d9b5af74",
+      "target": "ui/web/src/contexts/ProfileProvider.test.tsx"
+    },
+    {
+      "source": "web/src/contexts/ProfileProvider.tsx",
+      "sha256": "0f126589d60848f7016d4111b36d5644c357d60294d059dd5e86be73132aea06",
+      "target": "ui/web/src/contexts/ProfileProvider.tsx"
+    },
+    {
+      "source": "web/src/contexts/SystemActions.test.tsx",
+      "sha256": "6051c92659d60ff9826133f9c0f9e9c0e083a146760604a3a499c235570de947",
+      "target": "ui/web/src/contexts/SystemActions.test.tsx"
+    },
+    {
+      "source": "web/src/contexts/SystemActions.tsx",
+      "sha256": "c450684e75070b64896d283fae25f71a3d0544520f31f8b75c37c00a72af72cd",
+      "target": "ui/web/src/contexts/SystemActions.tsx"
+    },
+    {
+      "source": "web/src/contexts/system-actions-context.ts",
+      "sha256": "79fc957b030f94c8839dddd29dfc2f3ed6c6eab994bdd324f50353d6b2632203",
+      "target": "ui/web/src/contexts/system-actions-context.ts"
+    },
+    {
+      "source": "web/src/lib/api.test.ts",
+      "sha256": "d6377501cec851667de9da3a1d6d5ef5ce5eb29bbc5b7316c1cd80f31e9037e4",
+      "target": "ui/web/src/lib/api.test.ts"
+    },
+    {
+      "source": "web/src/lib/api.ts",
+      "sha256": "55e0c220000763108861f03e98e6d100323f82feea5c4208a1ac28fe072f5f93",
+      "target": "ui/web/src/lib/api.ts"
+    },
+    {
+      "source": "web/src/lib/chat-audio.test.ts",
+      "sha256": "83891483e3f804eaf2d372a0109c298d35de504f17b05cfb0d3f712de2e669ae",
+      "target": "ui/web/src/lib/chat-audio.test.ts"
+    },
+    {
+      "source": "web/src/lib/chat-audio.ts",
+      "sha256": "223ea8aec91a1165d02e6c72fe3b66c7c0db14122647d8a733febb809b43bfc1",
+      "target": "ui/web/src/lib/chat-audio.ts"
+    },
+    {
+      "source": "web/src/lib/chat-sidebar-banner.ts",
+      "sha256": "fa30e3a30e96c8255df77cc76af67644dec33e06f54f183486494e076bc5bb3f",
+      "target": "ui/web/src/lib/chat-sidebar-banner.ts"
+    },
+    {
+      "source": "web/src/lib/events-reconnect.test.ts",
+      "sha256": "5ff2a1915e92ad933a9f3a5b87ebf40d45171b7542b1939386f6a7c913bc4796",
+      "target": "ui/web/src/lib/events-reconnect.test.ts"
+    },
+    {
+      "source": "web/src/lib/events-reconnect.ts",
+      "sha256": "ed2b5931ac03356138f7270fed398c7b68822884ecdbf0700eb410b9f5004623",
+      "target": "ui/web/src/lib/events-reconnect.ts"
+    },
+    {
+      "source": "web/src/lib/model-picker-reasoning.ts",
+      "sha256": "2264ee9cf147278f31f56da016acc34f5db4cb89178f723f04adba2cab55e4fe",
+      "target": "ui/web/src/lib/model-picker-reasoning.ts"
+    },
+    {
+      "source": "web/src/lib/output-files.test.ts",
+      "sha256": "18518295c33f5c34261b17365dd08d47c34b41c66085a76ba096007d1c397bd3",
+      "target": "ui/web/src/lib/output-files.test.ts"
+    },
+    {
+      "source": "web/src/lib/output-files.ts",
+      "sha256": "a39323649d16cb59ff117332cf62fcaa20e5bdc78d223d1dec10c33e1d94e3c9",
+      "target": "ui/web/src/lib/output-files.ts"
+    },
+    {
+      "source": "web/src/lib/profile-bootstrap.test.ts",
+      "sha256": "2e3e62ccee99e4d826081cc466e0c34a4233689258044b0393a1a4b817ba2490",
+      "target": "ui/web/src/lib/profile-bootstrap.test.ts"
+    },
+    {
+      "source": "web/src/lib/profile-bootstrap.ts",
+      "sha256": "6292e6f19e577a7b59e4a1915175b5f474da411c9ae2130b2b853e9617f1bcc5",
+      "target": "ui/web/src/lib/profile-bootstrap.ts"
+    },
+    {
+      "source": "web/src/lib/resolve-page-title.ts",
+      "sha256": "10b554fdb60ecd52605a7b078851fcf28e86c518b7fc6c275f1deaff1507d7a7",
+      "target": "ui/web/src/lib/resolve-page-title.ts"
+    },
+    {
+      "source": "web/src/lib/structure-source.ts",
+      "sha256": "e587b8c0441b3cd72bce1527388f015b8e18285d3898a5ad3d917728e7246d48",
+      "target": "ui/web/src/lib/structure-source.ts"
+    },
+    {
+      "source": "web/src/lib/tool-activity.ts",
+      "sha256": "3a1cd1eabdaff24330f35e1d235faef48145456f249fe04d2ea4be54b1a6962f",
+      "target": "ui/web/src/lib/tool-activity.ts"
+    },
+    {
+      "source": "web/src/lib/web-chat-state.test.ts",
+      "sha256": "ef0dfe4491b90fcb421493fbeca52dd4e4dcd51a88ffba4d32caa4481bf348b7",
+      "target": "ui/web/src/lib/web-chat-state.test.ts"
+    },
+    {
+      "source": "web/src/lib/web-chat-state.ts",
+      "sha256": "f4273b8971f769b534efc0dfad3f20b6ed857936d9500f52802d9e3a07c8251f",
+      "target": "ui/web/src/lib/web-chat-state.ts"
+    },
+    {
+      "source": "web/src/pages/BoltzmannPage.test.tsx",
+      "sha256": "e41ef68d1da8534e2627205b6fd3a7d8a3b56b5f66dde2cef8ea7d2bbb96b331",
+      "target": "ui/web/src/pages/BoltzmannPage.test.tsx"
+    },
+    {
+      "source": "web/src/pages/BoltzmannPage.tsx",
+      "sha256": "5f39f8737479d53f6178f0d82e4723e10dfd66abda2ab961c245af28c60fbafb",
+      "target": "ui/web/src/pages/BoltzmannPage.tsx"
+    },
+    {
+      "source": "web/src/pages/ChatPage.test.tsx",
+      "sha256": "d803b52d19a95e1ca4b72aab43d9e3bc7cc14d4e9102d2f8df00435b1c944f34",
+      "target": "ui/web/src/pages/ChatPage.test.tsx"
+    },
+    {
+      "source": "web/src/pages/ChatPage.tsx",
+      "sha256": "fca7a8d8087f12722dbcb24be461512dd6a44f36f8d6df9d6416c6a331dd2ff1",
+      "target": "ui/web/src/pages/ChatPage.tsx"
+    },
+    {
+      "source": "web/src/pages/DocsPage.tsx",
+      "sha256": "08a07da9f08d3a39fb4fb4bf94af78277c8a0c5221d9bce967c2808fcbafec89",
+      "target": "ui/web/src/pages/DocsPage.tsx"
+    },
+    {
+      "source": "web/src/pages/FilesPage.test.tsx",
+      "sha256": "72040e33bca705c589a67b894f2e01855827021d5325a541dd40c400d57a1ee0",
+      "target": "ui/web/src/pages/FilesPage.test.tsx"
+    },
+    {
+      "source": "web/src/pages/FilesPage.tsx",
+      "sha256": "b078f5613fcf33aa1db8de461edf39c83d98ecbd5c70747df14d56553f1571bd",
+      "target": "ui/web/src/pages/FilesPage.tsx"
+    },
+    {
+      "source": "web/src/pages/ModelsPage.tsx",
+      "sha256": "5a0dfd4e9c076d9fda4d2aee527fd607105024baf1ac924c2dc701f72c40255c",
+      "target": "ui/web/src/pages/ModelsPage.tsx"
+    },
+    {
+      "source": "web/src/pages/ProfileBuilderPage.tsx",
+      "sha256": "dc346aaecdc2ec656c7d384213feb26d52313998fbcdcc530f9f8ed63a2a7f67",
+      "target": "ui/web/src/pages/ProfileBuilderPage.tsx"
+    },
+    {
+      "source": "web/src/pages/SystemPage.tsx",
+      "sha256": "564595ecb5d36d8a31bbceb80f15c71dcc96a54a11d71a9b22e09fa15a66aadb",
+      "target": "ui/web/src/pages/SystemPage.tsx"
+    },
+    {
+      "source": "web/src/pages/boltzmann.css",
+      "sha256": "10ac7f2487896642cb93a8cc3687e54d6df542f07fc358923ab141b86166641f",
+      "target": "ui/web/src/pages/boltzmann.css"
+    }
+  ]
+}

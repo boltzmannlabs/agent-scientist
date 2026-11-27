@@ -1,0 +1,32 @@
+diff --git a/tui_gateway/session_auto_continue.py b/tui_gateway/session_auto_continue.py
+--- a/tui_gateway/session_auto_continue.py
++++ b/tui_gateway/session_auto_continue.py
+@@ -163,7 +163,7 @@
+     queued = {"text": text, "transport": transport, **({"image_paths": image_paths} if image_paths else {}),
+               **({"turn_author": turn_author} if turn_author else {})}
+     existing = session.get("queued_prompt")
+-    if (existing and text_only and not turn_author and isinstance(existing.get("text"), str)
++    if (existing and _session_source(session) != "web" and text_only and not turn_author and isinstance(existing.get("text"), str)
+             and not existing.get("image_paths") and not existing.get("turn_author")
+             and not session.get("queued_prompts")):
+         prev = existing["text"]
+diff --git a/tui_gateway/session_handoff.py b/tui_gateway/session_handoff.py
+--- a/tui_gateway/session_handoff.py
++++ b/tui_gateway/session_handoff.py
+@@ -200,7 +200,6 @@
+ def _take_control(rid, params, entry):
+     """Move the controller, not the agent; keep its lease, prompt cache and queued work."""
+     from . import server
+-    from .transport import start_frame_write
+ 
+     sid = (entry.get("metadata") or {}).get("live_session_id")
+     caller = server.current_transport()
+@@ -235,7 +234,7 @@
+                 if peer is not caller:
+                     # This notification belongs only to the retiring controller, never the replay ring.
+                     server._detach_session_transport(session, peer)
+-                    start_frame_write(peer, frame)()
++                    peer.write(frame)
+             return server._ok(rid, {"status": "transferred"})
+ 
+ 

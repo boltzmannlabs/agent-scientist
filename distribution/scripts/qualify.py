@@ -9,7 +9,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--select-candidate',action='store_true')
 args=p.parse_args()
 for version in ('baseline','candidate'):
-    for script,extra in [('build.py',[]),('test.py',[]),('test.py',['--upstream']),('verify.py',[])]:
+    for script,extra in [('build.py',[]),('test.py',[]),('test.py',['--upstream']),('test.py',['--upstream-context']),('verify.py',[])]:
         subprocess.run([sys.executable,str(ROOT/'distribution/scripts'/script),version,*extra],cwd=ROOT,check=True)
 base=ROOT.parent
 baseline=json.loads((base/'evidence/baseline-assembly-verification.json').read_text())

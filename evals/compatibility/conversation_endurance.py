@@ -28,7 +28,7 @@ from assemble import assemble
 from qualification_transport import write
 
 
-def terminal_python():
+def terminal_python(script=None):
     try:
         import pyte
         return pyte
@@ -40,7 +40,7 @@ def terminal_python():
         ready = subprocess.run([str(launch.interpreter('candidate')), '-c', code],
             cwd=ROOT.parent / 'builds/candidate', env=env, capture_output=True, text=True, check=True)
         python = json.loads(ready.stdout.split('SCI_TERMINAL_PYTHON=')[-1].strip())
-        os.execve(python, [python, str(Path(__file__).resolve()), *sys.argv[1:]], env)
+        os.execve(python, [python, str(Path(script or __file__).resolve()), *sys.argv[1:]], env)
 
 
 class Terminal:
@@ -82,8 +82,8 @@ class Terminal:
     def send(self, text): os.write(self.master, text.encode())
 
     def ready(self, owner):
-        self.until(lambda: f'[{owner}]  main conversation' in '\n'.join(self.screen.display)
-            and '/ commands' in '\n'.join(self.screen.display), owner + ' composer')
+        self.until(lambda: f'[{owner}]' in '\n'.join(self.screen.display)
+            and any('❯ ' in line for line in self.screen.display), owner + ' composer')
         self.settle()
 
     def close(self):
@@ -194,7 +194,7 @@ def run(pin, pyte):
             report.with_suffix('.progress.json').write_text(json.dumps({'state_set': state, 'visits': checks, 'faults': faults}, indent=2))
         saved = json.loads((homes['a'] / 'sci-views.json').read_text())['main_session']
         start = len(terminal.output); terminal.send('/new now\r')
-        terminal.wait('New session started!', start); terminal.ready('lab-a')
+        terminal.until(lambda:'Welcome to Agent Scientist' in terminal.output[start:],'fresh viewer welcome'); terminal.ready('lab-a')
         start = len(terminal.output); terminal.send('/resume ' + saved + '\r')
         terminal.until(lambda: 'Resumed session' in terminal.output[start:], 'native session-switch acknowledgement')
         expected = [prefix + number + suffix for number in turns['A_MAIN']

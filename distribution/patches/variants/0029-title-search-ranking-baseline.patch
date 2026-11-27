@@ -1,0 +1,99 @@
+diff --git a/hermes_state_sessions.py b/hermes_state_sessions.py
+--- a/hermes_state_sessions.py
++++ b/hermes_state_sessions.py
+@@ -1369,6 +1369,22 @@
+             seed_where = where_sql if (id_needle or search_needle) else _where_sql(where_clauses + [
+                 "EXISTS (SELECT 1 FROM sessions _seed_c WHERE _seed_c.parent_session_id = s.id)"])
+             outer_where, id_params = self._chain_search_where(where_sql, id_needle, search_needle)
++            rank_select = rank_order = outer_rank_order = ""
++            rank_params = []
++            if rank_search_matches and search_needle:
++                title = "LOWER(TRIM(COALESCE(cs.title, '')))"
++                rank_select = f""", (SELECT MIN(CASE
++                    WHEN {title} = ? THEN 0
++                    WHEN {title} LIKE ? ESCAPE '\\' THEN 1
++                    WHEN {title} LIKE ? ESCAPE '\\' THEN 2
++                    WHEN LOWER(cq.cur_id) = ? THEN 3
++                    WHEN LOWER(cq.cur_id) LIKE ? ESCAPE '\\' THEN 4
++                    ELSE 5 END)
++                    FROM chain cq JOIN sessions cs ON cs.id = cq.cur_id
++                    WHERE cq.root_id = s.id) AS search_rank"""
++                prefix = f"{_escape_like(search_needle)}%"
++                rank_params = [search_needle, prefix, f"%{_escape_like(search_needle)}%", search_needle, prefix]
++                rank_order, outer_rank_order = "search_rank, ", "page.search_rank, "
+             query = f"""
+                 WITH RECURSIVE chain(root_id, cur_id) AS (
+                     SELECT s.id, s.id FROM sessions s {seed_where}
+@@ -1393,11 +1409,11 @@
+                 page AS (
+                     SELECT s.id AS page_id,
+                         COALESCE(cm.effective_last_active, {_sql_session_last_active("s")},
+-                                 {_sql_in_window("s.started_at")}) AS effective_last_active
++                                 {_sql_in_window("s.started_at")}) AS effective_last_active{rank_select}
+                     FROM sessions s
+                     LEFT JOIN chain_max cm ON cm.root_id = s.id
+                     {outer_where}
+-                    ORDER BY effective_last_active DESC, s.started_at DESC, s.id DESC
++                    ORDER BY {rank_order}effective_last_active DESC, s.started_at DESC, s.id DESC
+                     LIMIT ? OFFSET ?
+                 )
+                 {select_head}{_sql_session_last_active("s")} AS last_active,
+@@ -1405,9 +1421,9 @@
+                 FROM page
+                 JOIN sessions s ON s.id = page.page_id
+                 {prompt_join}
+-                ORDER BY _effective_last_active DESC, s.started_at DESC, s.id DESC
++                ORDER BY {outer_rank_order}_effective_last_active DESC, s.started_at DESC, s.id DESC
+             """
+-            params = params + params + id_params + [limit, offset]  # WHERE binds twice (seed + outer)
++            params = params + rank_params + params + id_params + [limit, offset]  # WHERE binds twice (seed + outer)
+         else:
+             query = f"""
+                 {select_head}{_sql_session_last_active("s")} AS last_active
+diff --git a/hermes_cli/web_routers/sessions.py b/hermes_cli/web_routers/sessions.py
+--- a/hermes_cli/web_routers/sessions.py
++++ b/hermes_cli/web_routers/sessions.py
+@@ -286,16 +286,18 @@
+ @search_router.get("/api/sessions/search")
+ async def search_sessions(
+     q: str = "", limit: int = 20, profile: Optional[str] = None, source: str | None = None,
+-    sources: str | None = None, exclude_sources: str | None = None):
+-    """Search sessions by ID (first) plus FTS5 message content.
++    sources: str | None = None, exclude_sources: str | None = None, scope: str = "all"):
++    """Search IDs and message content, or titles/IDs for the chat-name filter.
+ 
+     Results are deduped by compression lineage, not raw ``session_id``:
+     auto-compression rotates a chat onto a fresh id and leaves the old segment
+     in the FTS index.  Branches also use ``parent_session_id`` but are real
+     alternate conversations — they are NOT collapsed into the parent.
+     """
++    if scope not in {"all", "titles"}:
++        raise HTTPException(status_code=400, detail="scope must be all or titles")
+     if not q or not q.strip():
+-        return {"results": []}
++        return {"results": [], "scope": "titles"} if scope == "titles" else {"results": []}
+     with http_failure("GET /api/sessions/search failed", 500, detail="Search failed"):
+         row_profile = _serving_profile(profile)
+ 
+@@ -306,6 +308,21 @@
+             include_sources = [source_filter] if source_filter else (source_list or None)
+             exclude_list = _csv(exclude_sources)
+             now = time.time()
++            if scope == "titles":
++                include_subagents, exclusions = subagent_listing_scope(
++                    Path(db.db_path).parent, source=source_filter, sources=source_list or None,
++                    exclude_sources=exclude_list or None)
++                rows = db.list_sessions_rich(
++                    search_query=q.strip(), limit=safe_limit, order_by_last_active=True, compact_rows=True,
++                    rank_search_matches=True,
++                    source=source_filter, sources=source_list or None,
++                    exclude_sources=exclusions, include_subagents=include_subagents)
++                _strip_session_list_rows(rows)
++                return {"scope": "titles", "results": [{**row, "session_id": row["id"], "profile": row_profile,
++                    "pinned": bool(row.get("pinned")), "archived": bool(row.get("archived")),
++                    "is_default_profile": row_profile == "default", "is_active": _is_active(row, now),
++                    "snippet": row.get("title") or "", "role": None,
++                    "session_started": row.get("started_at")} for row in rows]}
+ 
+             def get_session(sid):
+                 try:

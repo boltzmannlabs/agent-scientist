@@ -44,9 +44,12 @@ def apply(build):
     version=json.loads((build/'.sci-build.json').read_text())['version']
     commit=json.loads((build/'.sci-build.json').read_text())['commit']
     for patch in sorted((ROOT/'distribution/patches').glob('*.patch')):
-        if patch.name in {'0013-baseline-plugin-rpc-backport.patch','0014-baseline-rpc-example.patch'} and version!='baseline':continue
+        if patch.name in {'0013-baseline-plugin-rpc-backport.patch','0014-baseline-rpc-example.patch','0034-baseline-title-ranking-parameter.patch'} and version!='baseline':continue
         source=patch
         variant={('0003-plugin-transport-deadlines.patch','candidate'):'0003-candidate.patch',
+                 ('0033-conversation-wire-artifacts.patch','baseline'):'0033-conversation-wire-artifacts-baseline.patch',
+                 ('0029-title-search-ranking.patch','baseline'):'0029-title-search-ranking-baseline.patch',
+                 ('0030-web-conversation-controls.patch','baseline'):'0030-web-conversation-controls-baseline.patch',
                  ('0012-external-credential-ownership.patch','baseline'):'0012-baseline.patch'}.get((patch.name,version))
         if variant:source=patch.parent/'variants'/variant
         if commit == '89488a115aae2d6d5c9cbb2d8547ab4c52149112':

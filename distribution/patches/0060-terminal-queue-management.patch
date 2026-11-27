@@ -1,0 +1,224 @@
+--- a/hermes_cli/cli_loops_mixin.py
++++ b/hermes_cli/cli_loops_mixin.py
+@@ -393,7 +393,11 @@
+         else:
+             self._pending_input.put(payload)
+         key = "cli.queue.queued_next_turn" if self._agent_running else "cli.queue.queued"
+-        _cprint(f"  {t(key, preview=_preview(payload))}")
++        self._queue_confirmation(t(key, preview=_preview(payload)))
++
++    def _queue_confirmation(self, message: str) -> None:
++        from cli import _cprint
++        _cprint(f"  {message}")
+ 
+     def _queue_list(self, rest: str) -> None:
+         from cli import _VoiceInputMessage, _cprint
+--- a/hermes_cli/cli_tui_mixin.py
++++ b/hermes_cli/cli_tui_mixin.py
+@@ -1505,7 +1505,7 @@
+             self._pending_input.put(payload)
+             preview = text if text else _tn("cli.tui.images_attached_preview", len(images))
+             preview = preview[:80] + ('...' if len(preview) > 80 else '')
+-            _cprint("  " + t("cli.tui.queued_next_turn", preview=preview))
++            self._queue_confirmation(t("cli.tui.queued_next_turn", preview=preview))
+         elif _effective_mode == "interrupt":
+             if not images and text:
+                 try:
+--- a/hermes_cli/cli_subagent_monitor.py
++++ b/hermes_cli/cli_subagent_monitor.py
+@@ -27,6 +27,19 @@
+             break
+         result += char
+     return result + ('…' if width else '')
++
++
++def compact_queue_text(queued, columns):
++    heading = t('cli.queue.dock_count', count=len(queued))
++    controls = t('cli.queue.dock_manage')
++    separator = ' · '
++    room = columns - get_cwidth(heading + separator + controls + separator)
++    if room < 4:
++        return _clip(heading + separator + controls, columns)
++    preview = separator.join(queued[:session_rows.QUEUE_ROWS])
++    if len(queued) > session_rows.QUEUE_ROWS:
++        preview += separator + t('cli.subagents.more_queued', count=len(queued) - session_rows.QUEUE_ROWS)
++    return heading + separator + _clip(preview, room) + separator + controls
+ 
+ 
+ class SubagentMonitor:
+@@ -264,7 +277,7 @@
+                 lines.append(_clip(
+                     ' ' + t('cli.subagents.more_processes', count=len(self.processes) - proc_count), columns))
+         if self.queued and not getattr(self, 'queue_expanded', True):
+-            lines.append(_clip(' ' + t('cli.queue.dock_collapsed', count=len(self.queued)), columns))
++            lines.append(compact_queue_text(self.queued, columns))
+             return '\n'.join(' ' + line for line in lines)
+         if self.queued:
+             # Last, so the next prompt to run sits right above the input it came from.
+--- a/locales/en.yaml
++++ b/locales/en.yaml
+@@ -2521,7 +2521,8 @@
+     enable_disable_hint: "Enable/disable: hermes plugins enable/disable <name>"
+     system_error: "Plugin system error: {error}"
+   queue:
+-    dock_collapsed: "Queue · {count} waiting · Alt+Q/F9 manage"
++    dock_count: "Queue · {count} waiting"
++    dock_manage: "Alt+Q/F9 manage"
+     picker_controls: "↑↓ select · Enter edit · D delete · Esc close"
+     picker_controls_compact: "↑↓ Enter edit · D del · Esc close"
+     picker_save: "Ctrl+S save · Esc cancel"
+--- a/hermes_cli/gateway_queue.py
++++ b/hermes_cli/gateway_queue.py
+@@ -95,9 +95,9 @@
+     return [(admission, text) for admission, (_, text) in sorted(rows.items(), key=lambda kv: kv[1][0])]
+ 
+ 
+-def published_queue(cli, store) -> list[str]:
+-    """The texts the owner last published as queued, plus this viewer's admissions submitted after that
+-    list (no RPC: the dock repaints on every tick).
++def published_rows(cli, store) -> list[tuple[str, str, bool]]:
++    """The waiting admissions last published by the owner and newer admissions from this viewer.
++    Reads the connection cache without RPCs, so the terminal can render from it directly.
+ 
+     The owner's published list is authoritative: an admission it no longer lists (cancelled, replaced or
+     steered by another client, or started) is not shown as queued, even while ``queued_inputs`` still
+@@ -107,9 +107,15 @@
+         state.queued_at.pop(gone, None)
+     rows = [row for row in state.pending or () if isinstance(row, dict)]
+     known = {row.get("admission_id") for row in rows}
+-    fresh = [text for admission, text in state.queued_inputs.items()
++    fresh = [(admission, text, True) for admission, text in state.queued_inputs.copy().items()
+              if admission not in known and state.queued_at.get(admission, -1) >= state.pending_seq]
+-    return [str(row.get("text") or "") for row in rows if row.get("status") == "queued"] + fresh
++    queued = [(row["admission_id"], str(row.get("text") or ""), "replace" in (row.get("controls") or ()))
++              for row in rows if row.get("status") == "queued" and row.get("admission_id")]
++    return queued + fresh
++
++
++def published_queue(cli, store) -> list[str]:
++    return [text for _, text, _ in published_rows(cli, store)]
+ 
+ 
+ # How long the input loop holds a local input behind this viewer's own ``/queue`` admission at most.
+@@ -221,6 +227,17 @@
+     return "started"  # it already ran to its end: nothing was stopped
+ 
+ 
++def remove_queued(cli, store, admission: str) -> str:
++    """Remove only a waiting admission. The gateway never interrupts a newly claimed turn."""
++    receipt = store.call("prompt.remove_queued", session_id=cli.session_id, admission_id=admission) or {}
++    if (receipt.get("status"), receipt.get("outcome")) == ("terminal", "cancelled"):
++        state = _state(cli, store)
++        state.queued_inputs.pop(admission, None)
++        state.missed.discard(admission)
++        return "cancelled"
++    return "started"
++
++
+ def replace(cli, store, admission: str, text: str) -> str | None:
+     """``prompt.replace_queued``: the edited prompt is a new admission at the back of the FIFO."""
+     receipt = store.call("prompt.replace_queued", session_id=cli.session_id, admission_id=admission,
+--- a/gateway/session_controls.py
++++ b/gateway/session_controls.py
+@@ -97,7 +97,7 @@
+ # Verbs whose param sets are closed and never carried a ``profile`` key.
+ _PROFILE_IMPLICIT = frozenset({'session.create', 'session.list', 'session.info', 'session.resume', 'session.detach',
+                                'prompt.submit', 'prompt.receipt', 'prompt.cancel', 'prompt.resolve_unknown',
+-                               'prompt.steer_queued', 'prompt.replace_queued',
++                               'prompt.steer_queued', 'prompt.replace_queued', 'prompt.remove_queued',
+                                'session.interrupt', 'session.events.since', 'session.mutate', 'session.stats',
+                                'approval.respond', 'clarify.respond'})
+ 
+--- a/gateway/session_queued_controls.py
++++ b/gateway/session_queued_controls.py
+@@ -32,7 +32,8 @@
+ 
+ def handlers(connection):
+     return {'prompt.steer_queued': partial(steer_queued, connection),
+-            'prompt.replace_queued': partial(replace_queued, connection)}
++            'prompt.replace_queued': partial(replace_queued, connection),
++            'prompt.remove_queued': partial(remove_queued, connection)}
+ 
+ 
+ def _interactive(authority, session_id):
+@@ -206,6 +207,21 @@
+     authority._publish_pending(ref)  # an undelivered transfer is queued again
+ 
+ 
++async def remove_queued(connection, ref, params):
++    """Retire a waiting prompt, refusing a claim that already started."""
++    if set(params) != {'session_id', 'admission_id'} or not isinstance(params.get('admission_id'), str):
++        raise RuntimeStoreError('invalid_params')
++    admission_id = params['admission_id']
++    receipt, row = await _queued(connection, ref, admission_id)
++    if (receipt.status, receipt.outcome) == ('terminal', 'cancelled'):
++        return asdict(receipt)
++    if receipt.status != 'queued':
++        raise RuntimeStoreError('admission_started')
++    if 'replace' not in queued_controls(connection.authority, row):
++        raise RuntimeStoreError('unsupported_control')
++    return asdict(await connection.authority.cancel_queued(connection.actor, ref, admission_id))
++
++
+ async def replace_queued(connection, ref, params):
+     """Cancel the queued admission and admit the edit at the FIFO tail under a new identity, in one
+     write. The replacement is bound to the admission it retired: an exact retry (same old admission,
+--- a/tui_gateway/contracts/canonical.py
++++ b/tui_gateway/contracts/canonical.py
+@@ -67,6 +67,10 @@
+ 
+ canonical_method("prompt.cancel", params=PromptCancelParams, result=AdmissionStatus,
+                  doc="Retire a queued admission; a started one is interrupted in the same call.")
++
++
++canonical_method("prompt.remove_queued", params=PromptCancelParams, result=AdmissionStatus,
++                 doc="Remove a still-queued admission without interrupting an execution.")
+ 
+ 
+ class PromptResolveUnknownParams(Params):
+--- a/apps/shared/src/gateway-contract.generated.ts
++++ b/apps/shared/src/gateway-contract.generated.ts
+@@ -7171,6 +7171,8 @@
+   'prompt.cancel': { params: PromptCancelParams; result: AdmissionStatus }
+   /** Current receipt of one admission the caller submitted (or controls). */
+   'prompt.receipt': { params: PromptReceiptParams; result: PromptReceiptResult }
++  /** Remove a still-queued admission without interrupting an execution. */
++  'prompt.remove_queued': { params: PromptCancelParams; result: AdmissionStatus }
+   /** Cancel a still-queued admission and admit the edited prompt as a new admission at the back of the FIFO, in one write bound to the replaced admission. Refusals: admission_started, admission_conflict (the submission_id replaced another admission), queue_full, unsupported_control, not_found. */
+   'prompt.replace_queued': { params: CanonicalReplaceQueuedParams; result: AdmissionStatus }
+   /** Acknowledge a turn lost across an owner restart; the FIFO behind it resumes. Never requeues the lost input. */
+@@ -7244,6 +7246,7 @@
+   'profiles.list',
+   'prompt.cancel',
+   'prompt.receipt',
++  'prompt.remove_queued',
+   'prompt.replace_queued',
+   'prompt.resolve_unknown',
+   'prompt.steer_queued',
+--- a/apps/shared/src/gateway-contract.openrpc.json
++++ b/apps/shared/src/gateway-contract.openrpc.json
+@@ -50515,6 +50515,24 @@
+       }
+     },
+     {
++      "name": "prompt.remove_queued",
++      "summary": "Remove a still-queued admission without interrupting an execution.",
++      "params": [
++        {
++          "name": "params",
++          "schema": {
++            "$ref": "#/components/schemas/PromptCancelParams"
++          }
++        }
++      ],
++      "result": {
++        "name": "result",
++        "schema": {
++          "$ref": "#/components/schemas/AdmissionStatus"
++        }
++      }
++    },
++    {
+       "name": "prompt.replace_queued",
+       "summary": "Cancel a still-queued admission and admit the edited prompt as a new admission at the back of the FIFO, in one write bound to the replaced admission. Refusals: admission_started, admission_conflict (the submission_id replaced another admission), queue_full, unsupported_control, not_found.",
+       "params": [

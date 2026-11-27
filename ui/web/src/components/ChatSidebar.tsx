@@ -26,6 +26,7 @@
  */
 
 import { Button } from '@sci/ui/ui/components/button'
+import { reconnectBackoffDelayMs } from '@sci/shared'
 import { Badge } from '@sci/ui/ui/components/badge'
 import { Card } from '@sci/ui/ui/components/card'
 
@@ -36,8 +37,6 @@ import { GatewayClient, type ConnectionState } from '@/lib/gatewayClient'
 import { EventsFeedClient } from '@/lib/eventsFeedClient'
 import { api } from '@/lib/api'
 import {
-  EVENTS_MAX_RECONNECT_ATTEMPTS,
-  eventsGaveUpMessage,
   eventsReconnectDelayMs,
   eventsReconnectingMessage,
   eventsRejectedMessage,
@@ -46,7 +45,7 @@ import {
   isEventsFeedMessage,
   shouldRetryEventsClose
 } from '@/lib/events-reconnect'
-import { credentialWarning, sidecarErrorMessage } from '@/lib/chat-sidebar-banner'
+import { SIDECAR_DISCONNECTED_MESSAGE, credentialWarning, sidecarErrorMessage } from '@/lib/chat-sidebar-banner'
 import { titleFromSessionInfoPayload } from '@/lib/chat-title'
 
 import { cn } from '@/lib/utils'
@@ -61,18 +60,6 @@ interface SessionInfo {
   credential_warning?: string
   title?: string
 }
-
-// Auto-redial budget for the JSON-RPC sidecar (#95951). After this many
-// bounded-backoff attempts the manual Reconnect affordance stays the only
-// path, mirroring the events feed's give-up contract.
-const SIDE_CAR_MAX_RECONNECT_ATTEMPTS = 5;
-
-// Surfaced once when the redial budget is exhausted. Only this module may
-// clear it (on the next successful open), matching how the events feed
-// owns its own banner messages.
-const SIDE_CAR_GAVE_UP_MESSAGE =
-  "gateway sidecar disconnected — gave up after " +
-  `${SIDE_CAR_MAX_RECONNECT_ATTEMPTS} attempts, use Reconnect`;
 
 const STATE_LABEL: Record<ConnectionState, string> = {
   idle: 'idle',
@@ -135,7 +122,6 @@ export function ChatSidebar({
   // budget resets every attempt and never exhausts.
   // Reset on a successful open and on scope switches.
   const sidecarRedialAttemptRef = useRef(0)
-  const sidecarGaveUpRef = useRef(false)
 
   const [state, setState] = useState<ConnectionState>('idle')
   const [info, setInfo] = useState<SessionInfo>({})
@@ -193,9 +179,8 @@ export function ChatSidebar({
     if (prevScopeKey.current === scopeKey) return
     prevScopeKey.current = scopeKey
     setError(null)
-    // Fresh scope, fresh sidecar redial budget (#95951).
+    // Fresh scope, restart the backoff.
     sidecarRedialAttemptRef.current = 0
-    sidecarGaveUpRef.current = false
     setVersion(v => v + 1)
   }, [scopeKey])
 
@@ -226,55 +211,28 @@ export function ChatSidebar({
       }
     })
 
-    // Auto-redial after a transient drop (#95951): a dashboard service
-    // restart closes the sidecar's WebSocket with 1012, and GatewayClient
-    // deliberately delegates reconnect policy to this connection owner.
-    // Bounded exponential backoff — the same shape the PTY pane uses —
-    // capped at SIDE_CAR_MAX_RECONNECT_ATTEMPTS; after that the manual
-    // Reconnect affordance stays the only path. A successful open resets
-    // the counter; unmount or a scope switch (version bump) cancels the
-    // pending timer because this effect tears down with the old client.
+    // Keep redialing while mounted. Bound the delay, never the number of attempts.
     let redialTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRedial = () => {
+      if (cancelled || redialTimer) return;
+      const delayMs = reconnectBackoffDelayMs(sidecarRedialAttemptRef.current++, {
+        baseDelayMs: 250, capMs: 3000, jitter: false,
+      });
+      redialTimer = setTimeout(() => {
+        redialTimer = null;
+        if (!cancelled) setVersion(v => v + 1);
+      }, delayMs);
+    };
     const offRedial = gw.onState((s) => {
       if (s === "open") {
         sidecarRedialAttemptRef.current = 0;
-        if (sidecarGaveUpRef.current) {
-          sidecarGaveUpRef.current = false;
-          setError((current) =>
-            current === SIDE_CAR_GAVE_UP_MESSAGE ? null : current,
-          );
-        }
+        setError(current => current === SIDECAR_DISCONNECTED_MESSAGE ? null : current);
         return;
       }
       if (s !== "closed" && s !== "error") {
         return;
       }
-      if (cancelled || redialTimer) {
-        return;
-      }
-      // The attempt counter lives in a ref: each redial rebuilds the client
-      // and re-runs this effect, so a closure-local counter would reset and
-      // the budget would never exhaust (#95951).
-      if (sidecarRedialAttemptRef.current >= SIDE_CAR_MAX_RECONNECT_ATTEMPTS) {
-        // Mirror the events feed's give-up contract: say so once, then the
-        // manual Reconnect affordance stays the only path. Cleared again if
-        // a later connection does open (manual reconnect followed by a
-        // within-budget drop).
-        if (!sidecarGaveUpRef.current) {
-          sidecarGaveUpRef.current = true;
-          setError((current) => current ?? SIDE_CAR_GAVE_UP_MESSAGE);
-        }
-        return;
-      }
-      const attempt = sidecarRedialAttemptRef.current;
-      sidecarRedialAttemptRef.current += 1;
-      const delayMs = Math.min(250 * 2 ** attempt, 3000);
-      redialTimer = setTimeout(() => {
-        redialTimer = null;
-        if (!cancelled) {
-          setVersion((v) => v + 1);
-        }
-      }, delayMs);
+      scheduleRedial();
     });
 
     // Create the sidecar session so the gateway surfaces session-scoped
@@ -294,6 +252,7 @@ export function ChatSidebar({
         if (!cancelled) {
           console.warn(`[chat-sidebar] sidecar connect failed: ${e.message}`)
           setError(sidecarErrorMessage(e.message))
+          scheduleRedial();
         }
       })
 
@@ -346,11 +305,6 @@ export function ChatSidebar({
       if (unmounting || reconnectTimer) {
         return
       }
-      if (attempt >= EVENTS_MAX_RECONNECT_ATTEMPTS) {
-        surface(eventsGaveUpMessage())
-        return
-      }
-
       const delay = eventsReconnectDelayMs(attempt)
       attempt += 1
       surface(eventsReconnectingMessage(delay))

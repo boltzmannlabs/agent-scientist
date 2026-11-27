@@ -76,19 +76,21 @@ def review_installed(cli, ui, item, existing):
         ui.show('This specialist has no private setup directory yet.')
         return item
     home = extension_home(item)
-    from hermes_cli.config import read_user_config_raw
-    enabled = read_user_config_raw(home / 'config.yaml').get('plugins', {}).get('enabled', [])
+    from plugins.boltzmann.specialists.extensions import capability_scope
+    from science_layer.specialist_plugin_setup import installed
     kwargs = {}
-    if any((home / 'plugins' / name).is_dir() for name in enabled):
-        action = ui.choose('Installed plugin tools need code loading for discovery; this is separate from reading skill metadata.',
+    with capability_scope(home):
+        has_plugins = bool(installed(home))
+    if has_plugins:
+        action = ui.choose('Installed plugins may need managed dependency admission and code loading; disabled partial installs can be retried here.',
                            ['Review private plugin tools', 'Keep existing plugin grants', 'Cancel'])
         if action == 'Review private plugin tools':
             from science_layer.specialist_tool_setup import plugin_inventory
             tools, skills = plugin_inventory(home, ui)
             kwargs = {'plugin_tools': tools, 'plugin_skills': skills}
     candidate = retain(cli, ui, item, existing, **kwargs)
-    ui.show('Retained private additions are now in this draft for review. No download, installation, '
-            'connection probe or tool execution occurred. Plugin code was loaded only if you approved discovery. '
+    ui.show('Retained private additions are now in this draft for review. Plugin preparation and code loading '
+            'occurred only through the steps you approved. No scientific tool was run. '
             'Save and start /new to authorize them.\n'
             'Private skills: ' + (', '.join(candidate.private_skills) or 'none') + '\n'
             'Private tools: ' + (', '.join(candidate.private_tools) or 'none'))

@@ -43,9 +43,10 @@ function sessionTitle(session: SessionInfo): string {
 }
 
 function filenamePart(value: string): string {
-  const clean = value
-    .normalize("NFKD")
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+  const clean = Array.from(value.normalize("NFKD"), char =>
+    char.charCodeAt(0) < 32 ? "-" : char,
+  ).join("")
+    .replace(/[<>:"/\\|?*]/g, "-")
     .replace(/[. ]+$/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
@@ -120,7 +121,8 @@ function copyText(text: string): Promise<void> {
     field.select();
     const copied = document.execCommand("copy");
     field.remove();
-    copied ? resolve() : reject(new Error("Clipboard access is unavailable. Use Download → Markdown instead."));
+    if (copied) resolve();
+    else reject(new Error("Clipboard access is unavailable. Use Download → Markdown instead."));
   });
 }
 

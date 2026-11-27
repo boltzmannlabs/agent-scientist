@@ -14,25 +14,19 @@ To run standalone guided onboarding first, use `./bin/sci-prototype setup --quic
 `./bin/sci-prototype boltzmann-login` authorizes Boltzmann without changing the selected model. Its masked prompt also cancels cleanly. Empty/rejected replacement keys return failure and preserve the working key, authorization and unrelated credentials.
 
 1. Use `/boltzmann_login`, follow the platform link and enter the key in the masked field. Successful verification displays the account. Alternatively, `/login` opens model/provider management.
-2. Start `/new` after enabling tools. `/model` selects qwen, glm, discoveryrsi or codex through `boltzmann_models` when this profile is authorized.
+2. Start `/new` after enabling tools. `/model` lists the models returned by this authorized profile's gateway. First connection through `/boltzmann_login` selects DiscoveryRSI/medium for new conversations when available; reauthentication preserves your later choice. Quick setup keeps its explicit model picker.
+
+Use `/boltzmann_logout` to remove the active profile's saved key and local authorization. It appears in command suggestions only when that profile has login state. This does not revoke the key on Boltzmann or cancel submitted jobs.
 3. `/boltzmann_tools` shows scientific workflows. `/capabilities` distinguishes saved selections from the tools available in the current conversation. `/usage` reads the owning gateway's account snapshot.
-4. `/Create_profile` selects skills, integrations, credentials and optional source access. The selectors show descriptions, counts, search and four entries per page. Their Select all/Clear selection controls cover the entire section, including hidden search results. `/Update_profile` starts with the profile's existing enabled selections. `/profiles_list` lists native profiles; `/activate` selects one and restores its conversation. No preparation command is required for the supported local/Docker flow.
+4. `/Create_profile` selects skills, integrations, credentials and optional source access. The selectors show descriptions, counts, search and four entries per page. Their Select all/Clear selection controls cover the entire section, including hidden search results. `/Update_profile` starts with the profile's existing enabled selections. `/profile_list` opens a picker to select a native profile and restore its conversation; `/activate` also supports selecting one by name. No preparation command is required for the supported local/Docker flow.
 
 Boltzmann credentials can be kept, explicitly copied from the active profile, or replaced with a masked new key. Verification failure offers retry, another credential, removal of tools or cancellation without repeating capability selection. Failed verification does not save the rejected key. Cancelling activation after saving leaves the new profile saved. New scientific profiles receive SCI's full execution policy; editing a profile preserves its existing persona.
 5. `/Create_subagent` saves a named specialist. After `/new`, use `/subagent run NAME TASK`. `/subagent status`, `history`, `stop` and `steer` operate on owned runs. Stopping a child does not cancel a previously submitted scientific job.
-6. Ctrl+/ or F6 toggles the side conversation. Ctrl+Q closes its view. Normal `/resume` shows retained user/assistant messages. The retired `/history` command is hidden from SCI help, the command palette and completion; typing it gives `/resume` guidance. `/export-chat` saves the human transcript as Markdown; an optional output path is supported in main and side views.
-7. `/Add_tool`, `/Add_mcp` and `/Add_skill` preserve the SCI setup entry points. Configuration changes apply to new conversations; setup requests still need their normal execution and credential approvals.
+6. Use `/side [prompt]` to open a temporary fork of the current conversation. You can open several and pick one with `/sides`. Ctrl+/ or F6 switches between main and the selected side. Ctrl+C copies a selection or closes the focused side when nothing is selected. Use `/rename [name]` to rename the current side. Closing a side discards its draft and interrupts its local turn. Side transcripts live in memory for the owning CLI connection. Use `/resume` and `/export-chat` for saved main conversations.
 
-In the side view, PgUp/PgDn or the mouse wheel scrolls the transcript. Drag text to copy; Ctrl+C copies an active selection rather than interrupting the chat. Main keeps its native terminal mouse/scrollback behavior.
+Sides can answer follow-up questions while main works. Each starts from the main context available at the moment you open it. Side clarification and one-time tool approval prompts appear in their own view. The workspace is shared, so files written or remote jobs submitted from a side follow their normal lifecycle. Use main for profile and provider changes, secret setup and other management commands.
 
-To attach an image explicitly to a side assignment:
-
-```text
-/image /absolute/path/to/image.png
-/btw Describe this attached image
-```
-
-The explicit side command transfers those attachments once. A hotkey view switch leaves pending main attachments with main. Image routing follows the selected model's vision capability/configuration. Pasted text and clarification responses stay with the visible owning conversation.
+Use PgUp/PgDn or the mouse wheel to scroll a side. Drag text to copy. Attach an image in main and send `/side Describe this attached image` to pass it to a new side. A keyboard view switch keeps unsent attachments with their original conversation.
 
 For a fresh review home alongside an older running prototype:
 
@@ -78,3 +72,87 @@ Local profiles reuse installed host software with a separate workspace. This is 
 If the image is missing, the CLI creation flow offers retry, an explicit download approval or cancellation. Ctrl+C/Ctrl+Q during download stops the owned client and leaves the CLI open; cached layers may remain. No `/activate --prepare` is required. Browser/API creation reuses a cached image and reports unavailable setup; use the CLI flow when a download needs approval. Missing scientific dependencies are not installed merely by creating a profile.
 
 An existing destination plugin can retain its private configuration during editing. Newly selected credentialed/custom plugins without a supported copy/authentication adapter require their native destination setup. Approved loaded plugins with reusable code use their real registered toolsets. Reused user-plugin code is linked to its installation; changing/removing that installation affects profiles using it. Plugin-wide host access is not per-tool filesystem isolation.
+
+## Current conversation and specialist controls
+
+- Enter queues ordinary messages while main or a side is working. Use `/steer <message>`
+  to guide the active turn at its next safe boundary after the running tool batch finishes.
+- The Queue row above the composer shows waiting messages. Press F9 or Alt+Q,
+  or type `/queue`, to list, edit, or delete them without losing your composer draft.
+  A message that already started cannot be changed through the picker. Replacing a
+  waiting gateway message puts the edited message at the end of that queue.
+- `/login` opens model and provider setup. Choosing a model saves it as the profile
+  default and applies it to the current chat through the same checks as `/model`.
+  The chat keeps its history. Finish active work first.
+- `/activate omics` can offer reviewed creation of the optional Omics instruction starter
+  when it does not exist. Existing profiles and disabled selections are preserved.
+- Specialist instruction review supports keep, replace, append, clear, back and done.
+  Markdown purpose-file contents are saved as instructions. Other source references are
+  read on demand; adding a location does not approve upload.
+- Hierarchy packages contain reviewed child dependencies and frozen assignment boundaries.
+  Import/copy remains disabled until reviewed in its destination; no credentials or old
+  conversation/run history travel with a package.
+
+The browser provides separate chat queues, side discussion, explicit **Move chat here**
+control, title search, voice input/read-aloud and artifact previews/downloads. A side fork
+uses a saved snapshot; viewing history never replays tools. Moving an active chat requires
+cooperation from its current owner. A foreign profile cannot take it over.
+
+AgriFormulations runs in each profile's workspace through the managed package. See
+[FORMULATIONS.md](FORMULATIONS.md) for the four skills and reproducible local commands.
+The analytical wettability entry is explicitly unverified; its presence is not scientific validation.
+
+While a main-conversation task runs with an empty composer, Ctrl+C opens **Cancel task /
+Run in background / Exit**. Esc leaves the task running here. Background detaches this
+terminal using the native gateway; it does not resubmit the assignment. Reopen the same
+profile and use `/resume` to view its retained result. Ctrl+D retains native detach behavior.
+A draft, selected side text, active voice recording or approval/setup modal keeps its existing
+Ctrl+C priority. Stopping local inference does not cancel a previously submitted remote job.
+
+Bare `/resume` and `/sessions` open the current profile's saved-conversation picker.
+It uses SCI’s live Search field and Conversation / Activity columns. Type to filter,
+use ↑/↓ or Page Up/Down to navigate, Enter to resume, and Esc to cancel. It loads
+50 conversations initially and more as you navigate. An untouched launch does
+not appear in history. Chats with messages, a saved title, or submitted work
+remain selectable. Side and internal sessions are hidden.
+The empty state says “No conversations found”; `/history` is not suggested.
+Direct `/resume ID` or a title still uses native restoration and ownership checks.
+Finish or clear queued messages before switching; the picker never discards them.
+
+Use `/rename New conversation name` to name the current chat. Bare `/rename`
+opens an input prompt. The saved name appears in `/resume`.
+
+For an open classic CLI chat, SCI offers **Cancel** or **Move viewer**, as in
+Perception Agent. The original terminal disconnects and the destination
+attaches to the same CLI and running task. Use Ctrl+] to detach and `/resume`
+or `sci-prototype --resume ID` to reconnect. A terminal started by an older
+build or with `--no-daemon` must be disconnected from its original window first.
+The web app has its own per-chat transfer, with a separate choice to wait
+for or stop running work.
+
+The picker includes saved CLI and web chats for this profile. Press Ctrl+O or F8
+in an idle chat to browse its complete saved transcript. Tab jumps through tool
+activity, Enter opens its saved details, and Esc returns to chat. `/export-chat`
+exports the user and assistant messages, including messages retained after
+compaction.
+
+New SCI workspaces and profiles created through SCI's setup use a 90-day
+retention window for ended chats. Hermes protects active and pinned chats.
+Existing profiles keep their saved retention policy. Set `sessions.auto_prune`
+to `false` in the owning profile to keep ended chats indefinitely.
+
+
+SCI’s original welcome artwork, rotating Boltzmann logo, burgundy background and
+profile/context status bar are now the CLI defaults. `/new` saves the departing
+chat and starts a fresh viewer in the same terminal. Wait for its new welcome and
+composer before typing the next request. Terminal defaults are restored on exit.
+Existing viewers must be restarted normally to load updated presentation code.
+See [UI_PRESENTATION_PARITY.md](UI_PRESENTATION_PARITY.md).
+
+### YOLO command and experiment decisions
+
+`/yolo` toggles approval bypass for the current conversation and persists it for resume. The startup `--yolo` flag keeps bypass enabled for that process. Hard blocks and explicit deny rules still apply.
+
+With YOLO enabled, missing-input and data-change questions wait 120 seconds and use a supported recommendation only after a real timeout. Partial validation, unverified references and execution uncertainties proceed with warnings recorded. Provider switches and user-required approvals wait for an explicit answer without a timeout. Explicit approval also takes precedence over automatic experiment naming. Cancellation, skipped answers, failed or undelivered dialogs never authorize defaults. Policy decisions are recorded separately from user answers. Logout still requires an explicit Yes.
+
+Outside YOLO, ordinary clarification behavior is preserved. Changed tool schemas apply to fresh conversations after restarting an older running gateway; existing conversation prompts remain unchanged.

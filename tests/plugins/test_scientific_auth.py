@@ -38,6 +38,36 @@ def test_login_and_revocation_across_profiles(science_home,monkeypatch):
         with pytest.raises(PermissionError):auth.require_authorized()
 
 
+def test_missing_profile_key_points_to_boltzmann_login_not_generic_config(science_home):
+    """A main-profile key stays isolated; the error tells the owner how to authorize this profile."""
+    import importlib.util
+    from plugins.boltzmann.host import save_secret
+    from hermes_cli.auth import AuthError
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+    provider_path = Path(__file__).resolve().parents[3] / 'plugins' / 'model-providers' / 'boltzmann_models' / '__init__.py'
+    spec = importlib.util.spec_from_file_location('boltzmann_model_provider_test', provider_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # register the provider-owned profile resolver
+
+    main = science_home / 'main'
+    named = science_home / 'profiles' / 'experiment'
+    main.mkdir()
+    named.mkdir(parents=True)
+    with profile_scope(main):
+        save_secret('BOLTZMANN_API_KEY', 'fixture-main-key')
+        auth.authorize_saved_key()
+    with profile_scope(named):
+        update_config(lambda config: config.update(model={'provider':'boltzmann_models','default':'codex'}))
+        with pytest.raises(AuthError) as error:
+            resolve_runtime_provider(requested='boltzmann_models', target_model='codex')
+        message = str(error.value)
+        assert '/boltzmann_login' in message
+        assert 'this profile' in message
+        assert 'hermes' not in message and 'config set' not in message
+        assert 'BOLTZMANN_API_KEY' not in message
+        assert not auth.available()
+
+
 def test_authentication_request_contract(monkeypatch):
     from plugins.boltzmann.authentication import authenticate
     import requests

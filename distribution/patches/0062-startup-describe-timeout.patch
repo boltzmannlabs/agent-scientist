@@ -1,0 +1,27 @@
+--- a/hermes_cli/gateway_session_store.py
++++ b/hermes_cli/gateway_session_store.py
+@@ -174,19 +174,20 @@
+         params["row_cwd"] = os.getcwd() if record_cwd and local and params["source"] in CLI_FAMILY_SOURCES else ""
+         if title:
+             params["title"] = title
+-        params.update(self.client_env())
+         rpc_options = {"timeout": timeout} if timeout is not None else {}
++        params.update(self.client_env(**rpc_options))
+         snapshot = self.call("session.create", request_id=uuid.uuid4().hex, **rpc_options, **params)
+         warning = (snapshot.get("info") or {}).get("config_warning")
+         if warning:
+             print(f"Warning: {warning}", file=sys.stderr)
+         return self._adopt(snapshot)
+ 
+-    def client_env(self):
+-        """This shell's ``client_env`` when the gateway takes it (one ``runtime.describe`` per store)."""
++    def client_env(self, *, timeout=None):
++        """Negotiate shell environment support within the create call's RPC timeout."""
+         from hermes_cli.gateway_chat import client_env_policy
+         if self._create_parameters is None:
+-            described = self.call("runtime.describe")
++            rpc_options = {"timeout": timeout} if timeout is not None else {}
++            described = self.call("runtime.describe", **rpc_options)
+             contract = described.get("session_create") if isinstance(described, dict) else None
+             self._create_parameters = list((contract or {}).get("parameters") or [])
+         return client_env_policy(self._create_parameters)

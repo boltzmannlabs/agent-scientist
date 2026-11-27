@@ -57,3 +57,47 @@ def test_interrupted_publication_recovers_without_losing_concurrent_plugin_state
     assert json.loads((science_home/'config.yaml').read_text())['science']==config['science']
     assert transactions.recover()==0
     assert not list((science_home/'profile-transactions').glob('*/*.new'))
+
+
+def test_update_rejects_a_config_edit_between_load_and_publication(science_home, monkeypatch):
+    target = profiles.create('race-check')
+
+    def read_then_edit():
+        config = read_config()
+        update_config(lambda live: live.update(display={'skin': 'owner-choice'}))
+        return config
+
+    monkeypatch.setattr(profiles, 'read_config', read_then_edit)
+    with pytest.raises(ValueError, match='changed during review'):
+        profiles.update('race-check', modules=[])
+    with profile_scope(target):
+        assert read_config()['display']['skin'] == 'owner-choice'
+
+
+def test_saved_boltzmann_selection_migrates_without_granting_opted_out_profiles(science_home, monkeypatch):
+    from plugins.boltzmann.profile_boltzmann import migrate_saved_selection
+
+    monkeypatch.setattr(profiles, 'authenticate_api_key', lambda key: AuthenticationResult(True, 'verified'))
+    chosen = profiles.create('chosen', modules=['*'], new_key='fixture-chosen')
+    removed = profiles.create('removed', modules=['*'], new_key='fixture-removed')
+    pending = profiles.create('pending')
+    profiles.update('removed', services=[], reviewed_services=['plugin:boltzmann'])
+    for home in (chosen, pending):
+        with profile_scope(home):
+            # Older edits saved a selected plugin with an empty module list and no toolset.
+            update_config(lambda c: (c['science'].update(modules=[], services=['plugin:boltzmann']),
+                                     c.update(platform_toolsets={'cli': ['hermes-cli']})))
+    key_before = (chosen / '.env').read_bytes()
+    with profile_scope(chosen):
+        authorization_before = PluginState('boltzmann').get('authorization')
+        assert migrate_saved_selection()
+        assert 'boltzmann' in read_config()['platform_toolsets']['cli']
+        assert profiles.capability_guard('boltzmann_submit', {'job_name': 'Binding_Site_Prediction'}) is None
+    for home in (removed, pending, chosen):
+        before = (home / 'config.yaml').read_bytes()
+        with profile_scope(home):
+            assert not migrate_saved_selection()
+        assert (home / 'config.yaml').read_bytes() == before
+    with profile_scope(chosen):
+        assert PluginState('boltzmann').get('authorization') == authorization_before
+    assert (chosen / '.env').read_bytes() == key_before

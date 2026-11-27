@@ -1,0 +1,66 @@
+"""Build the reviewed portable formulation wheel without mutating its source artifact."""
+from pathlib import Path
+import base64
+import copy
+import csv
+import hashlib
+import io
+import json
+import os
+import subprocess
+import tempfile
+import zipfile
+
+
+def formulation_wheel(vendor: Path, cache: Path):
+    manifest=json.loads((vendor/'manifest.json').read_text())
+    source=vendor/manifest['wheel']
+    if hashlib.sha256(source.read_bytes()).hexdigest()!=manifest['sha256']:
+        raise ValueError('Bundled formulation package checksum does not match its manifest.')
+    patch=vendor/manifest['distribution_patch']
+    identity={'source_sha256':manifest['sha256'], 'patch_sha256':hashlib.sha256(patch.read_bytes()).hexdigest(),
+              'version':manifest['distribution_version']}
+    digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+    target=cache/'formulation-wheels'/digest
+    target.mkdir(parents=True,exist_ok=True,mode=0o700)
+    wheel=target/('sci_agriformulations-'+identity['version']+'-py3-none-any.whl')
+    receipt=target/'build.json'
+    if wheel.is_file() and receipt.is_file():
+        saved=json.loads(receipt.read_text())
+        if all(saved.get(k)==v for k,v in identity.items()) and saved.get('wheel_sha256')==hashlib.sha256(wheel.read_bytes()).hexdigest():
+            return wheel,saved['wheel_sha256']
+    with tempfile.TemporaryDirectory(prefix='reviewed-formulation-',dir=target) as temporary:
+        scratch=Path(temporary);member=scratch/'agri_tool/storage.py';member.parent.mkdir()
+        with zipfile.ZipFile(source) as original:
+            member.write_bytes(original.read('agri_tool/storage.py'))
+            subprocess.run(['git','apply','--check',str(patch.resolve())],cwd=scratch,check=True)
+            subprocess.run(['git','apply',str(patch.resolve())],cwd=scratch,check=True)
+            updated=member.read_bytes();compile(updated,'agri_tool/storage.py','exec')
+            old_prefix='sci_agriformulations-'+manifest['version']+'.dist-info/'
+            new_prefix='sci_agriformulations-'+identity['version']+'.dist-info/'
+            rows=[];output=scratch/wheel.name
+            with zipfile.ZipFile(output,'w') as built:
+                for info in original.infolist():
+                    name=info.filename
+                    if name==old_prefix+'RECORD': continue
+                    payload=original.read(name)
+                    if name=='agri_tool/storage.py':payload=updated
+                    if name==old_prefix+'METADATA':
+                        text=payload.decode()
+                        text=text.replace('Version: '+manifest['version']+'\n','Version: '+identity['version']+'\n',1)
+                        text=text.replace('\n\n','\nRequires-Dist: psutil>=5.9,<8\n\n',1)
+                        payload=text.encode()
+                    name=name.replace(old_prefix,new_prefix,1) if name.startswith(old_prefix) else name
+                    cloned=copy.copy(info);cloned.filename=name;built.writestr(cloned,payload)
+                    checksum=base64.urlsafe_b64encode(hashlib.sha256(payload).digest()).rstrip(b'=').decode()
+                    rows.append((name,'sha256='+checksum,str(len(payload))))
+                record=new_prefix+'RECORD';rows.append((record,'',''))
+                content=io.StringIO(newline='');csv.writer(content,lineterminator='\n').writerows(rows)
+                info=copy.copy(original.getinfo(old_prefix+'RECORD'));info.filename=record
+                built.writestr(info,content.getvalue().encode())
+        output.chmod(0o600);os.replace(output,wheel)
+    wheel_sha=hashlib.sha256(wheel.read_bytes()).hexdigest()
+    pending=receipt.with_suffix('.json.tmp')
+    pending.write_text(json.dumps({**identity,'wheel_sha256':wheel_sha},indent=2)+'\n')
+    pending.chmod(0o600);os.replace(pending,receipt)
+    return wheel,wheel_sha

@@ -1,0 +1,17 @@
+--- a/hermes_state_sessions.py
++++ b/hermes_state_sessions.py
+@@ -1312,2 +1312,3 @@
+         min_message_count: int = 0, project_compression_tips: bool = True,
++        skip_launch_stubs: bool = False,
+         order_by_last_active: bool = False, include_archived: bool = False, archived_only: bool = False,
+@@ -1334,2 +1335,10 @@
+         )
++        if skip_launch_stubs:
++            # A title, pin or lineage is an explicit reason to retain a row even with no messages.
++            where_clauses.append(
++                "(NULLIF(TRIM(s.title), '') IS NOT NULL OR s.pinned = 1 "
++                "OR s.parent_session_id IS NOT NULL "
++                "OR EXISTS (SELECT 1 FROM sessions child WHERE child.parent_session_id = s.id) "
++                f"OR {launch_stub_filter_sql(self)})"
++            )
+         # The archived-only view is the recovery surface for rows that dropped out of every

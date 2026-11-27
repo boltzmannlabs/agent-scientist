@@ -16,10 +16,27 @@ def prototype_root():
     return Path(__file__).resolve().parents[4]
 
 
+def state_root():
+    release = prototype_root()
+    home = Path.home() / '.agentsci'
+    marker = release / '.agsci-release.json'
+    if release.parent == home / 'runtime/releases' and marker.is_file() and not marker.is_symlink():
+        return home
+    return release / 'data'
+
+
+def owns_home(home):
+    root = state_root()
+    home = Path(home).resolve()
+    return home.is_relative_to(root) and not (
+        root.name == '.agentsci' and home.is_relative_to(root / 'runtime')
+    )
+
+
 def get_home():
     home = get_hermes_home().resolve()
-    if not home.is_relative_to(prototype_root() / 'data'):
-        raise PermissionError('Prototype state must remain under its dedicated data directory.')
+    if not owns_home(home):
+        raise PermissionError('State must remain under the owning Agent Scientist home.')
     return home
 
 
@@ -43,8 +60,8 @@ def mkdir_private(path):
 def profile_scope(home, *, secrets=None):
     from agent.secret_scope import build_profile_secret_scope, set_secret_scope, reset_secret_scope
     home = Path(home).resolve()
-    if not home.is_relative_to(prototype_root()/'data'):
-        raise PermissionError('Cannot activate a non-prototype profile.')
+    if not owns_home(home):
+        raise PermissionError('Cannot activate a profile owned by another installation.')
     home_token = set_hermes_home_override(home)
     secret_token = set_secret_scope({**build_profile_secret_scope(home), **(secrets or {})}, profile_home=str(home))
     try:
@@ -116,7 +133,6 @@ class PluginState:
             if len(json.dumps(data).encode()) > 10*1024*1024:
                 raise ValueError('Small plugin-state quota exceeded; use receipt storage for uploads.')
             atomic_json_write(self.path, data, mode=0o600, fsync_dir=True)
-
 
 def save_secret(name, value):
     from dotenv import dotenv_values

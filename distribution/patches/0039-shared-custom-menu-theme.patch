@@ -1,0 +1,144 @@
+--- a/hermes_cli/curses_ui.py
++++ b/hermes_cli/curses_ui.py
+@@ -445,6 +445,20 @@
+ 
+ 
+ _RESOLVING = frozenset({NAV_SELECT, NAV_TOGGLE, NAV_CANCEL, NAV_INTERRUPT, NAV_BACK})
++
++
++def read_browser_key(stdscr):
++    """Read one raw key without confusing a terminal escape sequence with Cancel.
++
++    Printable keys retain their values for browsers that use them as search text.
++    """
++    key = stdscr.getch()
++    if key != 27:
++        return key
++    import curses
++    return {NAV_UP: curses.KEY_UP, NAV_DOWN: curses.KEY_DOWN,
++            NAV_BACK: curses.KEY_LEFT, NAV_SELECT: curses.KEY_ENTER,
++            NAV_CANCEL: 27, NAV_INTERRUPT: 3, NAV_TOGGLE: 32}.get(_decode_menu_key(stdscr, key), -1)
+ 
+ 
+ def _init_colors(curses, extra_color_pairs: bool) -> int:
+--- a/hermes_cli/plugins_cmd_toggle.py
++++ b/hermes_cli/plugins_cmd_toggle.py
+@@ -153,7 +153,7 @@
+ 
+ def _run_composite_ui(curses, plugin_keys, plugin_labels, plugin_selected, disabled, categories, console, *, expected_config=None):
+     """Custom curses screen with checkboxes + category action rows."""
+-    from hermes_cli.curses_ui import _addnstr, flush_stdin
++    from hermes_cli.curses_ui import _addnstr, flush_stdin, _init_colors as init_menu_colors, read_browser_key
+     chosen = set(plugin_selected)
+     n_plugins, n_categories = len(plugin_keys), len(categories)
+     total_items = n_plugins + n_categories  # navigable rows (headers/separator are skipped)
+@@ -171,21 +171,13 @@
+         for key in keys
+     }
+ 
+-    def _init_colors():
+-        if curses.has_colors():
+-            curses.start_color()
+-            curses.use_default_colors()
+-            gray = 8 if curses.COLORS > 8 else curses.COLOR_WHITE
+-            for pair, fg in ((1, curses.COLOR_GREEN), (2, curses.COLOR_YELLOW), (3, curses.COLOR_CYAN), (4, gray)):
+-                curses.init_pair(pair, fg, -1)
+-
+     def _attr(base, pair):
+         return base | curses.color_pair(pair) if curses.has_colors() else base
+ 
+     def _row(text, idx, cursor, pair):
+         """One navigable body row: arrow marker + bold color when *idx* is the cursor."""
+         arrow = "\u2192" if idx == cursor else " "
+-        return (f" {arrow} {text}", _attr(curses.A_BOLD, pair) if idx == cursor else curses.A_NORMAL)
++        return (f" {arrow} {text}", _attr(curses.A_BOLD, 1) if idx == cursor else curses.A_NORMAL)
+ 
+     def _configure_category(ci):
+         """Leave curses, run the category's picker, refresh its row, re-enter curses."""
+@@ -199,7 +191,9 @@
+         curses.noecho()
+         curses.cbreak()
+         stdscr.keypad(True)
+-        _init_colors()
++        base_style = init_menu_colors(curses, True)
++        if base_style:
++            stdscr.bkgd(" ", base_style)
+         curses.curs_set(0)
+         return stdscr
+ 
+@@ -222,7 +216,9 @@
+ 
+     def _draw(stdscr):
+         curses.curs_set(0)
+-        _init_colors()
++        base_style = init_menu_colors(curses, True)
++        if base_style:
++            stdscr.bkgd(" ", base_style)
+         cursor = scroll_offset = 0
+         while True:
+             stdscr.clear()
+@@ -239,9 +235,9 @@
+             lines = _body_lines(cursor, scroll_offset, visible_rows)
+             for y, (text, attr) in enumerate(lines[: max(0, max_y - 4)], start=3):
+                 if text:
+-                    _addnstr(stdscr, y, 0, text, max_x - 1, attr)
++                    _addnstr(stdscr, y, 0, text.ljust(max(0, max_x - 1)), max_x - 1, attr)
+             stdscr.refresh()
+-            key = stdscr.getch()
++            key = read_browser_key(stdscr)
+ 
+             if key in nav:
+                 if total_items > 0:  # (with no rows, every motion leaves cursor at 0)
+--- a/hermes_cli/sessions_cmd_browse.py
++++ b/hermes_cli/sessions_cmd_browse.py
+@@ -77,10 +77,12 @@
+         self.filtered = list(sessions)
+ 
+     def _pair(self, n, fallback=0):
+-        return self.curses.color_pair(n) if self.curses.has_colors() else fallback
++        return self.curses.color_pair({3: 2, 4: 3, 5: 4}.get(n, n)) if self.curses.has_colors() else fallback
+ 
+     def _status_attr(self, status):
+         pair = {"complete": 1, "interrupted": 2, "error": 5, "empty": 4}.get(status or "")
++        if status == "complete" and self.curses.has_colors():
++            return self.curses.color_pair(5)  # success text, without the cursor background
+         return self._pair(pair, self.curses.A_NORMAL) if pair else self.curses.A_NORMAL
+ 
+     def _put(self, stdscr, y, x, text, n, attr):
+@@ -125,7 +127,7 @@
+                 s, selected = filtered[i], i == self.cursor
+                 row = (" → " if selected else "   ") + _format_row(s, max_x - 3)
+                 try:
+-                    stdscr.addnstr(y, 0, row, max_x - 1, c.A_BOLD | self._pair(1) if selected else c.A_NORMAL)
++                    stdscr.addnstr(y, 0, row.ljust(max(0, max_x - 1)) if selected else row, max_x - 1, c.A_BOLD | self._pair(1) if selected else c.A_NORMAL)
+                     if not selected and tag_x + 5 < max_x - 1:  # recolor the status tag in place
+                         status = s.get("_status")
+                         stdscr.addnstr(y, tag_x, f"{_session_status_tag(status):<5}", 5, self._status_attr(status))
+@@ -193,14 +195,10 @@
+ 
+     def run(self, stdscr):
+         c = self.curses
+-        c.curs_set(0)
+-        if c.has_colors():
+-            c.start_color()
+-            c.use_default_colors()
+-            # 1 selected, 2 header, 3 search, 4 dim, 5 error/delete
+-            palette = (c.COLOR_GREEN, c.COLOR_YELLOW, c.COLOR_CYAN, 8 if c.COLORS > 8 else c.COLOR_WHITE, c.COLOR_RED)
+-            for n, color in enumerate(palette, 1):
+-                c.init_pair(n, color, -1)
++        from hermes_cli.curses_ui import _init_colors, read_browser_key
++        base_style = _init_colors(c, True)
++        if base_style:
++            stdscr.bkgd(" ", base_style)
+         while True:
+             stdscr.clear()
+             max_y, max_x = stdscr.getmaxyx()
+@@ -214,7 +212,7 @@
+                 return
+             self._draw(stdscr, max_y, max_x)
+             stdscr.refresh()
+-            if self._handle_key(stdscr.getch()):
++            if self._handle_key(read_browser_key(stdscr)):
+                 return
+ 
+ 

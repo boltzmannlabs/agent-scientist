@@ -1,0 +1,26 @@
+diff --git a/hermes_cli/web_server_config.py b/hermes_cli/web_server_config.py
+--- a/hermes_cli/web_server_config.py
++++ b/hermes_cli/web_server_config.py
+@@ -976,6 +976,9 @@
+     from hermes_cli.config import load_config
+     cfg = load_config()
+     if scope == "main":
++        if reasoning_effort is not _UNSET:
++            effort = _normalize_aux_reasoning_effort(reasoning_effort)
++            cfg.setdefault("agent", {})["reasoning_effort"] = effort
+         return _apply_main_assignment_sync(cfg, provider, model, base_url, api_key, prepared)
+     return _apply_aux_assignment_sync(cfg, provider, model, task, base_url, api_key, reasoning_effort)
+ 
+diff --git a/hermes_cli/web_routers/models.py b/hermes_cli/web_routers/models.py
+--- a/hermes_cli/web_routers/models.py
++++ b/hermes_cli/web_routers/models.py
+@@ -266,7 +266,8 @@
+         } for entry in plugin_tasks)
+ 
+         model, provider = _main_model_fields(cfg.get("model", {}))
+-        return {"tasks": tasks, "main": {"provider": str(provider or ""), "model": str(model or "")}}
++        effort = str((cfg.get("agent") or {}).get("reasoning_effort") or "")
++        return {"tasks": tasks, "main": {"provider": str(provider or ""), "model": str(model or ""), "reasoning_effort": effort}}
+ 
+ 
+ @router.get("/api/model/moa")

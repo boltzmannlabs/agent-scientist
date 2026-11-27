@@ -7,14 +7,15 @@ from plugins.boltzmann.specialists.store import Specialist, inventory, save, val
 from plugins.boltzmann.specialists.runtime import EXECUTION_TOOLS
 from science_layer.selection import select_science_items, BOLTZMANN_WORKFLOW_TOOLS
 from science_layer.specialist_capabilities import choices, skill_menu, tool_menu, expand_tools, BOLTZMANN_PACKAGE
-from science_layer.specialist_editor_state import drafts, remember, additional_setup
-from science_layer.specialist_source_setup import purpose_fields, prepare_references
+from science_layer.specialist_editor_state import drafts, remember
+from science_layer.specialist_source_setup import purpose_fields, prepare_references, edit_instructions
 
 
 def pick(ui, title, options, selected=()):
     options = {**{n: 'Previously selected; unavailable here. It will not be granted at runtime.' for n in selected}, **options}
     if not options:
-        ui.show(f'{title}: none available in this profile. You can add capabilities from the final review.')
+        ui.show(f'{title}: none available in this profile. Use /Add_skill, /Add_tool, /Add_mcp or /boltzmann_login '
+                'for profile setup, or Add for this subagent only from review.')
         return []
     return select_science_items(ui, title, options, selected=selected, filtered_controls=True)
 
@@ -89,9 +90,8 @@ def _sources(cli, ui, item, existing):
 def review_text(item):
     from science_layer.profile_label import profile_label
     _, selected = tool_menu({}, item.tools)
-    use = ('explicitly by name and automatically for matching tasks' if item.automatic else
-           'explicit requests only (legacy setting; review and save to enable both)')
-    children = ('\nExisting child-specialist grants: ' + ', '.join(item.children)) if item.children else ''
+    use = 'explicitly by name and automatically for matching tasks'
+    children = ('\nApproved child specialists: ' + ', '.join(item.children)) if item.children else ''
     return (f'Specialist: {item.name} — profile: {profile_label()}\nPurpose: {item.purpose}\nOutput: {item.output}\n'
             f'Subagent-only skills: {", ".join(item.private_skills) or "none"}\n'
             f'Subagent-only tools: {", ".join(item.private_tools) or "none"}\n'
@@ -131,7 +131,8 @@ def _capabilities(cli, ui, item, existing=None):
         ui.show('Default tools included from this profile: ' + ', '.join(sorted(defaults)) + '. '
                 'Execution still follows the task and backend approval rules; reference code is not run during setup.')
     if BOLTZMANN_PACKAGE not in options:
-        ui.show('Boltzmann job access is not configured here. Use Add capabilities → Configure Boltzmann if needed.')
+        ui.show('Boltzmann job access is not configured here. Use /boltzmann_login for profile setup, '
+                'or Add for this subagent only from review.')
     selected_tools = expand_tools(pick(ui, 'Tools / integration packages', options, selected))
     selected_tools = tuple(sorted(set(selected_tools) | defaults))
     if set(selected_tools) & EXECUTION_TOOLS and existing is not None:
@@ -178,11 +179,13 @@ def edit(cli, ui, *, name=None, existing=None):
         remember(cli, item, existing)
         ui.show(review_text(item))
         action = ui.choose('Review specialist', ['Save and enable for the next conversation', 'Edit purpose/output',
-                          'Edit skills/tools', 'Use standard tools', 'Additional instructions', 'References', 'Add capabilities',
+                          'Edit skills/tools', 'Additional instructions', 'References',
                           'Add for this subagent only', 'Review installed private additions', 'Remove private capability',
-                          'Rename', 'Discard draft', 'Cancel'])
+                          'Approved children', 'Rename', 'Discard draft', 'Cancel'])
         if action == 'Save and enable for the next conversation':
             try:
+                from science_layer.specialist_children import review_limits, apply_limits
+                depth = review_limits(ui, item)
                 item = prepare_references(item, ui)
                 if item.extension_id:
                     from plugins.boltzmann.specialists.extensions import extension_home, fingerprint
@@ -192,6 +195,13 @@ def edit(cli, ui, *, name=None, existing=None):
                 ui.show(f'Could not save: {exc}. Draft retained. Review, rename, or cancel; nothing was overwritten.')
                 continue
             pending.pop(item.name, None)
+            if depth is not None:
+                try:
+                    apply_limits(depth)
+                except (ValueError, OSError) as exc:
+                    ui.show(f'Saved {saved.name}, but nested delegation settings could not be saved: {exc}. '
+                            'Runtime still enforces the saved profile limits. Reopen /Update_subagent to finish setup; no job was submitted.')
+                    return saved
             ui.show(f'Saved {saved.name}. Explicit and automatic use enabled for the next conversation. '
                     f'Use /new, then /subagent run {saved.name} <task>, or ask a matching question. '
                     'Current prompt/tools unchanged. No job was submitted.')
@@ -227,25 +237,14 @@ def edit(cli, ui, *, name=None, existing=None):
                                skill_files=tuple(r for r in item.skill_files if r.partition('#')[0] != selected))
         elif action == 'Edit skills/tools':
             item = _capabilities(cli, ui, item, existing)
-        elif action == 'Use standard tools':
-            from plugins.boltzmann.specialists.sources import DEFAULT_TOOLS
-            _, available = choices(cli)
-            item = replace(item, tools=tuple(sorted(set(item.tools) | (DEFAULT_TOOLS & set(available)))))
-            ui.show('Available standard file, terminal, Python and process tools added to this review. '
-                    'Save to approve them for the next conversation. No code has run.')
+        elif action == 'Approved children':
+            from science_layer.specialist_children import select_children
+            try:
+                item = select_children(ui, item)
+            except (ValueError, OSError) as exc:
+                ui.show(f'Child selection not saved: {exc}. Your previous grants and draft are unchanged.')
         elif action == 'Additional instructions':
-            value = _text(ui, 'Additional instructions/limitations; type none to clear', item.instructions)
-            from plugins.boltzmann.specialists.sources import instruction_path
-            if instruction_path(value):
-                fields = purpose_fields(ui, initial=value)
-                item = replace(item, instructions=fields.get('instructions', fields['purpose']),
-                               instruction_source=fields.get('instruction_source', ''))
-            else:
-                item = replace(item, instructions='' if value.lower() == 'none' else value,
-                               instruction_source='')
-        elif action == 'Add capabilities':
-            if additional_setup(cli, ui):
-                return
+            item = edit_instructions(ui, item)
         elif action == 'Rename':
             new_name = _name(ui)
             pending.pop(item.name, None)

@@ -59,9 +59,41 @@ def science_create(body:dict):
 
 @router.post('/login')
 def boltzmann_login(body:dict):
-    from plugins.boltzmann.onboarding import verify_and_save,login_message
+    from plugins.boltzmann.onboarding import connect
     if not isinstance(body.get('api_key'),str) or not body['api_key'].strip():raise HTTPException(400,'Enter a Boltzmann API key.')
     try:
-        result=verify_and_save(token=body['api_key'])
-        return {'message':login_message(result),'authorized':result.authenticated}
+        result,message=connect(token=body['api_key'])
+        return {'message':message,'authorized':result.authenticated,'ok':result.authenticated}
     except (ValueError,OSError,PermissionError) as error:raise HTTPException(400,str(error)) from error
+
+
+@router.get('/status')
+def account_status(verify:bool=False):
+    from plugins.boltzmann.auth import current_key
+    from plugins.boltzmann.nodeapi_helpers import authenticate_api_key
+    key=current_key()
+    authorized=bool(key and available())
+    result={'authorized':authorized,'verified':False,
+        'message':'Account connected. Check status to refresh credits.' if authorized else 'Connect your Boltzmann account to enable scientific tools.'}
+    if verify and authorized:
+        receipt=authenticate_api_key(key)
+        if current_key()!=key or not available():
+            return {'authorized':False,'verified':False,'message':'Login changed during verification. Check status again.'}
+        result.update(verified=receipt.authenticated,message=receipt.message)
+        if receipt.authenticated:
+            result.update(email=receipt.email,credits=receipt.credits,frozen_credits=receipt.frozen_credits)
+    return result
+
+
+@router.get('/tools')
+def scientific_tools(query:str=''):
+    import json
+    from plugins.boltzmann.catalog import registry_path
+    registry=json.loads(registry_path().read_text())
+    tools=registry['tools'].values() if isinstance(registry['tools'],dict) else registry['tools']
+    definitions={tool['display_name']:tool.get('description','') for tool in tools}
+    return {'tools':[dict(row,section=row['domain'],description=definitions.get(row['name']) or 'See the scientific workflow contract for required inputs and outputs.') for row in catalog_rows(query=query)],
+        'notice':'Catalog visibility does not grant execution permission. '+('Authorized for this profile.' if available() else 'Connect this profile before running Boltzmann tools.')}
+
+from plugins.boltzmann.dashboard.output_api import router as output_router
+router.include_router(output_router)

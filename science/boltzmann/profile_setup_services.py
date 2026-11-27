@@ -31,9 +31,15 @@ def progress(ui, stage):
 
     thread = spawn_context_thread(report, name="profile-setup-progress", daemon=True)
     thread.start()
+    cli = getattr(ui, 'cli', None)
+    previous = getattr(cli, '_sci_setup_cancel', None)
+    if cli is not None and getattr(cli, '_science_cancel', None) is not None:
+        cli._sci_setup_cancel = cli._science_cancel
     try:
         yield
     finally:
+        if cli is not None:
+            cli._sci_setup_cancel = previous
         stopped.set()
         thread.join()
         ui.show(f"[{stage}] Attempt ended after {time.monotonic() - start:.1f}s.")
@@ -66,7 +72,8 @@ def credential(cli, ui, name, existing):
         if choice.startswith("Use existing"):
             return existing, "existing copy"
         from science_layer.wizards import Wizard
-        result = {"success": True, "value": Wizard(cli).secret(name, f"New {name} for this private scope")}
+        secret_ui = ui if hasattr(ui, 'secret') else Wizard(cli)
+        result = {"success": True, "value": secret_ui.secret(name, f"New {name} for this profile")}
         value = result.get("value")
         if not result.get("success") or not isinstance(value, str) or not value.strip():
             ui.show(f"No usable {name} was entered. Nothing saved. "
@@ -188,8 +195,19 @@ def setup_mcp(cli, ui, home, name, raw, scratch, *, selected=None):
     from tools.mcp_oauth import force_interactive_oauth, login_connect_timeout
     timeout = login_connect_timeout(config) if config.get("auth") == "oauth" or config.get("oauth") else None
     with profile_scope(scratch, secrets=secrets), force_interactive_oauth(), progress(ui, name + " discovery"):
-        found = dict(_probe_single_server(name, config, connect_timeout=timeout,
-                                         cancel_event=getattr(cli, "_science_cancel", None)))
+        try:
+            found = dict(_probe_single_server(name, config, connect_timeout=timeout,
+                                             cancel_event=getattr(cli, "_science_cancel", None)))
+        except InterruptedError:
+            raise
+        except Exception as error:
+            from hermes_cli.mcp_config import _probe_failure_reason, probe_failure_class
+            reason = _probe_failure_reason(error)
+            for value in secrets.values():
+                if value:
+                    reason = reason.replace(value, '[hidden]')
+            raise ValueError(f'{name}: MCP discovery failed ({type(error).__name__}; '
+                             f'{probe_failure_class(error)}): {reason}') from None
     include, exclude = prior_filter.get("include"), prior_filter.get("exclude", [])
     found = {k: v for k, v in found.items()
              if (include is None or any(fnmatch.fnmatchcase(k, p) for p in include))

@@ -36,7 +36,7 @@ try{
   if(path==='/manual'){
    const manual=page.getByRole('article',{name:'Documentation'});
    await manual.getByText('Agent Scientist — Boltzmann Labs',{exact:true}).waitFor();
-   if(!(await manual.innerText()).includes('/add_boltzmann'))throw new Error('Bundled scientific setup instructions missing');
+   if(!(await manual.innerText()).includes('/boltzmann_login'))throw new Error('Bundled scientific setup instructions missing');
    if(await page.locator('iframe').count())throw new Error('Local manual loaded a remote frame');
   }
   if(path==='/system'){

@@ -8,7 +8,8 @@ from plugins.boltzmann import tools
 
 def _call(handler,args,**context):
     from gateway.session_context import scoped_current_session_id
-    with scoped_current_session_id(context.get('session_id') or ''):
+    from plugins.boltzmann.specialists.runtime import execution_scope
+    with scoped_current_session_id(context.get('session_id') or ''), execution_scope(context.get('session_id') or ''):
         result=handler(**args)
     return json.dumps(result) if isinstance(result,dict) else result
 
@@ -25,6 +26,25 @@ def _login(ctx,args,**context):
     return add_boltzmann(ctx,args)
 
 
+def _logout(ctx,args,**context):
+    from science_layer.boltzmann_logout import run, has_local_login_state
+    platform = context.get('platform')
+    if args.strip() or platform not in {None, 'cli', 'local'} or not has_local_login_state():
+        return run(args, platform=platform)
+    from plugins.boltzmann.host import get_home, profile_name_for_home
+    name = profile_name_for_home(get_home())
+    profile = 'main' if name == 'default' else name or 'current profile'
+    choice = ctx.ask_choice(
+        f"Sign out of Boltzmann · {profile}\nAre you sure you want to log out? "
+        "Your saved key will be removed from this profile. Submitted jobs will continue.",
+        [{'value': 'no', 'label': 'No', 'description': 'Keep Boltzmann models and tools connected'},
+         {'value': 'yes', 'label': 'Yes', 'description': 'Remove this profile’s saved key and disconnect Boltzmann'}],
+    )
+    if choice != 'yes':
+        return 'Boltzmann sign-out cancelled. Nothing was changed.'
+    return run('confirm', platform=platform)
+
+
 def terminal_management(raw_args='',**context):
     return 'Open the owning profile with sci-prototype --cli to use this interactive SCI command. No configuration was changed.'
 
@@ -39,37 +59,50 @@ def account_status(raw_args='',**context):
 def _setup(parser):
     pass
 
+def _clarify(args,callback=None,**context):
+    from science_layer.clarification import handle
+    return handle(args,callback=callback,**context)
+
 
 def _login_cli(args):
-    from plugins.boltzmann.onboarding import verify_and_save,login_message
+    from plugins.boltzmann.onboarding import verify_and_save,finish_login
     try:
         result=verify_and_save()
     except (EOFError,KeyboardInterrupt):
         print('\nBoltzmann login cancelled.')
         return
-    print(login_message(result))
+    print(finish_login(result))
     if not result.authenticated:raise SystemExit(1)
 
 
 def register(ctx):
     from plugins.boltzmann.profile_transactions import recover
     recover()
+    from plugins.boltzmann.model_endpoints import migrate_saved_endpoints
+    migrate_saved_endpoints()
+    from plugins.boltzmann.profile_boltzmann import migrate_saved_selection
+    migrate_saved_selection()
+    from science_layer.clarification import register as register_clarification
+    register_clarification(ctx,_clarify)
     from plugins.boltzmann.specialists.runtime import register as register_specialists
     register_specialists(ctx)
     from science_layer.rpc import register as register_rpc
     register_rpc(ctx)
-    from science_layer.side_session import snapshot_rpc
-    ctx.register_rpc("side.snapshot",snapshot_rpc)
+    from science_layer.side_runtime import side_rpc
+    ctx.register_rpc("side", side_rpc)
     from plugins.boltzmann.profiles import list_command,create_command,capability_guard
-    ctx.register_command('profiles_list',list_command,description='List native prototype profiles')
-    commands={'activate':'Switch or resume a native profile',
+    ctx.register_command('profile_list',list_command,description='Browse and select a profile')
+    commands={'activate':'Resume a named profile; main opens a fresh chat',
+        'deactivate':'Return to main in a fresh chat; saved chats remain available',
         'update_profile':'Review and update this profile’s scientific capabilities',
         'update_subagent':'Review and update a saved specialist',
+        'create_subagent':'Create a specialist through the SCI terminal review',
         'subagent':'Run, inspect or manage saved specialists',
         'add_tool':'Queue a tool setup request for the ordinary agent',
         'add_mcp':'Queue an MCP setup request for the ordinary agent',
         'add_skill':'Add or draft reviewed skill instructions',
-        'side':'Open the independent side conversation',
+        'side':'Fork a temporary conversation from the current chat',
+        'sides':'Browse open side conversations',
         'export-chat':'Export retained user and assistant messages as Markdown'}
     for name,description in commands.items():
         ctx.register_command(name,terminal_management,description='SCI terminal: '+description)
@@ -86,14 +119,15 @@ def register(ctx):
     from plugins.boltzmann.job_monitor import register_cli as jobs_cli,command as jobs_command
     ctx.register_system_prompt_section('boltzmann.execution',lambda info:render_execution_policy(info)[:3500],max_chars=4000)
     ctx.register_system_prompt_section('boltzmann.execution.continued',lambda info:render_execution_policy(info)[3500:],max_chars=4000)
-    if available():
-        register_skills(ctx)
+    # Instructions are static package metadata. Auth can change after discovery;
+    # the tools' check_fn and execution gate remain profile-local and authoritative.
+    register_skills(ctx)
     from plugins.boltzmann.presentation import before_turn,after_request,finish_reply
     ctx.register_hook('pre_llm_call',before_turn)
     ctx.register_hook('post_api_request',after_request)
     ctx.register_hook('transform_llm_output',finish_reply)
-    for name in ('boltzmann_login','add_boltzmann','add_boltz'):
-        ctx.register_command(name,partial(_login,ctx),description='Sign in to Boltzmann using a masked API-key prompt')
+    ctx.register_command('boltzmann_login',partial(_login,ctx),description='Sign in to Boltzmann using a masked API-key prompt')
+    ctx.register_command('boltzmann_logout',partial(_logout,ctx),description='Sign out of Boltzmann for this profile')
     ctx.register_command('boltzmann_tools',catalog,description='Scientific catalog by domain/module',args_hint='[search text] [--page N]')
     ctx.register_cli_command('boltzmann-login','Authorize this prototype profile',_setup,_login_cli)
     ctx.register_cli_command('boltzmann-receipts','Inspect and safely clean upload receipts',register_cli,receipt_command)

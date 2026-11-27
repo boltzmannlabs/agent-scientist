@@ -1,12 +1,16 @@
 """Subagent-only setup adapters over existing skill import and MCP connection services."""
 from dataclasses import replace
 import json
+import logging
 from pathlib import Path
 import shlex
 from uuid import uuid4
 
 from plugins.boltzmann.specialists.extensions import extension_home, capability_scope
 from hermes_constants import get_hermes_home
+from science_layer.skill_add import Cancelled
+
+logger = logging.getLogger(__name__)
 
 
 def prepare_home(item):
@@ -38,6 +42,9 @@ def import_skill(cli, ui, home):
     from science_layer.skill_add_sources import load_source
     from science_layer.skill_add import review
     source = ui.ask('Skill URL, identifier, or local SKILL.md/folder/ZIP path:').strip().strip('"\'')
+    if source.startswith('[Pasted text #') or '\n' in source:
+        raise ValueError('This field needs a path, URL or skill identifier, not pasted Markdown or its display label. '
+                         'Save the instructions as SKILL.md, then enter the actual file/folder path. No download started.')
     if source.startswith(('http://', 'https://')) or not Path(source).expanduser().exists():
         ui.show(f'Source: {source}. The existing guarded downloader will inspect it; no imported code runs.')
         ui.choose('Approve download for inspection?', ['Approve download', 'Cancel'])
@@ -168,6 +175,19 @@ def setup(cli, ui, item):
         if action == 'Add tool (link or request)':
             from science_layer.specialist_tool_setup import plugin_inventory
             plugin_tools, plugin_skills = plugin_inventory(home, ui)
+    except (Cancelled, KeyboardInterrupt, EOFError):
+        raise
+    except Exception as exc:
+        # Provider/SDK initialization and cleanup raise RuntimeError as well as
+        # I/O errors. Keep them inside the recoverable editor, without echoing keys
+        # or remote response bodies from an untrusted integration.
+        from science_layer.skill_add_status import error_detail
+        from agent.auxiliary_unavailable import ProviderNotConfiguredError
+        logger.warning('Private specialist setup failed action=%s error_type=%s', action, type(exc).__name__)
+        detail = ('Private setup failed: the owning profile’s selected model could not be prepared. '
+                  'Check its model login with /login or /model.' if isinstance(exc, ProviderNotConfiguredError)
+                  else error_detail(exc, 'Private setup failed'))
+        raise ValueError(detail) from None
     finally:
         from science_layer.specialist_private_inventory import retain
         item = retain(cli, ui, item, existing, plugin_tools=plugin_tools, plugin_skills=plugin_skills)

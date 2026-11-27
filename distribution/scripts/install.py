@@ -83,8 +83,9 @@ def install(steps, evidence, *, run=subprocess.run):
             heartbeat=threading.Thread(target=progress,daemon=True)
             heartbeat.start()
             try:
-                with Path(entry['log']).open('w') as log:
-                    result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+                with Path(entry['log']).open('w',encoding='utf-8') as log:
+                    result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                 env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
             finally:
                 stopped.set();heartbeat.join()
             entry['returncode'] = result.returncode

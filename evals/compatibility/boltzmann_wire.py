@@ -65,10 +65,22 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 state='scientific-wire-'+uuid.uuid4().hex[:8]
 home,env=launch.environment(args.runtime,state_set=state);launch.initialize(home)
 home_b=home/'profiles/b';launch.initialize(home_b)
+for owner in (home,home_b):
+    config=json.loads((owner/'config.yaml').read_text())
+    config.setdefault('gateway',{})['standalone']=True
+    (owner/'config.yaml').write_text(json.dumps(config))
 (home/'workspace/water.xyz').write_bytes(water)
 build=assemble(args.runtime,target=ROOT.parent/'builds'/('scientific-wire-fixture-'+uuid.uuid4().hex[:8]))
 origin=f'http://127.0.0.1:{server.server_port}'
 write(build,{'nodeapis.boltzmann.co':origin,'nodejsdev.grsmano.shop':origin})
+# Deliberately reproduce an old gateway's missing registry entry. This RPC
+# exists only in this transport-confined, disposable qualification assembly.
+with (build/'plugins/boltzmann/__init__.py').open('a') as plugin:
+    plugin.write("\n    def forget_workflow(params,**context):\n"
+        "        from hermes_cli.plugins import get_plugin_manager\n"
+        "        get_plugin_manager().remove_plugin_skill('boltzmann:tools')\n"
+        "        return {'removed':True}\n"
+        "    ctx.register_rpc('qualification.forget-workflow',forget_workflow)\n")
 env.update(PYTHONPATH=str(build),HERMES_INSTALL_ROOT=str(build))
 env['SCI_WIRE_SECOND_HOME']=str(home_b)
 code='''import json,os,time
@@ -117,9 +129,28 @@ with profile_scope(home):
  records=ReceiptStore().inspect()['records']
  assert any(row.get('eligible_after',0) and row['eligible_after']>time.time() for row in records)
  assert not any(key.startswith('upload:') for key in json.loads(state.path.read_text()))
+from hermes_cli.gateway_runtime import ensure_gateway_runtime,control_home_for
+from hermes_cli.gateway_connection import GatewayConnection
+for owner,key in ((home,'wire-fixture-key'),(b,'wire-fixture-key-b'),(home,'wire-fixture-key')):
+ with profile_scope(owner):
+  ready=ensure_gateway_runtime(owner,idle_exit=True)
+  assert ready.endpoint and control_home_for(owner,ready.endpoint)==owner
+  connection=GatewayConnection()
+  try:
+   connection.call('plugin.boltzmann.qualification.forget-workflow')
+   assert not connection.call('plugin.boltzmann.workflow.get')['skill_available']
+   message=onboarding.login(token=key)
+   assert 'workflow setup needs attention' not in message and 'did not confirm' not in message and 'cannot confirm' not in message,message
+   observed=connection.call('plugin.boltzmann.workflow.get')
+   assert observed['skill_available'] and observed['authorized_locally'],observed
+   assert auth.current_key()==key
+  finally:connection.close()
+with profile_scope(home):
+ assert state.get('authorization')==authorization and state.get('unrelated')=={'preserve':True}
 print('SCI_WIRE_RESULT='+json.dumps({'passed':True,'home':str(home),'upload_receipt_id':upload['receipt_id'],
  'doc_id':submitted['doc_id'],'download_paths':paths,'record_count':len(records),'profile_round_trip':True,
- 'authorization_preserved':True,'unrelated_state_preserved':True,'retention_preserved':True}))
+ 'authorization_preserved':True,'unrelated_state_preserved':True,'retention_preserved':True,
+ 'gateway_login_round_trip':True,'gateway_skill_reloads':3}))
 '''
 report=ROOT.parent/'evidence'/f'{args.runtime}-scientific-wire'
 try:

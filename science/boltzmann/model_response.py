@@ -5,9 +5,28 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 from pathlib import Path
+import re
 import threading
 
 from .account_snapshot import AccountUsageSnapshot
+
+USAGE_HINT = "Type /usage to view detailed token usage, credits, and account information."
+_COUNT = r"(?:[0-9][0-9,]*|not provided)"
+_CREDIT = r"(?:[0-9][0-9,]*\.[0-9]{2}|not provided)"
+_TOKEN_LINE = re.compile(rf"Token usage: input {_COUNT} · output {_COUNT} · total {_COUNT}")
+_CREDIT_LINE = re.compile(
+    rf"Input credits: {_CREDIT} · Output credits: {_CREDIT} · Total credits: {_CREDIT} Available Credits: {_CREDIT}"
+)
+
+
+def split_usage_suffix(text):
+    """Find a complete SCI usage footer at the end of an answer."""
+    body, separator, suffix = text.rpartition("\n\n")
+    lines = suffix.splitlines()
+    if (not separator or not body.strip() or len(lines) != 3 or lines[2] != USAGE_HINT
+            or not _TOKEN_LINE.fullmatch(lines[0]) or not _CREDIT_LINE.fullmatch(lines[1])):
+        return text, ()
+    return body, tuple(lines)
 
 # One bounded, in-memory view per profile/endpoint, also bound to its current key.
 # A new response replaces the old view, including when metadata is missing.
@@ -83,7 +102,7 @@ def remember_response(home, base_url, key, model, response):
             f" · Output credits: {_credits(billing.get('output_credits'))}"
             f" · Total credits: {_credits(billing.get('total_credits'))}"
             f" Available Credits: {_credits(account.get('credits'))}",
-            "Type /usage to view detailed token usage, credits, and account information.",
+            USAGE_HINT,
         )
         snapshot = AccountUsageSnapshot(
             provider="boltzmann_models",

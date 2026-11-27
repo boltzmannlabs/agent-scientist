@@ -20,8 +20,21 @@ if args.action=='prepare':
     for part in ['apps/desktop','apps/shared','scripts/build','tests/fixtures']:
         shutil.copytree(build/part,prepared/part,dirs_exist_ok=True,ignore=shutil.ignore_patterns('node_modules','dist','__pycache__'))
     shutil.copy2(build/'README.md',prepared/'README.md')
+    (prepared/'pm').mkdir(exist_ok=True)
+    shutil.copy2(build/'pm/lock.json',prepared/'pm/lock.json')
     for name in ('package.json','pnpm-lock.yaml' if (build/'pnpm-lock.yaml').exists() else 'package-lock.json'):shutil.copy2(build/name,prepared/name)
-    (prepared/'pnpm-workspace.yaml').write_text('packages:\n  - apps/desktop\n  - apps/shared\n\nstoreDir: ../../../cache/pnpm-store\n')
+    if (build/'pnpm-workspace.yaml').is_file():
+        # Keep native supply-chain rules, overrides and the no-auto-install policy.
+        _,parse_env=launch.environment(args.runtime,state_set='desktop-bootstrap')
+        code=('import hermes_yaml as yaml;from pathlib import Path;'
+            'data=yaml.safe_load(Path('+repr(str(build/'pnpm-workspace.yaml'))+').read_text());'
+            'data["packages"]=["apps/desktop","apps/shared"];'
+            'data["storeDir"]="../../../cache/pnpm-store";print(yaml.safe_dump(data,sort_keys=False))')
+        workspace=subprocess.check_output([str(launch.interpreter(args.runtime)),'-c',code],cwd=build,env=parse_env,text=True)
+    else:
+        workspace='packages:\n  - apps/desktop\n  - apps/shared\n\nstoreDir: ../../../cache/pnpm-store\n'
+    (prepared/'pnpm-workspace.yaml').write_text(workspace)
+
     (prepared/'.sci-native.json').write_text(json.dumps(metadata,indent=2)+'\n')
     print('Prepared complete native desktop from '+metadata['commit'])
     raise SystemExit(0)

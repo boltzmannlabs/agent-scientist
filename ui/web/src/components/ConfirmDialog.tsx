@@ -10,6 +10,7 @@ interface ConfirmDialogProps {
   description?: string;
   destructive?: boolean;
   loading?: boolean;
+  focusCancel?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   open: boolean;
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   description,
   destructive = false,
   loading = false,
+  focusCancel = false,
   onCancel,
   onConfirm,
   open,
@@ -34,7 +36,7 @@ export function ConfirmDialog({
 
     const prevActive = document.activeElement as HTMLElement | null;
     dialogRef.current
-      ?.querySelector<HTMLButtonElement>("[data-confirm]")
+      ?.querySelector<HTMLButtonElement>(focusCancel ? "[data-cancel]" : "[data-confirm]")
       ?.focus();
 
     const onKey = (e: KeyboardEvent) => {
@@ -53,7 +55,7 @@ export function ConfirmDialog({
       document.body.style.overflow = prevOverflow;
       prevActive?.focus?.();
     };
-  }, [open, onCancel]);
+  }, [open, onCancel, focusCancel]);
 
   if (!open) return null;
 
@@ -102,7 +104,7 @@ export function ConfirmDialog({
         </div>
 
         <div className="flex items-center justify-end gap-2 p-3">
-          <Button type="button" outlined onClick={onCancel} disabled={loading}>
+          <Button data-cancel type="button" outlined onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button

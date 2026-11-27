@@ -9,7 +9,7 @@ def main():
 
 def _run():
     from hermes_cli.curses_ui import curses_radiolist
-    from plugins.boltzmann.onboarding import verify_and_save,login_message
+    from plugins.boltzmann.onboarding import verify_and_save,finish_login
     print('Agent Scientist · Boltzmann Labs\nThis installation uses its own prototype data and environments.')
     choices=['Boltzmann login and models','Configure another model provider','Full Hermes setup','Cancel']
     index=curses_radiolist('Quick setup',choices,cancel_returns=-1)
@@ -18,7 +18,7 @@ def _run():
         return 0
     if index==0:
         result=verify_and_save()
-        print(login_message(result))
+        print(finish_login(result))
         if not result.authenticated:return 1
         from plugins.boltzmann.model_gateway import setup_model
         if not setup_model('qwen'):

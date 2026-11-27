@@ -40,7 +40,7 @@ def verify(version):
     for row in records:
         patch=ROOT/row.get('source','distribution/patches/'+row['patch'])
         allowed.update(line[6:] for line in patch.read_text().splitlines() if line.startswith('+++ b/'))
-    original=json.loads((build/'.sci-upstream-tree.json').read_text())
+    original={name.replace('\\','/'):digest for name,digest in json.loads((build/'.sci-upstream-tree.json').read_text()).items()}
     changed=[name for name,digest in original.items() if not (build/name).is_file() or sha(build/name)!=digest]
     assert set(changed)<=allowed, 'Unexpected upstream modifications: '+str(set(changed)-allowed)
     mappings=[(ROOT/'science/boltzmann',build/'plugins/boltzmann'),
@@ -74,7 +74,7 @@ def verify(version):
     initial=json.loads(initial_path.read_text()) if initial_path.exists() else None
     if initial is not None:
         for name,digest in initial['protected_launchers'].items():assert sha(Path(name))==digest
-    fingerprint=hashlib.sha256(json.dumps({str(p.relative_to(ROOT)):sha(p) for p in source_files()},sort_keys=True).encode()).hexdigest()
+    fingerprint=hashlib.sha256(json.dumps({p.relative_to(ROOT).as_posix():sha(p) for p in source_files()},sort_keys=True).encode()).hexdigest()
     result={'version':version,'upstream':pin,'scientific_source_sha256':fingerprint,
             'scientific_files_verified':count,'modified_upstream_files':sorted(changed),
             'patches':records,'reference_clean':True,'upstream_push_disabled':True,'installed_sci_launcher_unchanged':True if initial is not None else None}

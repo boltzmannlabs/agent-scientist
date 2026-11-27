@@ -3,33 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dashboardServingProfile,
   initialProfileScope,
-  shouldAdoptActiveProfile,
 } from "./profile-bootstrap";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-});
-
-describe("initialProfileScope", () => {
-
-  it("does not replace a launch profile with the sticky active profile", () => {
-    expect(
-      shouldAdoptActiveProfile(null, "worker_x", "default", "review"),
-    ).toBe(false);
-  });
-
-  it("uses the sticky active profile without a URL or launch profile", () => {
-    expect(
-      shouldAdoptActiveProfile(null, "", "default", "review"),
-    ).toBe(true);
-  });
-
-  it("keeps a named-profile dashboard on its own profile (#96712)", () => {
-    // `sci -p demo serve` with the machine's sticky active profile on
-    // `default`: the dashboard must not retarget chats to the other agent.
-    expect(shouldAdoptActiveProfile(null, "", "demo", "default")).toBe(false);
-    expect(shouldAdoptActiveProfile(null, "", "custom", "default")).toBe(false);
-  });
 });
 
 describe("dashboardServingProfile", () => {

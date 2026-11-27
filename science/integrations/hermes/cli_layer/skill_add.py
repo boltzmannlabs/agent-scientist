@@ -20,9 +20,10 @@ class ReturnToPrompt(Exception):
 class WizardUI:
     """Use the existing clarify modal; stdin and conversation history stay untouched."""
 
-    def __init__(self, cli, *, numbered_choices=True):
+    def __init__(self, cli, *, numbered_choices=True, panel_agent_name=None):
         self.cli = cli
         self.numbered_choices = numbered_choices
+        self.panel_agent_name = panel_agent_name
 
     def show(self, text):
         from cli import _cprint
@@ -34,10 +35,12 @@ class WizardUI:
     def ask(self, question, choices=(), *, allow_other=True):
         if not getattr(getattr(self.cli, "_app", None), "is_running", False):
             raise ValueError("Use this wizard in the interactive terminal CLI.")
-        result = self.cli._clarify_callback([
-            {"qid": "skill_add", "question": question, "choices": list(choices),
-             "multi_select": False, "allow_other": allow_other,
-             "numbered_choices": self.numbered_choices}])
+        entry = {"qid": "skill_add", "question": question, "choices": list(choices),
+                 "multi_select": False, "allow_other": allow_other,
+                 "numbered_choices": self.numbered_choices}
+        if self.panel_agent_name:
+            entry["_panel_agent_name"] = self.panel_agent_name
+        result = self.cli._clarify_callback([entry])
         if result.get("outcome") == "timed_out":
             raise WizardInputTimeout("Waiting for user input timed out. No approval was given for the pending step; restart the wizard or explicitly retry retained details.")
         value = result.get("answers", {}).get("skill_add")
@@ -92,6 +95,8 @@ def queue_source_request(cli, ui, value):
         f"add this skill: {value}\n\n"
         "Use the normal skill-installation workflow in the active profile. Before writing, "
         "check the actual installed skill files, including disabled skills, and source/provenance. "
+        "For a named skill, search trusted skill catalogs and publisher sources before asking "
+        "for a link; ask only if the skill is ambiguous or its source cannot be verified. "
         "If the same skill already exists, report its name and location and stop; do not overwrite, "
         "regenerate, or create a renamed duplicate unless I explicitly request that. "
         "If this source is a collection of skills or links, show the installable choices and ask "
@@ -111,7 +116,8 @@ def queue_source_request(cli, ui, value):
               "response for the installation outcome; /Add_skill status and retry track guided drafts only.")
     ui.show(state.render())
     # A cancelled status render must not leave a queued installation request.
-    cli._queue_add_request("/Add_skill " + request, "skill", "")
+    from .service_add import queue_request
+    queue_request(cli, request, "skill")
 
 
 def draft(cli, ui, source, requirements, previous=None, revision=""):

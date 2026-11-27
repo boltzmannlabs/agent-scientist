@@ -1,19 +1,19 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { looksLikeSlashCommand, parseSlashCommand, parseCommandDispatch, JsonRpcGatewayError, type ServerRequest, type SessionResumeResult, type SessionLiveInfo, type SlashExecResult, type GatewayEvent, type ConnectionRequestPayload, type ConnectionAnswer, type ConnectionRespondResult, type SessionControlReadResult, type SessionControlSnapshot, type CommandsCatalogResult, type ConfigSetResult } from '@sci/shared';
+import { reconnectBackoffDelayMs, looksLikeSlashCommand, parseSlashCommand, parseCommandDispatch, JsonRpcGatewayError, type ServerRequest, type SessionResumeResult, type SessionLiveInfo, type SlashExecResult, type GatewayEvent, type ConnectionRequestPayload, type ConnectionAnswer, type ConnectionRespondResult, type SessionControlReadResult, type SessionControlSnapshot, type CommandsCatalogResult, type ConfigSetResult, type ModelOptionsResult } from '@sci/shared';
 import { GatewayClient } from '@/lib/gatewayClient';
 import { chatReducer, emptyChat } from '@/lib/web-chat-state';
+import { toolActivity } from '@/lib/tool-activity';
+import type { SessionOwnershipResult, SessionMoveResult } from '@sci/shared';
+import type { PromptQueueItem, PromptQueueResult, PromptQueueUpdate, PromptSubmitResult } from '@sci/shared';
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
 const secretMethods = new Set(['sudo', 'secret', 'vault.unlock_prompt', 'vault.code', 'vault.save_login']);
-const WEB_SLASH_SUGGESTIONS = new Set([
-  '/agents', '/background', '/bg', '/detach', '/goal', '/heartbeat', '/loop',
-  '/plan', '/review', '/side', '/subgoal',
-]);
+const WEB_SLASH_SUGGESTIONS = new Set(['/side', '/compact', '/goal', '/plan']);
 export const chatStorageKey = (profile: string) => `sci-web-chat:${profile || 'default'}`;
 export function readChatSession(profile: string): string {
   try { return sessionStorage.getItem(chatStorageKey(profile)) || ''; } catch { return ''; }
 }
-function rememberSession(profile: string, id: string) {
+export function rememberSession(profile: string, id: string) {
   try { sessionStorage.setItem(chatStorageKey(profile), id); } catch { /* Private browsing can disable storage. */ }
 }
 interface WebChatOptions { profile: string; resume: string; cwd: string; storageKey?: string; parentSessionId?: string }
@@ -22,13 +22,25 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
   const [state, dispatch] = useReducer(chatReducer, emptyChat);
   const [online, setOnline] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [ownership, setOwnership] = useState<SessionOwnershipResult | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [moveError, setMoveError] = useState('');
+  const [movedAway, setMovedAway] = useState(false);
+  const releasing = useRef(false);
+  const movedHere = useRef(false);
+  const acquiring = useRef(false);
+  const moveGeneration = useRef(0);
   const [storedId, setStoredId] = useState(resume);
+  const [sessionId, setSessionId] = useState('');
   const [info, setInfo] = useState<SessionLiveInfo>({});
   const [control, setSessionControl] = useState<SessionControlSnapshot>({ goal: null, loop: null, heartbeat: null, revision: '', updated_at: 0 });
   const [commands, setCommands] = useState<Array<[string, string]>>([]);
   const [requests, setRequests] = useState<ServerRequest[]>([]);
   const [prefill, setPrefill] = useState('');
   const [connection, setConnection] = useState<ConnectionRequestPayload | null>(null);
+  const [queuedMessages, setQueuedMessages] = useState<PromptQueueItem[]>([]);
+  const queueRevision = useRef(-1);
   const gateway = useRef<GatewayClient | null>(null);
   const runtime = useRef('');
   const stored = useRef(resume);
@@ -41,18 +53,41 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     const gw = new GatewayClient(); gateway.current = gw;
     let cancelled = false;
     let hydrating = true;
+    let connecting: Promise<void> | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryAttempt = 0;
+    let retryNeeded = false;
+    function scheduleReconnect() {
+      if (cancelled || releasing.current || connecting || reconnectTimer !== undefined) return;
+      // Retry indefinitely, with a bounded delay rather than a bounded attempt count.
+      const delay = reconnectBackoffDelayMs(retryAttempt++, { baseDelayMs: 1000, capMs: 30_000, jitter: false });
+      reconnectTimer = setTimeout(() => { reconnectTimer = undefined; void connect(); }, delay);
+    }
     const buffered: GatewayEvent[] = [];
     function event(ev: GatewayEvent) {
-      if (hydrating) { buffered.push(ev); return; }
+      if (hydrating || acquiring.current) { buffered.push(ev); return; }
+      const reclaimed = ev.payload as { session_id?: string; reason?: string } | undefined;
+      if (ev.type === 'session.reclaimed' && reclaimed?.reason === 'moved' && reclaimed.session_id === runtime.current) {
+        releasing.current = true; runtime.current = ''; locked.current = false;
+        rememberSession(storageKey, ''); setRequests([]); setConnection(null); setOnline(false); setMovedAway(true);
+        dispatch({ type: 'complete' }); return;
+      }
       if (ev.session_id !== runtime.current) return;
       const p = (ev.payload || {}) as Record<string, unknown>;
       const text = typeof p.text === 'string' ? p.text : '';
       const handlers: Record<string, () => void> = {
+        'prompt.queue.update': () => {
+          const update = p as unknown as PromptQueueUpdate;
+          if (update.revision <= queueRevision.current) return;
+          queueRevision.current = update.revision;
+          setQueuedMessages(update.items);
+          if (update.started) { locked.current = true; dispatch({ type: 'user', text: update.started.text }); }
+        },
         'message.delta': () => dispatch({ type: 'delta', text }),
         'message.interim': () => dispatch({ type: 'interim', text }),
         'message.complete': () => { locked.current = false; dispatch({ type: 'complete', text, status: String(p.status || ''), error: String(p.error || p.failure_reason || p.warning || '') }); },
-        'tool.start': () => dispatch({ type: 'tool', id: String(p.tool_id), name: String(p.name), text: String(p.preview || p.context || ''), running: true }),
-        'tool.complete': () => dispatch({ type: 'tool', id: String(p.tool_id), name: String(p.name), text: String(p.summary || p.result_text || ''), running: false }),
+        'tool.start': () => dispatch({ type: 'tool', ...toolActivity(p, true) }),
+        'tool.complete': () => dispatch({ type: 'tool', ...toolActivity(p, false) }),
         'tool.generating': () => dispatch({ type: 'status', text: `Preparing ${String(p.name)}…` }),
         'status.update': () => dispatch({ type: 'status', text }),
         'session.info': () => setInfo(prev => ({ ...prev, ...p })),
@@ -68,15 +103,17 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     const subscriptions = [
       gw.onAny(event),
       gw.onState(connection => {
-        if (cancelled) return;
+        if (cancelled || releasing.current) return;
         if (connection === 'closed' || connection === 'error') {
           setOnline(false); setLoading(false);
-          dispatch({ type: 'notice', text: 'Connection lost. Work may still be running. Reconnect to check its status; your message will not be resent.' });
+          if (!retryNeeded) dispatch({ type: 'notice', text: 'Connection lost. Waiting for the backend and reconnecting automatically. Work may still be running; your message will not be resent.' });
+          retryNeeded = true;
           setRequests([]);
+          scheduleReconnect();
         }
       }),
       gw.onRequest(request => {
-        if (cancelled || (!hydrating && request.params.session_id !== runtime.current)) return false;
+        if (cancelled || (!hydrating && !acquiring.current && request.params.session_id !== runtime.current)) return false;
         if (!['approval', 'clarify'].includes(request.method) && !secretMethods.has(request.method)) {
           request.fail(-32601, `This browser does not support the ${request.method} interaction.`);
           dispatch({ type: 'notice', text: `The ${request.method} interaction is unavailable in this browser. No approval was granted.` });
@@ -86,49 +123,98 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
         return true;
       }),
     ];
-    async function connect() {
-      if (cancelled) return;
-      setLoading(true); setOnline(false); hydrating = true;
+    async function connectOnce() {
+      setLoading(true); setOnline(false); setMoveError(''); hydrating = true; queueRevision.current = -1;
+      buffered.splice(0);
+      acquiring.current = false;
       try {
         await gw.connect();
         if (cancelled) { gw.close(); return; }
         const resuming = Boolean(stored.current);
+        if (resuming) {
+          const owner = await gw.request<SessionOwnershipResult>('session.ownership', { profile, session_id: stored.current });
+          if (cancelled) return;
+          stored.current = owner.session_id || stored.current;
+          if (owner.status === 'elsewhere') {
+            runtime.current = ''; setSessionId(''); buffered.splice(0);
+            setOwnership(owner); hydrating = false; retryNeeded = false; return;
+          }
+          setOwnership(null);
+        }
         const method = resuming ? 'session.resume' : parentSessionId ? 'session.branch_stored' : 'session.create';
         const result = await gw.request<SessionResumeResult>(method, {
           profile, source: 'web', close_on_disconnect: false,
-          ...(parentSessionId && !resuming ? { parent_session_id: parentSessionId } : {}),
+          ...(resuming ? { claim_ownership: true, ...(movedHere.current ? { auto_continue: false } : {}) } : {}),
+          ...(parentSessionId && !resuming ? { parent_session_id: parentSessionId, side_conversation: true } : {}),
           ...(stored.current ? { session_id: stored.current } : cwd ? { cwd } : {}),
         });
         if (cancelled) { gw.close(); return; }
         runtime.current = result.session_id;
+        setSessionId(result.session_id);
         stored.current = result.stored_session_id || result.session_key || stored.current;
         setStoredId(stored.current);
         // Empty drafts have no durable DB row; do not restore one after a server restart.
         rememberSession(storageKey, resuming ? stored.current : '');
         setInfo(result.info);
         void gw.request<SessionControlReadResult>('session.control.read', { profile, session_id: runtime.current }).then(snapshot => setSessionControl(snapshot.control)).catch(() => {});
-        void gw.request<CommandsCatalogResult>('commands.catalog', { profile, session_id: runtime.current }).then(catalog => setCommands((catalog.pairs || [])
-          .filter(pair => pair.length >= 1 && WEB_SLASH_SUGGESTIONS.has(String(pair[0]).toLowerCase()))
-          .map(pair => [pair[0], pair[1] || ''] as [string, string])
-          .sort(([left], [right]) => left.localeCompare(right)))).catch(() => {});
+        void gw.request<CommandsCatalogResult>('commands.catalog', { profile, session_id: runtime.current }).then(catalog => {
+          const pairs = (catalog.pairs || []).filter(pair => pair.length >= 1);
+          const suggestions = pairs
+            .filter(pair => WEB_SLASH_SUGGESTIONS.has(String(pair[0]).toLowerCase()))
+            .map(pair => [pair[0], pair[1] || ''] as [string, string]);
+          // The command registry exposes /compact as an alias of /compress, so
+          // add the requested web-facing alias while preserving its native dispatch.
+          const compress = pairs.find(pair => String(pair[0]).toLowerCase() === '/compress');
+          if (compress && !suggestions.some(([name]) => name.toLowerCase() === '/compact')) {
+            suggestions.push(['/compact', compress[1] || '']);
+          }
+          setCommands(suggestions.sort(([left], [right]) => left.localeCompare(right)));
+        }).catch(() => {});
         setConnection(result.pending_connection || null);
         setRequests(prev => prev.filter(r => r.params.session_id === runtime.current));
         locked.current = Boolean(result.running || result.inflight?.streaming);
         dispatch({ type: 'hydrate', messages: result.messages || [], stream: result.inflight?.assistant,
           busy: locked.current, error: result.inflight?.error || result.info.credential_warning || '' });
+        // The server owns this queue; reconnect never resubmits its messages.
+        void gw.request<PromptQueueResult>('prompt.queue', { profile, session_id: runtime.current }).then(queued => {
+          if (!cancelled && queued.revision >= queueRevision.current) {
+            queueRevision.current = queued.revision; setQueuedMessages(queued.items || []);
+          }
+        }).catch(() => { if (!cancelled) dispatch({ type: 'notice', text: 'Queued messages could not be loaded. Reconnect to check them.' }); });
         hydrating = false;
         // Resume's transcript/inflight snapshot supersedes replayed token chunks.
         // Full completion events still settle a turn that finished during hydration.
         buffered.splice(0).filter(ev => !ev.replayed && !['message.delta', 'message.interim'].includes(ev.type)).forEach(event);
-        setOnline(true);
+        if (gw.connectionState === 'closed' || gw.connectionState === 'error') throw new Error('Connection closed while restoring the conversation.');
+        retryNeeded = false; retryAttempt = 0; setOnline(true);
       } catch (error) {
-        if (!cancelled) dispatch({ type: 'error', text: `Chat could not connect: ${messageOf(error)}` });
+        if (!cancelled) {
+          const details = error instanceof JsonRpcGatewayError ? error.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
+          if (details?.ownership?.status === 'elsewhere') {
+            runtime.current = ''; setSessionId(''); buffered.splice(0); hydrating = false;
+            setOwnership(details.ownership); retryNeeded = false;
+          } else {
+            retryNeeded = true;
+            dispatch({ type: 'error', text: `Waiting for the backend; reconnecting automatically. ${messageOf(error)}` });
+          }
+        }
       } finally { if (!cancelled) setLoading(false); }
+    }
+    function connect(): Promise<void> {
+      if (cancelled || releasing.current) return Promise.resolve();
+      if (connecting) return connecting;
+      if (reconnectTimer !== undefined) { clearTimeout(reconnectTimer); reconnectTimer = undefined; }
+      connecting = connectOnce().finally(() => {
+        connecting = null;
+        if (retryNeeded) scheduleReconnect();
+      });
+      return connecting;
     }
     reconnect.current = connect;
     void connect();
     return () => {
       cancelled = true; alive.current = false;
+      if (reconnectTimer !== undefined) clearTimeout(reconnectTimer);
       subscriptions.forEach(unsubscribe => unsubscribe());
       gw.close(); gateway.current = null;
     };
@@ -137,7 +223,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
 
   async function send(text: string, images: File[] = [], queued = false): Promise<boolean> {
     const gw = gateway.current;
-    if (!gw || !online || (locked.current && !queued) || !runtime.current) return false;
+    if (!gw || !online || releasing.current || (locked.current && !queued) || !runtime.current) return false;
     if (!queued) locked.current = true;
     setPrefill('');
     if (!queued) dispatch({ type: 'user', text });
@@ -177,8 +263,8 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       // Persist the target before delivery so refresh during a pending request
       // resumes this conversation instead of silently creating another one.
       rememberSession(storageKey, stored.current);
-      await gw.request('prompt.submit', { ...params, text: prompt, surface: 'web', ...(queued ? { queued: true } : {}) });
-      if (queued) dispatch({ type: 'queued', text: prompt });
+      const result = await gw.request<PromptSubmitResult>('prompt.submit', { ...params, text: prompt, surface: 'web', ...(queued ? { queued: true } : {}) });
+      if (queued && result.status === 'streaming') { locked.current = true; dispatch({ type: 'queued', text: prompt }); }
       return true;
     } catch (error) {
       if (alive.current) {
@@ -191,9 +277,21 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       return false;
     }
   }
+  async function changeQueued(item: PromptQueueItem, text?: string) {
+    const gw = gateway.current;
+    const sid = runtime.current;
+    if (!gw || !online || !sid || releasing.current) throw new Error('Reconnect before changing queued messages.');
+    const result = await gw.request<PromptQueueResult>('prompt.queue', {
+      session_id: sid, profile, action: text === undefined ? 'delete' : 'edit',
+      item_id: item.id, expected_text: item.text, ...(text === undefined ? {} : { text }),
+    });
+    if (alive.current && gw === gateway.current && sid === runtime.current && result.revision >= queueRevision.current) {
+      queueRevision.current = result.revision; setQueuedMessages(result.items);
+    }
+  }
   async function steer(text: string): Promise<boolean> {
     const gw = gateway.current;
-    if (!gw || !online || !runtime.current || !locked.current) return false;
+    if (!gw || !online || releasing.current || !runtime.current || !locked.current) return false;
     try {
       const result = await gw.request<{ status: string }>('session.steer', { session_id: runtime.current, profile, text });
       if (result.status === 'rejected') { dispatch({ type: 'notice', text: 'The active response could not be steered. Your message was not applied.' }); return false; }
@@ -212,14 +310,22 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       if (key === 'reasoning') setInfo(prev => ({ ...prev, reasoning_effort: value }));
     } catch (error) { dispatch({ type: 'notice', text: `${key} setting was not changed: ${messageOf(error)}` }); }
   }
-  async function setModel(provider: string, model: string, confirmExpensiveModel = false): Promise<ConfigSetResult> {
+  async function getModelOptions(options?: { refresh?: boolean }) {
+    const gw = gateway.current;
+    if (!gw || !online || !runtime.current) throw new Error('Chat is not connected. Reconnect before choosing a model.');
+    return gw.request<ModelOptionsResult>('model.options', {
+      profile, session_id: runtime.current, include_unconfigured: true, refresh: Boolean(options?.refresh),
+    });
+  }
+  async function setModel(provider: string, model: string, confirmExpensiveModel = false, persistGlobal = false, reasoningEffort?: string): Promise<ConfigSetResult> {
     const gw = gateway.current;
     if (!gw || !online || !runtime.current) throw new Error('Chat is not connected. Reconnect before changing the model.');
     const result = await gw.request<ConfigSetResult>('config.set', {
       profile, session_id: runtime.current, key: 'model',
-      value: `${model} --provider ${provider}`, confirm_expensive_model: confirmExpensiveModel,
+      value: `${model} --provider ${provider}${persistGlobal ? ' --global' : ''}${reasoningEffort ? ` --reasoning ${reasoningEffort}` : ''}`, confirm_expensive_model: confirmExpensiveModel,
     });
-    if (!result.confirm_required) setInfo(prev => ({ ...prev, model, provider }));
+    if (!result.confirm_required && !result.deferred) setInfo(prev => ({ ...prev, model: String(result.value || model), provider,
+      ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }));
     return result;
   }
   async function controlAction(action: string) {
@@ -242,6 +348,41 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       dispatch({ type: 'notice', text: `Could not confirm stopping: ${messageOf(error)}` });
     }
   }
+  async function moveChat(stopRunning = false): Promise<boolean> {
+    const gw = gateway.current;
+    if (!gw || !ownership?.movable || moving) return false;
+    const generation = ++moveGeneration.current;
+    acquiring.current = true;
+    setMoving(true); setWaiting(!stopRunning); setMoveError('');
+    try {
+      for (let attempt = 0; attempt < 30 && alive.current && generation === moveGeneration.current; attempt++) {
+        const result = await gw.request<SessionMoveResult>('session.move', {
+          session_id: stored.current, profile, owner_lease_id: ownership.lease_id, confirm: true,
+          ...(ownership.control_token ? { owner_control_token: ownership.control_token } : {}),
+          stop_running: stopRunning,
+        });
+        if (!alive.current || generation !== moveGeneration.current) return false;
+        if (result.status === 'released' || result.status === 'transferred') {
+          movedHere.current = true;
+          setOwnership(null);
+          await reconnect.current();
+          if (result.cancelled_queued) dispatch({ type: 'notice', text: `This move cancelled ${result.cancelled_queued} queued follow-up message(s). They will not run automatically; resend them if needed.` });
+          return true;
+        }
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+      if (alive.current && generation === moveGeneration.current) setMoveError(stopRunning ? 'The old chat is still stopping. Check availability before retrying.' : 'Work is still running there. Choose Open when finished again to keep waiting.');
+      return false;
+    } catch (error) {
+      if (alive.current && generation === moveGeneration.current) setMoveError(`Could not open this chat here: ${messageOf(error)}`);
+      return false;
+    } finally { if (generation === moveGeneration.current) { acquiring.current = false; if (alive.current) { setMoving(false); setWaiting(false); } } }
+  }
+  function cancelWaiting() {
+    moveGeneration.current++;
+    acquiring.current = false;
+    setMoving(false); setWaiting(false); setMoveError('');
+  }
   function answer(request: ServerRequest, result: Record<string, unknown>) {
     if (!online) return;
     request.respond(result);
@@ -254,5 +395,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     });
     if (response.settled) setConnection(null);
   }
-  return { connection, answerConnection, setPrefill, state, online, loading, storedId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, setModel, controlAction, stop, answer, reconnect: () => reconnect.current() };
+  return { connection, answerConnection, queuedMessages, changeQueued, setPrefill, state, online, loading, ownership, moving, waiting, moveError, moveChat, cancelWaiting, movedAway, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
+    releasing.current = false; setMovedAway(false); return reconnect.current();
+  } };
 }

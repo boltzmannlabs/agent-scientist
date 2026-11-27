@@ -70,8 +70,9 @@ try:
  assert run.returncode==0,run.stderr[-2000:]
  assert 'SCI_SPECIALIST_EXACT_REPORT' in run.stdout,run.stdout[-4000:]
  assert 'REWRITTEN_PARENT_RESPONSE' not in run.stdout
- records=[json.loads(path.read_text()) for path in (home/'subagent-runs').glob('*.json')]
- assert records and records[-1]['status'] not in {'unknown','running'}
+ records=[row for path in (home/'subagent-runs').glob('*.json')
+          if (row:=json.loads(path.read_text())).get('run_id')]
+ assert records and all(row['status']=='completed' for row in records)
  result={'passed':True,'home':str(home),'model_requests':len(requests),'saved_run_count':len(records),'native_child_file_execution':True,'exact_report_delivery':True,'installed_package':args.package}
 except Exception as error:result={'passed':False,'home':str(home),'model_requests':len(requests),'error':repr(error)}
 finally:

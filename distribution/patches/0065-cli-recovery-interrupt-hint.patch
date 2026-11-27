@@ -1,0 +1,11 @@
+--- a/agent/turn_recovery_autorecover.py
++++ b/agent/turn_recovery_autorecover.py
+@@ -28,7 +28,7 @@
+ 
+ # How the user stops the wait on this surface; the ladder text must say so plainly.
+ _STOP_HINTS = {
+-    "cli": "press Esc to stop",
++    "cli": "press Ctrl+C to stop",
+     "tui": "press Esc to stop",
+     "desktop": "press Esc to stop",
+     "api_server": "cancel the request to stop",

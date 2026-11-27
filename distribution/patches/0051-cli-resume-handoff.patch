@@ -1,0 +1,92 @@
+--- a/cli.py
++++ b/cli.py
+@@ -915,6 +915,10 @@
+         self._init_runtime_state(resume)
+ 
+ 
++    def _recover_active_session_refusal(self, message) -> bool:
++        """Whether to retry acquisition after an interactive ownership refusal."""
++        return False
++
+     def _claim_active_session(self, surface: str = "cli", *, stderr: bool = False) -> bool:
+         """Claim a global active-session slot for this CLI process."""
+         if self._active_session_lease is not None:
+@@ -922,17 +926,24 @@
+         try:
+             from hermes_cli.active_sessions import format_refusal_stderr, try_acquire_active_session
+ 
+-            lease, message = try_acquire_active_session(
+-                session_id=self.session_id,
+-                surface=surface,
+-                config=self.config,
+-                # Writer identity: a re-claim by this process replaces its own entry.
+-                # See #94595.
+-                metadata={"live_session_id": str(self.session_id)},
+-            )
++            def acquire():
++                return try_acquire_active_session(
++                    session_id=self.session_id,
++                    surface=surface,
++                    config=self.config,
++                    # Writer identity: a re-claim by this process replaces its own entry.
++                    # See #94595.
++                    metadata={"live_session_id": str(self.session_id)},
++                )
++
++            lease, message = acquire()
++            if message and surface == "cli" and not stderr and self._recover_active_session_refusal(message):
++                lease, message = acquire()
+         except Exception as exc:
+             logger.warning("Failed to claim active session slot: %s", exc)
+-            return True
++            notice = "Could not verify session ownership. The session was not opened."
++            print(notice, file=sys.stderr) if stderr else self._console_print(notice)
++            return False
+         if message:
+             print(format_refusal_stderr(message), file=sys.stderr) if stderr else self._console_print(f"[bold red]{message}[/]")
+             return False
+--- a/hermes_cli/cli_commands_mixin.py
++++ b/hermes_cli/cli_commands_mixin.py
+@@ -796,7 +796,11 @@
+         return self._handoff_keep(f"  {_t('handoff.timed_out')}", f"  {_t('handoff.session_intact')}")
+ 
+     # ---- /resume, /sessions, /branch ------------------------------------------------------
+-    def _handle_resume_command(self, cmd_original: str) -> None:
++    def _resume_target_override(self, target_id):
++        """Return a slash-command result to handle a checked resume target in a wrapper."""
++        return None
++
++    def _handle_resume_command(self, cmd_original: str):
+         """Handle /resume <session_id_or_title> — switch to a previous session mid-conversation."""
+         if getattr(self, "_agent_running", False):
+             return _cp(f"  {_t('shared.agent_busy', command='/resume')}")
+@@ -832,6 +836,9 @@
+         from hermes_cli.kanban_resume_guard import kanban_resume_refusal
+         if (kanban_refusal := kanban_resume_refusal(self._session_db, target_id)):
+             return _cp(f"  {kanban_refusal}")
++        override = self._resume_target_override(target_id)
++        if override is not None:
++            return override
+         # One session.resume, before anything changes: it subscribes the target and names its receipt
+         # owner; a target the gateway refuses this viewer stops the switch, so the current session is
+         # neither ended nor swapped for one whose next prompt would be refused.
+@@ -906,7 +913,7 @@
+         an explicit target delegates to /resume so both spellings behave identically."""
+         arg = _command_arg(cmd_original)
+         if arg and arg.lower() not in {"list", "ls", "browse"}:
+-            self._handle_resume_command(f"/resume {arg}")
++            return self._handle_resume_command(f"/resume {arg}")
+         elif not self._session_db:
+             _cp(_db_unavailable_line())
+         elif not self._show_recent_sessions(reason="sessions"):
+--- a/hermes_cli/active_sessions.py
++++ b/hermes_cli/active_sessions.py
+@@ -678,6 +678,8 @@
+         if loaded is None:
+             return False
+         entries = loaded[1]
++        if any(e.get("session_id") == new_session_id and e.get("lease_id") != lease.lease_id for e in entries):
++            return False
+         own = next((e for e in entries if str(e.get("lease_id") or "") == lease.lease_id), None)
+         if own is not None:
+             own["session_id"] = new_session_id

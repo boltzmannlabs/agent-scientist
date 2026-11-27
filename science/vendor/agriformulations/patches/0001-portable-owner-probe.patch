@@ -1,0 +1,43 @@
+--- a/agri_tool/storage.py
++++ b/agri_tool/storage.py
+@@ -4,6 +4,7 @@
+ import hashlib
+ import json
+ import os
++import psutil
+ from pathlib import Path
+ import re
+ import shutil
+@@ -64,15 +65,7 @@
+                     raise ValueError("request_id belongs to different inputs; reuse it only for an exact retry")
+                 if row[3]:
+                     return rid, json.loads(row[3]), None
+-                alive = False
+-                if row[1] != "resume_requested":
+-                    try:
+-                        os.kill(row[2], 0)
+-                        alive = True
+-                    except ProcessLookupError:
+-                        pass
+-                    except PermissionError:
+-                        alive = True
++                alive = row[1] != "resume_requested" and psutil.pid_exists(row[2])
+                 if alive:
+                     return rid, {"status": "partial", "result": {"request_status": row[1], "request_id": rid,
+                         "message": "Execution already exists. Poll project/job; do not submit another request."}}, None
+@@ -126,13 +119,8 @@
+                 raise ValueError("Request does not belong to this workspace")
+             result = dict(row)
+             events = db.execute("SELECT seq,created,event FROM request_events WHERE request_id=? ORDER BY seq DESC LIMIT 100", (rid,)).fetchall()
+-        if result["status"] == "running":
+-            try:
+-                os.kill(result["owner"], 0)
+-            except ProcessLookupError:
+-                result["status"] = "interrupted"
+-            except PermissionError:
+-                pass
++        if result["status"] == "running" and not psutil.pid_exists(result["owner"]):
++            result["status"] = "interrupted"
+         result.pop("owner")
+         result["response"] = json.loads(result["response"]) if result["response"] else None
+         working = json.loads(result.pop("working_state") or "{}")

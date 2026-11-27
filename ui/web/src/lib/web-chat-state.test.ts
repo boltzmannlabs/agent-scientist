@@ -17,6 +17,7 @@ it('keeps partial output visible on failure and never exposes hidden prompt scaf
   let state = chatReducer(emptyChat, { type: 'hydrate', messages: [
     { role: 'system', text: 'system prompt' }, { role: 'user', text: 'hidden source', display_kind: 'hidden' },
     { role: 'user', text: 'Visible question' },
+    { role: 'user', text: 'Waiting follow-up', display_metadata: { _queued_prompt: true } },
   ] });
   state = chatReducer(state, { type: 'delta', text: 'Partial answer' });
   state = chatReducer(state, { type: 'error', text: 'Request timed out' });

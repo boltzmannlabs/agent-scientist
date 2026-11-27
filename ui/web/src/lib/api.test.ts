@@ -54,6 +54,24 @@ function jsonFetchMock(body: unknown = { ok: true }) {
   );
 }
 
+it.each(["a", "b"])("requires title-search support instead of accepting message matches in profile %s", async profile => {
+  const legacy = { results: [{ id: "content-hit", title: "Run integration tests" }] };
+  const fetchMock = jsonFetchMock(legacy);
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(api.searchSessions("frie", profile, { scope: "titles", limit: 30 }))
+    .rejects.toThrow(/restart.*dashboard/i);
+  const url = new URL(String(fetchMock.mock.calls[0][0]), "http://localhost");
+  expect(Object.fromEntries(url.searchParams)).toEqual({ q: "frie", scope: "titles", limit: "30", profile });
+
+  const current = { scope: "titles", results: [{ id: "name-hit", title: "Friendly greeting" }] };
+  fetchMock.mockImplementation(jsonFetchMock(current));
+  await expect(api.searchSessions("frie", profile, { scope: "titles" })).resolves.toEqual(current);
+
+  // Full-text consumers keep the existing message-search response contract.
+  fetchMock.mockImplementation(jsonFetchMock(legacy));
+  await expect(api.searchSessions("frie", profile)).resolves.toEqual(legacy);
+});
+
 describe("fetchJSON", () => {
   it("tries the one-shot reload path for loopback 401s", async () => {
     vi.stubGlobal(

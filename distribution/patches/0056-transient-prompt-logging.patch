@@ -1,0 +1,10 @@
+--- a/agent/turn_context.py
++++ b/agent/turn_context.py
+@@ -1251,5 +1251,6 @@
+     _reset_per_turn_agent_state(agent)
+ 
+-    _preview_text = summarize_user_message_for_log(user_message)
++    _preview_text = ("[transient conversation]" if getattr(agent, "_persist_disabled", False)
++                     else summarize_user_message_for_log(user_message))
+     _msg_preview = _preview_text[:80] + ("..." if len(_preview_text) > 80 else "")
+     _turn_fmt = (

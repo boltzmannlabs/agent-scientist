@@ -5,6 +5,6 @@
   "launcher": "sci-prototype",
   "default_profile": "main",
   "data_policy": "prototype-only",
-  "gateway": "http://100.87.197.84:8010/v1",
+  "gateway": "https://sciagent.boltzmann.co.in/v1",
   "data_generation": "application-v4"
 }

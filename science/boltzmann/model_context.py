@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from .model_gateway import MODELS, PROVIDER, credentials, owner_scope
+from .model_gateway import PROVIDER, credentials, owner_scope
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ def model_limits(model: str) -> ModelLimits | None:
         value=config.get(name)
         return value if type(value) is int and value>0 else None
 
-    if model not in MODELS:
+    if not isinstance(model,str) or not model.strip():
         return None
     with owner_scope():
         runtime = credentials()

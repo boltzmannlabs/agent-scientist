@@ -36,9 +36,11 @@ The native install stamp identifies `sci-distribution` as the owner and uses the
 
 The source loader also accepts an explicitly reviewed `kind: commit` pin with a 40-character SHA and a descriptive `unreleased-...` label. It fetches that SHA from the locked official repository and checks `FETCH_HEAD` before publishing the reference. This never follows a moving branch or invents a release tag.
 
-The current candidate records base version `0.23.1` and distance `8027` for native install-stamp provenance. The full commit remains the authoritative source identity. Published-release pins retain tag-to-commit verification.
+The `89488a11` rehearsal recorded base version `0.23.1` and distance `8027` for native install-stamp provenance. The full commit identifies the source. Published-release pins retain tag-to-commit verification.
 
 Four variants under `distribution/patches/variants/main-89488a11/` reconcile the deadline, profile staging, instruction preloading and strict configuration seams. They are selected only for the exact recorded commit. Older-pin patches remain intact.
+
+The current managed and prototype installers select Hermes v0.23.1. During publication of the expanded SCI patch set, strict application against `89488a11` failed, beginning with the context-compression patch `0022`. The previous snapshot qualification remains recorded alongside its variants. Requalify the expanded patch series before selecting that snapshot again.
 
 PM stores are separate for each runtime (`environments/pm-baseline` and `environments/pm-candidate`) so publishing a tool for one pin cannot replace another pin's installation facts. Frontend tools remain explicitly owned by candidate. Dashboard build sources under `ui/scripts/build/` are included in Git for reproducible fresh-clone builds.
 

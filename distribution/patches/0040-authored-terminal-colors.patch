@@ -1,0 +1,196 @@
+--- a/cli.py
++++ b/cli.py
+@@ -600,6 +600,10 @@
+ 
+ 
+ def _detect_light_mode() -> bool:
++    from hermes_cli.cli_render import _authored_terminal_light_mode
++    authored = _authored_terminal_light_mode()
++    if authored is not None:
++        return authored
+     global _LIGHT_MODE_CACHE
+     if _LIGHT_MODE_CACHE is not None:
+         return _LIGHT_MODE_CACHE
+--- a/hermes_cli/cli_render.py
++++ b/hermes_cli/cli_render.py
+@@ -235,6 +235,21 @@
+     except Exception:
+         return False
+     return True
++
++
++def _authored_terminal_light_mode() -> bool | None:
++    """A skin that paints terminal defaults owns their polarity, per profile.
++
++    Shell COLORFGBG/TERM_PROGRAM and cached OSC probes describe the previous
++    terminal surface, not a background explicitly painted by the application.
++    Read data directly: get_color itself uses the light-mode hook.
++    """
++    from hermes_cli.skin_engine import get_active_skin
++    skin = get_active_skin()
++    palette = {**skin.colors, **skin.dark_colors} if skin.colors.get("terminal_bg") or skin.dark_colors.get("terminal_bg") else skin.colors
++    background = palette.get("background") or palette.get("terminal_bg")
++    luminance = _luminance_from_hex(background or "")
++    return luminance >= 0.5 if luminance is not None else None
+ 
+ 
+ def _detect_light_mode_uncached() -> bool:
+--- a/hermes_cli/skin_engine.py
++++ b/hermes_cli/skin_engine.py
+@@ -30,7 +30,11 @@
+     custom_css: str = ""     # Raw CSS injected as a <style> tag on the desktop GUI (32 KiB cap)
+ 
+     def get_color(self, key: str, fallback: str = "") -> str:
+-        return self.colors.get(key, fallback)
++        # An authored terminal surface may supply a paired dark palette; its
++        # CLI colors must agree with the background-polarity resolver.
++        palette = ({**self.colors, **self.dark_colors}
++                   if self.colors.get("terminal_bg") or self.dark_colors.get("terminal_bg") else self.colors)
++        return palette.get(key, fallback)
+ 
+     def get_branding(self, key: str, fallback: str = "") -> str:
+         return self.branding.get(key, fallback)
+--- a/hermes_cli/curses_ui.py
++++ b/hermes_cli/curses_ui.py
+@@ -484,7 +484,6 @@
+         curses.init_pair(2, slot("banner_title", curses.COLOR_MAGENTA), canvas)
+         if extra_color_pairs:
+             curses.init_pair(3, slot("hint_text", curses.COLOR_WHITE), canvas)
+-        curses.init_pair(4, slot("banner_text", curses.COLOR_WHITE), canvas)
+         curses.init_pair(5, slot("ui_ok", curses.COLOR_GREEN), canvas)
+         curses.init_pair(4, slot("ui_error", curses.COLOR_RED), canvas)
+         curses.init_pair(6, slot("banner_text", curses.COLOR_WHITE), canvas)
+@@ -518,6 +517,18 @@
+     return _decode_menu_key(stdscr, key), False
+ 
+ 
++def _keyboard_menu_preferred() -> bool:
++    """Keep authored RGB values when the terminal advertises true-color output."""
++    from prompt_toolkit.application import get_app_session
++    from prompt_toolkit.output import ColorDepth
++    from os import environ
++    depth = ColorDepth.from_env()
++    if depth is None and environ.get("COLORTERM", "").lower() in ("truecolor", "24bit"):
++        depth = ColorDepth.DEPTH_24_BIT
++    depth = depth or get_app_session().output.get_default_color_depth()
++    return depth == ColorDepth.DEPTH_24_BIT
++
++
+ def _run_curses_menu(
+     *, initial_cursor, item_count, draw_header, draw_row, on_action, reserve_bottom=1,
+     draw_footer=None, extra_color_pairs=False, fallback, cancel_value, searchable=False,
+@@ -565,6 +576,9 @@
+             _NUMBERED_BACK_ENABLED.reset(back_token)
+         _notify(MenuNavigationEvent.RESOLVE, result)
+         return result
++
++    if keyboard_fallback is not None and sys.stdout.isatty() and _keyboard_menu_preferred():
++        return _run_fallback()
+ 
+     try:
+         import curses
+@@ -639,6 +653,13 @@
+         return _run_fallback()
+ 
+ 
++def _keyboard_radio_row(item, selected, active):
++    prefix = f" {'→' if active else ' '} ({'●' if selected else '○'}) "
++    segments = [(item, None)] if isinstance(item, str) else item
++    return [("", prefix), *[("class:segment-" + style if style else "", text)
++                            for text, style in segments]]
++
++
+ def _keyboard_menu(**kwargs):
+     from hermes_cli.menu_fallback import run_keyboard_menu
+     return run_keyboard_menu(**kwargs)
+@@ -770,7 +791,7 @@
+         keyboard_fallback=lambda: _keyboard_menu(
+             title=title, labels=[radio_item_plain(item) for item in items],
+             initial_cursor=selected, on_action=_on_action, cancel_value=cancel_returns,
+-            render_row=lambda i, active: f" {'→' if active else ' '} ({'●' if i == selected else '○'}) {radio_item_plain(items[i])}",
++            render_row=lambda i, active: _keyboard_radio_row(items[i], i == selected, active),
+             description=description or '', searchable=searchable, search_labels=search_labels))
+ 
+ 
+@@ -836,7 +857,7 @@
+             title=title, labels=[headings[idx] if kind == "h" else labels[idx] for kind, idx in rows],
+             initial_cursor=row_of_item.get(selected, 0), on_action=_on_action, cancel_value=cancel_returns,
+             render_row=lambda r, active: ("   " + headings[rows[r][1]] if rows[r][0] == "h" else
+-                f" {'→' if active else ' '} ({'●' if rows[r][1] == selected else '○'}) {labels[rows[r][1]]}"),
++                _keyboard_radio_row(items[rows[r][1]], rows[r][1] == selected, active)),
+             description=description or '', searchable=searchable, search_labels=row_labels,
+             selectable=lambda r: rows[r][0] == "i"))
+ 
+--- a/hermes_cli/menu_fallback.py
++++ b/hermes_cli/menu_fallback.py
+@@ -15,6 +15,8 @@
+     from prompt_toolkit.layout import HSplit, Layout, Window
+     from prompt_toolkit.layout.controls import FormattedTextControl
+     from prompt_toolkit.styles import Style
++    from prompt_toolkit.output import ColorDepth
++    from os import environ
+     from hermes_cli.curses_ui import (
+         _KEEP, _NUMBERED_BACK_ENABLED, MenuNavigationEvent, _filter_indices,
+         _move_filtered_cursor, _notify_scoped_navigation, _reconcile_cursor,
+@@ -43,7 +45,16 @@
+         for index in visible():
+             if result:
+                 result.append(('', '\n'))
+-            result.append(('class:selected' if index == cursor else '', render_row(index, index == cursor)))
++            row = render_row(index, index == cursor)
++            fragments = [("", row)] if isinstance(row, str) else row
++            if index == cursor:
++                from prompt_toolkit.application import get_app_session
++                from prompt_toolkit.formatted_text.utils import fragment_list_width
++                width = get_app_session().output.get_size().columns
++                result.extend(('class:selected', text) for _, text in fragments)
++                result.append(('class:selected', ' ' * max(0, width - fragment_list_width(fragments))))
++            else:
++                result.extend(fragments)
+         return result or [('', '  No matches')]
+ 
+     def finish(event, action):
+@@ -159,8 +170,12 @@
+ 
+     style = Style.from_dict({
+         'title': 'bold ' + style_color('banner_title'),
+-        'hint': style_color('hint_text'),
+-        '': style_color('banner_text') + (' bg:' + style_color('background') if style_color('background') else ''),
++        'hint': 'italic ' + style_color('hint_text'),
++        'segment-dim': style_color('hint_text'),
++        'segment-yellow': style_color('banner_title'),
++        'segment-green': style_color('ui_ok'),
++        'segment-red': style_color('ui_error'),
++        '': (style_color('choice_text') or style_color('banner_text')) + (' bg:' + style_color('background') if style_color('background') else ''),
+         'selected': 'bold ' + style_color('banner_text') + (' bg:' + style_color('completion_menu_current_bg') if style_color('completion_menu_current_bg') else ' reverse'),
+     })
+     control = FormattedTextControl(rows, focusable=True, get_cursor_position=lambda: Point(0, visible().index(cursor) if cursor in visible() else 0))
+@@ -169,7 +184,8 @@
+         panes.append(Window(FormattedTextControl(description), height=min(3, len(description.splitlines()))))
+     panes.extend([Window(control, wrap_lines=False), Window(FormattedTextControl(footer), height=1)])
+     app = Application(layout=Layout(HSplit(panes), focused_element=control),
+-                      key_bindings=bindings, style=style, full_screen=True)
++                      key_bindings=bindings, style=style, full_screen=True,
++                      color_depth=(ColorDepth.from_env() or (ColorDepth.DEPTH_24_BIT if environ.get("COLORTERM", "").lower() in ("truecolor", "24bit") else None)))
+     try:
+         return app.run()
+     except (EOFError, KeyboardInterrupt):
+--- a/hermes_cli/cli_tui_runtime_mixin.py
++++ b/hermes_cli/cli_tui_runtime_mixin.py
+@@ -422,10 +422,13 @@
+         from cli import CLI_CONFIG, EditingMode, _STEADY_CURSOR, _select_classic_cli_pt_output
+         _cpr_disabled_output = _select_classic_cli_pt_output(sys.stdout)
+ 
+-        # Kitty placeholders encode the image id in exact foreground RGB, so the whole app
+-        # runs 24-bit there. ColorDepth is imported lazily for tests that stub prompt_toolkit.
++        # Match authored surface colors on truecolor terminals. Explicit user
++        # overrides and limited-color terminals retain their normal behavior.
+         extra_kw = {}
+-        if terminal_image.supports_kitty_placeholders():
++        truecolor = os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
++        if terminal_image.supports_kitty_placeholders() or (
++            truecolor and not os.environ.get("PROMPT_TOOLKIT_COLOR_DEPTH") and "NO_COLOR" not in os.environ
++        ):
+             from prompt_toolkit.output import ColorDepth
+ 
+             extra_kw["color_depth"] = ColorDepth.DEPTH_24_BIT

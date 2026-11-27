@@ -18,8 +18,8 @@ env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(laun
 out=BASE/'environments'/version
 if not launch.venv_python(out).exists():
  subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),'--group','dev','--group','test','--cache',str(BASE/'cache/python')],cwd=build,env=env,check=True)
-if not (BASE/'environments'/f'{version}.json').exists():
- subprocess.run([sys.executable,str(ROOT/'distribution/scripts/dependencies.py'),version],cwd=ROOT,env=env,check=True)
+# Reuse matching generations; changed extension inputs build a fresh one.
+subprocess.run([sys.executable,str(ROOT/'distribution/scripts/dependencies.py'),version],cwd=ROOT,env=env,check=True)
 subprocess.run([str(launch.interpreter(version)),'-c','from pm.client import ensure_tools_for_sync; ensure_tools_for_sync()'],cwd=build,env=env,check=True)
 with tempfile.TemporaryDirectory(dir=build,prefix='.sci-stamp-') as temporary:
  stamp_root=Path(temporary)

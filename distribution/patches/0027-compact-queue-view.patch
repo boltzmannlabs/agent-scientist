@@ -1,0 +1,31 @@
+--- a/hermes_cli/cli_subagent_monitor.py
++++ b/hermes_cli/cli_subagent_monitor.py
+@@ -263,6 +263,9 @@
+             if len(self.processes) > proc_count:
+                 lines.append(_clip(
+                     ' ' + t('cli.subagents.more_processes', count=len(self.processes) - proc_count), columns))
++        if self.queued and not getattr(self, 'queue_expanded', True):
++            lines.append(_clip(' ' + t('cli.queue.dock_collapsed', count=len(self.queued)), columns))
++            return '\n'.join(' ' + line for line in lines)
+         if self.queued:
+             # Last, so the next prompt to run sits right above the input it came from.
+             shown = min(len(self.queued), session_rows.QUEUE_ROWS if rows >= 24 else 1)
+--- a/locales/en.yaml
++++ b/locales/en.yaml
+@@ -2521,6 +2521,16 @@
+     enable_disable_hint: "Enable/disable: hermes plugins enable/disable <name>"
+     system_error: "Plugin system error: {error}"
+   queue:
++    dock_collapsed: "Queue · {count} waiting · Alt+Q/F9 manage"
++    picker_controls: "↑↓ select · Enter edit · D delete · Esc close"
++    picker_controls_compact: "↑↓ Enter edit · D del · Esc close"
++    picker_save: "Ctrl+S save · Esc cancel"
++    picker_delete: "Delete this waiting message? Y yes · N cancel"
++    picker_delete_compact: "Delete? Y yes · N cancel"
++    picker_saved: "Queued message updated."
++    picker_deleted: "Queued message deleted."
++    picker_changed_session: "The conversation changed. Reopen the queue for the active conversation."
++    picker_restart: "Restart the CLI to enable the interactive queue. /queue list, edit and rm still work."
+     usage: "Usage: /queue <prompt> | /queue list | /queue edit N <prompt> | /queue rm N | /queue move FROM TO | /queue clear"
+     queued: "Queued: {preview}"
+     queued_next_turn: "Queued for the next turn: {preview}"

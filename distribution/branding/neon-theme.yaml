@@ -90,6 +90,3 @@ branding:
   prompt_symbol: "❯"
   help_header: Agent Scientist Commands
   goodbye: Agent Scientist session closed.
-
-banner_logo: AGENT SCIENTIST
-banner_hero: " "
