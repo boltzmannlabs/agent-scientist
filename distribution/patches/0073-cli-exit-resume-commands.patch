@@ -1,0 +1,36 @@
+--- a/hermes_cli/cli_session_mixin.py
++++ b/hermes_cli/cli_session_mixin.py
+@@ -1207,17 +1207,22 @@
+                 session_title = self._session_db.get_session_title(self.session_id)
+ 
+         print(t("cli.session.exit_resume_hint"))
+-        # Session IDs are profile-constrained: non-default profiles need `-p <profile>` in
+-        # the hint ("default"/"custom" use the standard HERMES_HOME).
+-        try:
+-            from hermes_cli.profiles import get_active_profile_name
+-            _active_profile = get_active_profile_name()
+-        except Exception:
+-            _active_profile = "default"
+-        profile_flag = "" if _active_profile in ("default", "custom") else f" -p {_active_profile}"
+-        print(f"  hermes --resume {self.session_id}{profile_flag}")
+-        if session_title:
+-            print(f"  hermes -c \"{session_title}\"{profile_flag}")
++        resume_commands = getattr(self, "_exit_resume_commands", lambda _title: None)(session_title)
++        if resume_commands is not None:
++            for command in resume_commands:
++                print(f"  {command}")
++        else:
++            # Session IDs are profile-constrained: non-default profiles need `-p <profile>` in
++            # the hint ("default"/"custom" use the standard HERMES_HOME).
++            try:
++                from hermes_cli.profiles import get_active_profile_name
++                _active_profile = get_active_profile_name()
++            except Exception:
++                _active_profile = "default"
++            profile_flag = "" if _active_profile in ("default", "custom") else f" -p {_active_profile}"
++            print(f"  hermes --resume {self.session_id}{profile_flag}")
++            if session_title:
++                print(f"  hermes -c \"{session_title}\"{profile_flag}")
+         print()
+         print(t("cli.session.exit_label_session", session_id=self.session_id))
+         if session_title:

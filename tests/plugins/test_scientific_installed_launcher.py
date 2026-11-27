@@ -72,3 +72,44 @@ def test_public_launcher_collision_is_refused_before_state_creation(tmp_path, mo
         installer.install_agsci(home, bin_dir, 'cli')
     assert command.read_text() == 'existing launcher'
     assert not home.exists()
+
+
+def test_exit_summary_resumes_the_saved_chat_in_its_owning_profile(tmp_path, monkeypatch, capsys):
+    from datetime import datetime
+    import os
+    import shlex
+
+    from hermes_state import SessionDB
+    from plugins.boltzmann import host
+    from science_layer.background_chat_launch import _classic_target, _resolve_session
+    from science_layer.cli import ScientistCLI
+
+    launcher = load_source('installed_exit_launcher', source_checkout() / 'distribution/scripts/launch.py')
+    root = tmp_path / '.agentsci'
+    monkeypatch.setattr(host, 'state_root', lambda: root)
+    title = 'Review "quoted" notes #3 and $HOME'
+
+    for index, profile in enumerate(('main', 'research', 'profile:main')):
+        home = launcher.profile_path(root, profile)
+        home.mkdir(parents=True, exist_ok=True)
+        session_id = 'local-' + str(index) * 64
+        with host.profile_scope(home), SessionDB(home / 'state.db') as db:
+            db.create_session(session_id, 'cli')
+            assert db.set_session_title(session_id, title)
+            cli = ScientistCLI.__new__(ScientistCLI)
+            cli.session_id = session_id
+            cli.session_start = datetime.now()
+            cli.conversation_history = [{'role': 'user', 'content': 'fixture'}]
+            cli._session_db = db
+            cli._print_exit_summary(clear_screen=False)
+
+        hints = [shlex.split(line.strip()) for line in capsys.readouterr().out.splitlines()
+                 if line.startswith(('  agsci ', '  hermes '))]
+        prefix = ['agsci'] if profile == 'main' else ['agsci', '-p', profile]
+        assert hints[0] == [*prefix, '--resume', session_id]
+        if os.name != 'nt':
+            assert hints[1] == [*prefix, f'--resume={title}']
+        for hint in hints:
+            selected = hint[2] if hint[1] == '-p' else 'main'
+            target = _classic_target(hint[3:] if hint[1] == '-p' else hint[1:])
+            assert _resolve_session(launcher.profile_path(root, selected), target) == session_id

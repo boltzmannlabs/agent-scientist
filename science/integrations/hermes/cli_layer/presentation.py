@@ -1,4 +1,7 @@
 """SCI presentation at native CLI lifecycle boundaries; no agent or prompt ownership."""
+import os
+import shlex
+
 from hermes_cli.skin_engine import get_active_skin
 from plugins.boltzmann.host import get_home, profile_name_for_home
 from .status_bar import StatusBarPresentationMixin
@@ -65,6 +68,23 @@ class PresentationMixin(ActivityLayoutMixin, ResponsePresentationMixin, UsagePre
     def _display_resumed_history(self):
         from .resume_transcript import replay
         replay(self)
+
+    def _exit_resume_commands(self, title):
+        from plugins.boltzmann.host import state_root
+
+        root = state_root()
+        if root.name != '.agentsci':
+            return None
+        home = get_home()
+        prefix = ['agsci']
+        if home.parent == root / 'profiles':
+            profile = 'profile:main' if home.name == 'main' else home.name
+            prefix.extend(('-p', profile))
+        commands = [shlex.join([*prefix, '--resume', self.session_id])]
+        # The exact ID works in both Windows shells. Title quoting varies by shell.
+        if title and os.name != 'nt' and title.isprintable():
+            commands.append(shlex.join([*prefix, f'--resume={title}']))
+        return commands
 
     def _tui_set_base_style(self):
         super()._tui_set_base_style()
