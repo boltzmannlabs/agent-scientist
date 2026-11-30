@@ -175,7 +175,7 @@ export function ChatSessionList({
       || right.last_active - left.last_active,
     );
     return (
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col gap-1">
         {visibleSessions.map((s) => {
           const isActive = s.id === activeSessionId;
           return (
@@ -184,18 +184,18 @@ export function ChatSessionList({
                 onClick={() => pick(s.id)}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "flex-col items-start gap-0.5 rounded px-2 py-1.5 pr-10",
-                  "normal-case tracking-normal",
+                  "sd-row flex-col items-start gap-0.5 rounded-[10px] px-2.5 py-2 pr-10",
+                  "normal-case tracking-normal border transition-colors",
                   isActive
-                    ? "bg-primary/10 text-foreground border-l-2 border-primary"
-                    : "text-text-secondary hover:bg-midground/5 hover:text-foreground",
+                    ? "sd-row is-focused text-[var(--boltz-text)]"
+                    : "border-transparent text-[var(--boltz-text-secondary)] hover:bg-[var(--boltz-surface-alt)] hover:text-[var(--boltz-text)]",
                 )}
               >
-                <span className="w-full truncate text-sm font-medium">
+                <span className="w-full truncate text-[12.5px] font-semibold">
                   {rowLabel(s, t.sessions.untitledSession)}
                 </span>
                 {Boolean(s.pinned) && <Pin className="chat-session-pinned-icon" aria-label="Pinned conversation" />}
-                <span className="flex w-full items-center gap-1.5 text-[0.6875rem] text-text-tertiary">
+                <span className="sd-meta flex w-full items-center gap-1.5 text-[10.5px] text-[var(--boltz-text-muted)]">
                   <span>{timeAgo(s.last_active)}</span>
                   {s.message_count > 0 && <><span aria-hidden>·</span><span>{s.message_count} msgs</span></>}
                   {s.source && s.source !== "cli" && <><span aria-hidden>·</span><span className="truncate">{s.source}</span></>}
@@ -205,7 +205,13 @@ export function ChatSessionList({
                 session={s}
                 profile={profile}
                 onUpdated={(updates) => setSessions((previous) => previous?.map((row) => row.id === s.id ? { ...row, ...updates } : row) ?? previous)}
-                onRemoved={() => setSessions((previous) => previous?.filter((row) => row.id !== s.id) ?? previous)}
+                onRemoved={() => {
+                  setSessions((previous) => previous?.filter((row) => row.id !== s.id) ?? previous);
+                  if (s.id === activeSessionId) {
+                    rememberSession(profile || "default", "");
+                    startNew();
+                  }
+                }}
                 onForked={(id) => {
                   onPicked?.();
                   setSearchParams((previous) => {
@@ -225,50 +231,48 @@ export function ChatSessionList({
   return (
     <aside
       className={cn(
-        "flex h-full w-full min-w-0 shrink-0 flex-col overflow-hidden",
+        "flex h-full w-full min-w-0 shrink-0 flex-col overflow-hidden gap-2",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-2 px-2 pb-2">
-        <span className="text-display text-xs tracking-wider text-text-tertiary">
+      <div className="sd-head flex items-center justify-between gap-2 px-1">
+        <span className="font-mono-ui text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--boltz-text-muted)]">
           {t.sessions.title}
         </span>
         <div className="ml-auto flex items-center gap-1">
         <button ref={searchButton} type="button" aria-label="Search chats" title="Search chats by name or ID"
           aria-expanded={searchOpen} aria-controls="chat-name-search"
-          className="rounded p-1 text-text-secondary hover:bg-primary/10 hover:text-primary"
-          onClick={() => { setSearchOpen(open => !open); setQuery(""); }}><Search size={14} /></button>
-        <Button
-          ghost
-          size="icon"
+          className="rounded-md p-1 text-[var(--boltz-text-muted)] hover:bg-[var(--boltz-purple-tint)] hover:text-[var(--boltz-text)]"
+          onClick={() => { setSearchOpen(open => !open); setQuery(""); }}><Search size={13} /></button>
+        <button
+          type="button"
           onClick={reload}
           aria-label={t.common.refresh}
           title={t.common.refresh}
-          className="text-text-secondary hover:text-foreground"
+          className="sd-ref rounded-md p-1 text-[var(--boltz-text-muted)] hover:bg-[var(--boltz-purple-tint)] hover:text-[var(--boltz-text)]"
         >
-          <RefreshCw className={cn(loading && "animate-spin")} />
-        </Button>
+          <RefreshCw size={13} className={cn(loading && "animate-spin")} />
+        </button>
         </div>
       </div>
-      {searchOpen && <div className="mx-2 mb-2 flex items-center gap-1" id="chat-name-search">
+      {searchOpen && <div className="flex items-center gap-1" id="chat-name-search">
         <Input autoFocus type="search" value={query} aria-label="Chat name" placeholder="Search chat names…"
           onChange={event => setQuery(event.target.value)}
           onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); setQuery(""); searchButton.current?.focus(); } }} />
-        <button type="button" aria-label="Close chat search" title="Close search" className="p-1 text-text-secondary hover:text-primary"
+        <button type="button" aria-label="Close chat search" title="Close search" className="p-1 text-[var(--boltz-text-muted)] hover:text-[var(--boltz-text)]"
           onClick={() => { setSearchOpen(false); setQuery(""); searchButton.current?.focus(); }}><X size={14} /></button>
       </div>}
 
-      <Button
-        outlined
-        size="sm"
+      <button
+        type="button"
         onClick={startNew}
-        prefix={<MessageSquarePlus />}
-        className="mx-2 mb-2 justify-center"
+        className="sd-new"
       >
-        {t.sessions.newChat}
-      </Button>
+        <MessageSquarePlus size={14} />
+        <span>{t.sessions.newChat}</span>
+      </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1 pb-1">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-0.5 pb-1">
         {content}
       </div>
     </aside>

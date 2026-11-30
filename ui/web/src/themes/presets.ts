@@ -20,22 +20,22 @@ import type { DashboardTheme, ThemePalette, ThemeTypography, ThemeLayout } from 
 // Shared typography / layout presets
 // ---------------------------------------------------------------------------
 
-/** Default system stack — neutral, safe fallback for every platform. */
+/** Default Boltzmann stacks. */
 const SYSTEM_SANS =
-  'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  '"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const SYSTEM_MONO =
-  'ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace';
+  '"JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
 const DEFAULT_TYPOGRAPHY: ThemeTypography = {
   fontSans: SYSTEM_SANS,
   fontMono: SYSTEM_MONO,
-  baseSize: "15px",
-  lineHeight: "1.55",
+  baseSize: "14px",
+  lineHeight: "1.5",
   letterSpacing: "0",
 };
 
 const DEFAULT_LAYOUT: ThemeLayout = {
-  radius: "0.5rem",
+  radius: "0.75rem",
   density: "comfortable",
 };
 
@@ -67,18 +67,88 @@ export function webPresetFromShared(
 
 export const defaultTheme: DashboardTheme = {
   name: "default",
-  label: "Scientist Black",
-  description: "Pure black — the Agent Scientist dashboard",
+  label: "Boltzmann Obsidian",
+  description: "Obsidian black + Boltzmann Purple #4F1985",
   palette: {
-    background: { hex: "#000000", alpha: 1 },
-    midground: { hex: "#ffe6cb", alpha: 1 },
-    foreground: { hex: "#ffffff", alpha: 0 },
-    warmGlow: "rgba(255, 189, 56, 0.35)",
+    background: { hex: "#08090c", alpha: 1 },
+    midground: { hex: "#ffffff", alpha: 1 },
+    foreground: { hex: "#4F1985", alpha: 0 },
+    warmGlow: "rgba(79, 25, 133, 0.35)",
     noiseOpacity: 0,
   },
   typography: DEFAULT_TYPOGRAPHY,
   layout: DEFAULT_LAYOUT,
-  terminalBackground: "#000000",
+  colorOverrides: {
+    card: "#111217",
+    cardForeground: "#ffffff",
+    popover: "#111217",
+    popoverForeground: "#ffffff",
+    primary: "#4F1985",
+    primaryForeground: "#ffffff",
+    secondary: "#16171d",
+    secondaryForeground: "#e5e7eb",
+    muted: "#16171d",
+    mutedForeground: "#9ca3af",
+    accent: "rgba(79, 25, 133, 0.34)",
+    accentForeground: "#ffffff",
+    destructive: "#fb7185",
+    destructiveForeground: "#ffffff",
+    success: "#34d399",
+    warning: "#fbbf24",
+    border: "rgba(255, 255, 255, 0.095)",
+    input: "rgba(255, 255, 255, 0.14)",
+    ring: "#a86bf5",
+  },
+  terminalBackground: "#050507",
+  terminalForeground: "#f3f4f6",
+  seriesColors: {
+    inputTokenAccent: "#a86bf5",
+    outputTokenAccent: "#34d399",
+  },
+  swatchColors: ["#050507", "#4F1985", "#ffffff"],
+};
+
+export const boltzmannLightTheme: DashboardTheme = {
+  name: "boltzmann-light",
+  label: "Boltzmann White",
+  description: "Pure white + Boltzmann Purple #4F1985",
+  palette: {
+    background: { hex: "#fafafa", alpha: 1 },
+    midground: { hex: "#090a0f", alpha: 1 },
+    foreground: { hex: "#4F1985", alpha: 0 },
+    warmGlow: "rgba(79, 25, 133, 0.14)",
+    noiseOpacity: 0,
+  },
+  typography: DEFAULT_TYPOGRAPHY,
+  layout: DEFAULT_LAYOUT,
+  colorOverrides: {
+    card: "#ffffff",
+    cardForeground: "#090a0f",
+    popover: "#ffffff",
+    popoverForeground: "#090a0f",
+    primary: "#4F1985",
+    primaryForeground: "#ffffff",
+    secondary: "#f4f5f7",
+    secondaryForeground: "#374151",
+    muted: "#f4f5f7",
+    mutedForeground: "#6b7280",
+    accent: "rgba(79, 25, 133, 0.09)",
+    accentForeground: "#4F1985",
+    destructive: "#be123c",
+    destructiveForeground: "#ffffff",
+    success: "#047857",
+    warning: "#b45309",
+    border: "rgba(15, 23, 42, 0.10)",
+    input: "rgba(15, 23, 42, 0.14)",
+    ring: "#4F1985",
+  },
+  terminalBackground: "#fafafa",
+  terminalForeground: "#090a0f",
+  seriesColors: {
+    inputTokenAccent: "#4F1985",
+    outputTokenAccent: "#047857",
+  },
+  swatchColors: ["#ffffff", "#4F1985", "#090a0f"],
 };
 
 export const midnightTheme: DashboardTheme = {
@@ -245,6 +315,7 @@ export const defaultLargeTheme: DashboardTheme = {
 
 export const BUILTIN_THEMES: Record<string, DashboardTheme> = {
   default: defaultTheme,
+  "boltzmann-light": boltzmannLightTheme,
   "default-large": defaultLargeTheme,
   "nous-blue": nousBlueTheme,
   midnight: midnightTheme,

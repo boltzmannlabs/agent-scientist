@@ -31,7 +31,16 @@ import {
   attemptDashboardTokenReloadOnce,
   clearDashboardTokenReloadAttempt,
 } from "@/lib/dashboard-auth-reload";
-import { apiErrorFromNetworkFailure, apiErrorFromResponse } from "@/lib/api-error";
+import {
+  ApiError,
+  apiErrorFromNetworkFailure,
+  apiErrorFromResponse,
+} from "@/lib/api-error";
+import {
+  createSessionMutationClient,
+  type SessionMutationIdentity,
+  type SessionMutationSnapshot,
+} from "@/lib/session-http-mutations";
 
 // Ephemeral session token for protected endpoints.
 // Injected into index.html by the server — never fetched via API.
@@ -404,6 +413,70 @@ function appendSessionFilters(url: string, options: SessionQueryOptions): string
   return appendProfileParam(next, options.profile);
 }
 
+const runSessionMutation = createSessionMutationClient();
+
+class MissingMutationSnapshotRoute extends Error {}
+
+function mutateSessionWithSnapshot<T>(
+  key: string,
+  snapshotPath: string,
+  profile: string | undefined,
+  send: (identity: Partial<SessionMutationIdentity>) => Promise<T>,
+  importing = false,
+): Promise<T> {
+  return runSessionMutation(
+    key,
+    () =>
+      fetchJSON<SessionMutationSnapshot>(
+        appendProfileParam(snapshotPath, profile),
+      ).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) {
+          throw new MissingMutationSnapshotRoute(error.message);
+        }
+        throw error;
+      }),
+    send,
+    importing,
+  ).catch((error: unknown) => {
+    if (error instanceof MissingMutationSnapshotRoute) {
+      return send({});
+    }
+    throw error;
+  });
+}
+
+function mutateSessionHttp<T>(
+  id: string,
+  method: "PATCH" | "DELETE",
+  payload: Record<string, unknown>,
+  profile = getManagementProfile(),
+): Promise<T> {
+  const path = `/api/sessions/${encodeURIComponent(id)}`;
+  const key = JSON.stringify([profile || "", id, method, payload]);
+  return mutateSessionWithSnapshot(key, `${path}/mutation-snapshot`, profile, (identity) => {
+    if (method === "DELETE") {
+      const params = new URLSearchParams();
+      if (profile) params.set("profile", profile);
+      for (const [name, value] of Object.entries(identity)) {
+        if (value !== undefined) params.set(name, String(value));
+      }
+      const query = params.toString();
+      return fetchJSON<T>(query ? `${path}?${query}` : path, {
+        method: "DELETE",
+      });
+    }
+    return fetchJSON<T>(path, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        ...identity,
+        profile: profile || undefined,
+      }),
+    });
+  });
+}
+
 export const api = {
   buildWsUrl,
   getStatus: () => readRuntimeStatus(fetchJSON),
@@ -486,25 +559,23 @@ export const api = {
       ),
     ),
   deleteSession: (id: string, profile = getManagementProfile()) =>
-    fetchJSON<{ ok: boolean }>(
-      appendProfileParam(`/api/sessions/${encodeURIComponent(id)}`, profile),
-      {
-        method: "DELETE",
-      },
+    mutateSessionHttp<{ ok: boolean; already_absent?: boolean }>(
+      id,
+      "DELETE",
+      {},
+      profile,
     ),
   updateSession: (
     id: string,
     updates: { title?: string; archived?: boolean; pinned?: boolean },
     profile = getManagementProfile(),
   ) =>
-    fetchJSON<{ ok: boolean; title: string; archived?: boolean; pinned?: boolean }>(
-      `/api/sessions/${encodeURIComponent(id)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...updates, profile: profile || undefined }),
-      },
-    ),
+    mutateSessionHttp<{
+      ok: boolean;
+      title: string;
+      archived?: boolean;
+      pinned?: boolean;
+    }>(id, "PATCH", updates, profile),
   getEmptySessionsCount: (profile = getManagementProfile()) =>
     fetchJSON<{ count: number }>(
       appendProfileParam("/api/sessions/empty/count", profile),
@@ -523,13 +594,11 @@ export const api = {
       body: JSON.stringify({ ids, profile: profile || undefined }),
     }),
   renameSession: (id: string, title: string, profile = getManagementProfile()) =>
-    fetchJSON<{ ok: boolean; title: string }>(
-      `/api/sessions/${encodeURIComponent(id)}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, profile: profile || undefined }),
-      },
+    mutateSessionHttp<{ ok: boolean; title: string }>(
+      id,
+      "PATCH",
+      { title },
+      profile,
     ),
   getSessionStats: (profile = getManagementProfile()) =>
     fetchJSON<SessionStoreStats>(appendProfileParam("/api/sessions/stats", profile)),
@@ -542,12 +611,27 @@ export const api = {
   importSessions: (
     sessions: Array<Record<string, unknown>>,
     profile = getManagementProfile(),
-  ) =>
-    fetchJSON<SessionImportResponse>("/api/sessions/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessions, profile: profile || undefined }),
-    }),
+  ) => {
+    const anchor = typeof sessions[0]?.id === "string" ? sessions[0].id : "";
+    const send = (identity: Partial<SessionMutationIdentity>) =>
+      fetchJSON<SessionImportResponse>("/api/sessions/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessions,
+          ...identity,
+          profile: profile || undefined,
+        }),
+      });
+    if (!anchor) return send({});
+    return mutateSessionWithSnapshot(
+      JSON.stringify([profile || "", anchor, "IMPORT", sessions.length]),
+      `/api/sessions/${encodeURIComponent(anchor)}/mutation-snapshot`,
+      profile,
+      send,
+      true,
+    );
+  },
   pruneSessions: (
     older_than_days: number,
     source?: string,

@@ -46,29 +46,31 @@ export function PlatformsCard({ platforms }: PlatformsCardProps) {
           return (
             <div
               key={name}
-              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border border-border p-3 w-full"
+              className="boltz-platform-row"
             >
               <div className="flex items-center gap-3 min-w-0 w-full">
-                <IconComponent
-                  className={`h-4 w-4 shrink-0 ${
+                <span
+                  className={`boltz-platform-ico ${
                     info.state === "connected"
-                      ? "text-success"
+                      ? "is-ok"
                       : info.state === "fatal"
-                        ? "text-destructive"
+                        ? "is-err"
                         : info.state === "disabled"
-                          ? "text-muted-foreground"
-                          : "text-warning"
+                          ? "is-muted"
+                          : "is-warn"
                   }`}
-                />
+                >
+                  <IconComponent className="h-4 w-4 shrink-0" />
+                </span>
 
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-mondwest normal-case text-sm font-medium capitalize truncate">
+                  <span className="text-sm font-semibold capitalize truncate">
                     {name}
                   </span>
 
                   {info.error_message && (
                     <span
-                      className={`font-mondwest normal-case text-xs ${
+                      className={`text-xs ${
                         info.state === "disabled"
                           ? "text-muted-foreground"
                           : "text-destructive"
@@ -79,7 +81,7 @@ export function PlatformsCard({ platforms }: PlatformsCardProps) {
                   )}
 
                   {info.updated_at && (
-                    <span className="font-mondwest normal-case text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {t.status.lastUpdate}: {isoTimeAgo(info.updated_at)}
                     </span>
                   )}

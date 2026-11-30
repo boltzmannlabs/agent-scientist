@@ -305,3 +305,82 @@ describe("api OAuth helpers", () => {
     ]);
   });
 });
+
+describe("api session fenced mutations", () => {
+  it("fetches mutation-snapshot and passes fencing params on deleteSession and renameSession", async () => {
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/mutation-snapshot")) {
+        return new Response(
+          JSON.stringify({
+            session_id: "sess-1",
+            exists: true,
+            runtime_revision: 4,
+            runtime_generation: 2,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (init?.method === "DELETE") {
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true, title: "Updated" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.deleteSession("sess-1", "worker");
+    await api.renameSession("sess-1", "Updated", "worker");
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/sessions/sess-1/mutation-snapshot?profile=worker",
+    );
+    const deleteUrl = String(fetchMock.mock.calls[1][0]);
+    expect(deleteUrl).toMatch(/^\/api\/sessions\/sess-1\?/);
+    const deleteParams = new URLSearchParams(deleteUrl.split("?")[1]);
+    expect(deleteParams.get("profile")).toBe("worker");
+    expect(deleteParams.get("expected_revision")).toBe("4");
+    expect(deleteParams.get("expected_generation")).toBe("2");
+    expect(deleteParams.get("request_id")).toBeTruthy();
+
+    const patchBody = JSON.parse(String(fetchMock.mock.calls[3][1]?.body));
+    expect(patchBody).toMatchObject({
+      title: "Updated",
+      profile: "worker",
+      expected_revision: 4,
+      expected_generation: 2,
+    });
+    expect(patchBody.request_id).toBeTruthy();
+  });
+
+  it("falls back to an unfenced DELETE when the backend has no mutation-snapshot endpoint", async () => {
+    vi.stubGlobal("window", {});
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/mutation-snapshot")) {
+        return new Response(JSON.stringify({ detail: "Not Found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.deleteSession("sess-legacy", "default");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/sessions/sess-legacy?profile=default");
+    expect(fetchMock.mock.calls[1][1]?.method).toBe("DELETE");
+  });
+});

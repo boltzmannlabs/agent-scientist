@@ -81,7 +81,7 @@ export function ScheduleBuilder({ onChange, value }: ScheduleBuilderProps) {
       </div>
 
       {value.mode === "interval" && (
-        <div className="grid grid-cols-[1fr_1.4fr] gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1.2fr] gap-3">
           <div className="grid gap-2">
             <Label htmlFor="cron-interval-value">
               {modeStrings.intervalEvery}

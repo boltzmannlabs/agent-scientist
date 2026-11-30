@@ -46,6 +46,7 @@ import { useI18n } from "@/i18n";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";
 import { errorMessage } from "@/lib/api-error";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 
 // Mirrors sci_cli/profiles.py::_PROFILE_ID_RE so we can reject obviously
 // invalid names (uppercase, spaces, …) before round-tripping a doomed POST.
@@ -127,7 +128,7 @@ function ProfileActionsMenu({
   };
 
   const itemClass =
-    "flex w-full items-center gap-2.5 px-3 py-2 text-xs uppercase tracking-wider hover:bg-muted/50 disabled:opacity-40";
+    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs hover:bg-muted/50 disabled:opacity-40";
 
   return (
     <div className="relative" data-profile-actions ref={containerRef}>
@@ -146,7 +147,7 @@ function ProfileActionsMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-50 mt-1 min-w-[200px] border border-border bg-card shadow-lg"
+          className="absolute right-0 top-full z-50 mt-1.5 min-w-[208px] rounded-xl border border-border bg-card shadow-lg"
         >
           {!isActive && (
             <button
@@ -1034,7 +1035,7 @@ export default function ProfilesPage() {
             const active = isActive(p);
             return (
               <Card key={p.name} className="h-full">
-                <CardContent className="flex h-full flex-col gap-2 py-4">
+                <CardContent className="flex h-full flex-col gap-3 p-4">
                   {isRenaming ? (
                     <div className="flex flex-col gap-2">
                       <Input
@@ -1163,36 +1164,38 @@ export default function ProfilesPage() {
                         />
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <span
-                          className={cn(
-                            "h-1.5 w-1.5 rounded-full",
-                            p.gateway_running
-                              ? "bg-success"
-                              : "bg-muted-foreground/40",
-                          )}
-                        />
-
-                        <span
-                          className={cn(
-                            p.gateway_running
-                              ? "text-success"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {p.gateway_running
-                            ? L.gatewayRunning
-                            : L.gatewayStopped}
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--boltz-border)]">
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span
+                            className={cn(
+                              "h-2 w-2 rounded-full",
+                              p.gateway_running
+                                ? "bg-success"
+                                : "bg-muted-foreground/45",
+                            )}
+                          />
+                          <span
+                            className={cn(
+                              "font-medium",
+                              p.gateway_running
+                                ? "text-success"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {p.gateway_running
+                              ? L.gatewayRunning
+                              : L.gatewayStopped}
+                          </span>
                         </span>
                       </div>
 
                       <div className="flex items-start gap-2 text-xs">
                         <span
                           className={cn(
-                            "line-clamp-2",
+                            "line-clamp-2 leading-relaxed",
                             p.description
-                              ? "text-muted-foreground"
-                              : "text-muted-foreground/60 italic",
+                              ? "text-[var(--boltz-text-secondary)]"
+                              : "text-muted-foreground/70 italic",
                           )}
                         >
                           {p.description || L.noDescription}
@@ -1205,19 +1208,34 @@ export default function ProfilesPage() {
                         )}
                       </div>
 
-                      <div className="mt-auto flex flex-col gap-0.5 pt-1 text-xs text-muted-foreground">
+                      <div className="mt-auto grid gap-1.5 rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-3 text-xs">
                         {p.model && (
-                          <span className="truncate">
-                            {t.profiles.model}: {p.model}
-                            {p.provider ? ` (${p.provider})` : ""}
-                          </span>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                              {t.profiles.model}
+                            </span>
+                            <span className="font-medium text-foreground truncate">
+                              {p.model}
+                              {p.provider ? ` (${p.provider})` : ""}
+                            </span>
+                          </div>
                         )}
 
-                        <span>
-                          {t.profiles.skills}: {p.skill_count}
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                            {t.profiles.skills}
+                          </span>
+                          <span className="font-mono font-semibold text-foreground tabular-nums">
+                            {p.skill_count}
+                          </span>
+                        </div>
 
-                        <span className="font-mono truncate">{p.path}</span>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--boltz-border)]">
+                          <span className="font-mono text-[11px] text-muted-foreground truncate" title={p.path}>
+                            {p.path}
+                          </span>
+                          <CopyLinkButton value={p.path} />
+                        </div>
                       </div>
                     </>
                   )}

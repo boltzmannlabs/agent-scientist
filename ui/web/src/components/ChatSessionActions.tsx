@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   Archive,
   Braces,
@@ -161,12 +162,14 @@ export function ChatSessionActions({
   const [status, setStatus] = useState("");
   const [menuPosition, setMenuPosition] = useState({ top: 8, right: 8 });
   const menuRef = useRef<HTMLDivElement>(null);
+  const portalMenuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
     const closeOutside = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !portalMenuRef.current?.contains(target)) {
         setMenuOpen(false);
         setDownloadOpen(false);
       }
@@ -178,7 +181,7 @@ export function ChatSessionActions({
         setDownloadOpen(false);
         triggerRef.current?.focus();
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End") {
-        const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(".chat-session-actions-menu [role=menuitem]:not(:disabled)") ?? []);
+        const items = Array.from(portalMenuRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? []);
         if (!items.length) return;
         event.preventDefault();
         const current = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -189,7 +192,7 @@ export function ChatSessionActions({
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
-    menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
+    portalMenuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
     return () => {
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
@@ -356,8 +359,15 @@ export function ChatSessionActions({
       >
         <MoreHorizontal size={17} />
       </button>
-      {menuOpen && (
-        <div className="chat-session-actions-menu" style={menuPosition} role="menu" aria-label={`Options for ${sessionTitle(session)}`}>
+      {menuOpen && createPortal(
+        <div
+          ref={portalMenuRef}
+          className="chat-session-actions-menu"
+          style={{ ...menuPosition, zIndex: 90 }}
+          role="menu"
+          aria-label={`Options for ${sessionTitle(session)}`}
+          onClick={(event) => event.stopPropagation()}
+        >
           {item(<Pencil />, "Rename", openRename, false, "Change the conversation title.")}
           {item(<GitBranch />, "Fork conversation · Essential", () => void forkConversation(), false, "Create a new conversation from this point while preserving the original.")}
           {item(<Pin />, session.pinned ? "Unpin conversation" : "Pin conversation", () => void update({ pinned: !session.pinned }), false, "Keep this research conversation at the top of history.")}
@@ -370,9 +380,10 @@ export function ChatSessionActions({
               {item(<Braces />, "JSON", () => void download("json"))}
             </div>}
           </div>
-          {item(<Share2 />, "Share transcript…", () => { setMenuOpen(false); setShareOpen(true); }, false, "Share through your device or copy the transcript and dashboard link.")}
-          {item(<Trash2 />, "Delete", () => { setMenuOpen(false); setDeleteOpen(true); }, false, "Permanently delete this conversation after confirmation.")}
-        </div>
+          {item(<Share2 />, "Share transcript…", () => { setMenuOpen(false); setStatus(""); setShareOpen(true); }, false, "Share through your device or copy the transcript and dashboard link.")}
+          {item(<Trash2 />, "Delete", () => { setMenuOpen(false); setStatus(""); setDeleteOpen(true); }, false, "Permanently delete this conversation after confirmation.")}
+        </div>,
+        document.body,
       )}
       {status && <div className="chat-session-action-status" role="status">{status}</div>}
 
@@ -409,7 +420,10 @@ export function ChatSessionActions({
         destructive
         confirmLabel={busy === "delete" ? "Deleting…" : "Delete conversation"}
         loading={busy === "delete"}
-        onCancel={() => setDeleteOpen(false)}
+        onCancel={() => {
+          setDeleteOpen(false);
+          setStatus("");
+        }}
         onConfirm={() => void confirmDelete()}
       />
       <ConfirmDialog

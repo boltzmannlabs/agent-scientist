@@ -1,22 +1,105 @@
-.brand-app { height: 100%; min-height: 0; opacity: 1; transition: opacity .8s ease; }
-.brand-app--entering { opacity: 0; }
+.brand-app {
+  height: 100%;
+  min-height: 0;
+  opacity: 1;
+  transition: opacity 0.65s ease;
+}
+.brand-app--entering {
+  opacity: 0;
+}
+
 .brand-entrance {
-  position: fixed; inset: 0; z-index: 10000; background: #000;
-  overflow: hidden; transition: background-color .8s ease;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  transition: opacity 0.65s ease, background-color 0.65s ease;
 }
-.brand-entrance--revealing { background: transparent; }
-.brand-entrance__stars { display: block; width: 100%; height: 100%; opacity: 0; }
+
+.brand-entrance.is-dark {
+  background:
+    radial-gradient(62% 52% at 50% 48%, rgba(79, 25, 133, 0.24) 0%, transparent 68%),
+    var(--boltz-entrance-bg, #0e0b14);
+}
+
+.brand-entrance.is-light {
+  background:
+    radial-gradient(62% 52% at 50% 48%, var(--boltz-purple-tint, rgba(79, 25, 133, 0.09)) 0%, transparent 68%),
+    var(--boltz-entrance-bg, #ffffff);
+}
+
+.brand-entrance--revealing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.brand-entrance__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
 .brand-entrance__skip {
-  position: absolute; bottom: max(28px, env(safe-area-inset-bottom)); right: 32px;
-  padding: 10px 16px; border: 1px solid #444; border-radius: 999px;
-  font: 15px var(--theme-font-sans); color: #ddd; background: #000; cursor: pointer;
-  animation: intro-control-reveal 2s ease both;
+  position: absolute;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  right: 32px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  font: 500 13px var(--theme-font-sans, "Plus Jakarta Sans", system-ui, sans-serif);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  animation: intro-control-reveal 1.2s ease both;
 }
-.brand-entrance--revealing .brand-entrance__skip { opacity: 0; pointer-events: none; }
-.brand-entrance__skip:hover { border-color: #f36cce; color: white; }
-.brand-entrance__skip:focus-visible { outline: 2px solid #54e8e0; outline-offset: 5px; }
-@keyframes intro-control-reveal { from { opacity: 0; } to { opacity: 1; } }
+
+.brand-entrance.is-dark .brand-entrance__skip {
+  border: 1px solid var(--boltz-border, rgba(255, 255, 255, 0.16));
+  color: var(--boltz-text-secondary, #e5e7eb);
+  background: var(--boltz-surface, rgba(17, 15, 24, 0.85));
+}
+
+.brand-entrance.is-dark .brand-entrance__skip:hover {
+  border-color: var(--boltz-purple-stroke, #a47be0);
+  color: var(--boltz-text, #ffffff);
+}
+
+.brand-entrance.is-light .brand-entrance__skip {
+  border: 1px solid var(--boltz-border, rgba(15, 23, 42, 0.14));
+  color: var(--boltz-text-secondary, #1e293b);
+  background: var(--boltz-surface, rgba(255, 255, 255, 0.92));
+  box-shadow: var(--boltz-gloss-pill, 0 4px 14px rgba(15, 23, 42, 0.08));
+}
+
+.brand-entrance.is-light .brand-entrance__skip:hover {
+  border-color: var(--boltz-purple, #4F1985);
+  color: var(--boltz-purple, #4F1985);
+}
+
+.brand-entrance--revealing .brand-entrance__skip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.brand-entrance__skip:focus-visible {
+  outline: 2px solid var(--boltz-purple-stroke, #a47be0);
+  outline-offset: 4px;
+}
+
+@keyframes intro-control-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .brand-app, .brand-entrance { transition: none; }
-  .brand-entrance__skip { animation: none; }
+  .brand-app,
+  .brand-entrance {
+    transition: none;
+  }
+  .brand-entrance__skip {
+    animation: none;
+  }
 }

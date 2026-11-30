@@ -4,16 +4,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="/boltzmann-favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#050507" />
     <style>
-      html, body, #root { background: #000; }
-      #dashboard-startup { position: fixed; inset: 0; z-index: 2147483647; background: #080408; color: #ffe3ed; font: 16px/1.6 system-ui, sans-serif; padding: 10vh 8vw; }
+      html, body, #root { background: #050507; color: #ffffff; }
+      html[data-color-mode="light"], html[data-color-mode="light"] body, html[data-color-mode="light"] #root { background: #eaecf0; color: #090a0f; }
+      #dashboard-startup { position: fixed; inset: 0; z-index: 2147483647; background: #050507; color: #ffffff; font: 15px/1.6 "Plus Jakarta Sans", system-ui, sans-serif; padding: 10vh 8vw; }
+      html[data-color-mode="light"] #dashboard-startup { background: #ffffff; color: #090a0f; }
       #dashboard-startup[hidden], #dashboard-recovery[hidden] { display: none; }
-      #dashboard-startup button { padding: .6em 1em; cursor: pointer; }
+      #dashboard-startup button { padding: .6em 1.1em; border-radius: 10px; border: 1px solid #4F1985; background: #4F1985; color: #fff; font-weight: 600; cursor: pointer; }
     </style>
     <title>Agent Scientist Dashboard</title>
   </head>

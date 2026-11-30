@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import type { ConnectionAnswer, ConnectionRequestPayload } from '@sci/shared';
 
 interface ChatConnectionProps { operation: ConnectionRequestPayload; onAnswer: (answer: ConnectionAnswer) => Promise<void> }
@@ -28,7 +29,7 @@ export function ChatConnection({ operation, onAnswer }: ChatConnectionProps) {
         type={field.secret ? 'password' : 'text'} autoComplete="off" required={field.required}
         value={values[target.name]?.[field.name] ?? (field.secret ? '' : field.default)}
         onChange={e => setValues(prev => ({ ...prev, [target.name]: { ...prev[target.name], [field.name]: e.target.value } }))} /></label>)}
-      {target.connect_url && /^https?:\/\//i.test(target.connect_url) && <a href={target.connect_url} target="_blank" rel="noreferrer">Open authorization page ↗</a>}
+      {target.connect_url && /^https?:\/\//i.test(target.connect_url) && <span className="inline-flex items-center gap-1.5 flex-wrap"><a href={target.connect_url} target="_blank" rel="noreferrer">Open authorization page ↗</a><CopyLinkButton value={target.connect_url} label="Copy link" /></span>}
       <p>Status: {target.state}{target.discovery_error ? ` — ${target.discovery_error}` : ''}</p>
       {['pending', 'not_connected'].includes(target.state) && <div className="chat-request-actions"><button type="submit" disabled={busy}>Approve {target.action}</button><button type="button" disabled={busy} onClick={() => void answer({ targets: [{ name: target.name, status: 'skipped' }] })}>Skip</button></div>}
     </form>)}

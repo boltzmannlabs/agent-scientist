@@ -23,6 +23,7 @@ import { Input } from "@sci/ui/ui/components/input";
 import { Label } from "@sci/ui/ui/components/label";
 import { Spinner } from "@sci/ui/ui/components/spinner";
 import { Switch } from "@sci/ui/ui/components/switch";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { Toast } from "@sci/ui/ui/components/toast";
 import { useToast } from "@sci/ui/hooks/use-toast";
 import { api } from "@/lib/api";
@@ -430,22 +431,28 @@ export default function ChannelsPage() {
                     </li>
                   </ol>
                   <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                    <a
-                      href="https://t.me/BotFather"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary hover:underline"
-                    >
-                      Open @BotFather <ExternalLink className="h-3 w-3" />
-                    </a>
-                    <a
-                      href="https://t.me/userinfobot"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary hover:underline"
-                    >
-                      Find my user ID <ExternalLink className="h-3 w-3" />
-                    </a>
+                    <span className="inline-flex items-center gap-1.5">
+                      <a
+                        href="https://t.me/BotFather"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        Open @BotFather <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <CopyLinkButton value="https://t.me/BotFather" />
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <a
+                        href="https://t.me/userinfobot"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        Find my user ID <ExternalLink className="h-3 w-3" />
+                      </a>
+                      <CopyLinkButton value="https://t.me/userinfobot" />
+                    </span>
                   </div>
                   <p className="text-xs">
                     You can leave allowed users blank. Sci will then send new DM
@@ -991,15 +998,18 @@ function WhatsAppOnboardingPanel({
                       <li>{pairingInstruction}</li>
                     </ol>
                     {linkedAccountChatUrl && (
-                      <a
-                        className="mt-3 inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                        href={linkedAccountChatUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Open chat link
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                      <div className="mt-3 inline-flex items-center gap-2 flex-wrap">
+                        <a
+                          className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                          href={linkedAccountChatUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Open chat link
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                        <CopyLinkButton value={linkedAccountChatUrl} label="Copy link" />
+                      </div>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1438,7 +1448,7 @@ function TelegramOnboardingPanel({
               </Badge>
               {phase === "waiting" && <Badge tone="warning">waiting</Badge>}
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <a
                 href={setup.deep_link}
                 target="_blank"
@@ -1448,6 +1458,7 @@ function TelegramOnboardingPanel({
                 <ExternalLink className="h-4 w-4" />
                 Open Telegram
               </a>
+              <CopyLinkButton value={setup.deep_link} label="Copy link" />
               <Button size="sm" ghost onClick={() => void cancel()}>
                 Cancel
               </Button>

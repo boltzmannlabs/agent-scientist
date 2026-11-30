@@ -216,7 +216,7 @@ function ProfileProbe() {
   return <><output data-profile={profile} data-query={location.search} /><button onClick={() => setProfile('a')}>Return to profile A</button></>;
 }
 
-it.each(['a', 'default'])('starts New chat and /new in main from %s without resuming main’s previous chat or stopping old work', async initial => {
+it.each(['a', 'default'])('starts /new in main from %s without resuming main’s previous chat or stopping old work', async initial => {
   window.__HERMES_DASHBOARD_PROFILE__ = 'a';
   vi.spyOn(api, 'getProfiles').mockResolvedValue({ profiles: [] });
   vi.spyOn(api, 'getActiveProfile').mockResolvedValue({ active: 'a', current: 'a' });
@@ -229,8 +229,11 @@ it.each(['a', 'default'])('starts New chat and /new in main from %s without resu
     profile: initial, session_id: initial === 'a' ? 'previous-a' : 'previous-main',
   }));
   const previousProfilePointer = sessionStorage.getItem('sci-web-chat:a');
-  await click('New chat');
+  expect(container.querySelector('[aria-label="New chat"]')).toBeNull();
+  const before = instances.length;
+  await fill('/new'); await click('Send message');
   const fresh = instances.at(-1)!;
+  expect(instances.length).toBe(before + 1);
   expect(fresh.request).toHaveBeenCalledWith('session.create', expect.objectContaining({ profile: 'default' }));
   expect(fresh.request.mock.calls.some(([method]) => method === 'session.resume')).toBe(false);
   expect(container.querySelector('output')?.dataset.profile).toBe('default');
@@ -238,10 +241,6 @@ it.each(['a', 'default'])('starts New chat and /new in main from %s without resu
   expect(new URLSearchParams(container.querySelector('output')?.dataset.query).has('resume')).toBe(false);
   expect(sessionStorage.getItem('sci-web-chat:default')).toBe('');
   expect(sessionStorage.getItem('sci-web-chat:a')).toBe(previousProfilePointer);
-  const before = instances.length;
-  await fill('/new'); await click('Send message');
-  expect(instances.length).toBe(before + 1);
-  expect(instances.at(-1)!.request).toHaveBeenCalledWith('session.create', expect.objectContaining({ profile: 'default' }));
   for (const gateway of instances) {
     expect(gateway.request.mock.calls.some(([method]) => ['prompt.submit', 'session.interrupt', 'session.close'].includes(method))).toBe(false);
   }
@@ -596,4 +595,14 @@ it.each(['a', 'b'])('focuses and switches main ↔ side without losing drafts, r
   expect(side.closed).toBe(true);
   expect(main.closed).toBe(false);
   expect(container.querySelector('[aria-label="Switch to side conversation"]')).toBeNull();
+});
+
+it('omits the chat top bar everywhere and exposes Permissions inside the chatbox', async () => {
+  await render();
+  expect(container.querySelector('.boltz-stage-topbar')).toBeNull();
+  expect(container.querySelector('[aria-label="New chat"]')).toBeNull();
+  const permBtn = container.querySelector('.chat-composer [aria-label="Permissions"]') as HTMLButtonElement | null;
+  expect(permBtn).not.toBeNull();
+  await act(async () => permBtn!.click());
+  expect(container.querySelector('.chat-composer [role="dialog"][aria-label="Permissions and model controls"]')).not.toBeNull();
 });

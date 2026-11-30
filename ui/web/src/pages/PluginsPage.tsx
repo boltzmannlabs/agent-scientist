@@ -23,6 +23,7 @@ import { Spinner } from "@sci/ui/ui/components/spinner";
 import { CommandBlock, CopyButton } from "@sci/ui/ui/components/command-block";
 import { Card, CardContent, CardHeader, CardTitle } from "@sci/ui/ui/components/card";
 import { ConfirmDialog } from "@sci/ui/ui/components/confirm-dialog";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { Input } from "@sci/ui/ui/components/input";
 import { Label } from "@sci/ui/ui/components/label";
 import { useToast } from "@sci/ui/hooks/use-toast";
@@ -574,22 +575,24 @@ export default function PluginsPage() {
             </CardHeader>
 
             <CardContent className="flex flex-col gap-6">
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(260px,0.65fr)]">
-                <div className="flex flex-col gap-4 min-w-0">
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+              <div className="grid gap-4 md:grid-cols-2 items-stretch">
+                <div className="rounded-2xl border border-border/70 bg-background/40 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+                  <div className="flex flex-col gap-3 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-h-[26px]">
                       <Label htmlFor="mem-provider">{t.pluginsPage.memoryProviderLabel}</Label>
-                      {selectedMemoryName && selectedMemoryInfo && (
-                        <Badge tone={MEMORY_STATUS_TONE[selectedMemoryInfo.status]}>
-                          {MEMORY_STATUS_LABEL[selectedMemoryInfo.status]}
-                        </Badge>
-                      )}
-                      {selectedMemoryName && selectedMemoryName === providers.memory_provider && (
-                        <Badge tone="outline">active</Badge>
-                      )}
-                      {!selectedMemoryName && !providers.memory_provider && (
-                        <Badge tone="success">active</Badge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {selectedMemoryName && selectedMemoryInfo && (
+                          <Badge tone={MEMORY_STATUS_TONE[selectedMemoryInfo.status]}>
+                            {MEMORY_STATUS_LABEL[selectedMemoryInfo.status]}
+                          </Badge>
+                        )}
+                        {selectedMemoryName && selectedMemoryName === providers.memory_provider && (
+                          <Badge tone="outline">active</Badge>
+                        )}
+                        {!selectedMemoryName && !providers.memory_provider && (
+                          <Badge tone="success">active</Badge>
+                        )}
+                      </div>
                     </div>
 
                     <Select
@@ -608,25 +611,24 @@ export default function PluginsPage() {
                         </SelectOption>
                       ))}
                     </Select>
-                  </div>
 
-                  {!selectedMemoryName && (
-                    <p className="text-xs text-muted-foreground">
-                      Sci will use the built-in MEMORY.md and USER.md files.
-                    </p>
-                  )}
+                    {!selectedMemoryName && (
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Sci will use the built-in MEMORY.md and USER.md files.
+                      </p>
+                    )}
 
-                  {activeMemoryInfo?.status === "missing" && (
-                    <p className="border border-destructive/50 px-3 py-2 text-xs text-destructive">
-                      Active provider {providers.memory_provider} is no longer installed. Select another provider and save.
-                    </p>
-                  )}
+                    {activeMemoryInfo?.status === "missing" && (
+                      <p className="rounded-lg border border-destructive/50 px-3 py-2 text-xs text-destructive">
+                        Active provider {providers.memory_provider} is no longer installed. Select another provider and save.
+                      </p>
+                    )}
 
-                  {selectedMemoryName && selectedMemoryInfo?.description && (
-                    <p className="text-xs text-muted-foreground">
-                      {selectedMemoryInfo.description}
-                    </p>
-                  )}
+                    {selectedMemoryName && selectedMemoryInfo?.description && (
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {selectedMemoryInfo.description}
+                      </p>
+                    )}
 
                   {selectedMemoryName && selectedMemoryInfo && (
                     <MemoryProviderSetupHint
@@ -669,14 +671,17 @@ export default function PluginsPage() {
                                 <Badge tone="success">set</Badge>
                               )}
                               {field.url && (
-                                <a
-                                  href={field.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-xs underline"
-                                >
-                                  Open <ExternalLink className="h-3 w-3" />
-                                </a>
+                                <span className="inline-flex items-center gap-1.5">
+                                  <a
+                                    href={field.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 text-xs underline"
+                                  >
+                                    Open <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                  <CopyLinkButton value={field.url} label="Copy" />
+                                </span>
                               )}
                             </div>
 
@@ -762,46 +767,65 @@ export default function PluginsPage() {
                     </div>
                   )}
 
-                  <Button
-                    className="w-fit uppercase"
-                    size="sm"
-                    disabled={memoryBusy || memoryConfigBusy || memorySetupBusy}
-                    onClick={() => void onSaveMemoryProvider()}
-                    prefix={memoryBusy ? <Spinner /> : undefined}
-                  >
-                    Save memory provider
-                  </Button>
+                  </div>
+
+                  <div className="pt-3 border-t border-border/60 flex items-center justify-end">
+                    <Button
+                      className="w-fit uppercase"
+                      size="sm"
+                      disabled={memoryBusy || memoryConfigBusy || memorySetupBusy}
+                      onClick={() => void onSaveMemoryProvider()}
+                      prefix={memoryBusy ? <Spinner /> : undefined}
+                    >
+                      Save memory provider
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="grid content-start gap-3 min-w-0">
-                  <Label htmlFor="ctx-engine">{t.pluginsPage.contextEngineLabel}</Label>
+                <div className="rounded-2xl border border-border/70 bg-background/40 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+                  <div className="flex flex-col gap-3 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-h-[26px]">
+                      <Label htmlFor="ctx-engine">{t.pluginsPage.contextEngineLabel}</Label>
+                      {contextSel === (providers.context_engine || "compressor") && (
+                        <Badge tone="success">active</Badge>
+                      )}
+                    </div>
 
-                  <Select
-                    id="ctx-engine"
-                    className="w-full"
-                    value={contextSel}
-                    onValueChange={setContextSel}
-                  >
-                    <SelectOption value="compressor">compressor</SelectOption>
+                    <Select
+                      id="ctx-engine"
+                      className="w-full"
+                      value={contextSel}
+                      onValueChange={setContextSel}
+                    >
+                      <SelectOption value="compressor">compressor</SelectOption>
 
-                    {providers.context_options
-                      .filter((o) => o.name !== "compressor")
-                      .map((o) => (
-                        <SelectOption key={o.name} value={o.name}>
-                          {o.name}
-                        </SelectOption>
-                      ))}
-                  </Select>
+                      {providers.context_options
+                        .filter((o) => o.name !== "compressor")
+                        .map((o) => (
+                          <SelectOption key={o.name} value={o.name}>
+                            {o.name}
+                          </SelectOption>
+                        ))}
+                    </Select>
 
-                  <Button
-                    className="w-fit uppercase"
-                    size="sm"
-                    disabled={contextBusy}
-                    onClick={() => void onSaveContextEngine()}
-                    prefix={contextBusy ? <Spinner /> : undefined}
-                  >
-                    Save context engine
-                  </Button>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {contextSel === "compressor"
+                        ? "Built-in context compression engine for managing long conversation windows."
+                        : `Selected context engine plugin: ${contextSel}.`}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-border/60 flex items-center justify-end">
+                    <Button
+                      className="w-fit uppercase"
+                      size="sm"
+                      disabled={contextBusy}
+                      onClick={() => void onSaveContextEngine()}
+                      prefix={contextBusy ? <Spinner /> : undefined}
+                    >
+                      Save context engine
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -1365,26 +1389,32 @@ function CatalogEntryCard(props: CatalogEntryCardProps) {
         <div className="flex flex-wrap items-center gap-3 text-xs text-text-tertiary">
           <span>{entry.maintainer}</span>
 
-          <a
-            className="inline-flex items-center gap-1 font-mono underline"
-            href={`${entry.repo.replace(/\.git$/, "")}/tree/${entry.sha}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {entry.sha_short}
-            <ExternalLink className="h-3 w-3 opacity-65" />
-          </a>
-
-          {entry.docs_url ? (
+          <span className="inline-flex items-center gap-1">
             <a
-              className="inline-flex items-center gap-1 underline"
-              href={entry.docs_url}
+              className="inline-flex items-center gap-1 font-mono underline"
+              href={`${entry.repo.replace(/\.git$/, "")}/tree/${entry.sha}`}
               target="_blank"
               rel="noreferrer"
             >
-              docs
+              {entry.sha_short}
               <ExternalLink className="h-3 w-3 opacity-65" />
             </a>
+            <CopyLinkButton value={`${entry.repo.replace(/\.git$/, "")}/tree/${entry.sha}`} />
+          </span>
+
+          {entry.docs_url ? (
+            <span className="inline-flex items-center gap-1">
+              <a
+                className="inline-flex items-center gap-1 underline"
+                href={entry.docs_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                docs
+                <ExternalLink className="h-3 w-3 opacity-65" />
+              </a>
+              <CopyLinkButton value={entry.docs_url} />
+            </span>
           ) : null}
 
           {entry.requires_sci ? (

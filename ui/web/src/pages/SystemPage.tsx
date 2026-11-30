@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@sci/ui/ui/components/badge";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { Button } from "@sci/ui/ui/components/button";
 import { Spinner } from "@sci/ui/ui/components/spinner";
 import { H2 } from "@sci/ui/ui/components/typography/h2";
@@ -1048,14 +1049,17 @@ export default function SystemPage() {
                   inference provider: {portal.provider}
                 </span>
               )}
-              <a
-                href={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"}
-                target="_blank"
-                rel="noreferrer"
-                className="ml-auto text-xs text-primary underline"
-              >
-                Manage subscription
-              </a>
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <a
+                  href={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-primary underline"
+                >
+                  Manage subscription
+                </a>
+                <CopyLinkButton value={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"} />
+              </span>
             </div>
             {portal?.features && portal.features.length > 0 && (
               <div className="flex flex-col gap-1 border-t border-border pt-3">

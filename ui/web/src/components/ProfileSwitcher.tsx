@@ -71,7 +71,7 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
     <div
       ref={container}
       className={cn(
-        "relative flex items-center gap-2 border-b border-current/10 px-3 py-2",
+        "relative flex items-center gap-2 rounded-lg border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-2.5 py-1",
         collapsed && "lg:justify-center lg:px-0",
       )}
       title={managingLabel}
@@ -79,7 +79,7 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
       <Users
         className={cn(
           "h-3.5 w-3.5 shrink-0",
-          isOther ? "text-primary" : "text-text-tertiary",
+          isOther ? "text-[var(--boltz-purple-soft)]" : "text-[var(--boltz-text)]",
         )}
       />
 
@@ -87,12 +87,12 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
         className={cn(
           "min-w-0 flex-1",
           collapsed && "lg:hidden",
-          "[&_button]:h-7 [&_button]:border-border [&_button]:bg-background [&_button]:px-2 [&_button]:text-xs",
-          "[&_button]:font-sans [&_button]:normal-case [&_button]:tracking-normal",
+          "[&_button]:h-6 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[11.5px] [&_button]:font-medium",
+          "[&_button]:font-sans [&_button]:normal-case [&_button]:tracking-normal [&_button]:text-[var(--boltz-text-secondary)]",
           "[&_[role=listbox]>div]:font-sans [&_[role=listbox]>div]:text-xs",
           "[&_[role=listbox]>div]:normal-case [&_[role=listbox]>div]:tracking-normal",
           isOther &&
-            "[&_button]:border-primary/40 [&_button]:text-primary",
+            "[&_button]:text-[var(--boltz-purple-soft)]",
         )}
         id="sci-profile-switcher"
         onValueChange={setProfile}
