@@ -2025,3 +2025,197 @@ Reference only; use current user inputs and upload references.
 Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## ANARCI
+
+ANARCI identifies antibody and T-cell receptor variable domains in amino acid sequences and assigns standardized residue numbering, receptor chain types and species classifications. It can also find the closest supported V- and J-germline sequences. Use it to locate and compare antibody regions consistently, prepare sequences for CDR analysis, classify mixed sequence collections or number many sequences before downstream design work. Supply sequences directly or upload a FASTA or CSV file. The selected numbering scheme controls the numbering convention; IMGT and AHo also support T-cell receptor numbering in the bundled implementation.
+
+[Product description and result interpretation](../upstream-tools-guide.md#anarci)
+
+Exact job name: `anarci_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `sequences` | array | no / mode-dependent | value | Direct list of antibody or T-cell receptor amino acid sequences. Supply this field or input_path, exclusively. Each sequence must be nonempty and contain only the 20 canonical amino acid letters; lowercase letters are normalized to uppercase. Repeated identical sequences are allowed. No explicit sequence-length or sequence-count ceiling is set by the wrapper. |
+| `input_path` | string | no / mode-dependent | file | Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading. |
+| `scheme` | string | no / mode-dependent | value | Residue-numbering convention used in the output. IMGT, Kabat, Chothia, Martin, AHo and Wolfguy are exposed using the listed lowercase spellings. In the bundled native implementation, T-cell receptor numbering is supported with IMGT or AHo; the other schemes restrict processing to immunoglobulin chains. |
+| `restrict` | array | no / mode-dependent | value | Limits receptor classes recognized by the native program. ig means immunoglobulin heavy/kappa/lambda; tr means T-cell receptor chains; heavy means H; light means K/L. H, K, L, A and B select the corresponding chain classes directly. Omit to use the native unrestricted class set, subject to the numbering scheme. Supply distinct values when using a list. |
+| `assign_germline` | boolean | no / mode-dependent | value | When true, reports the closest available V- and J-germline sequences and sequence identities for recognized domains. When false, numbering and receptor classification still run without this extra germline assignment. |
+| `use_species` | string | no / mode-dependent | value | Restricts germline assignment to one supported species. The bundled germline reference accepts human, mouse, rat, rabbit, rhesus, pig, alpaca and cow. When omitted, the native CLI considers human and mouse for germline assignment. This setting is most relevant with assign_germline=true. |
+| `bit_score_threshold` | integer | no / mode-dependent | value | Minimum HMM alignment bit score used by native ANARCI to accept a domain hit. Raising it makes hit acceptance more stringent and may reduce the number of recognized domains; lowering it permits weaker matches. The wrapper does not impose an explicit numeric minimum or maximum. |
+| `ncpu` | integer | no / mode-dependent | value | Number of CPU worker processes used for numbering. The current platform wrapper permits one to four processes. This CPU-only tool does not require a GPU. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sequences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[ACDEFGHIKLMNPQRSTVWYacdefghiklmnpqrstvwy]+$"
+      },
+      "minItems": 1,
+      "description": "Direct list of antibody or T-cell receptor amino acid sequences. Supply this field or input_path, exclusively. Each sequence must be nonempty and contain only the 20 canonical amino acid letters; lowercase letters are normalized to uppercase. Repeated identical sequences are allowed. No explicit sequence-length or sequence-count ceiling is set by the wrapper.",
+      "x-input-kind": "value"
+    },
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading.",
+      "x-input-kind": "file",
+      "minLength": 1
+    },
+    "scheme": {
+      "type": "string",
+      "description": "Residue-numbering convention used in the output. IMGT, Kabat, Chothia, Martin, AHo and Wolfguy are exposed using the listed lowercase spellings. In the bundled native implementation, T-cell receptor numbering is supported with IMGT or AHo; the other schemes restrict processing to immunoglobulin chains.",
+      "x-input-kind": "value",
+      "default": "imgt",
+      "enum": [
+        "imgt",
+        "kabat",
+        "chothia",
+        "martin",
+        "aho",
+        "wolfguy"
+      ]
+    },
+    "restrict": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "ig",
+          "tr",
+          "heavy",
+          "light",
+          "H",
+          "K",
+          "L",
+          "A",
+          "B"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Limits receptor classes recognized by the native program. ig means immunoglobulin heavy/kappa/lambda; tr means T-cell receptor chains; heavy means H; light means K/L. H, K, L, A and B select the corresponding chain classes directly. Omit to use the native unrestricted class set, subject to the numbering scheme. Supply distinct values when using a list.",
+      "x-input-kind": "value"
+    },
+    "assign_germline": {
+      "type": "boolean",
+      "description": "When true, reports the closest available V- and J-germline sequences and sequence identities for recognized domains. When false, numbering and receptor classification still run without this extra germline assignment.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_species": {
+      "type": "string",
+      "description": "Restricts germline assignment to one supported species. The bundled germline reference accepts human, mouse, rat, rabbit, rhesus, pig, alpaca and cow. When omitted, the native CLI considers human and mouse for germline assignment. This setting is most relevant with assign_germline=true.",
+      "x-input-kind": "value",
+      "enum": [
+        "human",
+        "mouse",
+        "rat",
+        "rabbit",
+        "rhesus",
+        "pig",
+        "alpaca",
+        "cow"
+      ]
+    },
+    "bit_score_threshold": {
+      "type": "integer",
+      "description": "Minimum HMM alignment bit score used by native ANARCI to accept a domain hit. Raising it makes hit acceptance more stringent and may reduce the number of recognized domains; lowering it permits weaker matches. The wrapper does not impose an explicit numeric minimum or maximum.",
+      "x-input-kind": "value",
+      "default": 80
+    },
+    "ncpu": {
+      "type": "integer",
+      "description": "Number of CPU worker processes used for numbering. The current platform wrapper permits one to four processes. This CPU-only tool does not require a GPU.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 4
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "sequences"
+      ],
+      "not": {
+        "required": [
+          "input_path"
+        ]
+      }
+    },
+    {
+      "required": [
+        "input_path"
+      ],
+      "not": {
+        "required": [
+          "sequences"
+        ]
+      }
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "anarci_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading.",
+    "formats": [
+      "csv",
+      "fasta"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "ncpu": {
+      "minimum": 1,
+      "maximum": 4
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.

@@ -30,7 +30,12 @@
         "antibody rfd3",
         "antibmpnn",
         "structure conditioned antibody design",
-        "antibody sequence redesign"
+        "antibody sequence redesign",
+        "abflow",
+        "antibody CDR flow matching",
+        "diffab",
+        "antigen specific antibody design",
+        "antibody CDR diffusion"
       ]
     },
     {
@@ -84,7 +89,11 @@
         "boltzgen",
         "pxdesign",
         "ppi flow",
-        "protein generation"
+        "protein generation",
+        "BindCraft2",
+        "protein binder design campaign",
+        "RFD4 Proteina",
+        "antibody conditioned generation"
       ]
     },
     {
@@ -116,7 +125,13 @@
         "boltz 2",
         "ipsae",
         "interface pae scoring",
-        "protein interaction scoring"
+        "protein interaction scoring",
+        "Mol-1",
+        "OpenDDE",
+        "Protenix v1",
+        "PathFold",
+        "protein folding pathway",
+        "folding intermediate prediction"
       ]
     },
     {
@@ -160,7 +175,10 @@
         "prodigy",
         "catalytic geometry",
         "MolProbity",
-        "structure quality"
+        "structure quality",
+        "ANARCI",
+        "T cell receptor numbering",
+        "sequence numbering"
       ]
     },
     {
@@ -708,68 +726,59 @@
       "module_id": "protein-property-prediction",
       "status": "active",
       "source": "modules/protein-property-prediction.md",
-      "description": "Antibody Property Prediction",
+      "description": "Run selected antibody property analyses on paired heavy- and light-chain sequences. Available task identifiers documented for the Antibody properties area are BioPhi Sapiens, DeepSP, DeepStabP, DeepViscosity, Heavy-Light Pairing and PolyXpert.",
       "execution_blocked": false,
       "request_schema": {
         "type": "object",
         "properties": {
           "dataPath": {
-            "description": "S3 path to CSV (upload first)",
+            "description": "Uploaded CSV storage path. The current form specifies Heavy_chain and Light_chain columns.",
             "type": "string",
+            "minLength": 1,
             "x-input-kind": "file"
           },
-          "scheme": {
-            "description": "Conditionally required: numbering scheme (e.g. imgt/kabat/chothia) when property_name includes CDR_Prediction",
-            "type": "string",
-            "x-input-kind": "value"
-          },
-          "property_name": {
-            "description": "One or more exact backend property identifiers",
+          "tools": {
+            "description": "One or more task identifiers selected in the Antibody Property Prediction form.",
             "type": "array",
-            "items": {
-              "enum": [
-                "Thermal_Stability_Protbert",
-                "Thermal_Stability_ESM",
-                "Solubility_ESM",
-                "CDR_Prediction"
-              ],
-              "type": "string"
-            },
+            "minItems": 1,
+            "uniqueItems": true,
             "x-input-kind": "value",
-            "minItems": 1
+            "items": {
+              "type": "string",
+              "enum": [
+                "biophi_sapiens",
+                "deepsp_descriptors",
+                "deepstabp_prediction",
+                "deepviscosity",
+                "heavy_light_pairing",
+                "polyxpert"
+              ]
+            }
           }
         },
         "required": [
           "dataPath",
-          "property_name"
+          "tools"
         ],
-        "additionalProperties": true,
-        "if": {
-          "$comment": "A selection contains CDR_Prediction when not every item excludes it. Uses the validator's existing JSON Schema keywords.",
-          "required": [
-            "property_name"
-          ],
-          "properties": {
-            "property_name": {
-              "type": "array",
-              "not": {
-                "items": {
-                  "not": {
-                    "const": "CDR_Prediction"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "then": {
-          "required": [
-            "scheme"
-          ]
-        }
+        "additionalProperties": false
       },
-      "review_notes": [],
-      "examples": [],
+      "review_notes": [
+        "The screenshot confirms biophi_sapiens and deepsp_descriptors as tool IDs. The other Antibody properties choices use the TASK_NAME values from the supplied tool handoffs (deepstabp_prediction, deepviscosity, heavy_light_pairing, polyxpert); their option IDs are inferred from the matching convention. Aggrescan3D is excluded because its handoff places it under Toolbox and it accepts structures, not paired-sequence CSVs.",
+        "The current combined form says Heavy_chain and Light_chain. Supplied standalone worker notes have differing CSV headers (BioPhi and several other workers: heavy_chains/light_chains; DeepSP: Name, Heavy_Chain, Light_Chain). Use the combined form headers unless the live validator returns a specific header error; do not assume automatic normalization."
+      ],
+      "examples": [
+        {
+          "job_name": "Antibody_Prediction",
+          "experimentName": "prime",
+          "experimentData": {
+            "dataPath": "<uploaded CSV storage path>",
+            "tools": [
+              "biophi_sapiens",
+              "deepsp_descriptors"
+            ]
+          }
+        }
+      ],
       "submission": {
         "wire_job_name": "Antibody_Prediction",
         "experiment_name_required": false,
@@ -787,36 +796,36 @@
         }
       ],
       "public_documentation": {
-        "public_description": "Predict selected antibody sequence properties and annotate complementarity-determining regions from paired heavy- and light-chain sequences. Available analyses include ProtBERT/ESM thermal-stability models, ESM solubility prediction and CDR identification under a selected numbering scheme.",
-        "public_results": "A CSV with per-antibody property predictions or heavy/light CDR annotations for the selected analyses. Scores are model estimates and should be interpreted in the context of the selected model.",
+        "public_description": "Run selected antibody property analyses from paired heavy- and light-chain sequences. Documented choices include BioPhi Sapiens humanization, DeepSP developability descriptors, DeepStabP thermal stability, DeepViscosity, Heavy-Light Pairing and PolyXpert polyreactivity.",
+        "public_results": "The selected worker appends its reported outputs to the input data: BioPhi humanized sequences/scores/mutation counts; DeepSP aggregation and charge descriptors; DeepStabP melting-temperature prediction; DeepViscosity class probabilities; Heavy-Light Pairing scores; or PolyXpert class probabilities. Inspect returned artifacts to verify each selected result.",
         "fields": [
           {
             "name": "job_name",
             "type": "string",
             "required": "Required",
             "input_kind": "envelope",
-            "description": "Tool identifier: Antibody_Prediction. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user."
+            "description": "Exact routing name: Antibody_Prediction."
+          },
+          {
+            "name": "experimentName",
+            "type": "string",
+            "required": "Required by the Node API envelope",
+            "input_kind": "envelope",
+            "description": "Experiment label; use the user-supplied label or let the SCI connector generate one."
           },
           {
             "name": "dataPath",
             "type": "string",
             "required": "Required",
             "input_kind": "file",
-            "description": "CSV containing Heavy_chain and Light_chain columns, with one paired antibody per row. Include seq_id when selecting Solubility_ESM. Column matching is case-insensitive; avoid surrounding spaces in headers."
+            "description": "Uploaded CSV storage path. The current form says the CSV contains Heavy_chain and Light_chain columns."
           },
           {
-            "name": "property_name",
-            "type": "array",
-            "required": "Required",
+            "name": "tools",
+            "type": "array of strings",
+            "required": "Required; non-empty",
             "input_kind": "value",
-            "description": "Analysis to perform: Thermal_Stability_Protbert, Thermal_Stability_ESM, Solubility_ESM or CDR_Prediction. Choose the model appropriate to the property of interest. Antigen_Antibody_binding is not available as a verified analysis through this interface. For API requests, send a non-empty JSON array of model names, such as [\"Solubility_ESM\"], even when selecting one model."
-          },
-          {
-            "name": "scheme",
-            "type": "string",
-            "required": "Required",
-            "input_kind": "value",
-            "description": "Antibody numbering convention for CDR identification: kabat, imgt or chothia. Supply the desired convention explicitly when requesting CDR_Prediction."
+            "description": "Choose one or more documented Antibody properties task IDs: biophi_sapiens, deepsp_descriptors, deepstabp_prediction, deepviscosity, heavy_light_pairing, polyxpert."
           }
         ]
       }
@@ -13007,6 +13016,1306 @@
         "outputs_verified": false,
         "csv_mode_verified": false
       }
+    },
+    "abflow_agent": {
+      "display_name": "AbFlow",
+      "job_name": "abflow_agent",
+      "aliases": [
+        "AbFlow",
+        "abflow_agent"
+      ],
+      "module_id": "protein-target-aware-antibody",
+      "status": "active",
+      "source": "modules/protein-target-aware-antibody.md",
+      "description": "AbFlow generates antibody CDR amino acid sequences and matching three-dimensional structures within a supplied antibody-antigen complex. Use it when you already have an antibody bound to a target and want to explore alternative binding-loop designs while retaining the supplied complex as the structural context. Its released model options cover paratope-centric design, multiple-CDR design and structure prediction; the selected checkpoint determines which regions are modeled. The current interface requires an IMGT-numbered PDB and explicit, distinct heavy-chain, light-chain and antigen-chain identifiers. Results include generated complexes, reference structures and a summary identifying the designed region.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of an IMGT-numbered antibody-antigen complex in PDB format. The structure must contain the heavy chain, light chain and all antigen chains named in the other fields, with a usable antibody-antigen interface for surface preparation.",
+            "x-input-kind": "file"
+          },
+          "heavy_chain": {
+            "type": "string",
+            "description": "Heavy-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the light-chain and antigen identifiers.",
+            "x-input-kind": "value",
+            "pattern": "^[A-Za-z0-9]$",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "light_chain": {
+            "type": "string",
+            "description": "Light-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the heavy-chain and antigen identifiers. This interface requires both antibody chains.",
+            "x-input-kind": "value",
+            "pattern": "^[A-Za-z0-9]$",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "antigen_chains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]$"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Nonempty list of distinct antigen-chain identifiers in the input PDB. Each identifier must be one ASCII letter or digit and must exist in the structure. Antigen identifiers cannot overlap either antibody-chain identifier.",
+            "x-input-kind": "value"
+          },
+          "surf_file": {
+            "type": "string",
+            "description": "Uploaded storage key of a trusted AbFlow-compatible surface pickle. It must contain a dictionary under key 0000, with nonempty residue-indexed surface arrays of shape [points, 3] and finite coordinates. When omitted, the wrapper computes the epitope surface from the submitted complex using MSMS.",
+            "x-input-kind": "file"
+          },
+          "model": {
+            "type": "string",
+            "description": "Selects a released AbFlow checkpoint: paratope_centric_design for paratope-centric antibody design, multi_cdr_design for the released multi-CDR design model, or structure_prediction for the released complex-structure prediction model. The selected model determines its region mask and scientific behavior; there is no separate cdrs override in this interface.",
+            "x-input-kind": "value",
+            "default": "paratope_centric_design",
+            "enum": [
+              "paratope_centric_design",
+              "multi_cdr_design",
+              "structure_prediction"
+            ]
+          },
+          "num_samples": {
+            "type": "integer",
+            "description": "Number of independently generated samples requested from this input complex. The wrapper prepares one native example per sample and expects that many generated PDB files. This controls total designs, while batch_size controls how many are processed together.",
+            "x-input-kind": "value",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "batch_size": {
+            "type": "integer",
+            "description": "Maximum number of prepared examples processed together in one native inference batch. Larger batches can require more GPU and host memory. This does not change the requested total num_samples.",
+            "x-input-kind": "value",
+            "default": 32,
+            "minimum": 1,
+            "maximum": 64
+          },
+          "num_workers": {
+            "type": "integer",
+            "description": "Number of native data-loader worker processes. Zero uses the main process for loading and can be convenient for small jobs; larger values parallelize loading but consume additional CPU and memory.",
+            "x-input-kind": "value",
+            "default": 4,
+            "minimum": 0,
+            "maximum": 16
+          }
+        },
+        "required": [
+          "input_path",
+          "heavy_chain",
+          "light_chain",
+          "antigen_chains"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "abflow_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#abflow",
+      "upstream_repository": "https://github.com/WangWenda87/AbFlow",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "anarci_agent": {
+      "display_name": "ANARCI",
+      "job_name": "anarci_agent",
+      "aliases": [
+        "ANARCI",
+        "anarci_agent"
+      ],
+      "module_id": "protein-toolbox",
+      "status": "active",
+      "source": "modules/protein-toolbox.md",
+      "description": "ANARCI identifies antibody and T-cell receptor variable domains in amino acid sequences and assigns standardized residue numbering, receptor chain types and species classifications. It can also find the closest supported V- and J-germline sequences. Use it to locate and compare antibody regions consistently, prepare sequences for CDR analysis, classify mixed sequence collections or number many sequences before downstream design work. Supply sequences directly or upload a FASTA or CSV file. The selected numbering scheme controls the numbering convention; IMGT and AHo also support T-cell receptor numbering in the bundled implementation.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "sequences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[ACDEFGHIKLMNPQRSTVWYacdefghiklmnpqrstvwy]+$"
+            },
+            "minItems": 1,
+            "description": "Direct list of antibody or T-cell receptor amino acid sequences. Supply this field or input_path, exclusively. Each sequence must be nonempty and contain only the 20 canonical amino acid letters; lowercase letters are normalized to uppercase. Repeated identical sequences are allowed. No explicit sequence-length or sequence-count ceiling is set by the wrapper.",
+            "x-input-kind": "value"
+          },
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading.",
+            "x-input-kind": "file",
+            "minLength": 1
+          },
+          "scheme": {
+            "type": "string",
+            "description": "Residue-numbering convention used in the output. IMGT, Kabat, Chothia, Martin, AHo and Wolfguy are exposed using the listed lowercase spellings. In the bundled native implementation, T-cell receptor numbering is supported with IMGT or AHo; the other schemes restrict processing to immunoglobulin chains.",
+            "x-input-kind": "value",
+            "default": "imgt",
+            "enum": [
+              "imgt",
+              "kabat",
+              "chothia",
+              "martin",
+              "aho",
+              "wolfguy"
+            ]
+          },
+          "restrict": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ig",
+                "tr",
+                "heavy",
+                "light",
+                "H",
+                "K",
+                "L",
+                "A",
+                "B"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Limits receptor classes recognized by the native program. ig means immunoglobulin heavy/kappa/lambda; tr means T-cell receptor chains; heavy means H; light means K/L. H, K, L, A and B select the corresponding chain classes directly. Omit to use the native unrestricted class set, subject to the numbering scheme. Supply distinct values when using a list.",
+            "x-input-kind": "value"
+          },
+          "assign_germline": {
+            "type": "boolean",
+            "description": "When true, reports the closest available V- and J-germline sequences and sequence identities for recognized domains. When false, numbering and receptor classification still run without this extra germline assignment.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "use_species": {
+            "type": "string",
+            "description": "Restricts germline assignment to one supported species. The bundled germline reference accepts human, mouse, rat, rabbit, rhesus, pig, alpaca and cow. When omitted, the native CLI considers human and mouse for germline assignment. This setting is most relevant with assign_germline=true.",
+            "x-input-kind": "value",
+            "enum": [
+              "human",
+              "mouse",
+              "rat",
+              "rabbit",
+              "rhesus",
+              "pig",
+              "alpaca",
+              "cow"
+            ]
+          },
+          "bit_score_threshold": {
+            "type": "integer",
+            "description": "Minimum HMM alignment bit score used by native ANARCI to accept a domain hit. Raising it makes hit acceptance more stringent and may reduce the number of recognized domains; lowering it permits weaker matches. The wrapper does not impose an explicit numeric minimum or maximum.",
+            "x-input-kind": "value",
+            "default": 80
+          },
+          "ncpu": {
+            "type": "integer",
+            "description": "Number of CPU worker processes used for numbering. The current platform wrapper permits one to four processes. This CPU-only tool does not require a GPU.",
+            "x-input-kind": "value",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "sequences"
+            ],
+            "not": {
+              "required": [
+                "input_path"
+              ]
+            }
+          },
+          {
+            "required": [
+              "input_path"
+            ],
+            "not": {
+              "required": [
+                "sequences"
+              ]
+            }
+          }
+        ]
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "anarci_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#anarci",
+      "upstream_repository": "https://github.com/oxpig/ANARCI",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "bindcraft2_agent": {
+      "display_name": "BindCraft2",
+      "job_name": "bindcraft2_agent",
+      "aliases": [
+        "BindCraft2",
+        "bindcraft2_agent"
+      ],
+      "module_id": "protein-generative-design",
+      "status": "active",
+      "source": "modules/protein-generative-design.md",
+      "description": "BindCraft2 designs protein binders against one or more supplied targets using AlphaFold2-guided sequence optimization, ProteinMPNN sequence redesign and native structural filtering. Use it when you have a target and want to search for new binder candidates, choose a binder format or length, and evaluate candidates within one configured design campaign. A native campaign settings file defines the targets, design stages and filters, while the platform accepts uploaded target files and selected overrides. The final-design count is an acceptance goal, and the trajectory count limits search attempts; a completed campaign can produce reports with zero accepted binders when its candidates do not pass.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "settings_path": {
+            "type": "string",
+            "description": "Uploaded storage key of the native BindCraft2 campaign settings file. It defines the campaign, target entries, design stages and native filtering settings. Its targets array must contain exactly one entry for every target_paths item, in the same order. Additional native campaign settings belong inside this file rather than as unrecognized top-level wrapper fields.",
+            "x-input-kind": "file"
+          },
+          "target_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Nonempty list of distinct uploaded target-file keys. Accepted suffixes are .pdb, .cif, .fasta and .fa, with suffix matching case-insensitive. Each file corresponds to the targets entry at the same position in the campaign settings file; the wrapper downloads each file and rewrites that entry's target_path. There is no fixed two-target limit or explicit wrapper maximum target count.",
+            "x-input-kind": "file"
+          },
+          "scaffold_path": {
+            "type": "string",
+            "description": "Uploaded storage key of an external binder-scaffold structure, staged locally as scaffold.pdb. Supply it when the selected native campaign or antibody modality requires an external scaffold. A nonempty binder_scaffold path in the campaign settings file must be supplied through this field, so the wrapper can download the structure.",
+            "x-input-kind": "file"
+          },
+          "modality": {
+            "type": "string",
+            "description": "Overrides the campaign's native modality preset using one of the listed exact values. Formats include a general binder, VHH, scFv, Fab, ARP and the other exposed native modalities. Each format can have its own input and scaffold requirements. When omitted, the campaign settings file retains control of the modality.",
+            "x-input-kind": "value",
+            "enum": [
+              "binder",
+              "VHH",
+              "scFv",
+              "Fab",
+              "ARP",
+              "peptide",
+              "cyclic_peptide",
+              "large_binder",
+              "multidomain",
+              "homo_oligomer",
+              "induced_fit",
+              "fold_switch"
+            ]
+          },
+          "number_of_final_designs": {
+            "type": "integer",
+            "description": "Target number of accepted designs requested from the campaign. It counts designs that pass native acceptance filters, not raw trajectory attempts. When omitted, the campaign setting or native preset is retained. Reaching max_trajectories first can end the search with fewer accepted designs, including zero.",
+            "x-input-kind": "value",
+            "minimum": 1
+          },
+          "max_trajectories": {
+            "type": "integer",
+            "description": "Maximum number of design-trajectory attempts allowed for the campaign. It bounds search effort and is separate from the accepted-design goal. Raising it permits more attempts but does not relax filters or guarantee a passing binder. When omitted, the native campaign value is retained.",
+            "x-input-kind": "value",
+            "minimum": 1
+          },
+          "campaign_seed": {
+            "type": "integer",
+            "description": "Nonnegative seed used for native campaign randomization. Supply it to choose a repeatable sampling setup; omitted uses the campaign or native preset value. The wrapper sets no explicit upper bound for this field.",
+            "x-input-kind": "value",
+            "minimum": 0
+          },
+          "binder_lengths": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "description": "Binder residue counts to use instead of the campaign setting. Supply one integer such as [80] for a fixed length, or two strictly increasing distinct integers such as [60, 100] for a native minimum/maximum range. Every item must be at least one. The list must contain exactly one or two items; usable biological ranges still depend on the selected modality.",
+            "x-input-kind": "value",
+            "maxItems": 2,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "settings_path",
+          "target_paths"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "bindcraft2_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#bindcraft2",
+      "upstream_repository": "https://github.com/PacesaLab/BindCraft2",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "diffab_agent": {
+      "display_name": "DiffAb",
+      "job_name": "diffab_agent",
+      "aliases": [
+        "DiffAb",
+        "diffab_agent"
+      ],
+      "module_id": "protein-target-aware-antibody",
+      "status": "active",
+      "source": "modules/protein-target-aware-antibody.md",
+      "description": "DiffAb uses a diffusion model to generate or refine antibody CDR sequences and structures within a supplied antibody-antigen complex. Use it to redesign a specific loop, jointly redesign several CDRs, sample alternative structures for an existing sequence or design sequences on a fixed loop backbone. The configuration selects the released sampling mode and checkpoint, and the CDR list selects the regions to process. The supplied framework and antigen provide structural context. Results include generated PDB structures, reference structures and metadata identifying the selected CDR variants, so candidates can be compared with the reference.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of an antibody-antigen PDB complex. The wrapper downloads it and, by default, lets native DiffAb identify and Chothia-renumber antibody chains. Supply a correctly Chothia-numbered structure when no_renumber=true.",
+            "x-input-kind": "file"
+          },
+          "heavy": {
+            "type": "string",
+            "description": "Explicit heavy-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least heavy or light must be provided when no_renumber=true, and heavy and light must differ if both are supplied.",
+            "x-input-kind": "value",
+            "pattern": "^[A-Za-z0-9]$",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "light": {
+            "type": "string",
+            "description": "Explicit light-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least light or heavy must be provided when no_renumber=true, and the two identifiers must differ if both are supplied.",
+            "x-input-kind": "value",
+            "pattern": "^[A-Za-z0-9]$",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "config": {
+            "type": "string",
+            "description": "Released sampling configuration. codesign_single designs individual selected CDR variants; codesign_multicdrs jointly designs selected CDRs; abopt_singlecdr performs native optimization of individual CDRs; fixbb designs CDR sequence on a fixed backbone; strpred predicts CDR structure while retaining sequence. The choice determines the checkpoint and native sampling settings.",
+            "x-input-kind": "value",
+            "default": "codesign_single",
+            "enum": [
+              "codesign_single",
+              "codesign_multicdrs",
+              "abopt_singlecdr",
+              "fixbb",
+              "strpred"
+            ]
+          },
+          "num_samples": {
+            "type": "integer",
+            "description": "Number of generated samples for each selected native design variant. This is not necessarily the total number of output PDBs: individual-CDR configurations may produce one variant per selected CDR, and optimization configurations can create several variants. Each variant is expected to contain this many generated samples.",
+            "x-input-kind": "value",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 500
+          },
+          "batch_size": {
+            "type": "integer",
+            "description": "Maximum number of samples evaluated together in a native inference batch. It affects GPU and host memory requirements and throughput, while num_samples controls the count requested for each variant.",
+            "x-input-kind": "value",
+            "default": 16,
+            "minimum": 1,
+            "maximum": 64
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Random seed overriding the selected native configuration's seed. When omitted, the bundled sampling YAML retains its own seed; the currently shipped configurations use 2022. Reproducibility also depends on device and numerical kernels.",
+            "x-input-kind": "value",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "no_renumber": {
+            "type": "boolean",
+            "description": "When true, skips native ANARCI/Chothia renumbering and requires at least one explicit antibody chain identifier plus an already correctly numbered input. Keep false for automatic native preprocessing of the submitted complex.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "cdrs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "H_CDR1",
+                "H_CDR2",
+                "H_CDR3",
+                "L_CDR1",
+                "L_CDR2",
+                "L_CDR3"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Distinct CDR names to process. Choose any nonempty subset of H_CDR1, H_CDR2, H_CDR3, L_CDR1, L_CDR2 and L_CDR3. Each requested region must exist in the input antibody. Omit to retain the selected YAML's CDR list; single-CDR modes can create separate output variants for different chosen regions.",
+            "x-input-kind": "value"
+          },
+          "optimize_steps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "minItems": 1,
+            "description": "Distinct native optimization step values for abopt_singlecdr. Every value must be between one and 100 inclusive. The native optimization workflow can create a design variant for each selected CDR and step value. Omit to retain the bundled optimization schedule [1, 2, 4, 8, 16, 32, 64]. This field is intended for abopt_singlecdr; other configurations may not use it.",
+            "x-input-kind": "value"
+          }
+        },
+        "required": [
+          "input_path"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "no_renumber": {
+                  "const": true
+                }
+              },
+              "required": [
+                "no_renumber"
+              ]
+            },
+            "then": {
+              "anyOf": [
+                {
+                  "required": [
+                    "heavy"
+                  ]
+                },
+                {
+                  "required": [
+                    "light"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "diffab_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#diffab",
+      "upstream_repository": "https://github.com/luost26/diffab",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "mol1_agent": {
+      "display_name": "Mol-1",
+      "job_name": "mol1_agent",
+      "aliases": [
+        "Mol-1",
+        "mol1_agent"
+      ],
+      "module_id": "protein-structure-prediction",
+      "status": "active",
+      "source": "modules/protein-structure-prediction.md",
+      "description": "Mol-1 predicts all-atom three-dimensional structures and confidence scores for molecular systems described by protein, nucleic-acid and ligand inputs in its native input format. Use it when the molecular identities are already known and you need a structural model of a protein or assembled biomolecular complex, or want to compare candidate structural arrangements. It supports repeated sampling with different random seeds and optional prepared alignment or template features. The current Docker interface uses the released mol-1-base model and returns predicted CIF structures with confidence and ranking metadata. The number of samples, diffusion steps and recycling cycles control the computational sampling budget.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+            "x-input-kind": "file"
+          },
+          "features_zip": {
+            "type": "string",
+            "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+            "x-input-kind": "file"
+          },
+          "model_name": {
+            "type": "string",
+            "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+            "x-input-kind": "value",
+            "default": "mol-1-base",
+            "enum": [
+              "mol-1-base"
+            ]
+          },
+          "seeds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "minItems": 1,
+            "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+            "x-input-kind": "value",
+            "default": [
+              101
+            ]
+          },
+          "cycle": {
+            "type": "integer",
+            "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+            "x-input-kind": "value",
+            "default": 20,
+            "minimum": 1
+          },
+          "step": {
+            "type": "integer",
+            "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+            "x-input-kind": "value",
+            "default": 200,
+            "minimum": 1
+          },
+          "sample": {
+            "type": "integer",
+            "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+            "x-input-kind": "value",
+            "default": 5,
+            "minimum": 1
+          },
+          "dtype": {
+            "type": "string",
+            "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+            "x-input-kind": "value",
+            "default": "bf16",
+            "enum": [
+              "bf16",
+              "fp32"
+            ]
+          },
+          "use_msa": {
+            "type": "boolean",
+            "description": "Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "use_template": {
+            "type": "boolean",
+            "description": "Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "use_rna_msa": {
+            "type": "boolean",
+            "description": "Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "trimul_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "triatt_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "device": {
+            "type": "string",
+            "description": "Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "cuda",
+              "cpu"
+            ]
+          },
+          "enable_fusion": {
+            "type": "boolean",
+            "description": "Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "enable_tf32": {
+            "type": "boolean",
+            "description": "Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted.",
+            "x-input-kind": "value",
+            "default": false
+          }
+        },
+        "required": [
+          "input_path"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "mol1_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#mol-1",
+      "upstream_repository": "https://github.com/molence/Mol-1",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "opendde_agent": {
+      "display_name": "OpenDDE",
+      "job_name": "opendde_agent",
+      "aliases": [
+        "OpenDDE",
+        "opendde_agent"
+      ],
+      "module_id": "protein-structure-prediction",
+      "status": "active",
+      "source": "modules/protein-structure-prediction.md",
+      "description": "OpenDDE predicts all-atom structures of biomolecular systems, including antibody-antigen complexes, and reports local, overall and interface confidence where applicable. Use it to model a prepared molecular system or assess candidate complex arrangements, choosing either the general checkpoint or the antibody-antigen checkpoint for the intended system. The current platform interface accepts native prediction input, optional prepared feature files, sampling controls and an optional attention-memory chunk size. Its outputs include atomic CIF coordinates, summary confidence scores and, when emitted by the native runner, detailed predicted-error and contact arrays. Advanced upstream guidance flags are not additional top-level parameters in this Docker interface.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+            "x-input-kind": "file"
+          },
+          "features_zip": {
+            "type": "string",
+            "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+            "x-input-kind": "file"
+          },
+          "model_name": {
+            "type": "string",
+            "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+            "x-input-kind": "value",
+            "default": "opendde_v1",
+            "enum": [
+              "opendde_v1"
+            ]
+          },
+          "seeds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "minItems": 1,
+            "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+            "x-input-kind": "value"
+          },
+          "cycle": {
+            "type": "integer",
+            "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+            "x-input-kind": "value",
+            "default": 10,
+            "minimum": 1
+          },
+          "step": {
+            "type": "integer",
+            "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+            "x-input-kind": "value",
+            "default": 200,
+            "minimum": 1
+          },
+          "sample": {
+            "type": "integer",
+            "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+            "x-input-kind": "value",
+            "default": 5,
+            "minimum": 1
+          },
+          "dtype": {
+            "type": "string",
+            "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+            "x-input-kind": "value",
+            "default": "bf16",
+            "enum": [
+              "bf16",
+              "fp32"
+            ]
+          },
+          "use_msa": {
+            "type": "boolean",
+            "description": "Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "use_template": {
+            "type": "boolean",
+            "description": "Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "use_rna_msa": {
+            "type": "boolean",
+            "description": "Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "trimul_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "triatt_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "device": {
+            "type": "string",
+            "description": "Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda.",
+            "x-input-kind": "value",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "cuda",
+              "cpu"
+            ]
+          },
+          "enable_fusion": {
+            "type": "boolean",
+            "description": "Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "enable_tf32": {
+            "type": "boolean",
+            "description": "Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "checkpoint_variant": {
+            "type": "string",
+            "description": "Chooses opendde.pt with general or opendde_abag.pt with antibody_antigen. The general model is for general biomolecular prediction, while antibody_antigen selects the released antibody-antigen-tuned weights. This changes the checkpoint variant while model_name remains opendde_v1.",
+            "x-input-kind": "value",
+            "default": "general",
+            "enum": [
+              "general",
+              "antibody_antigen"
+            ]
+          },
+          "attention_chunk_size": {
+            "type": "integer",
+            "description": "Positive attention chunk size used to trade additional chunked computation for lower attention memory use. Setting it selects the Docker's direct inference route and disables native dynamic chunk sizing. That route expects MSA, template and RNA-alignment features to be prepared already in the native input/features ZIP when those features are enabled. Omit to retain the regular native CLI route and its normal chunking behavior.",
+            "x-input-kind": "value",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "input_path"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "opendde_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#opendde",
+      "upstream_repository": "https://github.com/aurekaresearch/OpenDDE",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "pathfold_agent": {
+      "display_name": "PathFold",
+      "job_name": "pathfold_agent",
+      "aliases": [
+        "PathFold",
+        "pathfold_agent"
+      ],
+      "module_id": "protein-structure-prediction",
+      "status": "active",
+      "source": "modules/protein-structure-prediction.md",
+      "description": "PathFold predicts candidate coarse-grained protein-folding intermediates using prepared AlphaFold2 embeddings, a folded reference structure and a short history of earlier structural frames. Use it to explore possible folding-pathway steps when you already have these structural inputs and want to sample how a chain may progress toward the reference contact pattern. The selected history length chooses the corresponding released checkpoint. It generates C-alpha coordinates for selected intermediate states and can retain all sampled candidates. The number of trajectory steps and the reference contact-map similarity determine when the prediction stops; a one-step run provides one intermediate rather than a complete folding pathway.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "af2_embedding": {
+            "type": "string",
+            "description": "Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures.",
+            "x-input-kind": "file"
+          },
+          "folded_pdb": {
+            "type": "string",
+            "description": "Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays.",
+            "x-input-kind": "file"
+          },
+          "initial_structures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb.",
+            "x-input-kind": "file"
+          },
+          "prev_frames": {
+            "type": "integer",
+            "description": "Number of previous structural states used to condition each prediction and select the matching released checkpoint. Only one, three or six is accepted. If omitted, three is used, so initial_structures must then contain exactly three PDB keys.",
+            "x-input-kind": "value",
+            "default": 3,
+            "enum": [
+              1,
+              3,
+              6
+            ]
+          },
+          "batch_size": {
+            "type": "integer",
+            "description": "Number of candidate intermediates sampled together per diffusion batch. Larger values can increase GPU memory use. Together with num_batches, it determines the number of candidate samples attempted per trajectory step.",
+            "x-input-kind": "value",
+            "default": 1,
+            "minimum": 1
+          },
+          "num_batches": {
+            "type": "integer",
+            "description": "Number of diffusion batches sampled for each trajectory step. The usual candidate budget per step is batch_size multiplied by num_batches. Increasing this value explores more candidates before the native selection step and increases runtime.",
+            "x-input-kind": "value",
+            "default": 10,
+            "minimum": 1
+          },
+          "noise_scale": {
+            "type": "number",
+            "description": "Scale of stochastic noise used during native sampling. Zero removes this noise contribution; larger values change sampling diversity and the predicted intermediates. The wrapper requires a nonnegative finite number and does not impose an upper bound.",
+            "x-input-kind": "value",
+            "default": 0.8,
+            "minimum": 0
+          },
+          "stop_similarity": {
+            "type": "number",
+            "description": "Folded-reference contact-map Dice similarity at which the native trajectory stops. Values range from zero to one; values nearer one require a closer match to the reference contact pattern. The native run can also stop because it reaches max_steps or cannot select a suitable advancing candidate.",
+            "x-input-kind": "value",
+            "default": 0.9,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "max_steps": {
+            "type": "integer",
+            "description": "Upper bound on the number of folding-trajectory steps to generate. A value of one requests at most one selected intermediate. The run can finish earlier when its similarity criterion is reached or no suitable candidate is available.",
+            "x-input-kind": "value",
+            "default": 30,
+            "minimum": 1
+          },
+          "max_progress_per_step": {
+            "type": "number",
+            "description": "Maximum allowed increase in folded-reference contact-map Dice similarity for a selected candidate at one trajectory step. Candidates with no positive progress, or progress above this bound, are rejected by the native selection routine. A value of zero therefore leaves no positive-progress candidate eligible.",
+            "x-input-kind": "value",
+            "default": 0.2,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "prev_contact_threshold": {
+            "type": "number",
+            "description": "C-alpha distance cutoff, in Angstrom, used to convert previous structural states into the model's contact-map representation. The wrapper accepts nonnegative finite values; a physically useful cutoff should be chosen for the intended contact definition.",
+            "x-input-kind": "value",
+            "default": 10.0,
+            "minimum": 0
+          },
+          "selection_contact_threshold": {
+            "type": "number",
+            "description": "C-alpha distance cutoff, in Angstrom, used to build candidate/reference contact maps for candidate selection and similarity comparisons. It can differ from prev_contact_threshold and directly changes the contact pattern used by the selection criteria.",
+            "x-input-kind": "value",
+            "default": 14.0,
+            "minimum": 0
+          },
+          "save_all_samples": {
+            "type": "boolean",
+            "description": "When true, saves the sampled candidate arrays in addition to the selected trajectory outputs. This can substantially increase output size when batch_size, num_batches or max_steps is large. When false, the native run retains its normal selected-step outputs.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "log_level": {
+            "type": "string",
+            "description": "Native logging verbosity. DEBUG provides the most diagnostic detail, INFO reports normal progress, WARNING limits routine messages, and ERROR requests error messages only. Use one of the exact uppercase values shown.",
+            "x-input-kind": "value",
+            "default": "INFO",
+            "enum": [
+              "DEBUG",
+              "INFO",
+              "WARNING",
+              "ERROR"
+            ]
+          },
+          "show_progress": {
+            "type": "boolean",
+            "description": "Enables native trajectory and batch progress bars in the job log. Changing it only affects log display; it does not change the sampling budget or output structure definition.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "show_sampling_progress": {
+            "type": "boolean",
+            "description": "Enables the inner diffusion-sampling progress bars in the job log. Set false to keep automated job logs shorter. It does not change model sampling settings.",
+            "x-input-kind": "value",
+            "default": true
+          }
+        },
+        "required": [
+          "af2_embedding",
+          "folded_pdb",
+          "initial_structures"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "prev_frames": {
+                  "const": 1
+                }
+              },
+              "required": [
+                "prev_frames"
+              ]
+            },
+            "then": {
+              "properties": {
+                "initial_structures": {
+                  "minItems": 1,
+                  "maxItems": 1
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "prev_frames": {
+                  "const": 3
+                }
+              },
+              "required": [
+                "prev_frames"
+              ]
+            },
+            "then": {
+              "properties": {
+                "initial_structures": {
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "prev_frames": {
+                  "const": 6
+                }
+              },
+              "required": [
+                "prev_frames"
+              ]
+            },
+            "then": {
+              "properties": {
+                "initial_structures": {
+                  "minItems": 6,
+                  "maxItems": 6
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "required": [
+                  "prev_frames"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "initial_structures": {
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              }
+            }
+          }
+        ]
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "pathfold_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#pathfold",
+      "upstream_repository": "https://github.com/kiharalab/PathFold",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "protenix_v1_agent": {
+      "display_name": "Protenix v1",
+      "job_name": "protenix_v1_agent",
+      "aliases": [
+        "Protenix v1",
+        "protenix_v1_agent"
+      ],
+      "module_id": "protein-structure-prediction",
+      "status": "active",
+      "source": "modules/protein-structure-prediction.md",
+      "description": "Protenix v1 predicts all-atom structures for proteins and biomolecular complexes described in native input, including supported nucleic-acid and ligand components. Use it when you have molecular sequences or identities and want structural hypotheses for a single molecule or an assembled complex, together with confidence information for reviewing the predictions. The current Docker uses the released protenix_base_default_v1.0.0 model, accepts prepared alignment and template features, and supports multiple seeds and samples. It returns atomic CIF structures and confidence reports containing local and global scores, with interface confidence meaningful for systems containing multiple interacting chains.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+            "x-input-kind": "file"
+          },
+          "features_zip": {
+            "type": "string",
+            "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+            "x-input-kind": "file"
+          },
+          "model_name": {
+            "type": "string",
+            "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+            "x-input-kind": "value",
+            "default": "protenix_base_default_v1.0.0",
+            "enum": [
+              "protenix_base_default_v1.0.0"
+            ]
+          },
+          "seeds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "minItems": 1,
+            "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+            "x-input-kind": "value",
+            "default": [
+              101
+            ]
+          },
+          "cycle": {
+            "type": "integer",
+            "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+            "x-input-kind": "value",
+            "default": 10,
+            "minimum": 1
+          },
+          "step": {
+            "type": "integer",
+            "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+            "x-input-kind": "value",
+            "default": 200,
+            "minimum": 1
+          },
+          "sample": {
+            "type": "integer",
+            "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+            "x-input-kind": "value",
+            "default": 5,
+            "minimum": 1
+          },
+          "dtype": {
+            "type": "string",
+            "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+            "x-input-kind": "value",
+            "default": "bf16",
+            "enum": [
+              "bf16",
+              "fp32"
+            ]
+          },
+          "use_msa": {
+            "type": "boolean",
+            "description": "Enables supplied protein MSA features in the direct Protenix inference runner. With true, prepare valid native MSA fields and any referenced feature files before submission; this Docker entrypoint does not run a separate protein-MSA preparation command. Set false for prediction without protein MSA features.",
+            "x-input-kind": "value",
+            "default": true
+          },
+          "use_template": {
+            "type": "boolean",
+            "description": "Enables supplied structure-template features in the direct inference runner. Prepare the native template fields and referenced files beforehand, and provide the template reference assets in the external model bundle. The flag itself does not search for or create template data.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "use_rna_msa": {
+            "type": "boolean",
+            "description": "Enables supplied RNA alignment features for RNA-containing native jobs. Prepare the corresponding native fields and any referenced files beforehand. The direct inference entrypoint does not generate RNA alignments just because this flag is true.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "trimul_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "torch",
+            "enum": [
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "triatt_kernel": {
+            "type": "string",
+            "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+            "x-input-kind": "value",
+            "default": "torch",
+            "enum": [
+              "torch",
+              "cuequivariance"
+            ]
+          },
+          "use_seeds_in_json": {
+            "type": "boolean",
+            "description": "When true and the first job in the native input contains a nonempty modelSeeds list, the bundled native runner uses those seeds instead of the wrapper seeds list. With false, or when that modelSeeds list is absent, it uses the ordinary seeds setting. Supply valid native integer seeds and do not assume a different seed list is independently read from every job.",
+            "x-input-kind": "value",
+            "default": false
+          }
+        },
+        "required": [
+          "input_path"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "protenix_v1_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#protenix-v1",
+      "upstream_repository": "https://github.com/bytedance/Protenix",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
+    },
+    "rfd4_proteina_agent": {
+      "display_name": "RFD4-Proteina",
+      "job_name": "rfd4_proteina_agent",
+      "aliases": [
+        "RFD4-Proteina",
+        "rfd4_proteina_agent"
+      ],
+      "module_id": "protein-generative-design",
+      "status": "active",
+      "source": "modules/protein-generative-design.md",
+      "description": "RFD4-Proteina generates antibody amino acid identities and all-atom structures while conditioning on the regions and interactions specified in an annotated antibody-target CIF file. Use it when you have a prepared antibody-target design example and want new antibody candidates that follow its supplied sequence, coordinate or interface conditioning. The annotations in the input CIF carry the design instructions, and the released antibody and autoencoder checkpoints must match. You can choose the number of designs, inference batch size and recycling preset. Results include generated annotated CIF structures and native run records for tracing the input, seed, model and generation settings.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "input_path": {
+            "type": "string",
+            "description": "Uploaded storage key of a native annotated antibody-target CIF. It must contain an atom_site table and the native design/conditioning annotations needed by the released antibody workflow. These annotations specify what can be designed and what is conditioned. A plain unannotated PDB converted to CIF is not an equivalent prepared design input.",
+            "x-input-kind": "file"
+          },
+          "num_replicates": {
+            "type": "integer",
+            "description": "Number of independently generated antibody designs requested for each annotated example. The wrapper verifies that at least this many generated CIF structures are present. More replicates increase total work and output size.",
+            "x-input-kind": "value",
+            "default": 1,
+            "minimum": 1
+          },
+          "batch_size": {
+            "type": "integer",
+            "description": "Number of designs processed together during native inference. Larger batches can increase GPU memory use. Start with one for a new input or resource configuration; this is independent of the total num_replicates requested.",
+            "x-input-kind": "value",
+            "default": 1,
+            "minimum": 1
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Nonnegative random seed passed to native inference. When omitted, the native configuration determines seeding. Matching the seed helps reproduce the sampling setup but does not by itself guarantee identical results across hardware and nondeterministic kernels.",
+            "x-input-kind": "value",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "recycle_strategy": {
+            "type": "string",
+            "description": "Released recycling-effort preset for the antibody/protein-interface inference workflow. low/front_loaded, medium/front_loaded and high/front_loaded select different native recycle schedules. All listed schedules front-load recycling; increasing the effort can increase computation. The wrapper default is medium/front_loaded.",
+            "x-input-kind": "value",
+            "default": "medium/front_loaded",
+            "enum": [
+              "low/front_loaded",
+              "medium/front_loaded",
+              "high/front_loaded"
+            ]
+          },
+          "precision": {
+            "type": "string",
+            "description": "Native Lightning inference precision. bf16-mixed uses mixed bfloat16 precision where supported; 32-true requests full float32 precision and can require more memory. The value must match one of the exact listed strings.",
+            "x-input-kind": "value",
+            "default": "bf16-mixed",
+            "enum": [
+              "bf16-mixed",
+              "32-true"
+            ]
+          },
+          "save_chain_of_interest": {
+            "type": "boolean",
+            "description": "Requests native saving of separate structures for the chain of interest when that chain is specified by the input annotations. The normal generated antibody-target CIF remains the main output. The chain is determined by native input/configuration, not by an additional chain-name field in this wrapper.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "verbose": {
+            "type": "boolean",
+            "description": "Enables extra native diagnostic output. Use it when inspecting preprocessing or generation details; it does not increase the number of designs or change conditioning annotations.",
+            "x-input-kind": "value",
+            "default": false
+          },
+          "torch_deterministic": {
+            "type": "boolean",
+            "description": "Requests deterministic native PyTorch algorithm behavior where supported. It can reduce performance or report unsupported deterministic operations. Reproducibility still depends on matching inputs, seeds, checkpoints and execution environment.",
+            "x-input-kind": "value",
+            "default": false
+          }
+        },
+        "required": [
+          "input_path"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "rfd4_proteina_agent",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "product_documentation": "upstream-tools-guide.md#rfd4-proteina",
+      "upstream_repository": "https://github.com/RosettaCommons/RFD4-Proteina",
+      "contract_provenance": "Platform wrapper fields and limits supplied in BOLTPRO_TOOL_DESCRIPTIONS_AND_PARAMETERS.txt; GitHub is supplemental scientific context, not a substitute for this request schema."
     }
   },
   "unavailable_entries": [

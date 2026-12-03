@@ -430,3 +430,1023 @@ For mode-dependent fields, include the fields required by the selected schema br
 Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## Mol-1
+
+Mol-1 predicts all-atom three-dimensional structures and confidence scores for molecular systems described by protein, nucleic-acid and ligand inputs in its native input format. Use it when the molecular identities are already known and you need a structural model of a protein or assembled biomolecular complex, or want to compare candidate structural arrangements. It supports repeated sampling with different random seeds and optional prepared alignment or template features. The current Docker interface uses the released mol-1-base model and returns predicted CIF structures with confidence and ranking metadata. The number of samples, diffusion steps and recycling cycles control the computational sampling budget.
+
+[Product description and result interpretation](../upstream-tools-guide.md#mol-1)
+
+Exact job name: `mol1_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format. |
+| `features_zip` | string | no / mode-dependent | file | Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files. |
+| `model_name` | string | no / mode-dependent | value | Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family. |
+| `seeds` | array | no / mode-dependent | value | Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime. |
+| `cycle` | integer | no / mode-dependent | value | Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold. |
+| `step` | integer | no / mode-dependent | value | Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures. |
+| `sample` | integer | no / mode-dependent | value | Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model. |
+| `dtype` | string | no / mode-dependent | value | Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply. |
+| `use_msa` | boolean | no / mode-dependent | value | Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features. |
+| `use_template` | boolean | no / mode-dependent | value | Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template. |
+| `use_rna_msa` | boolean | no / mode-dependent | value | Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used. |
+| `trimul_kernel` | string | no / mode-dependent | value | Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `triatt_kernel` | string | no / mode-dependent | value | Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `device` | string | no / mode-dependent | value | Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda. |
+| `enable_fusion` | boolean | no / mode-dependent | value | Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels. |
+| `enable_tf32` | boolean | no / mode-dependent | value | Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+      "x-input-kind": "file"
+    },
+    "features_zip": {
+      "type": "string",
+      "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+      "x-input-kind": "file"
+    },
+    "model_name": {
+      "type": "string",
+      "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+      "x-input-kind": "value",
+      "default": "mol-1-base",
+      "enum": [
+        "mol-1-base"
+      ]
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "minItems": 1,
+      "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+      "x-input-kind": "value",
+      "default": [
+        101
+      ]
+    },
+    "cycle": {
+      "type": "integer",
+      "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+      "x-input-kind": "value",
+      "default": 20,
+      "minimum": 1
+    },
+    "step": {
+      "type": "integer",
+      "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+      "x-input-kind": "value",
+      "default": 200,
+      "minimum": 1
+    },
+    "sample": {
+      "type": "integer",
+      "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1
+    },
+    "dtype": {
+      "type": "string",
+      "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+      "x-input-kind": "value",
+      "default": "bf16",
+      "enum": [
+        "bf16",
+        "fp32"
+      ]
+    },
+    "use_msa": {
+      "type": "boolean",
+      "description": "Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_template": {
+      "type": "boolean",
+      "description": "Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_rna_msa": {
+      "type": "boolean",
+      "description": "Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "trimul_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "triatt_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "device": {
+      "type": "string",
+      "description": "Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ]
+    },
+    "enable_fusion": {
+      "type": "boolean",
+      "description": "Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "enable_tf32": {
+      "type": "boolean",
+      "description": "Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted.",
+      "x-input-kind": "value",
+      "default": false
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "mol1_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+  },
+  "features_zip": {
+    "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+    "formats": [
+      "zip"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "cycle": {
+      "minimum": 1
+    },
+    "step": {
+      "minimum": 1
+    },
+    "sample": {
+      "minimum": 1
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## OpenDDE
+
+OpenDDE predicts all-atom structures of biomolecular systems, including antibody-antigen complexes, and reports local, overall and interface confidence where applicable. Use it to model a prepared molecular system or assess candidate complex arrangements, choosing either the general checkpoint or the antibody-antigen checkpoint for the intended system. The current platform interface accepts native prediction input, optional prepared feature files, sampling controls and an optional attention-memory chunk size. Its outputs include atomic CIF coordinates, summary confidence scores and, when emitted by the native runner, detailed predicted-error and contact arrays. Advanced upstream guidance flags are not additional top-level parameters in this Docker interface.
+
+[Product description and result interpretation](../upstream-tools-guide.md#opendde)
+
+Exact job name: `opendde_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format. |
+| `features_zip` | string | no / mode-dependent | file | Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files. |
+| `model_name` | string | no / mode-dependent | value | Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family. |
+| `seeds` | array | no / mode-dependent | value | Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime. |
+| `cycle` | integer | no / mode-dependent | value | Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold. |
+| `step` | integer | no / mode-dependent | value | Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures. |
+| `sample` | integer | no / mode-dependent | value | Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model. |
+| `dtype` | string | no / mode-dependent | value | Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply. |
+| `use_msa` | boolean | no / mode-dependent | value | Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features. |
+| `use_template` | boolean | no / mode-dependent | value | Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template. |
+| `use_rna_msa` | boolean | no / mode-dependent | value | Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used. |
+| `trimul_kernel` | string | no / mode-dependent | value | Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `triatt_kernel` | string | no / mode-dependent | value | Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `device` | string | no / mode-dependent | value | Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda. |
+| `enable_fusion` | boolean | no / mode-dependent | value | Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels. |
+| `enable_tf32` | boolean | no / mode-dependent | value | Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted. |
+| `checkpoint_variant` | string | no / mode-dependent | value | Chooses opendde.pt with general or opendde_abag.pt with antibody_antigen. The general model is for general biomolecular prediction, while antibody_antigen selects the released antibody-antigen-tuned weights. This changes the checkpoint variant while model_name remains opendde_v1. |
+| `attention_chunk_size` | integer | no / mode-dependent | value | Positive attention chunk size used to trade additional chunked computation for lower attention memory use. Setting it selects the Docker's direct inference route and disables native dynamic chunk sizing. That route expects MSA, template and RNA-alignment features to be prepared already in the native input/features ZIP when those features are enabled. Omit to retain the regular native CLI route and its normal chunking behavior. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+      "x-input-kind": "file"
+    },
+    "features_zip": {
+      "type": "string",
+      "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+      "x-input-kind": "file"
+    },
+    "model_name": {
+      "type": "string",
+      "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+      "x-input-kind": "value",
+      "default": "opendde_v1",
+      "enum": [
+        "opendde_v1"
+      ]
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "minItems": 1,
+      "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+      "x-input-kind": "value"
+    },
+    "cycle": {
+      "type": "integer",
+      "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+      "x-input-kind": "value",
+      "default": 10,
+      "minimum": 1
+    },
+    "step": {
+      "type": "integer",
+      "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+      "x-input-kind": "value",
+      "default": 200,
+      "minimum": 1
+    },
+    "sample": {
+      "type": "integer",
+      "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1
+    },
+    "dtype": {
+      "type": "string",
+      "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+      "x-input-kind": "value",
+      "default": "bf16",
+      "enum": [
+        "bf16",
+        "fp32"
+      ]
+    },
+    "use_msa": {
+      "type": "boolean",
+      "description": "Enables protein multiple-sequence-alignment features in the native inference route. Set false for sequence-only prediction without protein MSA features. The input must contain usable alignment information, or the selected native route must support preparing it; this flag alone does not provide an alignment database or prepared features.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_template": {
+      "type": "boolean",
+      "description": "Enables structure-template features when the native input and supporting assets provide them. Template reference files must be available in the external model bundle, and any per-job template files must be supplied through the native input and features ZIP. A value of true alone does not provide a template.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_rna_msa": {
+      "type": "boolean",
+      "description": "Enables RNA multiple-sequence-alignment features for relevant RNA-containing inputs. The native job and its feature files or supported preprocessing route must provide these features. Leave false when RNA alignment features are not being supplied or used.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "trimul_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "triatt_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "device": {
+      "type": "string",
+      "description": "Chooses automatic device selection, a CUDA GPU, or a CPU. cuda requires a visible compatible GPU. cpu is an accepted interface value, but large all-atom predictions may require substantial memory and time; the saved example uses cuda.",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ]
+    },
+    "enable_fusion": {
+      "type": "boolean",
+      "description": "Enables native fusion of supported diffusion/inference operations. This is an execution optimization; it does not select a different checkpoint or supply molecular restraints. Actual acceleration depends on the device and available kernels.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "enable_tf32": {
+      "type": "boolean",
+      "description": "Allows TensorFloat-32 matrix-multiplication acceleration on supported NVIDIA GPUs for eligible float32 operations. It trades some numerical precision for potential speed. Keep false when that arithmetic change is not wanted.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "checkpoint_variant": {
+      "type": "string",
+      "description": "Chooses opendde.pt with general or opendde_abag.pt with antibody_antigen. The general model is for general biomolecular prediction, while antibody_antigen selects the released antibody-antigen-tuned weights. This changes the checkpoint variant while model_name remains opendde_v1.",
+      "x-input-kind": "value",
+      "default": "general",
+      "enum": [
+        "general",
+        "antibody_antigen"
+      ]
+    },
+    "attention_chunk_size": {
+      "type": "integer",
+      "description": "Positive attention chunk size used to trade additional chunked computation for lower attention memory use. Setting it selects the Docker's direct inference route and disables native dynamic chunk sizing. That route expects MSA, template and RNA-alignment features to be prepared already in the native input/features ZIP when those features are enabled. Omit to retain the regular native CLI route and its normal chunking behavior.",
+      "x-input-kind": "value",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "opendde_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+  },
+  "features_zip": {
+    "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+    "formats": [
+      "zip"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "cycle": {
+      "minimum": 1
+    },
+    "step": {
+      "minimum": 1
+    },
+    "sample": {
+      "minimum": 1
+    },
+    "attention_chunk_size": {
+      "minimum": 1
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PathFold
+
+PathFold predicts candidate coarse-grained protein-folding intermediates using prepared AlphaFold2 embeddings, a folded reference structure and a short history of earlier structural frames. Use it to explore possible folding-pathway steps when you already have these structural inputs and want to sample how a chain may progress toward the reference contact pattern. The selected history length chooses the corresponding released checkpoint. It generates C-alpha coordinates for selected intermediate states and can retain all sampled candidates. The number of trajectory steps and the reference contact-map similarity determine when the prediction stops; a one-step run provides one intermediate rather than a complete folding pathway.
+
+[Product description and result interpretation](../upstream-tools-guide.md#pathfold)
+
+Exact job name: `pathfold_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `af2_embedding` | string | yes | file | Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures. |
+| `folded_pdb` | string | yes | file | Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays. |
+| `initial_structures` | array | yes | file | Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb. |
+| `prev_frames` | integer | no / mode-dependent | value | Number of previous structural states used to condition each prediction and select the matching released checkpoint. Only one, three or six is accepted. If omitted, three is used, so initial_structures must then contain exactly three PDB keys. |
+| `batch_size` | integer | no / mode-dependent | value | Number of candidate intermediates sampled together per diffusion batch. Larger values can increase GPU memory use. Together with num_batches, it determines the number of candidate samples attempted per trajectory step. |
+| `num_batches` | integer | no / mode-dependent | value | Number of diffusion batches sampled for each trajectory step. The usual candidate budget per step is batch_size multiplied by num_batches. Increasing this value explores more candidates before the native selection step and increases runtime. |
+| `noise_scale` | number | no / mode-dependent | value | Scale of stochastic noise used during native sampling. Zero removes this noise contribution; larger values change sampling diversity and the predicted intermediates. The wrapper requires a nonnegative finite number and does not impose an upper bound. |
+| `stop_similarity` | number | no / mode-dependent | value | Folded-reference contact-map Dice similarity at which the native trajectory stops. Values range from zero to one; values nearer one require a closer match to the reference contact pattern. The native run can also stop because it reaches max_steps or cannot select a suitable advancing candidate. |
+| `max_steps` | integer | no / mode-dependent | value | Upper bound on the number of folding-trajectory steps to generate. A value of one requests at most one selected intermediate. The run can finish earlier when its similarity criterion is reached or no suitable candidate is available. |
+| `max_progress_per_step` | number | no / mode-dependent | value | Maximum allowed increase in folded-reference contact-map Dice similarity for a selected candidate at one trajectory step. Candidates with no positive progress, or progress above this bound, are rejected by the native selection routine. A value of zero therefore leaves no positive-progress candidate eligible. |
+| `prev_contact_threshold` | number | no / mode-dependent | value | C-alpha distance cutoff, in Angstrom, used to convert previous structural states into the model's contact-map representation. The wrapper accepts nonnegative finite values; a physically useful cutoff should be chosen for the intended contact definition. |
+| `selection_contact_threshold` | number | no / mode-dependent | value | C-alpha distance cutoff, in Angstrom, used to build candidate/reference contact maps for candidate selection and similarity comparisons. It can differ from prev_contact_threshold and directly changes the contact pattern used by the selection criteria. |
+| `save_all_samples` | boolean | no / mode-dependent | value | When true, saves the sampled candidate arrays in addition to the selected trajectory outputs. This can substantially increase output size when batch_size, num_batches or max_steps is large. When false, the native run retains its normal selected-step outputs. |
+| `log_level` | string | no / mode-dependent | value | Native logging verbosity. DEBUG provides the most diagnostic detail, INFO reports normal progress, WARNING limits routine messages, and ERROR requests error messages only. Use one of the exact uppercase values shown. |
+| `show_progress` | boolean | no / mode-dependent | value | Enables native trajectory and batch progress bars in the job log. Changing it only affects log display; it does not change the sampling budget or output structure definition. |
+| `show_sampling_progress` | boolean | no / mode-dependent | value | Enables the inner diffusion-sampling progress bars in the job log. Set false to keep automated job logs shorter. It does not change model sampling settings. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "af2_embedding": {
+      "type": "string",
+      "description": "Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures.",
+      "x-input-kind": "file"
+    },
+    "folded_pdb": {
+      "type": "string",
+      "description": "Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays.",
+      "x-input-kind": "file"
+    },
+    "initial_structures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb.",
+      "x-input-kind": "file"
+    },
+    "prev_frames": {
+      "type": "integer",
+      "description": "Number of previous structural states used to condition each prediction and select the matching released checkpoint. Only one, three or six is accepted. If omitted, three is used, so initial_structures must then contain exactly three PDB keys.",
+      "x-input-kind": "value",
+      "default": 3,
+      "enum": [
+        1,
+        3,
+        6
+      ]
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Number of candidate intermediates sampled together per diffusion batch. Larger values can increase GPU memory use. Together with num_batches, it determines the number of candidate samples attempted per trajectory step.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1
+    },
+    "num_batches": {
+      "type": "integer",
+      "description": "Number of diffusion batches sampled for each trajectory step. The usual candidate budget per step is batch_size multiplied by num_batches. Increasing this value explores more candidates before the native selection step and increases runtime.",
+      "x-input-kind": "value",
+      "default": 10,
+      "minimum": 1
+    },
+    "noise_scale": {
+      "type": "number",
+      "description": "Scale of stochastic noise used during native sampling. Zero removes this noise contribution; larger values change sampling diversity and the predicted intermediates. The wrapper requires a nonnegative finite number and does not impose an upper bound.",
+      "x-input-kind": "value",
+      "default": 0.8,
+      "minimum": 0
+    },
+    "stop_similarity": {
+      "type": "number",
+      "description": "Folded-reference contact-map Dice similarity at which the native trajectory stops. Values range from zero to one; values nearer one require a closer match to the reference contact pattern. The native run can also stop because it reaches max_steps or cannot select a suitable advancing candidate.",
+      "x-input-kind": "value",
+      "default": 0.9,
+      "minimum": 0,
+      "maximum": 1
+    },
+    "max_steps": {
+      "type": "integer",
+      "description": "Upper bound on the number of folding-trajectory steps to generate. A value of one requests at most one selected intermediate. The run can finish earlier when its similarity criterion is reached or no suitable candidate is available.",
+      "x-input-kind": "value",
+      "default": 30,
+      "minimum": 1
+    },
+    "max_progress_per_step": {
+      "type": "number",
+      "description": "Maximum allowed increase in folded-reference contact-map Dice similarity for a selected candidate at one trajectory step. Candidates with no positive progress, or progress above this bound, are rejected by the native selection routine. A value of zero therefore leaves no positive-progress candidate eligible.",
+      "x-input-kind": "value",
+      "default": 0.2,
+      "minimum": 0,
+      "maximum": 1
+    },
+    "prev_contact_threshold": {
+      "type": "number",
+      "description": "C-alpha distance cutoff, in Angstrom, used to convert previous structural states into the model's contact-map representation. The wrapper accepts nonnegative finite values; a physically useful cutoff should be chosen for the intended contact definition.",
+      "x-input-kind": "value",
+      "default": 10.0,
+      "minimum": 0
+    },
+    "selection_contact_threshold": {
+      "type": "number",
+      "description": "C-alpha distance cutoff, in Angstrom, used to build candidate/reference contact maps for candidate selection and similarity comparisons. It can differ from prev_contact_threshold and directly changes the contact pattern used by the selection criteria.",
+      "x-input-kind": "value",
+      "default": 14.0,
+      "minimum": 0
+    },
+    "save_all_samples": {
+      "type": "boolean",
+      "description": "When true, saves the sampled candidate arrays in addition to the selected trajectory outputs. This can substantially increase output size when batch_size, num_batches or max_steps is large. When false, the native run retains its normal selected-step outputs.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "log_level": {
+      "type": "string",
+      "description": "Native logging verbosity. DEBUG provides the most diagnostic detail, INFO reports normal progress, WARNING limits routine messages, and ERROR requests error messages only. Use one of the exact uppercase values shown.",
+      "x-input-kind": "value",
+      "default": "INFO",
+      "enum": [
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR"
+      ]
+    },
+    "show_progress": {
+      "type": "boolean",
+      "description": "Enables native trajectory and batch progress bars in the job log. Changing it only affects log display; it does not change the sampling budget or output structure definition.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "show_sampling_progress": {
+      "type": "boolean",
+      "description": "Enables the inner diffusion-sampling progress bars in the job log. Set false to keep automated job logs shorter. It does not change model sampling settings.",
+      "x-input-kind": "value",
+      "default": true
+    }
+  },
+  "required": [
+    "af2_embedding",
+    "folded_pdb",
+    "initial_structures"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "prev_frames": {
+            "const": 1
+          }
+        },
+        "required": [
+          "prev_frames"
+        ]
+      },
+      "then": {
+        "properties": {
+          "initial_structures": {
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "prev_frames": {
+            "const": 3
+          }
+        },
+        "required": [
+          "prev_frames"
+        ]
+      },
+      "then": {
+        "properties": {
+          "initial_structures": {
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "prev_frames": {
+            "const": 6
+          }
+        },
+        "required": [
+          "prev_frames"
+        ]
+      },
+      "then": {
+        "properties": {
+          "initial_structures": {
+            "minItems": 6,
+            "maxItems": 6
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "required": [
+            "prev_frames"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "initial_structures": {
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "pathfold_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "af2_embedding": "<user value; see af2_embedding schema>",
+    "folded_pdb": "<user value; see folded_pdb schema>",
+    "initial_structures": "<user value; see initial_structures schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "af2_embedding": {
+    "notes": "Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures.",
+    "formats": [
+      "npz"
+    ]
+  },
+  "folded_pdb": {
+    "notes": "Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays.",
+    "formats": [
+      "pdb"
+    ]
+  },
+  "initial_structures": {
+    "notes": "Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb.",
+    "formats": [
+      "pdb"
+    ],
+    "multiple_files": true
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "batch_size": {
+      "minimum": 1
+    },
+    "num_batches": {
+      "minimum": 1
+    },
+    "noise_scale": {
+      "minimum": 0
+    },
+    "stop_similarity": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "max_steps": {
+      "minimum": 1
+    },
+    "max_progress_per_step": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "prev_contact_threshold": {
+      "minimum": 0
+    },
+    "selection_contact_threshold": {
+      "minimum": 0
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## Protenix v1
+
+Protenix v1 predicts all-atom structures for proteins and biomolecular complexes described in native input, including supported nucleic-acid and ligand components. Use it when you have molecular sequences or identities and want structural hypotheses for a single molecule or an assembled complex, together with confidence information for reviewing the predictions. The current Docker uses the released protenix_base_default_v1.0.0 model, accepts prepared alignment and template features, and supports multiple seeds and samples. It returns atomic CIF structures and confidence reports containing local and global scores, with interface confidence meaningful for systems containing multiple interacting chains.
+
+[Product description and result interpretation](../upstream-tools-guide.md#protenix-v1)
+
+Exact job name: `protenix_v1_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format. |
+| `features_zip` | string | no / mode-dependent | file | Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files. |
+| `model_name` | string | no / mode-dependent | value | Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family. |
+| `seeds` | array | no / mode-dependent | value | Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime. |
+| `cycle` | integer | no / mode-dependent | value | Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold. |
+| `step` | integer | no / mode-dependent | value | Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures. |
+| `sample` | integer | no / mode-dependent | value | Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model. |
+| `dtype` | string | no / mode-dependent | value | Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply. |
+| `use_msa` | boolean | no / mode-dependent | value | Enables supplied protein MSA features in the direct Protenix inference runner. With true, prepare valid native MSA fields and any referenced feature files before submission; this Docker entrypoint does not run a separate protein-MSA preparation command. Set false for prediction without protein MSA features. |
+| `use_template` | boolean | no / mode-dependent | value | Enables supplied structure-template features in the direct inference runner. Prepare the native template fields and referenced files beforehand, and provide the template reference assets in the external model bundle. The flag itself does not search for or create template data. |
+| `use_rna_msa` | boolean | no / mode-dependent | value | Enables supplied RNA alignment features for RNA-containing native jobs. Prepare the corresponding native fields and any referenced files beforehand. The direct inference entrypoint does not generate RNA alignments just because this flag is true. |
+| `trimul_kernel` | string | no / mode-dependent | value | Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `triatt_kernel` | string | no / mode-dependent | value | Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation. |
+| `use_seeds_in_json` | boolean | no / mode-dependent | value | When true and the first job in the native input contains a nonempty modelSeeds list, the bundled native runner uses those seeds instead of the wrapper seeds list. With false, or when that modelSeeds list is absent, it uses the ordinary seeds setting. Supply valid native integer seeds and do not assume a different seed list is independently read from every job. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format.",
+      "x-input-kind": "file"
+    },
+    "features_zip": {
+      "type": "string",
+      "description": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+      "x-input-kind": "file"
+    },
+    "model_name": {
+      "type": "string",
+      "description": "Selects the released model architecture and matching checkpoint. Only the model name listed in allowed values is accepted by this Docker; changing the string does not load a different model family.",
+      "x-input-kind": "value",
+      "default": "protenix_base_default_v1.0.0",
+      "enum": [
+        "protenix_base_default_v1.0.0"
+      ]
+    },
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "minItems": 1,
+      "description": "Random seeds used to repeat inference with different sampling initializations. Supply a nonempty list of distinct integers. Each seed normally produces sample structures for every native job, so increasing either the number of seeds or sample increases the number of predictions and runtime.",
+      "x-input-kind": "value",
+      "default": [
+        101
+      ]
+    },
+    "cycle": {
+      "type": "integer",
+      "description": "Number of model recycling cycles. Recycling repeatedly updates internal structural representations before or during prediction. Higher values increase computation and can change prediction quality; this is a sampling setting rather than a confidence threshold.",
+      "x-input-kind": "value",
+      "default": 10,
+      "minimum": 1
+    },
+    "step": {
+      "type": "integer",
+      "description": "Number of diffusion sampling steps used to generate each structure. Increasing this value increases the sampling budget and usually runtime. Very small values are useful for execution checks but can produce poor geometry or lower-quality structures.",
+      "x-input-kind": "value",
+      "default": 200,
+      "minimum": 1
+    },
+    "sample": {
+      "type": "integer",
+      "description": "Number of structure samples requested for each native prediction job and seed. For example, two seeds with sample=3 normally request six structures per native job. This changes the number of generated models, not the number of molecular chains in a model.",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1
+    },
+    "dtype": {
+      "type": "string",
+      "description": "Numerical precision for inference. bf16 uses bfloat16 arithmetic where supported and generally reduces memory use; fp32 uses full single precision and generally needs more memory. Device and kernel compatibility still apply.",
+      "x-input-kind": "value",
+      "default": "bf16",
+      "enum": [
+        "bf16",
+        "fp32"
+      ]
+    },
+    "use_msa": {
+      "type": "boolean",
+      "description": "Enables supplied protein MSA features in the direct Protenix inference runner. With true, prepare valid native MSA fields and any referenced feature files before submission; this Docker entrypoint does not run a separate protein-MSA preparation command. Set false for prediction without protein MSA features.",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_template": {
+      "type": "boolean",
+      "description": "Enables supplied structure-template features in the direct inference runner. Prepare the native template fields and referenced files beforehand, and provide the template reference assets in the external model bundle. The flag itself does not search for or create template data.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_rna_msa": {
+      "type": "boolean",
+      "description": "Enables supplied RNA alignment features for RNA-containing native jobs. Prepare the corresponding native fields and any referenced files beforehand. The direct inference entrypoint does not generate RNA alignments just because this flag is true.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "trimul_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-multiplication implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "torch",
+      "enum": [
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "triatt_kernel": {
+      "type": "string",
+      "description": "Selects the triangle-attention implementation used by the structure model. torch uses the standard PyTorch implementation; cuequivariance requests the optional accelerated implementation and requires compatible dependencies and GPU support. Where auto is allowed, the native runner chooses the implementation.",
+      "x-input-kind": "value",
+      "default": "torch",
+      "enum": [
+        "torch",
+        "cuequivariance"
+      ]
+    },
+    "use_seeds_in_json": {
+      "type": "boolean",
+      "description": "When true and the first job in the native input contains a nonempty modelSeeds list, the bundled native runner uses those seeds instead of the wrapper seeds list. With false, or when that modelSeeds list is absent, it uses the ordinary seeds setting. Supply valid native integer seeds and do not assume a different seed list is independently read from every job.",
+      "x-input-kind": "value",
+      "default": false
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "protenix_v1_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+  },
+  "features_zip": {
+    "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "cycle": {
+      "minimum": 1
+    },
+    "step": {
+      "minimum": 1
+    },
+    "sample": {
+      "minimum": 1
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.

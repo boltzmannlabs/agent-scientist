@@ -787,7 +787,7 @@
             "Heavy_chain",
             "Light_chain"
           ],
-          "notes": "S3 path to CSV (upload first)"
+          "notes": "The current combined form specifies exact Heavy_chain and Light_chain columns. Standalone worker notes have different headers; see the Antibody Property Prediction review notes. Normalization by the combined wrapper has not been confirmed."
         }
       }
     },
@@ -3691,6 +3691,141 @@
           "extra_columns": true,
           "header_case_sensitive": true,
           "notes": "Uppercase SMILES required; uppercase ID optional. Additional columns are accepted but not used for prediction. ID generation/preservation, invalid-row behavior and output ordering have not been supplied."
+        }
+      }
+    },
+    "abflow_agent": {
+      "source": "https://github.com/WangWenda87/AbFlow",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of an IMGT-numbered antibody-antigen complex in PDB format. The structure must contain the heavy chain, light chain and all antigen chains named in the other fields, with a usable antibody-antigen interface for surface preparation.",
+          "formats": [
+            "pdb"
+          ]
+        },
+        "surf_file": {
+          "notes": "Uploaded storage key of a trusted AbFlow-compatible surface pickle. It must contain a dictionary under key 0000, with nonempty residue-indexed surface arrays of shape [points, 3] and finite coordinates. When omitted, the wrapper computes the epitope surface from the submitted complex using MSMS. The connector does not deserialize local pickle uploads; omit this optional field to let the wrapper compute the surface, or use only an authorized existing platform storage reference with the normal best-effort validation notice.",
+          "formats": [
+            "pkl"
+          ]
+        }
+      }
+    },
+    "anarci_agent": {
+      "source": "https://github.com/oxpig/ANARCI",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading.",
+          "formats": [
+            "csv",
+            "fasta"
+          ]
+        }
+      }
+    },
+    "bindcraft2_agent": {
+      "source": "https://github.com/PacesaLab/BindCraft2",
+      "files": {
+        "settings_path": {
+          "notes": "Uploaded storage key of the native BindCraft2 campaign settings file. It defines the campaign, target entries, design stages and native filtering settings. Its targets array must contain exactly one entry for every target_paths item, in the same order. Additional native campaign settings belong inside this file rather than as unrecognized top-level wrapper fields."
+        },
+        "target_paths": {
+          "notes": "Nonempty list of distinct uploaded target-file keys. Accepted suffixes are .pdb, .cif, .fasta and .fa, with suffix matching case-insensitive. Each file corresponds to the targets entry at the same position in the campaign settings file; the wrapper downloads each file and rewrites that entry's target_path. There is no fixed two-target limit or explicit wrapper maximum target count.",
+          "formats": [
+            "pdb",
+            "cif",
+            "fasta",
+            "fa"
+          ],
+          "multiple_files": true
+        },
+        "scaffold_path": {
+          "notes": "Uploaded storage key of an external binder-scaffold structure, staged locally as scaffold.pdb. Supply it when the selected native campaign or antibody modality requires an external scaffold. A nonempty binder_scaffold path in the campaign settings file must be supplied through this field, so the wrapper can download the structure."
+        }
+      }
+    },
+    "diffab_agent": {
+      "source": "https://github.com/luost26/diffab",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of an antibody-antigen PDB complex. The wrapper downloads it and, by default, lets native DiffAb identify and Chothia-renumber antibody chains. Supply a correctly Chothia-numbered structure when no_renumber=true.",
+          "formats": [
+            "pdb"
+          ]
+        }
+      }
+    },
+    "mol1_agent": {
+      "source": "https://github.com/molence/Mol-1",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+          "formats": [
+            "zip"
+          ]
+        }
+      }
+    },
+    "opendde_agent": {
+      "source": "https://github.com/aurekaresearch/OpenDDE",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+          "formats": [
+            "zip"
+          ]
+        }
+      }
+    },
+    "pathfold_agent": {
+      "source": "https://github.com/kiharalab/PathFold",
+      "files": {
+        "af2_embedding": {
+          "notes": "Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures.",
+          "formats": [
+            "npz"
+          ]
+        },
+        "folded_pdb": {
+          "notes": "Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays.",
+          "formats": [
+            "pdb"
+          ]
+        },
+        "initial_structures": {
+          "notes": "Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb.",
+          "formats": [
+            "pdb"
+          ],
+          "multiple_files": true
+        }
+      }
+    },
+    "protenix_v1_agent": {
+      "source": "https://github.com/bytedance/Protenix",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files."
+        }
+      }
+    },
+    "rfd4_proteina_agent": {
+      "source": "https://github.com/RosettaCommons/RFD4-Proteina",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native annotated antibody-target CIF. It must contain an atom_site table and the native design/conditioning annotations needed by the released antibody workflow. These annotations specify what can be designed and what is conditioned. A plain unannotated PDB converted to CIF is not an equivalent prepared design input.",
+          "formats": [
+            "cif"
+          ]
         }
       }
     }

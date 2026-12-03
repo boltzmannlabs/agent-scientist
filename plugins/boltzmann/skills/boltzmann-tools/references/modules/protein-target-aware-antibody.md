@@ -633,3 +633,402 @@ For mode-dependent fields, include the fields required by the selected schema br
 Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## AbFlow
+
+AbFlow generates antibody CDR amino acid sequences and matching three-dimensional structures within a supplied antibody-antigen complex. Use it when you already have an antibody bound to a target and want to explore alternative binding-loop designs while retaining the supplied complex as the structural context. Its released model options cover paratope-centric design, multiple-CDR design and structure prediction; the selected checkpoint determines which regions are modeled. The current interface requires an IMGT-numbered PDB and explicit, distinct heavy-chain, light-chain and antigen-chain identifiers. Results include generated complexes, reference structures and a summary identifying the designed region.
+
+[Product description and result interpretation](../upstream-tools-guide.md#abflow)
+
+Exact job name: `abflow_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of an IMGT-numbered antibody-antigen complex in PDB format. The structure must contain the heavy chain, light chain and all antigen chains named in the other fields, with a usable antibody-antigen interface for surface preparation. |
+| `heavy_chain` | string | yes | value | Heavy-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the light-chain and antigen identifiers. |
+| `light_chain` | string | yes | value | Light-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the heavy-chain and antigen identifiers. This interface requires both antibody chains. |
+| `antigen_chains` | array | yes | value | Nonempty list of distinct antigen-chain identifiers in the input PDB. Each identifier must be one ASCII letter or digit and must exist in the structure. Antigen identifiers cannot overlap either antibody-chain identifier. |
+| `surf_file` | string | no / mode-dependent | file | Uploaded storage key of a trusted AbFlow-compatible surface pickle. It must contain a dictionary under key 0000, with nonempty residue-indexed surface arrays of shape [points, 3] and finite coordinates. When omitted, the wrapper computes the epitope surface from the submitted complex using MSMS. |
+| `model` | string | no / mode-dependent | value | Selects a released AbFlow checkpoint: paratope_centric_design for paratope-centric antibody design, multi_cdr_design for the released multi-CDR design model, or structure_prediction for the released complex-structure prediction model. The selected model determines its region mask and scientific behavior; there is no separate cdrs override in this interface. |
+| `num_samples` | integer | no / mode-dependent | value | Number of independently generated samples requested from this input complex. The wrapper prepares one native example per sample and expects that many generated PDB files. This controls total designs, while batch_size controls how many are processed together. |
+| `batch_size` | integer | no / mode-dependent | value | Maximum number of prepared examples processed together in one native inference batch. Larger batches can require more GPU and host memory. This does not change the requested total num_samples. |
+| `num_workers` | integer | no / mode-dependent | value | Number of native data-loader worker processes. Zero uses the main process for loading and can be convenient for small jobs; larger values parallelize loading but consume additional CPU and memory. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of an IMGT-numbered antibody-antigen complex in PDB format. The structure must contain the heavy chain, light chain and all antigen chains named in the other fields, with a usable antibody-antigen interface for surface preparation.",
+      "x-input-kind": "file"
+    },
+    "heavy_chain": {
+      "type": "string",
+      "description": "Heavy-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the light-chain and antigen identifiers.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$",
+      "minLength": 1,
+      "maxLength": 1
+    },
+    "light_chain": {
+      "type": "string",
+      "description": "Light-chain identifier in the input PDB. It must be exactly one ASCII letter or digit, must exist in the structure, and must differ from the heavy-chain and antigen identifiers. This interface requires both antibody chains.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$",
+      "minLength": 1,
+      "maxLength": 1
+    },
+    "antigen_chains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]$"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Nonempty list of distinct antigen-chain identifiers in the input PDB. Each identifier must be one ASCII letter or digit and must exist in the structure. Antigen identifiers cannot overlap either antibody-chain identifier.",
+      "x-input-kind": "value"
+    },
+    "surf_file": {
+      "type": "string",
+      "description": "Uploaded storage key of a trusted AbFlow-compatible surface pickle. It must contain a dictionary under key 0000, with nonempty residue-indexed surface arrays of shape [points, 3] and finite coordinates. When omitted, the wrapper computes the epitope surface from the submitted complex using MSMS.",
+      "x-input-kind": "file"
+    },
+    "model": {
+      "type": "string",
+      "description": "Selects a released AbFlow checkpoint: paratope_centric_design for paratope-centric antibody design, multi_cdr_design for the released multi-CDR design model, or structure_prediction for the released complex-structure prediction model. The selected model determines its region mask and scientific behavior; there is no separate cdrs override in this interface.",
+      "x-input-kind": "value",
+      "default": "paratope_centric_design",
+      "enum": [
+        "paratope_centric_design",
+        "multi_cdr_design",
+        "structure_prediction"
+      ]
+    },
+    "num_samples": {
+      "type": "integer",
+      "description": "Number of independently generated samples requested from this input complex. The wrapper prepares one native example per sample and expects that many generated PDB files. This controls total designs, while batch_size controls how many are processed together.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Maximum number of prepared examples processed together in one native inference batch. Larger batches can require more GPU and host memory. This does not change the requested total num_samples.",
+      "x-input-kind": "value",
+      "default": 32,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "num_workers": {
+      "type": "integer",
+      "description": "Number of native data-loader worker processes. Zero uses the main process for loading and can be convenient for small jobs; larger values parallelize loading but consume additional CPU and memory.",
+      "x-input-kind": "value",
+      "default": 4,
+      "minimum": 0,
+      "maximum": 16
+    }
+  },
+  "required": [
+    "input_path",
+    "heavy_chain",
+    "light_chain",
+    "antigen_chains"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "abflow_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>",
+    "heavy_chain": "<user value; see heavy_chain schema>",
+    "light_chain": "<user value; see light_chain schema>",
+    "antigen_chains": "<user value; see antigen_chains schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of an IMGT-numbered antibody-antigen complex in PDB format. The structure must contain the heavy chain, light chain and all antigen chains named in the other fields, with a usable antibody-antigen interface for surface preparation.",
+    "formats": [
+      "pdb"
+    ]
+  },
+  "surf_file": {
+    "notes": "Uploaded storage key of a trusted AbFlow-compatible surface pickle. It must contain a dictionary under key 0000, with nonempty residue-indexed surface arrays of shape [points, 3] and finite coordinates. When omitted, the wrapper computes the epitope surface from the submitted complex using MSMS. The connector does not deserialize local pickle uploads; omit this optional field to let the wrapper compute the surface, or use only an authorized existing platform storage reference with the normal best-effort validation notice.",
+    "formats": [
+      "pkl"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_samples": {
+      "minimum": 1,
+      "maximum": 100
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "num_workers": {
+      "minimum": 0,
+      "maximum": 16
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## DiffAb
+
+DiffAb uses a diffusion model to generate or refine antibody CDR sequences and structures within a supplied antibody-antigen complex. Use it to redesign a specific loop, jointly redesign several CDRs, sample alternative structures for an existing sequence or design sequences on a fixed loop backbone. The configuration selects the released sampling mode and checkpoint, and the CDR list selects the regions to process. The supplied framework and antigen provide structural context. Results include generated PDB structures, reference structures and metadata identifying the selected CDR variants, so candidates can be compared with the reference.
+
+[Product description and result interpretation](../upstream-tools-guide.md#diffab)
+
+Exact job name: `diffab_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of an antibody-antigen PDB complex. The wrapper downloads it and, by default, lets native DiffAb identify and Chothia-renumber antibody chains. Supply a correctly Chothia-numbered structure when no_renumber=true. |
+| `heavy` | string | no / mode-dependent | value | Explicit heavy-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least heavy or light must be provided when no_renumber=true, and heavy and light must differ if both are supplied. |
+| `light` | string | no / mode-dependent | value | Explicit light-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least light or heavy must be provided when no_renumber=true, and the two identifiers must differ if both are supplied. |
+| `config` | string | no / mode-dependent | value | Released sampling configuration. codesign_single designs individual selected CDR variants; codesign_multicdrs jointly designs selected CDRs; abopt_singlecdr performs native optimization of individual CDRs; fixbb designs CDR sequence on a fixed backbone; strpred predicts CDR structure while retaining sequence. The choice determines the checkpoint and native sampling settings. |
+| `num_samples` | integer | no / mode-dependent | value | Number of generated samples for each selected native design variant. This is not necessarily the total number of output PDBs: individual-CDR configurations may produce one variant per selected CDR, and optimization configurations can create several variants. Each variant is expected to contain this many generated samples. |
+| `batch_size` | integer | no / mode-dependent | value | Maximum number of samples evaluated together in a native inference batch. It affects GPU and host memory requirements and throughput, while num_samples controls the count requested for each variant. |
+| `seed` | integer | no / mode-dependent | value | Random seed overriding the selected native configuration's seed. When omitted, the bundled sampling YAML retains its own seed; the currently shipped configurations use 2022. Reproducibility also depends on device and numerical kernels. |
+| `no_renumber` | boolean | no / mode-dependent | value | When true, skips native ANARCI/Chothia renumbering and requires at least one explicit antibody chain identifier plus an already correctly numbered input. Keep false for automatic native preprocessing of the submitted complex. |
+| `cdrs` | array | no / mode-dependent | value | Distinct CDR names to process. Choose any nonempty subset of H_CDR1, H_CDR2, H_CDR3, L_CDR1, L_CDR2 and L_CDR3. Each requested region must exist in the input antibody. Omit to retain the selected YAML's CDR list; single-CDR modes can create separate output variants for different chosen regions. |
+| `optimize_steps` | array | no / mode-dependent | value | Distinct native optimization step values for abopt_singlecdr. Every value must be between one and 100 inclusive. The native optimization workflow can create a design variant for each selected CDR and step value. Omit to retain the bundled optimization schedule [1, 2, 4, 8, 16, 32, 64]. This field is intended for abopt_singlecdr; other configurations may not use it. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of an antibody-antigen PDB complex. The wrapper downloads it and, by default, lets native DiffAb identify and Chothia-renumber antibody chains. Supply a correctly Chothia-numbered structure when no_renumber=true.",
+      "x-input-kind": "file"
+    },
+    "heavy": {
+      "type": "string",
+      "description": "Explicit heavy-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least heavy or light must be provided when no_renumber=true, and heavy and light must differ if both are supplied.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$",
+      "minLength": 1,
+      "maxLength": 1
+    },
+    "light": {
+      "type": "string",
+      "description": "Explicit light-chain identifier in the supplied PDB. When supplied, it must be one ASCII letter or digit and must exist in the structure. Omit to allow native chain detection when renumbering is enabled. At least light or heavy must be provided when no_renumber=true, and the two identifiers must differ if both are supplied.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$",
+      "minLength": 1,
+      "maxLength": 1
+    },
+    "config": {
+      "type": "string",
+      "description": "Released sampling configuration. codesign_single designs individual selected CDR variants; codesign_multicdrs jointly designs selected CDRs; abopt_singlecdr performs native optimization of individual CDRs; fixbb designs CDR sequence on a fixed backbone; strpred predicts CDR structure while retaining sequence. The choice determines the checkpoint and native sampling settings.",
+      "x-input-kind": "value",
+      "default": "codesign_single",
+      "enum": [
+        "codesign_single",
+        "codesign_multicdrs",
+        "abopt_singlecdr",
+        "fixbb",
+        "strpred"
+      ]
+    },
+    "num_samples": {
+      "type": "integer",
+      "description": "Number of generated samples for each selected native design variant. This is not necessarily the total number of output PDBs: individual-CDR configurations may produce one variant per selected CDR, and optimization configurations can create several variants. Each variant is expected to contain this many generated samples.",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Maximum number of samples evaluated together in a native inference batch. It affects GPU and host memory requirements and throughput, while num_samples controls the count requested for each variant.",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "type": "integer",
+      "description": "Random seed overriding the selected native configuration's seed. When omitted, the bundled sampling YAML retains its own seed; the currently shipped configurations use 2022. Reproducibility also depends on device and numerical kernels.",
+      "x-input-kind": "value",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "no_renumber": {
+      "type": "boolean",
+      "description": "When true, skips native ANARCI/Chothia renumbering and requires at least one explicit antibody chain identifier plus an already correctly numbered input. Keep false for automatic native preprocessing of the submitted complex.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "cdrs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "H_CDR1",
+          "H_CDR2",
+          "H_CDR3",
+          "L_CDR1",
+          "L_CDR2",
+          "L_CDR3"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Distinct CDR names to process. Choose any nonempty subset of H_CDR1, H_CDR2, H_CDR3, L_CDR1, L_CDR2 and L_CDR3. Each requested region must exist in the input antibody. Omit to retain the selected YAML's CDR list; single-CDR modes can create separate output variants for different chosen regions.",
+      "x-input-kind": "value"
+    },
+    "optimize_steps": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "minItems": 1,
+      "description": "Distinct native optimization step values for abopt_singlecdr. Every value must be between one and 100 inclusive. The native optimization workflow can create a design variant for each selected CDR and step value. Omit to retain the bundled optimization schedule [1, 2, 4, 8, 16, 32, 64]. This field is intended for abopt_singlecdr; other configurations may not use it.",
+      "x-input-kind": "value"
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "no_renumber": {
+            "const": true
+          }
+        },
+        "required": [
+          "no_renumber"
+        ]
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "heavy"
+            ]
+          },
+          {
+            "required": [
+              "light"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "diffab_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of an antibody-antigen PDB complex. The wrapper downloads it and, by default, lets native DiffAb identify and Chothia-renumber antibody chains. Supply a correctly Chothia-numbered structure when no_renumber=true.",
+    "formats": [
+      "pdb"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_samples": {
+      "minimum": 1,
+      "maximum": 500
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.

@@ -1191,3 +1191,337 @@ For mode-dependent fields, include the fields required by the selected schema br
 Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## BindCraft2
+
+BindCraft2 designs protein binders against one or more supplied targets using AlphaFold2-guided sequence optimization, ProteinMPNN sequence redesign and native structural filtering. Use it when you have a target and want to search for new binder candidates, choose a binder format or length, and evaluate candidates within one configured design campaign. A native campaign settings file defines the targets, design stages and filters, while the platform accepts uploaded target files and selected overrides. The final-design count is an acceptance goal, and the trajectory count limits search attempts; a completed campaign can produce reports with zero accepted binders when its candidates do not pass.
+
+[Product description and result interpretation](../upstream-tools-guide.md#bindcraft2)
+
+Exact job name: `bindcraft2_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `settings_path` | string | yes | file | Uploaded storage key of the native BindCraft2 campaign settings file. It defines the campaign, target entries, design stages and native filtering settings. Its targets array must contain exactly one entry for every target_paths item, in the same order. Additional native campaign settings belong inside this file rather than as unrecognized top-level wrapper fields. |
+| `target_paths` | array | yes | file | Nonempty list of distinct uploaded target-file keys. Accepted suffixes are .pdb, .cif, .fasta and .fa, with suffix matching case-insensitive. Each file corresponds to the targets entry at the same position in the campaign settings file; the wrapper downloads each file and rewrites that entry's target_path. There is no fixed two-target limit or explicit wrapper maximum target count. |
+| `scaffold_path` | string | no / mode-dependent | file | Uploaded storage key of an external binder-scaffold structure, staged locally as scaffold.pdb. Supply it when the selected native campaign or antibody modality requires an external scaffold. A nonempty binder_scaffold path in the campaign settings file must be supplied through this field, so the wrapper can download the structure. |
+| `modality` | string | no / mode-dependent | value | Overrides the campaign's native modality preset using one of the listed exact values. Formats include a general binder, VHH, scFv, Fab, ARP and the other exposed native modalities. Each format can have its own input and scaffold requirements. When omitted, the campaign settings file retains control of the modality. |
+| `number_of_final_designs` | integer | no / mode-dependent | value | Target number of accepted designs requested from the campaign. It counts designs that pass native acceptance filters, not raw trajectory attempts. When omitted, the campaign setting or native preset is retained. Reaching max_trajectories first can end the search with fewer accepted designs, including zero. |
+| `max_trajectories` | integer | no / mode-dependent | value | Maximum number of design-trajectory attempts allowed for the campaign. It bounds search effort and is separate from the accepted-design goal. Raising it permits more attempts but does not relax filters or guarantee a passing binder. When omitted, the native campaign value is retained. |
+| `campaign_seed` | integer | no / mode-dependent | value | Nonnegative seed used for native campaign randomization. Supply it to choose a repeatable sampling setup; omitted uses the campaign or native preset value. The wrapper sets no explicit upper bound for this field. |
+| `binder_lengths` | array | no / mode-dependent | value | Binder residue counts to use instead of the campaign setting. Supply one integer such as [80] for a fixed length, or two strictly increasing distinct integers such as [60, 100] for a native minimum/maximum range. Every item must be at least one. The list must contain exactly one or two items; usable biological ranges still depend on the selected modality. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "settings_path": {
+      "type": "string",
+      "description": "Uploaded storage key of the native BindCraft2 campaign settings file. It defines the campaign, target entries, design stages and native filtering settings. Its targets array must contain exactly one entry for every target_paths item, in the same order. Additional native campaign settings belong inside this file rather than as unrecognized top-level wrapper fields.",
+      "x-input-kind": "file"
+    },
+    "target_paths": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Nonempty list of distinct uploaded target-file keys. Accepted suffixes are .pdb, .cif, .fasta and .fa, with suffix matching case-insensitive. Each file corresponds to the targets entry at the same position in the campaign settings file; the wrapper downloads each file and rewrites that entry's target_path. There is no fixed two-target limit or explicit wrapper maximum target count.",
+      "x-input-kind": "file"
+    },
+    "scaffold_path": {
+      "type": "string",
+      "description": "Uploaded storage key of an external binder-scaffold structure, staged locally as scaffold.pdb. Supply it when the selected native campaign or antibody modality requires an external scaffold. A nonempty binder_scaffold path in the campaign settings file must be supplied through this field, so the wrapper can download the structure.",
+      "x-input-kind": "file"
+    },
+    "modality": {
+      "type": "string",
+      "description": "Overrides the campaign's native modality preset using one of the listed exact values. Formats include a general binder, VHH, scFv, Fab, ARP and the other exposed native modalities. Each format can have its own input and scaffold requirements. When omitted, the campaign settings file retains control of the modality.",
+      "x-input-kind": "value",
+      "enum": [
+        "binder",
+        "VHH",
+        "scFv",
+        "Fab",
+        "ARP",
+        "peptide",
+        "cyclic_peptide",
+        "large_binder",
+        "multidomain",
+        "homo_oligomer",
+        "induced_fit",
+        "fold_switch"
+      ]
+    },
+    "number_of_final_designs": {
+      "type": "integer",
+      "description": "Target number of accepted designs requested from the campaign. It counts designs that pass native acceptance filters, not raw trajectory attempts. When omitted, the campaign setting or native preset is retained. Reaching max_trajectories first can end the search with fewer accepted designs, including zero.",
+      "x-input-kind": "value",
+      "minimum": 1
+    },
+    "max_trajectories": {
+      "type": "integer",
+      "description": "Maximum number of design-trajectory attempts allowed for the campaign. It bounds search effort and is separate from the accepted-design goal. Raising it permits more attempts but does not relax filters or guarantee a passing binder. When omitted, the native campaign value is retained.",
+      "x-input-kind": "value",
+      "minimum": 1
+    },
+    "campaign_seed": {
+      "type": "integer",
+      "description": "Nonnegative seed used for native campaign randomization. Supply it to choose a repeatable sampling setup; omitted uses the campaign or native preset value. The wrapper sets no explicit upper bound for this field.",
+      "x-input-kind": "value",
+      "minimum": 0
+    },
+    "binder_lengths": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "description": "Binder residue counts to use instead of the campaign setting. Supply one integer such as [80] for a fixed length, or two strictly increasing distinct integers such as [60, 100] for a native minimum/maximum range. Every item must be at least one. The list must contain exactly one or two items; usable biological ranges still depend on the selected modality.",
+      "x-input-kind": "value",
+      "maxItems": 2,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "settings_path",
+    "target_paths"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "bindcraft2_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "settings_path": "<user value; see settings_path schema>",
+    "target_paths": "<user value; see target_paths schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "settings_path": {
+    "notes": "Uploaded storage key of the native BindCraft2 campaign settings file. It defines the campaign, target entries, design stages and native filtering settings. Its targets array must contain exactly one entry for every target_paths item, in the same order. Additional native campaign settings belong inside this file rather than as unrecognized top-level wrapper fields."
+  },
+  "target_paths": {
+    "notes": "Nonempty list of distinct uploaded target-file keys. Accepted suffixes are .pdb, .cif, .fasta and .fa, with suffix matching case-insensitive. Each file corresponds to the targets entry at the same position in the campaign settings file; the wrapper downloads each file and rewrites that entry's target_path. There is no fixed two-target limit or explicit wrapper maximum target count.",
+    "formats": [
+      "pdb",
+      "cif",
+      "fasta",
+      "fa"
+    ],
+    "multiple_files": true
+  },
+  "scaffold_path": {
+    "notes": "Uploaded storage key of an external binder-scaffold structure, staged locally as scaffold.pdb. Supply it when the selected native campaign or antibody modality requires an external scaffold. A nonempty binder_scaffold path in the campaign settings file must be supplied through this field, so the wrapper can download the structure."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "number_of_final_designs": {
+      "minimum": 1
+    },
+    "max_trajectories": {
+      "minimum": 1
+    },
+    "campaign_seed": {
+      "minimum": 0
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## RFD4-Proteina
+
+RFD4-Proteina generates antibody amino acid identities and all-atom structures while conditioning on the regions and interactions specified in an annotated antibody-target CIF file. Use it when you have a prepared antibody-target design example and want new antibody candidates that follow its supplied sequence, coordinate or interface conditioning. The annotations in the input CIF carry the design instructions, and the released antibody and autoencoder checkpoints must match. You can choose the number of designs, inference batch size and recycling preset. Results include generated annotated CIF structures and native run records for tracing the input, seed, model and generation settings.
+
+[Product description and result interpretation](../upstream-tools-guide.md#rfd4-proteina)
+
+Exact job name: `rfd4_proteina_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of a native annotated antibody-target CIF. It must contain an atom_site table and the native design/conditioning annotations needed by the released antibody workflow. These annotations specify what can be designed and what is conditioned. A plain unannotated PDB converted to CIF is not an equivalent prepared design input. |
+| `num_replicates` | integer | no / mode-dependent | value | Number of independently generated antibody designs requested for each annotated example. The wrapper verifies that at least this many generated CIF structures are present. More replicates increase total work and output size. |
+| `batch_size` | integer | no / mode-dependent | value | Number of designs processed together during native inference. Larger batches can increase GPU memory use. Start with one for a new input or resource configuration; this is independent of the total num_replicates requested. |
+| `seed` | integer | no / mode-dependent | value | Nonnegative random seed passed to native inference. When omitted, the native configuration determines seeding. Matching the seed helps reproduce the sampling setup but does not by itself guarantee identical results across hardware and nondeterministic kernels. |
+| `recycle_strategy` | string | no / mode-dependent | value | Released recycling-effort preset for the antibody/protein-interface inference workflow. low/front_loaded, medium/front_loaded and high/front_loaded select different native recycle schedules. All listed schedules front-load recycling; increasing the effort can increase computation. The wrapper default is medium/front_loaded. |
+| `precision` | string | no / mode-dependent | value | Native Lightning inference precision. bf16-mixed uses mixed bfloat16 precision where supported; 32-true requests full float32 precision and can require more memory. The value must match one of the exact listed strings. |
+| `save_chain_of_interest` | boolean | no / mode-dependent | value | Requests native saving of separate structures for the chain of interest when that chain is specified by the input annotations. The normal generated antibody-target CIF remains the main output. The chain is determined by native input/configuration, not by an additional chain-name field in this wrapper. |
+| `verbose` | boolean | no / mode-dependent | value | Enables extra native diagnostic output. Use it when inspecting preprocessing or generation details; it does not increase the number of designs or change conditioning annotations. |
+| `torch_deterministic` | boolean | no / mode-dependent | value | Requests deterministic native PyTorch algorithm behavior where supported. It can reduce performance or report unsupported deterministic operations. Reproducibility still depends on matching inputs, seeds, checkpoints and execution environment. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of a native annotated antibody-target CIF. It must contain an atom_site table and the native design/conditioning annotations needed by the released antibody workflow. These annotations specify what can be designed and what is conditioned. A plain unannotated PDB converted to CIF is not an equivalent prepared design input.",
+      "x-input-kind": "file"
+    },
+    "num_replicates": {
+      "type": "integer",
+      "description": "Number of independently generated antibody designs requested for each annotated example. The wrapper verifies that at least this many generated CIF structures are present. More replicates increase total work and output size.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Number of designs processed together during native inference. Larger batches can increase GPU memory use. Start with one for a new input or resource configuration; this is independent of the total num_replicates requested.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1
+    },
+    "seed": {
+      "type": "integer",
+      "description": "Nonnegative random seed passed to native inference. When omitted, the native configuration determines seeding. Matching the seed helps reproduce the sampling setup but does not by itself guarantee identical results across hardware and nondeterministic kernels.",
+      "x-input-kind": "value",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "recycle_strategy": {
+      "type": "string",
+      "description": "Released recycling-effort preset for the antibody/protein-interface inference workflow. low/front_loaded, medium/front_loaded and high/front_loaded select different native recycle schedules. All listed schedules front-load recycling; increasing the effort can increase computation. The wrapper default is medium/front_loaded.",
+      "x-input-kind": "value",
+      "default": "medium/front_loaded",
+      "enum": [
+        "low/front_loaded",
+        "medium/front_loaded",
+        "high/front_loaded"
+      ]
+    },
+    "precision": {
+      "type": "string",
+      "description": "Native Lightning inference precision. bf16-mixed uses mixed bfloat16 precision where supported; 32-true requests full float32 precision and can require more memory. The value must match one of the exact listed strings.",
+      "x-input-kind": "value",
+      "default": "bf16-mixed",
+      "enum": [
+        "bf16-mixed",
+        "32-true"
+      ]
+    },
+    "save_chain_of_interest": {
+      "type": "boolean",
+      "description": "Requests native saving of separate structures for the chain of interest when that chain is specified by the input annotations. The normal generated antibody-target CIF remains the main output. The chain is determined by native input/configuration, not by an additional chain-name field in this wrapper.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "verbose": {
+      "type": "boolean",
+      "description": "Enables extra native diagnostic output. Use it when inspecting preprocessing or generation details; it does not increase the number of designs or change conditioning annotations.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "torch_deterministic": {
+      "type": "boolean",
+      "description": "Requests deterministic native PyTorch algorithm behavior where supported. It can reduce performance or report unsupported deterministic operations. Reproducibility still depends on matching inputs, seeds, checkpoints and execution environment.",
+      "x-input-kind": "value",
+      "default": false
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "rfd4_proteina_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "notes": "Uploaded storage key of a native annotated antibody-target CIF. It must contain an atom_site table and the native design/conditioning annotations needed by the released antibody workflow. These annotations specify what can be designed and what is conditioned. A plain unannotated PDB converted to CIF is not an equivalent prepared design input.",
+    "formats": [
+      "cif"
+    ]
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_replicates": {
+      "minimum": 1
+    },
+    "batch_size": {
+      "minimum": 1
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.

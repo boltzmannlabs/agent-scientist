@@ -107,6 +107,10 @@ request. An unavailable entry is not a service ban: its executable
 request is not established. State the specific missing information rather
 than inventing a payload or claiming that the service is discontinued.
 
+## Upstream repository research
+
+When a user asks for scientific-method details, upstream-supported modes, native input formats, or repository-specific behavior, use `web_search` to inspect the linked project GitHub repository and open its README plus relevant documentation/source. The catalog entry's `upstream_repository` is the starting point. Report what came from upstream separately from the Boltzmann wrapper contract. The wrapper request schema, exact job name, accepted platform fields and documented limits remain authoritative for `boltzmann_submit`; never copy upstream CLI flags into the API payload unless the wrapper explicitly exposes them.
+
 ## Listing Scientific Tools
 
 Read `references/tool-contracts.v1.json`. Its `tools` mapping is keyed by exact
@@ -116,6 +120,17 @@ request, not just examples. Show unavailable entries separately; omit removed
 and ignored entries. This is not a live account-entitlement or readiness check.
 Do not substitute the five connector helpers for the scientific catalog.
 Listing does not upload, authenticate remotely, or submit anything.
+
+Every catalog entry with `status: "active"` and no `execution_blocked` flag is
+callable through the generic `boltzmann_submit` connector using that entry's
+exact `job_name` and its `request_schema`. Scientific tools do not each have a
+separate MCP function. Before saying a tool is missing, check the canonical
+catalog entry and validate its payload with the installed connector contract;
+do not infer availability from whether `tool_search` returns a separately
+named function. An active local contract makes the request callable by SCI,
+but does not prove that the remote platform worker is deployed or entitled for
+the current account. Report a live submission response separately from local
+contract validation.
 
 Historical inventories and dated verification CSVs are snapshots, not current
 allowlists. Their absence of a newer tool does not override a canonical request.
