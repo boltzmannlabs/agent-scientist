@@ -1,5 +1,6 @@
 export { ThemeProvider, useTheme } from "./context";
-export { BUILTIN_THEMES, defaultTheme } from "./presets";
+export type { ColorMode } from "./context";
+export { BUILTIN_THEMES, defaultTheme, boltzmannLightTheme } from "./presets";
 export {
   FONT_CHOICES,
   THEME_DEFAULT_FONT_ID,

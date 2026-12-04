@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import { StructureLink } from '@/components/structure/StructurePreview';
 import { structureSourceFromLink } from '@/lib/structure-source';
 
@@ -191,13 +192,13 @@ function Block({
 }) {
   switch (block.type) {
     case 'table':
-      return <div className="overflow-x-auto"><table className="w-full border-collapse text-sm">
-        <thead><tr>{block.headers.map((cell, index) => <th key={index} className="border border-border px-3 py-2 text-left font-semibold"><InlineContent text={cell} highlightTerms={highlightTerms} /></th>)}</tr></thead>
-        <tbody>{block.rows.map((row, index) => <tr key={index}>{block.headers.map((_, column) => <td key={column} className="border border-border px-3 py-2 align-top"><InlineContent text={row[column] || ''} highlightTerms={highlightTerms} /></td>)}</tr>)}</tbody>
+      return <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px] tabular-nums">
+        <thead><tr>{block.headers.map((cell, index) => <th key={index} className="border-b border-[var(--boltz-border)] px-2.5 py-2 text-left font-mono text-[11px] font-medium text-[var(--boltz-text-muted)]"><InlineContent text={cell} highlightTerms={highlightTerms} /></th>)}</tr></thead>
+        <tbody>{block.rows.map((row, index) => <tr key={index}>{block.headers.map((_, column) => <td key={column} className="border-b border-[var(--boltz-border)] px-2.5 py-2.5 align-top text-[var(--boltz-text)]"><InlineContent text={row[column] || ''} highlightTerms={highlightTerms} /></td>)}</tr>)}</tbody>
       </table>{caret}</div>;
     case "code":
       return (
-        <pre className="bg-secondary/60 border border-border px-3 py-2.5 text-xs font-mono leading-relaxed overflow-x-auto">
+        <pre className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-deep)] px-3.5 py-3 text-xs font-mono leading-relaxed text-[var(--boltz-text-secondary)] overflow-x-auto">
           <code>
             {block.content}
             {caret}
@@ -371,15 +372,17 @@ function InlineContent({
               );
             }
             return (
-              <a
-                key={i}
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary underline underline-offset-2 decoration-primary/30 hover:decoration-primary/60 transition-colors"
-              >
-                {node.text}
-              </a>
+              <span key={i} className="inline-flex items-baseline gap-1 max-w-full flex-wrap">
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline underline-offset-2 decoration-primary/30 hover:decoration-primary/60 transition-colors"
+                >
+                  {node.text}
+                </a>
+                {/^https?:/i.test(href) && <CopyLinkButton value={href} />}
+              </span>
             );
           }
           case "br":

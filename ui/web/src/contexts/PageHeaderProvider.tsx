@@ -53,17 +53,14 @@ export function PageHeaderProvider({
       <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden">
         {!isChatRoute && <header
           className={cn(
-            "z-1 w-full shrink-0",
-            "box-border border-b border-current/20",
-            "bg-background-base",
-            // Mobile stacks title + toolbar — fixed h-14 clips content; desktop stays one row.
+            "boltz-stage-topbar z-1 w-full shrink-0",
             "min-h-0 overflow-x-hidden overflow-y-visible py-3 sm:h-14 sm:min-h-[3.5rem] sm:overflow-hidden sm:py-0",
           )}
           role="banner"
         >
           <div
             className={cn(
-              "flex w-full min-w-0 flex-1 gap-3 px-3 sm:h-full sm:gap-3 sm:px-6",
+              "flex w-full min-w-0 flex-1 gap-3 sm:h-full sm:gap-3",
               isChatRoute
                 ? "flex-row items-center"
                 : "flex-col justify-center sm:flex-row sm:items-center",
@@ -81,7 +78,7 @@ export function PageHeaderProvider({
             >
               <h1
                 className={cn(
-                  "font-expanded min-w-0 text-sm font-bold tracking-[0.08em] text-midground",
+                  "min-w-0 text-[15px] font-semibold tracking-[-0.015em] text-[var(--boltz-text)]",
                   afterTitle && isEnvRoute
                     ? "max-w-full sm:min-w-0 sm:shrink sm:truncate"
                     : afterTitle

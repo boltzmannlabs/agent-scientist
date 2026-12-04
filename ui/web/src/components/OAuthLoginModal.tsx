@@ -9,6 +9,7 @@ import { Input } from "@sci/ui/ui/components/input";
 import { useI18n } from "@/i18n";
 import { cn, themedBody } from "@/lib/utils";
 import { errorMessage } from "@/lib/api-error";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 
 interface Props {
   provider: OAuthProvider;
@@ -280,19 +281,28 @@ export function OAuthLoginModal({ provider, onClose, onSuccess }: Props) {
                   onKeyDown={(e) => e.key === "Enter" && handleSubmitPkceCode()}
                   autoFocus
                 />
-                <div className="flex items-center gap-2 justify-between">
-                  <a
-                    href={
-                      (start as Extract<OAuthStartResponse, { flow: "pkce" }>)
-                        .auth_url
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    {t.oauth.reOpenAuth}
-                  </a>
+                <div className="flex items-center gap-2 justify-between flex-wrap">
+                  <div className="inline-flex items-center gap-2">
+                    <a
+                      href={
+                        (start as Extract<OAuthStartResponse, { flow: "pkce" }>)
+                          .auth_url
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      <ExternalLink className="h-3 w-3" />
+                      {t.oauth.reOpenAuth}
+                    </a>
+                    <CopyLinkButton
+                      value={
+                        (start as Extract<OAuthStartResponse, { flow: "pkce" }>)
+                          .auth_url
+                      }
+                      label="Copy link"
+                    />
+                  </div>
                   <Button
                     onClick={handleSubmitPkceCode}
                     disabled={!pkceCode.trim()}
@@ -342,15 +352,18 @@ export function OAuthLoginModal({ provider, onClose, onSuccess }: Props) {
                   {t.oauth.copyFailed}
                 </p>
               )}
-              <a
-                href={verificationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-              >
-                <ExternalLink className="h-3 w-3" />
-                {t.oauth.reOpenVerification}
-              </a>
+              <div className="inline-flex items-center gap-2 flex-wrap">
+                <a
+                  href={verificationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  {t.oauth.reOpenVerification}
+                </a>
+                <CopyLinkButton value={verificationUrl} label="Copy link" />
+              </div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-3">
                 <Spinner className="text-xs" />
                 {t.oauth.waitingAuth}

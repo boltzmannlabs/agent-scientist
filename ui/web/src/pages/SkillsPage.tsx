@@ -40,6 +40,7 @@ import type {
   SkillHubScan,
 } from "@/lib/api";
 import { useProfileScope } from "@/contexts/useProfileScope";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { ToolsetConfigDrawer } from "@/components/ToolsetConfigDrawer";
 import { SkillEditorDialog } from "@/components/SkillEditorDialog";
 import { LoadErrorNotice } from "@/components/LoadErrorNotice";
@@ -401,9 +402,9 @@ export default function SkillsPage() {
         />
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+      <div className="flex flex-col sm:flex-row gap-4">
         <aside aria-label={t.skills.title} className="sm:w-56 sm:shrink-0">
-          <div className="sm:sticky sm:top-0">
+          <div className="sm:sticky sm:top-3">
             <div className="flex flex-col rounded-none border border-border bg-muted/20">
               <div className="hidden sm:flex items-center gap-2 px-3 py-2 border-b border-border">
                 <Filter className="h-3 w-3 text-text-tertiary" />
@@ -816,7 +817,6 @@ function PanelItem({ active, icon: Icon, label, onClick }: PanelItemProps) {
       className={cn(
         "rounded-none whitespace-nowrap px-2.5 py-1.5",
         "font-mondwest text-[0.7rem] tracking-[0.08em] uppercase",
-        active && "bg-foreground/90 text-background hover:text-background",
       )}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1473,15 +1473,18 @@ function SkillDetailDialog({
           </Button>
           <div className="ml-auto flex items-center gap-3">
             {result.repo && (
-              <a
-                href={`https://github.com/${result.repo}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                {result.repo}
-              </a>
+              <span className="inline-flex items-center gap-1.5">
+                <a
+                  href={`https://github.com/${result.repo}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {result.repo}
+                </a>
+                <CopyLinkButton value={`https://github.com/${result.repo}`} />
+              </span>
             )}
             {installed ? (
               <Button size="sm" ghost disabled prefix={<CheckCircle2 className="h-3.5 w-3.5" />}>

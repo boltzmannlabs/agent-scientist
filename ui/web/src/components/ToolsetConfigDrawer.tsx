@@ -16,6 +16,7 @@ import { Switch } from "@sci/ui/ui/components/switch";
 import { Spinner } from "@sci/ui/ui/components/spinner";
 import { Toast } from "@sci/ui/ui/components/toast";
 import { cn, themedBody } from "@/lib/utils";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 
 interface Props {
   /** The toolset whose backends are being configured. */
@@ -367,14 +368,17 @@ export function ToolsetConfigDrawer({ toolset, profile, onClose, onChanged }: Pr
                             }
                           />
                           {ev.url && (
-                            <a
-                              href={ev.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                            >
-                              <ExternalLink className="h-3 w-3" /> Get a key
-                            </a>
+                            <span className="inline-flex items-center gap-1.5">
+                              <a
+                                href={ev.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                              >
+                                <ExternalLink className="h-3 w-3" /> Get a key
+                              </a>
+                              <CopyLinkButton value={ev.url} label="Copy" />
+                            </span>
                           )}
                         </div>
                       ))}

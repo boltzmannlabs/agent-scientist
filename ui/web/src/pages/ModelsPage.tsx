@@ -2,10 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Brain,
+  Check,
   ChevronDown,
   Cpu,
   DollarSign,
   Eye,
+  Layers,
+  MessageSquare,
   RefreshCw,
   Settings2,
   Star,
@@ -31,10 +34,12 @@ import {
 import { compactNumber } from "@sci/shared";
 import { Button } from "@sci/ui/ui/components/button";
 import { Spinner } from "@sci/ui/ui/components/spinner";
-import { Stats } from "@sci/ui/ui/components/stats";
-import { Card, CardContent, CardHeader, CardTitle } from "@sci/ui/ui/components/card";
+import { Card, CardContent } from "@sci/ui/ui/components/card";
 import { Badge } from "@sci/ui/ui/components/badge";
+import { Input } from "@sci/ui/ui/components/input";
+import { Select, SelectOption } from "@sci/ui/ui/components/select";
 import { Switch } from "@sci/ui/ui/components/switch";
+import { StatGrid } from "@/components/boltzmann-ui/StatGrid";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { usePageHeader } from "@/contexts/usePageHeader";
@@ -113,41 +118,34 @@ function TokenBar({
   // color-mix on the same value so themes don't need to ship two
   // separate hex literals.
   const segments: Array<{ color: string; label: string; value: number }> = [
-    { value: cacheRead, color: "#60a5fa", label: "Cache Read" }, // tailwind blue-400
-    { value: reasoning, color: "#c084fc", label: "Reasoning" }, // tailwind purple-400
+    { value: cacheRead, color: "var(--boltz-series-cache, #60a5fa)", label: "Cache Read" },
+    { value: reasoning, color: "var(--boltz-series-reasoning, #c084fc)", label: "Reasoning" },
     { value: input, color: "var(--series-input-token)", label: "Input" },
     { value: output, color: "var(--series-output-token)", label: "Output" },
   ].filter((s) => s.value > 0);
 
   return (
-    <div className="space-y-1.5">
-      {/* Stacked bar — segments fill proportionally to their share of total */}
-      <div className="relative flex min-h-[1.5rem] w-full items-stretch overflow-hidden">
+    <div className="space-y-2.5">
+      <div className="relative flex h-3 w-full items-stretch overflow-hidden rounded-full bg-muted/40 p-0.5">
         {segments.map((s, i) => (
           <div
             key={i}
-            className="relative flex items-center transition-all duration-300"
+            className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full"
             style={{
-              backgroundColor: `color-mix(in srgb, ${s.color} 70%, transparent)`,
+              backgroundColor: `color-mix(in srgb, ${s.color} 84%, transparent)`,
               width: `${(s.value / total) * 100}%`,
             }}
-          >
-            {/* Stepped fill pattern overlay */}
-            <div
-              className="absolute inset-0 opacity-30"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(to right, transparent 0 0.4rem, currentColor 0.4rem calc(0.4rem + 1px))",
-              }}
-            />
-          </div>
+          />
         ))}
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
+      <div className="flex flex-wrap gap-1.5 text-[11px] text-text-secondary">
         {segments.map((s, i) => (
-          <span key={i} className="flex items-center gap-1">
+          <span
+            key={i}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/40 px-2 py-0.5 font-mono"
+          >
             <span
               className="inline-block h-1.5 w-1.5 rounded-full"
               style={{ backgroundColor: s.color }}
@@ -175,22 +173,22 @@ function CapabilityBadges({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {capabilities.supports_tools && (
-        <span className="inline-flex items-center gap-1 bg-success/10 px-1.5 py-0.5 text-xs font-medium text-success">
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
           <Wrench className="h-2.5 w-2.5" /> Tools
         </span>
       )}
       {capabilities.supports_vision && (
-        <span className="inline-flex items-center gap-1 bg-blue-500/10 px-1.5 py-0.5 text-xs font-medium text-blue-600 dark:text-blue-400">
+        <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-600 dark:text-sky-300">
           <Eye className="h-2.5 w-2.5" /> Vision
         </span>
       )}
       {capabilities.supports_reasoning && (
-        <span className="inline-flex items-center gap-1 bg-purple-500/10 px-1.5 py-0.5 text-xs font-medium text-purple-600 dark:text-purple-400">
+        <span className="inline-flex items-center gap-1 rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-purple-600 dark:text-purple-300">
           <Brain className="h-2.5 w-2.5" /> Reasoning
         </span>
       )}
       {capabilities.model_family && (
-        <span className="inline-flex items-center bg-muted px-1.5 py-0.5 text-xs font-medium text-text-secondary">
+        <span className="inline-flex items-center rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">
           {capabilities.model_family}
         </span>
       )}
@@ -208,6 +206,7 @@ function UseAsMenu({
   isMain,
   mainAuxTask,
   onAssigned,
+  onOpenChange,
 }: {
   provider: string;
   model: string;
@@ -216,6 +215,7 @@ function UseAsMenu({
   /** If this model is assigned to a specific aux task, that task's key. */
   mainAuxTask: string | null;
   onAssigned(): void;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -225,6 +225,17 @@ function UseAsMenu({
     scope: "main" | "auxiliary";
     task: string;
   } | null>(null);
+
+  const setMenuOpen = useCallback(
+    (next: boolean | ((cur: boolean) => boolean)) => {
+      setOpen((cur) => {
+        const resolved = typeof next === "function" ? next(cur) : next;
+        onOpenChange?.(resolved);
+        return resolved;
+      });
+    },
+    [onOpenChange],
+  );
 
   const assign = async (
     scope: "main" | "auxiliary",
@@ -256,7 +267,7 @@ function UseAsMenu({
         return;
       }
       onAssigned();
-      setOpen(false);
+      setMenuOpen(false);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -269,75 +280,86 @@ function UseAsMenu({
     if (!open) return;
     const onDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && !target.closest?.("[data-use-as-menu]")) setOpen(false);
+      if (target && !target.closest?.("[data-use-as-menu]")) setMenuOpen(false);
     };
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
-  }, [open]);
+  }, [open, setMenuOpen]);
 
   return (
-    <div className={cn("relative", open && "z-20")} data-use-as-menu>
+    <div className="relative" data-use-as-menu>
       <Button
         size="sm"
         outlined
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setMenuOpen((v) => !v)}
         disabled={busy}
-        className="h-6 px-2 text-xs uppercase"
+        className="h-8 rounded-full px-3 gap-1.5 text-xs font-semibold"
         prefix={busy ? <Spinner /> : null}
       >
-        Use as <ChevronDown className="h-3 w-3" />
+        <span>Use as</span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 transition-transform duration-150",
+            open && "rotate-180",
+          )}
+        />
       </Button>
+
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-[220px] border border-border bg-card shadow-lg">
+        <div className="boltz-model-menu" role="menu">
+          <div className="boltz-model-menu-label">Primary Routing</div>
           <button
             type="button"
+            role="menuitem"
             onClick={() => assign("main", "")}
             disabled={busy}
-            className="flex w-full items-center justify-between px-3 py-2 text-xs uppercase hover:bg-muted/50 disabled:opacity-40"
+            className={cn("boltz-model-menu-item", isMain && "is-current")}
           >
             <span className="flex items-center gap-2">
-              <Star className="h-3 w-3" />
-              Main model
+              <Star className="h-3.5 w-3.5 text-primary" />
+              <span>Main model</span>
             </span>
-            {isMain && (
-              <span className="text-display text-xs tracking-wider text-primary">
-                current
-              </span>
-            )}
+            {isMain && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
           </button>
 
-          <div className="border-t border-border/50 px-3 py-1.5 text-display text-xs tracking-wider text-text-tertiary">
-            Auxiliary task
-          </div>
+          <div className="my-1.5 border-t border-border/60" />
+
+          <div className="boltz-model-menu-label">Auxiliary Task</div>
 
           <button
             type="button"
+            role="menuitem"
             onClick={() => assign("auxiliary", "")}
             disabled={busy}
-            className="flex w-full items-center justify-between px-3 py-1.5 text-xs uppercase hover:bg-muted/50 disabled:opacity-40"
+            className="boltz-model-menu-item font-medium"
           >
             <span>All auxiliary tasks</span>
           </button>
 
-          {AUX_TASKS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => assign("auxiliary", t.key)}
-              disabled={busy}
-              className="flex w-full items-center justify-between px-3 py-1.5 text-xs uppercase hover:bg-muted/50 disabled:opacity-40"
-            >
-              <span>{t.label}</span>
-              {mainAuxTask === t.key && (
-                <span className="text-display text-xs tracking-wider text-primary">
-                  current
+          {AUX_TASKS.map((t) => {
+            const activeTask = mainAuxTask === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="menuitem"
+                onClick={() => assign("auxiliary", t.key)}
+                disabled={busy}
+                className={cn("boltz-model-menu-item", activeTask && "is-current")}
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate">{t.label}</span>
+                  <span className="text-[10.5px] text-text-tertiary truncate">
+                    {t.hint}
+                  </span>
                 </span>
-              )}
-            </button>
-          ))}
+                {activeTask && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+              </button>
+            );
+          })}
 
           {error && (
-            <div className="px-3 py-2 text-xs text-destructive border-t border-border/50">
+            <div className="mt-1 rounded-lg border border-destructive/40 bg-destructive/10 px-2.5 py-2 text-xs text-destructive">
               {error}
             </div>
           )}
@@ -383,6 +405,7 @@ function ModelCard({
   showTokens: boolean;
 }) {
   const { t } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
   const provider = entry.provider || modelVendor(entry.model);
   const totalTokens = entry.input_tokens + entry.output_tokens;
   const caps = entry.capabilities;
@@ -399,140 +422,159 @@ function ModelCard({
     )?.task ?? null;
 
   return (
-    <Card
-      className={cn("min-w-0 max-w-full", isMain && "ring-1 ring-primary/40")}
+    <article
+      className={cn(
+        "boltz-model-card",
+        isMain && "is-main",
+        menuOpen && "z-30",
+      )}
     >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-text-tertiary text-xs font-mono">
-                #{rank}
-              </span>
-              <CardTitle className="text-sm font-mono-ui truncate">
-                {shortModelName(entry.model)}
-              </CardTitle>
-              {isMain && (
-                <span className="inline-flex items-center gap-0.5 bg-primary/15 px-1.5 py-0.5 text-display text-xs font-medium tracking-wider text-primary">
-                  <Star className="h-2.5 w-2.5" /> main
-                </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-mono font-bold",
+                rank === 1
+                  ? "border-amber-500/35 bg-amber-500/12 text-amber-600 dark:text-amber-300"
+                  : rank === 2
+                    ? "border-sky-500/35 bg-sky-500/12 text-sky-600 dark:text-sky-300"
+                    : "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
               )}
-              {mainAuxTask && (
-                <span className="inline-flex items-center bg-purple-500/10 px-1.5 py-0.5 text-display text-xs font-medium tracking-wider text-purple-600 dark:text-purple-400">
-                  aux · {mainAuxTask}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 mt-1">
-              {provider && (
-                <Badge tone="secondary" className="text-xs">
-                  {provider}
-                </Badge>
-              )}
-              {caps.context_window && caps.context_window > 0 && (
-                <span className="text-xs text-text-secondary">
-                  {compactNumber(caps.context_window)} ctx
-                </span>
-              )}
-              {caps.max_output_tokens && caps.max_output_tokens > 0 && (
-                <span className="text-xs text-text-secondary">
-                  {compactNumber(caps.max_output_tokens)} out
-                </span>
-              )}
-            </div>
+            >
+              #{rank}
+            </span>
+            <h3 className="text-[15px] font-bold tracking-tight text-foreground font-mono-ui truncate">
+              {shortModelName(entry.model)}
+            </h3>
           </div>
-          <div className="flex flex-col items-end gap-1 shrink-0">
-            {showTokens ? (
-              <div className="text-right">
-                <div className="text-xs font-mono font-semibold">
-                  {formatTokens(totalTokens)}
-                </div>
-                <div className="text-xs text-text-tertiary">
-                  {t.models.tokens}
-                </div>
-              </div>
-            ) : (
-              entry.sessions > 0 && (
-                <div className="text-right">
-                  <div className="text-xs font-mono font-semibold">
-                    {entry.sessions}
-                  </div>
-                  <div className="text-xs text-text-tertiary">
-                    {t.models.sessions}
-                  </div>
-                </div>
-              )
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {provider && (
+              <Badge tone="secondary" className="text-[11px]">
+                {provider}
+              </Badge>
             )}
-            <UseAsMenu
-              provider={provider}
-              model={entry.model}
-              isMain={isMain}
-              mainAuxTask={mainAuxTask}
-              onAssigned={onAssigned}
-            />
+            {isMain && (
+              <Badge tone="success" className="text-[10.5px] gap-1">
+                <Star className="h-2.5 w-2.5" /> Primary
+              </Badge>
+            )}
+            {mainAuxTask && (
+              <Badge tone="outline" className="text-[10.5px]">
+                aux · {mainAuxTask}
+              </Badge>
+            )}
+            {caps.context_window && caps.context_window > 0 && (
+              <Badge tone="outline" className="text-[10.5px]">
+                {compactNumber(caps.context_window)} ctx
+              </Badge>
+            )}
+            {caps.max_output_tokens && caps.max_output_tokens > 0 && (
+              <Badge tone="outline" className="text-[10.5px]">
+                {compactNumber(caps.max_output_tokens)} out
+              </Badge>
+            )}
           </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3 pt-3">
-        {showTokens && (
-          <>
-            <TokenBar
-              input={entry.input_tokens}
-              output={entry.output_tokens}
-              cacheRead={entry.cache_read_tokens}
-              reasoning={entry.reasoning_tokens}
-            />
 
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="text-center">
-                <div className="font-mono font-semibold">{entry.sessions}</div>
-                <div className="text-xs text-text-tertiary">
-                  {t.models.sessions}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="font-mono font-semibold">
-                  {formatTokens(entry.avg_tokens_per_session)}
-                </div>
-                <div className="text-xs text-text-tertiary">
-                  {t.models.avgPerSession}
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="font-mono font-semibold">
-                  {entry.api_calls > 0 ? formatTokens(entry.api_calls) : "—"}
-                </div>
-                <div className="text-xs text-text-tertiary">
-                  {t.models.apiCalls}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className="flex items-center justify-between text-xs text-text-secondary border-t border-border/30 pt-2">
-          <div className="flex items-center gap-3">
-            {showTokens && entry.estimated_cost > 0 && (
-              <span className="flex items-center gap-0.5">
-                <DollarSign className="h-2.5 w-2.5" />
-                {formatCost(entry.estimated_cost)}
-              </span>
-            )}
-            {showTokens && entry.tool_calls > 0 && (
-              <span className="flex items-center gap-0.5">
-                <Zap className="h-2.5 w-2.5" />
-                {entry.tool_calls} {t.models.toolCalls}
-              </span>
-            )}
-          </div>
-          {entry.last_used_at > 0 && (
-            <span>{timeAgo(entry.last_used_at)}</span>
-          )}
+        <div className="shrink-0">
+          <UseAsMenu
+            provider={provider}
+            model={entry.model}
+            isMain={isMain}
+            mainAuxTask={mainAuxTask}
+            onAssigned={onAssigned}
+            onOpenChange={setMenuOpen}
+          />
         </div>
+      </div>
 
+      {showTokens ? (
+        <div className="boltz-model-viz">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-text-tertiary">
+              {t.models.tokens}
+            </span>
+            <div className="flex items-baseline gap-2.5">
+              {entry.estimated_cost > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-xs font-mono text-text-secondary">
+                  <DollarSign className="h-3 w-3" />
+                  {formatCost(entry.estimated_cost)}
+                </span>
+              )}
+              <span className="text-base font-mono font-bold text-foreground tabular-nums">
+                {formatTokens(totalTokens)}
+              </span>
+            </div>
+          </div>
+
+          <TokenBar
+            input={entry.input_tokens}
+            output={entry.output_tokens}
+            cacheRead={entry.cache_read_tokens}
+            reasoning={entry.reasoning_tokens}
+          />
+        </div>
+      ) : (
+        <div className="boltz-model-viz">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-text-tertiary">
+              Session Activity
+            </span>
+            <span className="text-sm font-mono font-bold text-foreground tabular-nums">
+              {entry.sessions} {t.models.sessions}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="boltz-model-metrics">
+        <div className="boltz-model-metric">
+          <div className="font-mono text-sm font-bold text-foreground tabular-nums">
+            {entry.sessions}
+          </div>
+          <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+            {t.models.sessions}
+          </div>
+        </div>
+        <div className="boltz-model-metric">
+          <div className="font-mono text-sm font-bold text-foreground tabular-nums">
+            {showTokens ? formatTokens(entry.avg_tokens_per_session) : entry.api_calls > 0 ? formatTokens(entry.api_calls) : "—"}
+          </div>
+          <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+            {showTokens ? t.models.avgPerSession : t.models.apiCalls}
+          </div>
+        </div>
+        <div className="boltz-model-metric">
+          <div className="font-mono text-sm font-bold text-foreground tabular-nums">
+            {showTokens
+              ? entry.api_calls > 0
+                ? formatTokens(entry.api_calls)
+                : "—"
+              : entry.tool_calls > 0
+                ? formatTokens(entry.tool_calls)
+                : "—"}
+          </div>
+          <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+            {showTokens ? t.models.apiCalls : t.models.toolCalls}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
         <CapabilityBadges capabilities={entry.capabilities} />
-      </CardContent>
-    </Card>
+        <div className="ml-auto flex items-center gap-3 text-[11.5px] font-mono text-text-tertiary">
+          {showTokens && entry.tool_calls > 0 && (
+            <span className="inline-flex items-center gap-1">
+              <Zap className="h-3 w-3" />
+              {entry.tool_calls}
+            </span>
+          )}
+          {entry.last_used_at > 0 && <span>{timeAgo(entry.last_used_at)}</span>}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -580,7 +622,7 @@ function AuxiliaryTasksModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       ref={modalRef}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4"
@@ -589,37 +631,38 @@ function AuxiliaryTasksModal({
       aria-modal="true"
       aria-labelledby="aux-modal-title"
     >
-      <div className={cn(themedBody, "relative w-full max-w-2xl max-h-[80vh] border border-border bg-card shadow-2xl flex flex-col")}>
-        <Button
-          ghost
-          size="icon"
-          onClick={onClose}
-          className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
-          aria-label="Close"
-        >
-          <X />
-        </Button>
-
-        <header className="p-5 pb-3 border-b border-border">
-          <div className="flex items-center justify-between gap-3 pr-8">
+      <div className={cn(themedBody, "relative w-full max-w-2xl max-h-[82vh] border border-border bg-card shadow-2xl flex flex-col overflow-hidden")}>
+        <header className="shrink-0 px-6 pt-5 pb-4 border-b border-border bg-muted/20">
+          <div className="flex items-center justify-between gap-3">
             <h2
               id="aux-modal-title"
               className="font-mondwest text-display text-base tracking-wider"
             >
               Auxiliary Tasks
             </h2>
-            <Button
-              size="sm"
-              outlined
-              onClick={() => setConfirmReset(true)}
-              disabled={resetBusy}
-              className="h-6 text-xs uppercase"
-              prefix={resetBusy ? <Spinner /> : null}
-            >
-              Reset all to auto
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                size="sm"
+                outlined
+                onClick={() => setConfirmReset(true)}
+                disabled={resetBusy}
+                prefix={resetBusy ? <Spinner /> : null}
+              >
+                Reset all to auto
+              </Button>
+              <Button
+                ghost
+                size="icon"
+                onClick={onClose}
+                data-slot="dialog-close"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-          <p className="text-xs text-text-secondary mt-2">
+          <p className="text-xs text-text-secondary mt-2 leading-relaxed">
             Auxiliary tasks handle side-jobs like vision, session search, and
             compression. <span className="font-mono">auto</span> means
             &quot;use the main model&quot;. Override per-task when you want a
@@ -627,7 +670,7 @@ function AuxiliaryTasksModal({
           </p>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-1">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-2.5">
           {AUX_TASKS.map((t) => {
             const cur = aux?.tasks.find((a) => a.task === t.key);
             const isAuto =
@@ -635,26 +678,43 @@ function AuxiliaryTasksModal({
             return (
               <div
                 key={t.key}
-                className="flex items-center justify-between gap-3 px-3 py-2 border border-border/30 bg-card/50 hover:bg-muted/20 transition-colors"
+                className="flex items-center justify-between gap-4 rounded-xl border border-border/40 bg-card/50 px-4 py-3 transition-colors hover:border-border"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs font-medium">{t.label}</span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="text-[13px] font-semibold text-foreground">{t.label}</span>
                     <span className="text-xs text-text-tertiary">
                       {t.hint}
                     </span>
                   </div>
-                  <div className="text-xs font-mono text-text-secondary truncate">
-                    {isAuto
-                      ? "auto (use main model)"
-                      : `${cur?.provider} · ${cur?.model || "(provider default)"}`}
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-mono truncate max-w-full",
+                        isAuto
+                          ? "border-border bg-muted/40 text-text-secondary"
+                          : "border-purple-500/35 bg-purple-500/12 text-purple-700 dark:text-purple-300 font-medium",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
+                          isAuto ? "bg-muted-foreground/60" : "bg-primary",
+                        )}
+                      />
+                      <span className="truncate">
+                        {isAuto
+                          ? "auto (use main model)"
+                          : `${cur?.provider} · ${cur?.model || "(provider default)"}`}
+                      </span>
+                    </span>
                   </div>
                 </div>
                 <Button
                   size="sm"
                   outlined
                   onClick={() => setPicker({ kind: "aux", task: t.key })}
-                  className="h-6 text-xs uppercase"
+                  className="shrink-0"
                 >
                   Change
                 </Button>
@@ -699,7 +759,8 @@ function AuxiliaryTasksModal({
           loading={resetBusy}
         />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -819,34 +880,48 @@ function MoaModelsModal({
         className={cn(
           themedBody,
           DASHBOARD_MODAL_PANEL,
-          "max-h-[85vh] max-w-2xl overflow-auto flex flex-col",
+          "max-h-[85vh] max-w-2xl overflow-hidden flex flex-col",
         )}
       >
-        <header className="p-5 pb-3 border-b border-border">
+        <header className="shrink-0 flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-border bg-muted/20">
           <h2
             id="moa-modal-title"
             className="font-mondwest text-display text-base tracking-wider"
           >
             Configure Mixture of Agents presets
           </h2>
+          <Button
+            ghost
+            size="icon"
+            onClick={onClose}
+            data-slot="dialog-close"
+            className="text-muted-foreground hover:text-foreground shrink-0"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </Button>
         </header>
-        <div className="space-y-4 p-5">
-          <p className="text-xs text-text-secondary">
+        <div className="min-h-0 flex-1 overflow-y-auto space-y-4 px-6 py-4">
+          <p className="text-xs text-text-secondary leading-relaxed">
             Presets appear as models under the Mixture of Agents provider. References produce perspectives; the aggregator is the acting model that answers and calls tools.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="border border-border bg-background px-2 py-1 text-xs"
+            <Select
+              className="min-w-[160px]"
               value={selected}
-              onChange={(event) => setSelected(event.target.value)}
+              onValueChange={(next) => setSelected(next)}
             >
-              {presetNames.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
+              {presetNames.map((name) => (
+                <SelectOption key={name} value={name}>
+                  {name}
+                </SelectOption>
+              ))}
+            </Select>
             <Button size="sm" outlined onClick={() => setDraft((prev) => ({ ...prev, default_preset: selected }))}>Set default</Button>
             <Button size="sm" ghost disabled={presetNames.length <= 1} onClick={deletePreset}>Delete</Button>
-            <input
-              className="border border-border bg-background px-2 py-1 text-xs"
+            <Input
+              className="h-8 w-44 text-xs"
               placeholder="new preset name"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
@@ -864,7 +939,7 @@ function MoaModelsModal({
               <div
                 key={`${selected}-${slot.provider}-${slot.model}-${index}`}
                 className={cn(
-                  "flex items-center gap-2 border border-border/50 bg-muted/20 px-3 py-2",
+                  "flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5",
                   slot.enabled === false && "opacity-60"
                 )}
               >
@@ -889,18 +964,18 @@ function MoaModelsModal({
 
           <div className="space-y-2">
             <div className="text-display text-xs font-medium tracking-wider">Aggregator</div>
-            <div className="flex items-center gap-2 border border-border/50 bg-muted/20 px-3 py-2">
+            <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 px-4 py-2.5">
               <div className="min-w-0 flex-1 truncate font-mono text-xs text-text-secondary">{slotLabel(preset.aggregator)}</div>
               <Button size="sm" outlined onClick={() => setPicker({ kind: "aggregator" })}>Change</Button>
             </div>
           </div>
 
           {error && <div className="text-xs text-destructive">{error}</div>}
-          <div className="flex justify-end gap-2 pt-2">
-            <Button ghost onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
-          </div>
         </div>
+        <footer className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-border bg-muted/20">
+          <Button ghost onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+        </footer>
       </div>
       {picker && (
         <ModelPickerDialog
@@ -988,143 +1063,181 @@ function ModelSettingsPanel({
   ).length ?? 0;
 
   return (
-    <Card className="min-w-0 max-w-full overflow-hidden">
-      <CardHeader className="min-w-0 pb-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <CardTitle className="text-sm">Model Settings</CardTitle>
-          <span className="max-w-full min-w-0 text-xs text-text-secondary [overflow-wrap:anywhere]">
-            applies to new sessions
+    <section className="flex min-w-0 max-w-full flex-col gap-3">
+      <div className="boltz-model-section-head">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="boltz-stat-ico is-purple h-8 w-8 rounded-xl">
+            <Settings2 className="h-4 w-4" />
           </span>
+          <h3 className="text-sm font-bold tracking-tight text-foreground">
+            Model Routing
+          </h3>
         </div>
-      </CardHeader>
+        <span className="boltz-model-scope-pill">applies to new sessions</span>
+      </div>
 
-      <CardContent className="min-w-0 space-y-3 pt-3">
-        {/* Main row */}
-        <div className="flex min-w-0 flex-col gap-2 bg-muted/20 border border-border/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-0.5">
-              <Star className="h-3 w-3 text-primary" />
-              <span className="text-display text-xs font-medium tracking-wider">
-                Main model
+      <div className="boltz-model-settings-grid">
+        <div className="boltz-model-slot is-primary">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="boltz-stat-ico is-purple h-8 w-8 rounded-xl">
+                  <Star className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-bold tracking-wide text-foreground">
+                  Main model
+                </span>
+              </div>
+              <Badge tone="success" className="text-[10px]">primary</Badge>
+            </div>
+            <div className="boltz-model-slot-well">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+                {mainProv || "provider unset"}
+              </span>
+              <span className="font-mono text-xs font-semibold text-foreground truncate">
+                {mainModel || "(unset)"}
               </span>
             </div>
-            <div className="text-xs font-mono text-text-secondary truncate">
-              {mainProv || "(unset)"}
-              {mainProv && mainModel && " · "}
-              {mainModel || "(unset)"}
-            </div>
           </div>
-          <Button
-            size="sm"
-            onClick={() => setPicker({ kind: "main" })}
-            className="shrink-0 self-start text-xs uppercase sm:self-center"
-          >
-            Change
-          </Button>
+          <div className="flex items-center justify-end">
+            <Button
+              size="sm"
+              onClick={() => setPicker({ kind: "main" })}
+              className="w-full sm:w-auto text-xs"
+            >
+              Change
+            </Button>
+          </div>
         </div>
 
-        {/* Auxiliary tasks summary + open modal */}
-        <div className="flex min-w-0 flex-col gap-2 bg-muted/20 border border-border/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-0.5">
-              <Cpu className="h-3 w-3 text-text-tertiary" />
-              <span className="text-display text-xs font-medium tracking-wider">
-                Auxiliary tasks
+        <div className="boltz-model-slot">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="boltz-stat-ico is-sky h-8 w-8 rounded-xl">
+                  <Cpu className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-bold tracking-wide text-foreground">
+                  Auxiliary tasks
+                </span>
+              </div>
+              <Badge tone={auxOverrideCount > 0 ? "success" : "secondary"} className="text-[10px]">
+                {auxOverrideCount > 0 ? `${auxOverrideCount} custom` : "auto"}
+              </Badge>
+            </div>
+            <div className="boltz-model-slot-well">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+                Task overrides
+              </span>
+              <span className="font-mono text-xs font-semibold text-foreground truncate">
+                {auxOverrideCount > 0
+                  ? `${auxOverrideCount} override${auxOverrideCount > 1 ? "s" : ""} · ${AUX_TASKS.length - auxOverrideCount} auto`
+                  : `${AUX_TASKS.length} tasks · all auto`}
               </span>
             </div>
-            <div className="text-xs font-mono text-text-secondary truncate">
-              {auxOverrideCount > 0
-                ? `${auxOverrideCount} override${auxOverrideCount > 1 ? "s" : ""} · ${AUX_TASKS.length - auxOverrideCount} auto`
-                : `${AUX_TASKS.length} tasks · all auto`}
-            </div>
           </div>
-          <Button
-            size="sm"
-            outlined
-            onClick={() => setAuxModalOpen(true)}
-            className="shrink-0 self-start text-xs uppercase sm:self-center"
-          >
-            Configure
-          </Button>
+          <div className="flex items-center justify-end">
+            <Button
+              size="sm"
+              outlined
+              onClick={() => setAuxModalOpen(true)}
+              className="w-full sm:w-auto text-xs"
+            >
+              Configure
+            </Button>
+          </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-2 bg-muted/20 border border-border/50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-0.5">
-              <Brain className="h-3 w-3 text-text-tertiary" />
-              <span className="text-display text-xs font-medium tracking-wider">
-                Mixture of Agents
+        <div className="boltz-model-slot">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="boltz-stat-ico is-emerald h-8 w-8 rounded-xl">
+                  <Brain className="h-4 w-4" />
+                </span>
+                <span className="text-xs font-bold tracking-wide text-foreground">
+                  Mixture of Agents
+                </span>
+              </div>
+              <Badge tone="outline" className="text-[10px]">
+                {moa ? `${moa.reference_models.length} refs` : "pending"}
+              </Badge>
+            </div>
+            <div className="boltz-model-slot-well">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-text-tertiary">
+                Aggregator
+              </span>
+              <span className="font-mono text-xs font-semibold text-foreground truncate">
+                {moa
+                  ? `${moa.aggregator.provider}/${shortModelName(moa.aggregator.model)}`
+                  : "not loaded"}
               </span>
             </div>
-            <div className="text-xs font-mono text-text-secondary truncate">
-              {moa
-                ? `${moa.reference_models.length} reference${moa.reference_models.length === 1 ? "" : "s"} · ${moa.aggregator.provider}/${shortModelName(moa.aggregator.model)}`
-                : "not loaded"}
-            </div>
           </div>
-          <Button
-            size="sm"
-            outlined
-            onClick={() => setMoaModalOpen(true)}
-            disabled={!moa}
-            className="shrink-0 self-start text-xs uppercase sm:self-center"
-          >
-            Configure
-          </Button>
+          <div className="flex items-center justify-end">
+            <Button
+              size="sm"
+              outlined
+              onClick={() => setMoaModalOpen(true)}
+              disabled={!moa}
+              className="w-full sm:w-auto text-xs"
+            >
+              Configure
+            </Button>
+          </div>
         </div>
+      </div>
 
-        {picker && (
-          <ModelPickerDialog
-            key={`picker-${refreshKey}`}
-            loader={api.getModelOptions}
-            alwaysGlobal
-            title="Set Main Model"
-            reasoningEffort={aux?.main.reasoning_effort}
-            onApply={async ({ provider, model, confirmExpensiveModel, reasoningEffort }) => {
-              const result = await applyAssignment({
-                confirmExpensiveModel,
-                reasoningEffort,
-                scope: "main",
-                task: "",
-                provider,
-                model,
-              });
-              if (!result.confirm_required) {
-                setPendingReloadModel(model.split("/").slice(-1)[0]);
-              }
-              return result;
-            }}
-            onClose={() => setPicker(null)}
-          />
-        )}
-
-        {auxModalOpen && (
-          <AuxiliaryTasksModal
-            aux={aux}
-            refreshKey={refreshKey}
-            onSaved={onSaved}
-            onClose={() => setAuxModalOpen(false)}
-          />
-        )}
-
-        <ModelReloadConfirm
-          model={pendingReloadModel}
-          onCancel={() => setPendingReloadModel(null)}
+      {picker && (
+        <ModelPickerDialog
+          key={`picker-${refreshKey}`}
+          loader={api.getModelOptions}
+          alwaysGlobal
+          title="Set Main Model"
+          reasoningEffort={aux?.main.reasoning_effort}
+          onApply={async ({ provider, model, confirmExpensiveModel, reasoningEffort }) => {
+            const result = await applyAssignment({
+              confirmExpensiveModel,
+              reasoningEffort,
+              scope: "main",
+              task: "",
+              provider,
+              model,
+            });
+            if (!result.confirm_required) {
+              setPendingReloadModel(model.split("/").slice(-1)[0]);
+            }
+            return result;
+          }}
+          onClose={() => setPicker(null)}
         />
-        {moaModalOpen && moa && (
-          <MoaModelsModal
-            config={moa}
-            refreshKey={refreshKey}
-            onSaved={(next) => {
-              setMoa(next);
-              onSaved();
-            }}
-            onClose={() => setMoaModalOpen(false)}
-          />
-        )}
-      </CardContent>
-    </Card>
+      )}
+
+      {auxModalOpen && (
+        <AuxiliaryTasksModal
+          aux={aux}
+          refreshKey={refreshKey}
+          onSaved={onSaved}
+          onClose={() => setAuxModalOpen(false)}
+        />
+      )}
+
+      <ModelReloadConfirm
+        model={pendingReloadModel}
+        onCancel={() => setPendingReloadModel(null)}
+      />
+      {moaModalOpen && moa && (
+        <MoaModelsModal
+          config={moa}
+          refreshKey={refreshKey}
+          onSaved={(next) => {
+            setMoa(next);
+            onSaved();
+          }}
+          onClose={() => setMoaModalOpen(false)}
+        />
+      )}
+    </section>
   );
 }
 
@@ -1195,16 +1308,14 @@ export default function ModelsPage() {
     setAfterTitle(
       <div className="flex flex-wrap items-center gap-1.5">
         {PERIODS.map((p) => (
-          <Button
+          <button
             key={p.label}
             type="button"
-            size="sm"
-            outlined={days !== p.days}
             onClick={() => setDays(p.days)}
-            className="uppercase"
+            className={cn("boltz-env-jump-pill uppercase", days === p.days && "is-active")}
           >
             {p.label}
-          </Button>
+          </button>
         ))}
         <Button
           type="button"
@@ -1248,81 +1359,150 @@ export default function ModelsPage() {
     };
   }, [refreshAux]);
 
+  const auxOverrideCount =
+    aux?.tasks.filter((a) => a.provider && a.provider !== "auto").length ?? 0;
+
   return (
-    <div className="flex min-w-0 max-w-full flex-col gap-6">
+    <div className="boltz-models-page flex min-w-0 max-w-full flex-col gap-5">
       <PluginSlot name="models:top" />
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <ModelSettingsPanel
-          aux={aux}
-          refreshKey={saveKey}
-          onSaved={onAssigned}
-        />
+      <div className="boltz-models-bar">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="boltz-stat-ico is-purple h-9 w-9 rounded-xl">
+            <Cpu className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-bold tracking-tight text-foreground truncate">
+              Model Usage &amp; Routing
+            </div>
+            <div className="text-xs text-text-muted truncate">
+              {aux?.main.model
+                ? `Primary: ${shortModelName(aux.main.model)} · ${auxOverrideCount} auxiliary override${auxOverrideCount === 1 ? "" : "s"}`
+                : "Inspect model telemetry and configure routing"}
+            </div>
+          </div>
+        </div>
 
-        {data && (
-          <Card className="min-w-0 max-w-full overflow-hidden">
-            <CardContent className="min-w-0 py-6">
-              <div className="min-w-0 max-w-full [&_div.grid]:grid-cols-[auto_minmax(0,1fr)_auto]">
-                <Stats
-                  className="min-w-0"
-                  items={
-                  showTokens
-                    ? [
-                        {
-                          label: t.models.modelsUsed,
-                          value: String(data.totals.distinct_models),
-                        },
-                        {
-                          label: t.analytics.totalTokens,
-                          value: formatTokens(
-                            data.totals.total_input + data.totals.total_output,
-                          ),
-                        },
-                        {
-                          label: t.analytics.input,
-                          value: formatTokens(data.totals.total_input),
-                        },
-                        {
-                          label: t.analytics.output,
-                          value: formatTokens(data.totals.total_output),
-                        },
-                        {
-                          label: t.models.estimatedCost,
-                          value: formatCost(data.totals.total_estimated_cost),
-                        },
-                        {
-                          label: t.analytics.totalSessions,
-                          value: String(data.totals.total_sessions),
-                        },
-                      ]
-                    : [
-                        {
-                          label: t.models.modelsUsed,
-                          value: String(data.totals.distinct_models),
-                        },
-                        {
-                          label: t.analytics.totalSessions,
-                          value: String(data.totals.total_sessions),
-                        },
-                      ]
-                }
-              />
-              </div>
-              {!showTokens && (
-                <p className="mt-4 text-xs text-text-tertiary leading-relaxed">
-                  Token & cost analytics are hidden because the local counts
-                  exclude auxiliary calls (compression, vision, web extract,
-                  …) and provider retries, so they diverge from your provider
-                  bill. Enable{" "}
-                  <span className="font-mono">dashboard.show_token_analytics</span>{" "}
-                  in <a href="/config" className="underline">Config</a> to
-                  show the local debug estimate anyway.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="boltz-models-range" role="group" aria-label="Timeframe">
+            {PERIODS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => setDays(p.days)}
+                className={cn(
+                  "boltz-models-range-btn uppercase",
+                  days === p.days && "is-active",
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            outlined
+            size="sm"
+            onClick={load}
+            disabled={loading}
+            aria-label="Refresh models"
+            prefix={loading ? <Spinner /> : <RefreshCw />}
+          >
+            {t.common.refresh}
+          </Button>
+        </div>
       </div>
+
+      {data && (
+        <StatGrid
+          columns={showTokens ? 4 : 4}
+          items={
+            showTokens
+              ? [
+                  {
+                    id: "models-used",
+                    icon: Cpu,
+                    tone: "purple",
+                    label: t.models.modelsUsed,
+                    value: data.totals.distinct_models,
+                  },
+                  {
+                    id: "total-tokens",
+                    icon: Zap,
+                    tone: "sky",
+                    label: t.analytics.totalTokens,
+                    value: formatTokens(
+                      data.totals.total_input + data.totals.total_output,
+                    ),
+                  },
+                  {
+                    id: "est-cost",
+                    icon: DollarSign,
+                    tone: "amber",
+                    label: t.models.estimatedCost,
+                    value: formatCost(data.totals.total_estimated_cost),
+                  },
+                  {
+                    id: "total-sessions",
+                    icon: MessageSquare,
+                    tone: "emerald",
+                    label: t.analytics.totalSessions,
+                    value: data.totals.total_sessions,
+                    valueClassName: "text-success",
+                  },
+                ]
+              : [
+                  {
+                    id: "models-used",
+                    icon: Cpu,
+                    tone: "purple",
+                    label: t.models.modelsUsed,
+                    value: data.totals.distinct_models,
+                  },
+                  {
+                    id: "total-sessions",
+                    icon: MessageSquare,
+                    tone: "emerald",
+                    label: t.analytics.totalSessions,
+                    value: data.totals.total_sessions,
+                    valueClassName: "text-success",
+                  },
+                  {
+                    id: "main-model",
+                    icon: Star,
+                    tone: "sky",
+                    label: "Main model",
+                    value: aux?.main.model ? shortModelName(aux.main.model) : "—",
+                  },
+                  {
+                    id: "aux-overrides",
+                    icon: Layers,
+                    tone: "amber",
+                    label: "Aux overrides",
+                    value: auxOverrideCount,
+                  },
+                ]
+          }
+        />
+      )}
+
+      {data && !showTokens && (
+        <p className="boltz-models-note">
+          Token &amp; cost analytics are hidden because local counts exclude
+          auxiliary calls and provider retries. Enable{" "}
+          <span className="font-mono">dashboard.show_token_analytics</span> in{" "}
+          <a href="/config" className="underline">
+            Config
+          </a>{" "}
+          to show the local debug estimate anyway.
+        </p>
+      )}
+
+      <ModelSettingsPanel
+        aux={aux}
+        refreshKey={saveKey}
+        onSaved={onAssigned}
+      />
 
       {loading && !data && (
         <div className="flex items-center justify-center py-24">

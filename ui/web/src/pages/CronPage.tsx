@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   type CronTriggerController,
   createCronTriggerController,
@@ -944,65 +945,80 @@ export default function CronPage() {
       />
 
       {/* Create job modal */}
-      {createModalOpen && (
-        <div
-          ref={createModalRef}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4"
-          onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-cron-title"
-        >
-          <div className={cn(themedBody, "relative w-full max-w-3xl max-h-[90vh] border border-border bg-card shadow-2xl flex flex-col")}>
-            <Button
-              ghost
-              size="icon"
-              onClick={() => setCreateModalOpen(false)}
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
-              aria-label="Close"
+      {createModalOpen &&
+        createPortal(
+          <div
+            ref={createModalRef}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4 sm:p-6 md:p-8"
+            onClick={(e) => e.target === e.currentTarget && setCreateModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-cron-title"
+          >
+            <div
+              className={cn(
+                themedBody,
+                "relative w-[min(94vw,42rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[min(86dvh,740px)] border border-border bg-card shadow-2xl flex flex-col overflow-hidden",
+              )}
             >
-              <X />
-            </Button>
-
-            <header className="p-5 pb-3 border-b border-border">
-              <h2
-                id="create-cron-title"
-                className="font-mondwest text-display text-base tracking-wider"
+              <Button
+                ghost
+                size="icon"
+                onClick={() => setCreateModalOpen(false)}
+                className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                aria-label="Close"
               >
-                {t.cron.newJob}
-              </h2>
-            </header>
+                <X />
+              </Button>
 
-            <div className="min-h-0 overflow-y-auto p-5 grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="cron-profile">Profile</Label>
-                <Select
-                  id="cron-profile"
-                  value={createProfile}
-                  onValueChange={(v) => setCreateProfile(v)}
+              <header className="shrink-0 px-5 py-4 pr-14 border-b border-border">
+                <h2
+                  id="create-cron-title"
+                  className="font-mondwest text-display text-base tracking-wider"
                 >
-                  {profiles.map((profile) => (
-                    <SelectOption key={profile.name} value={profile.name}>
-                      {profileLabel(profile.name)}
-                    </SelectOption>
-                  ))}
-                </Select>
+                  {t.cron.newJob}
+                </h2>
+              </header>
+
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="cron-profile">Profile</Label>
+                  <Select
+                    id="cron-profile"
+                    value={createProfile}
+                    onValueChange={(v) => setCreateProfile(v)}
+                  >
+                    {profiles.map((profile) => (
+                      <SelectOption key={profile.name} value={profile.name}>
+                        {profileLabel(profile.name)}
+                      </SelectOption>
+                    ))}
+                  </Select>
+                </div>
+
+                <CronJobFormFields
+                  idPrefix="cron"
+                  autoFocus
+                  form={createForm}
+                  onChange={setCreateForm}
+                  resources={{
+                    availableSkills,
+                    availableToolsets,
+                    modelOptions,
+                    deliveryTargets,
+                  }}
+                />
               </div>
 
-              <CronJobFormFields
-                idPrefix="cron"
-                autoFocus
-                form={createForm}
-                onChange={setCreateForm}
-                resources={{
-                  availableSkills,
-                  availableToolsets,
-                  modelOptions,
-                  deliveryTargets,
-                }}
-              />
-
-              <div className="flex justify-end">
+              <footer className="shrink-0 px-5 py-3.5 sm:px-6 border-t border-border flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  ghost
+                  size="sm"
+                  onClick={() => setCreateModalOpen(false)}
+                  disabled={creating}
+                >
+                  {t.common.cancel}
+                </Button>
                 <Button
                   className="uppercase"
                   size="sm"
@@ -1012,74 +1028,91 @@ export default function CronPage() {
                 >
                   {creating ? t.common.creating : t.common.create}
                 </Button>
-              </div>
+              </footer>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Edit job modal */}
-      {editJob && (
-        <div
-          ref={editModalRef}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4"
-          onClick={(e) => e.target === e.currentTarget && setEditJob(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-cron-title"
-        >
-          <div className={cn(themedBody, "relative w-full max-w-3xl max-h-[90vh] border border-border bg-card shadow-2xl flex flex-col")}>
-            <Button
-              ghost
-              size="icon"
-              onClick={() => setEditJob(null)}
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
-              aria-label="Close"
+      {editJob &&
+        createPortal(
+          <div
+            ref={editModalRef}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 p-4 sm:p-6 md:p-8"
+            onClick={(e) => e.target === e.currentTarget && setEditJob(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-cron-title"
+          >
+            <div
+              className={cn(
+                themedBody,
+                "relative w-[min(94vw,42rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[min(86dvh,740px)] border border-border bg-card shadow-2xl flex flex-col overflow-hidden",
+              )}
             >
-              <X />
-            </Button>
-
-            <header className="p-5 pb-3 border-b border-border">
-              <h2
-                id="edit-cron-title"
-                className="font-mondwest text-display text-base tracking-wider"
+              <Button
+                ghost
+                size="icon"
+                onClick={() => setEditJob(null)}
+                className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+                aria-label="Close"
               >
-                Edit job
-              </h2>
-            </header>
+                <X />
+              </Button>
 
-            <div className="min-h-0 overflow-y-auto p-5 grid gap-4">
-              <CronJobFormFields
-                idPrefix="edit-cron"
-                autoFocus
-                form={editForm}
-                onChange={setEditForm}
-                resources={{
-                  availableSkills,
-                  availableToolsets,
-                  modelOptions,
-                  deliveryTargets,
-                }}
-              />
+              <header className="shrink-0 px-5 py-4 pr-14 border-b border-border">
+                <h2
+                  id="edit-cron-title"
+                  className="font-mondwest text-display text-base tracking-wider"
+                >
+                  Edit job
+                </h2>
+              </header>
 
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground font-mono-ui truncate pr-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 grid gap-4">
+                <CronJobFormFields
+                  idPrefix="edit-cron"
+                  autoFocus
+                  form={editForm}
+                  onChange={setEditForm}
+                  resources={{
+                    availableSkills,
+                    availableToolsets,
+                    modelOptions,
+                    deliveryTargets,
+                  }}
+                />
+              </div>
+
+              <footer className="shrink-0 px-5 py-3.5 sm:px-6 border-t border-border flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-muted-foreground font-mono-ui truncate max-w-[220px] sm:max-w-xs">
                   {editJob.id}
                 </span>
-                <Button
-                  className="uppercase"
-                  size="sm"
-                  onClick={handleEdit}
-                  disabled={saving}
-                  prefix={saving ? <Spinner /> : undefined}
-                >
-                  {saving ? t.common.loading : "Save changes"}
-                </Button>
-              </div>
+                <div className="flex items-center gap-2 ml-auto">
+                  <Button
+                    ghost
+                    size="sm"
+                    onClick={() => setEditJob(null)}
+                    disabled={saving}
+                  >
+                    {t.common.cancel}
+                  </Button>
+                  <Button
+                    className="uppercase"
+                    size="sm"
+                    onClick={handleEdit}
+                    disabled={saving}
+                    prefix={saving ? <Spinner /> : undefined}
+                  >
+                    {saving ? t.common.loading : "Save changes"}
+                  </Button>
+                </div>
+              </footer>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {view === "jobs" && (
       <div className="flex flex-col gap-3">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowUp, ChevronDown, Paperclip, Square, X, Gauge, Trash2 } from 'lucide-react';
+import { ChatPermissionsControl, type ChatPermissionsOptions } from './ChatPermissionsControl';
 import { ChatVoiceControls, type ChatVoiceOptions } from './ChatVoiceControls';
 
 interface ChatComposerProps {
@@ -20,8 +21,10 @@ interface ChatComposerProps {
   toolbar?: ReactNode;
   queue?: ReactNode;
   voice?: ChatVoiceOptions;
+  permissions?: ChatPermissionsOptions;
+  variant?: 'launchpad' | 'thread';
 }
-export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, voice }: ChatComposerProps) {
+export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, voice, permissions, variant = 'thread' }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [error, setError] = useState('');
@@ -63,7 +66,8 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
     if (commandMatches.length && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); chooseCommand(commandMatches[selectedCommand]?.[0] || commandMatches[0][0]); return; }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); }
   }
-  return <div className="chat-composer-area">
+  const isLaunchpad = variant === 'launchpad';
+  return <div className={`chat-composer-area ${isLaunchpad ? 'is-launchpad' : ''}`}>
     {queue}
     {contextPercent != null && <div className="chat-context-wrap" title={`Context window ${Math.round(contextPercent)}% used${contextEstimated ? ' (estimated)' : ''}`}>
       <div className="chat-context-meter" role="progressbar" aria-label="Context window usage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0, Math.min(100, contextPercent))}>
@@ -77,33 +81,48 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
         <span>{name}</span><small>{description}</small>
       </button>)}
     </div>}
-    <form className="chat-composer" onSubmit={e => { e.preventDefault(); void submit(); }}>
+    <form className={`chat-composer ${isLaunchpad ? 'is-launchpad' : 'is-compact'}`} onSubmit={e => { e.preventDefault(); void submit(); }}>
       {toolbar}
-      {voice && <ChatVoiceControls {...voice} enabled={active && !disabled} canConverse={!text.trim() && !images.length && !sending}
-        onDraft={transcript => { setText(current => current ? `${current}${/\s$/.test(current) ? '' : ' '}${transcript}` : transcript); field.current?.focus(); }}
-        onSend={transcript => onSend(transcript, [])} />}
       {images.length > 0 && <div className="chat-attachments">{images.map((file, index) => <span key={`${file.name}-${index}`}>{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImages(prev => prev.filter((_, i) => i !== index))}><X size={14} /></button></span>)}</div>}
-      <textarea ref={field} aria-label="Message Agent Scientist" placeholder="Message Agent Scientist…" rows={2} value={text} disabled={disabled}
-        onChange={e => setText(e.target.value)}
-        onPaste={e => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); addFiles(files); } }}
-        onKeyDown={handleKeyDown} />
-      <div className="chat-composer-actions">
+      <div className={isLaunchpad ? 'hc-top-zone' : 'hc-thread-zone'}>
+        {isLaunchpad && !text && <span className="hc-caret" aria-hidden="true" />}
+        <textarea ref={field} aria-label="Message Agent Scientist" placeholder={isLaunchpad ? 'Ask Agent Scientist anything, attach images, or type / for commands…' : 'Message Agent Scientist…'} rows={2} value={text} disabled={disabled}
+          onChange={e => setText(e.target.value)}
+          onPaste={e => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); addFiles(files); } }}
+          onKeyDown={handleKeyDown} />
+      </div>
+      <div className={`chat-composer-actions ${isLaunchpad ? 'hc-dock' : 'hc-bar'}`}>
         <input ref={picker} hidden type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" onChange={e => { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
-        <button type="button" className="chat-icon-button" disabled={disabled || busy} aria-label="Attach images" title="Attach images" onClick={() => picker.current?.click()}><Paperclip size={20} /></button>
-        {onChooseModel && <button type="button" className="chat-model-picker" onClick={onChooseModel} aria-label={`Choose model. Current model: ${modelLabel}`} title={modelLabel ? `Model: ${modelLabel}` : 'Choose model'}>
-          <span>{modelLabel}</span><ChevronDown size={14} />
+        <button type="button" className={isLaunchpad ? 'hc-tool-btn' : 'chat-icon-button hc-chip'} disabled={disabled || busy} aria-label="Attach images" title="Attach images" onClick={() => picker.current?.click()}>
+          <Paperclip size={isLaunchpad ? 14 : 16} />
+          {isLaunchpad && <span>Attach images</span>}
+        </button>
+        {onChooseModel && <button type="button" className="chat-model-picker hc-model" onClick={onChooseModel} aria-label={`Choose model. Current model: ${modelLabel}`} title={modelLabel ? `Model: ${modelLabel}` : 'Choose model'}>
+          <span className="model-dot" aria-hidden="true" />
+          <span>{modelLabel}</span>
+          <ChevronDown size={12} />
         </button>}
-        {busy && <div className="chat-busy-mode" role="group" aria-label="While response is running">
+        {voice && <ChatVoiceControls {...voice} enabled={active && !disabled} canConverse={!text.trim() && !images.length && !sending}
+          onDraft={transcript => { setText(current => current ? `${current}${/\s$/.test(current) ? '' : ' '}${transcript}` : transcript); field.current?.focus(); }}
+          onSend={transcript => onSend(transcript, [])} />}
+        {permissions && (
+          <ChatPermissionsControl permissions={permissions} iconSize={isLaunchpad ? 15 : 16} />
+        )}
+        {busy && <div className="chat-busy-mode hc-seg" role="group" aria-label="While response is running">
           <button type="button" aria-pressed={busyMode === 'queue'} onClick={() => setBusyMode('queue')}>Queue</button>
           <button type="button" aria-pressed={busyMode === 'steer'} onClick={() => setBusyMode('steer')}>Steer</button>
           {busyMode === 'steer' && text && <button type="button" aria-label="Delete steer draft" title="Delete steer draft" onClick={() => setText('')}><Trash2 size={13} /></button>}
         </div>}
-        <span className="chat-keyboard-hint">{busy ? (busyMode === 'queue' ? 'Send next' : 'Steer reply') : 'Enter to send · Shift + Enter for a new line'}</span>
-        {busy ? <button type="button" className="chat-stop" aria-label="Stop response" disabled={disabled} onClick={() => void onStop()}><Square size={14} fill="currentColor" /></button>
-          : null}
-        {(!busy || text.trim()) && <button className={`chat-send ${busy ? 'chat-send--busy' : ''}`} type="submit" aria-label={busy ? (busyMode === 'queue' ? 'Queue message' : 'Steer response') : 'Send message'} disabled={disabled || !text.trim() || sending}><ArrowUp size={22} /></button>}
+        <div className="hc-right">
+          <span className="chat-keyboard-hint hc-hint">{busy ? (busyMode === 'queue' ? 'Send next' : 'Steer reply') : isLaunchpad ? 'Enter ↵' : 'Enter to send · Shift+Enter'}</span>
+          {busy ? <button type="button" className="chat-stop hc-stop" aria-label="Stop response" disabled={disabled} onClick={() => void onStop()}><Square size={12} fill="currentColor" /></button> : null}
+          {(!busy || text.trim()) && <button className={`chat-send ${isLaunchpad ? 'hc-send-pill' : 'hc-send'} ${busy ? 'chat-send--busy' : ''}`} type="submit" aria-label={busy ? (busyMode === 'queue' ? 'Queue message' : 'Steer response') : 'Send message'} disabled={disabled || !text.trim() || sending}>
+            {isLaunchpad && <span>Send</span>}
+            <ArrowUp size={isLaunchpad ? 14 : 16} />
+          </button>}
+        </div>
       </div>
     </form>
-    <p className="chat-footnote">Agent Scientist can make mistakes. Check important results and sources.</p>
+    {!isLaunchpad && <p className="chat-footnote">Agent Scientist can make mistakes. Check important results and sources.</p>}
   </div>;
 }

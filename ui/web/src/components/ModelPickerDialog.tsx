@@ -557,24 +557,22 @@ function ProviderColumn({
       {providers.map((p) => {
         const active = p.slug === selectedSlug;
         return (
-          <ListItem
-            key={p.slug}
-            active={active}
-            onClick={() => onSelect(p.slug)}
-            className={`items-start text-xs border-l-2 ${
-              active ? "border-l-primary" : "border-l-transparent"
-            }`}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-medium truncate">{p.name}</span>
-                {p.is_current && <CurrentTag />}
+            <ListItem
+              key={p.slug}
+              active={active}
+              onClick={() => onSelect(p.slug)}
+              className="mx-1.5 my-0.5 w-[calc(100%-0.75rem)] items-start px-3 py-2 text-xs"
+            >
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold truncate">{p.name}</span>
+                  {p.is_current && <CurrentTag />}
+                </div>
+                <div className="mt-0.5 text-[11px] text-text-secondary font-mono truncate">
+                  {p.slug} · {p.total_models ?? p.models?.length ?? 0} models
+                </div>
               </div>
-              <div className="text-xs text-text-secondary font-mono truncate">
-                {p.slug} · {p.total_models ?? p.models?.length ?? 0} models
-              </div>
-            </div>
-          </ListItem>
+            </ListItem>
         );
       })}
     </div>
@@ -659,7 +657,7 @@ function ModelColumn({
 
 function CurrentTag() {
   return (
-    <span className="text-display text-xs tracking-wider text-primary shrink-0">
+    <span className="inline-flex items-center rounded-full border border-purple-500/35 bg-purple-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-300 shrink-0">
       current
     </span>
   );

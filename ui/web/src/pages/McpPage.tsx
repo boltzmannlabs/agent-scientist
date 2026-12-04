@@ -23,6 +23,7 @@ import { Input } from "@sci/ui/ui/components/input";
 import { Label } from "@sci/ui/ui/components/label";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import {
   buildMcpServerCreate,
   type McpTransport,
@@ -797,14 +798,17 @@ export default function McpPage() {
                     </Badge>
                     <Badge tone="outline">auth: {entry.auth_type}</Badge>
                     {isHttpUrl(entry.source) ? (
-                      <a
-                        href={entry.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary underline underline-offset-2 hover:opacity-80"
-                      >
-                        source ↗
-                      </a>
+                      <span className="inline-flex items-center gap-1">
+                        <a
+                          href={entry.source}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-primary underline underline-offset-2 hover:opacity-80"
+                        >
+                          source ↗
+                        </a>
+                        <CopyLinkButton value={entry.source} />
+                      </span>
                     ) : (
                       entry.source && (
                         <Badge tone="outline">{entry.source}</Badge>
@@ -841,14 +845,17 @@ export default function McpPage() {
                     <p className="mt-1 text-xs text-muted-foreground break-all">
                       <span className="font-medium">Installs from:</span>{" "}
                       {isHttpUrl(entry.install_url) ? (
-                        <a
-                          href={entry.install_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary underline underline-offset-2 hover:opacity-80"
-                        >
-                          {entry.install_url}
-                        </a>
+                        <span className="inline-flex items-center gap-1.5 flex-wrap">
+                          <a
+                            href={entry.install_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary underline underline-offset-2 hover:opacity-80"
+                          >
+                            {entry.install_url}
+                          </a>
+                          <CopyLinkButton value={entry.install_url} />
+                        </span>
                       ) : (
                         <code className="font-mono">{entry.install_url}</code>
                       )}

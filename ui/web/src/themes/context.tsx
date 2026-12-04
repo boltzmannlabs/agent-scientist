@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { BUILTIN_THEMES, defaultTheme } from "./presets";
+import { BUILTIN_THEMES, boltzmannLightTheme, defaultTheme } from "./presets";
 import {
   FONT_CHOICES,
   THEME_DEFAULT_FONT_ID,
@@ -33,6 +33,23 @@ import { api } from "@/lib/api";
 /** LocalStorage key — pre-applied before the React tree mounts to avoid
  *  a visible flash of the default palette on theme-overridden installs. */
 const STORAGE_KEY = "sci-dashboard-theme";
+const COLOR_MODE_STORAGE_KEY = "sci-color-mode";
+
+export type ColorMode = "dark" | "light";
+
+const BOLTZ_SKIN_THEMES = new Set(["default", "default-large", "boltzmann-light", "sci-neon"]);
+
+function applyColorMode(mode: ColorMode, themeName: string) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.dataset.colorMode = mode;
+  root.classList.toggle("dark", mode === "dark");
+  if (BOLTZ_SKIN_THEMES.has(themeName)) {
+    root.dataset.boltzSkin = "true";
+  } else {
+    delete root.dataset.boltzSkin;
+  }
+}
 
 /** LocalStorage key for the font override (independent of theme). Holds a
  *  font id from the catalog in `fonts.ts`, or the `THEME_DEFAULT_FONT_ID`
@@ -409,6 +426,16 @@ function applyTheme(theme: DashboardTheme) {
 // ---------------------------------------------------------------------------
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  /** Active color mode (Dark Obsidian vs Light Pure White). */
+  const [colorMode, setColorModeState] = useState<ColorMode>(() => {
+    if (typeof window === "undefined") return "dark";
+    try {
+      return window.localStorage.getItem(COLOR_MODE_STORAGE_KEY) === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+
   /** Name of the currently active theme (built-in id or user YAML name). */
   const [themeName, setThemeName] = useState<string>(() => {
     if (typeof window === "undefined") return "default";
@@ -448,17 +475,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return valid;
   });
 
-  // Resolve a theme name to a full DashboardTheme, falling back to default
-  // only when neither a built-in nor a user theme is found.
+  // Resolve a theme name to a full DashboardTheme, honoring dark/light colorMode
+  // for the Boltzmann skin themes so inline :root tokens match the active mode.
   const resolveTheme = useCallback(
     (name: string): DashboardTheme => {
+      if (BOLTZ_SKIN_THEMES.has(name)) {
+        const base = colorMode === "light" ? boltzmannLightTheme : defaultTheme;
+        if (name === "default-large") {
+          return {
+            ...base,
+            ...BUILTIN_THEMES["default-large"],
+            palette: base.palette,
+            colorOverrides: base.colorOverrides,
+            terminalBackground: base.terminalBackground,
+            terminalForeground: base.terminalForeground,
+            seriesColors: base.seriesColors,
+          };
+        }
+        return base;
+      }
       return (
         BUILTIN_THEMES[name] ??
         userThemeDefs[name] ??
-        defaultTheme
+        (colorMode === "light" ? boltzmannLightTheme : defaultTheme)
       );
     },
-    [userThemeDefs],
+    [userThemeDefs, colorMode],
   );
 
   // Apply the active theme (and re-assert the font override at its tail)
@@ -468,7 +510,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     _ACTIVE_FONT_OVERRIDE = fontId;
     applyTheme(resolveTheme(themeName));
-  }, [themeName, resolveTheme, fontId]);
+    applyColorMode(colorMode, themeName);
+  }, [themeName, resolveTheme, fontId, colorMode]);
 
   // Load server-side themes (built-ins + user YAMLs) once on mount.
   useEffect(() => {
@@ -540,6 +583,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const setColorMode = useCallback((mode: ColorMode) => {
+    setColorModeState(mode);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
+      } catch { /* ignore */ }
+    }
+  }, []);
+
   const setTheme = useCallback(
     (name: string) => {
       // Accept any name the server told us exists OR any built-in.
@@ -550,12 +602,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       ]);
       const next = knownNames.has(name) ? name : "default";
       setThemeName(next);
+      if (next === "boltzmann-light" || next === "nous-blue") {
+        setColorMode("light");
+      } else if (next === "default" || next === "default-large") {
+        setColorMode("dark");
+      }
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STORAGE_KEY, next);
       }
       api.setTheme(next).catch(() => {});
     },
-    [availableThemes, userThemeDefs],
+    [availableThemes, setColorMode, userThemeDefs],
   );
 
   const setFont = useCallback((id: string) => {
@@ -571,13 +628,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => ({
       theme: resolveTheme(themeName),
       themeName,
+      colorMode,
+      setColorMode,
       availableThemes,
       setTheme,
       fontId,
       fontChoices: FONT_CHOICES,
       setFont,
     }),
-    [themeName, availableThemes, setTheme, resolveTheme, fontId, setFont],
+    [themeName, colorMode, setColorMode, availableThemes, setTheme, resolveTheme, fontId, setFont],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -590,6 +649,8 @@ export function useTheme(): ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue>({
   theme: defaultTheme,
   themeName: "default",
+  colorMode: "dark",
+  setColorMode: () => {},
   availableThemes: Object.values(BUILTIN_THEMES).map((t) => ({
     name: t.name,
     label: t.label,
@@ -603,6 +664,8 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 interface ThemeContextValue {
   availableThemes: ThemeListEntry[];
+  colorMode: ColorMode;
+  setColorMode: (mode: ColorMode) => void;
   setTheme: (name: string) => void;
   theme: DashboardTheme;
   themeName: string;

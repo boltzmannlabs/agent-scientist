@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
+  CheckCircle2,
   Eye,
   EyeOff,
   ExternalLink,
@@ -8,13 +9,16 @@ import {
   Pencil,
   Plus,
   Save,
+  Search,
   Settings,
+  ShieldCheck,
   Trash2,
   X,
   Zap,
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
+import { StatGrid } from "@/components/boltzmann-ui/StatGrid";
 import { api } from "@/lib/api";
 import type { EnvVarInfo } from "@/lib/api";
 import { removeDeletedEnvVarFromState } from "@/lib/env-state";
@@ -23,6 +27,7 @@ import { Toast } from "@sci/ui/ui/components/toast";
 import { useConfirmDelete } from "@sci/ui/hooks/use-confirm-delete";
 import { useToast } from "@sci/ui/hooks/use-toast";
 import { OAuthProvidersCard } from "@/components/OAuthProvidersCard";
+import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { Button } from "@sci/ui/ui/components/button";
 import { ListItem } from "@sci/ui/ui/components/list-item";
 import { Spinner } from "@sci/ui/ui/components/spinner";
@@ -148,14 +153,17 @@ function EnvVarRow({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {info.url && (
-            <a
-              href={info.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
-            </a>
+            <span className="inline-flex items-center gap-1.5">
+              <a
+                href={info.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+              <CopyLinkButton value={info.url} />
+            </span>
           )}
           <Button
             size="sm"
@@ -173,7 +181,7 @@ function EnvVarRow({
   // Non-compact unset row
   if (!info.is_set && !isEditing) {
     return (
-      <div className="flex items-center justify-between gap-3 border border-border/50 px-4 py-2.5 min-w-0 overflow-hidden text-text-secondary hover:text-foreground transition-colors">
+      <div className="boltz-env-row-unset text-text-secondary hover:text-foreground">
         <div className="flex items-center gap-3 min-w-0">
           <Label className="font-mono-ui text-xs">
             {varKey}
@@ -184,14 +192,17 @@ function EnvVarRow({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {info.url && (
-            <a
-              href={info.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
-            </a>
+            <span className="inline-flex items-center gap-1.5">
+              <a
+                href={info.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+              >
+                {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+              <CopyLinkButton value={info.url} />
+            </span>
           )}
           <Button
             size="sm"
@@ -208,7 +219,7 @@ function EnvVarRow({
 
   // Full expanded row for set keys or keys being edited
   return (
-    <div className="grid gap-2 border border-border p-4 min-w-0 overflow-hidden">
+    <div className="boltz-env-row">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Label className="font-mono-ui text-xs">{varKey}</Label>
@@ -217,14 +228,17 @@ function EnvVarRow({
           </Badge>
         </div>
         {info.url && (
-          <a
-            href={info.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
-          </a>
+          <span className="inline-flex items-center gap-1.5">
+            <a
+              href={info.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+            >
+              {t.env.getKey} <ExternalLink className="h-2.5 w-2.5" />
+            </a>
+            <CopyLinkButton value={info.url} />
+          </span>
         )}
       </div>
 
@@ -247,11 +261,7 @@ function EnvVarRow({
       {!isEditing && (
         <div className="flex items-center gap-2">
           <div
-            className={`flex-1 border border-border px-3 py-2 font-mono-ui text-xs ${
-              isRevealed
-                ? "bg-background text-foreground select-all"
-                : "bg-muted/30 text-muted-foreground"
-            }`}
+            className={`boltz-env-secret-box ${isRevealed ? "is-revealed" : ""}`}
           >
             {info.is_set ? displayValue : "---"}
           </div>
@@ -383,7 +393,7 @@ function ProviderGroupCard({
   const keyUrl = apiKeys.find(([, info]) => info.url)?.[1]?.url ?? null;
 
   return (
-    <div className="border border-border">
+    <div className={`boltz-env-prov-item ${expanded ? "is-open" : ""}`}>
       {/* Header — always visible */}
       <ListItem
         onClick={() => setExpanded(!expanded)}
@@ -426,7 +436,7 @@ function ProviderGroupCard({
       </ListItem>
 
       {expanded && (
-        <div className="border-t border-border px-4 py-3 grid gap-2">
+        <div className="boltz-env-prov-body">
           {apiKeys.map(([key, info]) => (
             <EnvVarRow
               key={key}
@@ -566,7 +576,7 @@ function CustomKeysCard({
         ))}
 
         {/* Add-key form */}
-        <div className="grid gap-2 border border-dashed border-border p-4">
+        <div className="boltz-env-add-box">
           <Label className="text-xs font-semibold tracking-wide">
             {t.env.addCustomKey}
           </Label>
@@ -614,6 +624,7 @@ export default function EnvPage() {
   const [revealed, setRevealed] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(true); // Show all providers by default
+  const [searchQuery, setSearchQuery] = useState("");
   const { toast, showToast } = useToast();
   const { t } = useI18n();
   const { setAfterTitle } = usePageHeader();
@@ -662,7 +673,7 @@ export default function EnvPage() {
     };
     setAfterTitle(
       <nav
-        className="flex shrink-0 flex-nowrap items-center gap-1"
+        className="flex shrink-0 flex-nowrap items-center gap-1.5"
         aria-label="Jump to section"
       >
         {sections.map((s) => (
@@ -670,7 +681,7 @@ export default function EnvPage() {
             key={s.id}
             type="button"
             onClick={() => scrollTo(s.id)}
-            className="shrink-0 cursor-pointer px-2 py-0.5 font-mondwest text-display text-xs tracking-wider text-text-secondary hover:text-foreground border border-border/50 hover:border-foreground/30 transition-colors"
+            className="boltz-env-jump-pill"
           >
             {s.label}
           </button>
@@ -799,6 +810,8 @@ export default function EnvPage() {
   };
 
   /* ---- Build provider groups ---- */
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
   const { providerGroups, nonProviderGrouped, customEntries } = useMemo(() => {
     if (!vars)
       return {
@@ -807,9 +820,20 @@ export default function EnvPage() {
         customEntries: [] as [string, EnvVarInfo][],
       };
 
+    const matchesQuery = ([key, info]: [string, EnvVarInfo]) => {
+      if (!normalizedQuery) return true;
+      return (
+        key.toLowerCase().includes(normalizedQuery) ||
+        info.description.toLowerCase().includes(normalizedQuery) ||
+        getProviderGroup(key).toLowerCase().includes(normalizedQuery)
+      );
+    };
+
     const providerEntries = Object.entries(vars).filter(
-      ([, info]) =>
-        info.category === "provider" && (showAdvanced || !info.advanced),
+      (entry) =>
+        entry[1].category === "provider" &&
+        (showAdvanced || !entry[1].advanced) &&
+        matchesQuery(entry),
     );
 
     // Group by provider
@@ -846,10 +870,11 @@ export default function EnvPage() {
     const otherCategories = ["tool", "messaging", "setting"];
     const nonProvider = otherCategories.map((cat) => {
       const entries = Object.entries(vars).filter(
-        ([, info]) =>
-          info.category === cat &&
-          !info.channel_managed &&
-          (showAdvanced || !info.advanced),
+        (entry) =>
+          entry[1].category === cat &&
+          !entry[1].channel_managed &&
+          (showAdvanced || !entry[1].advanced) &&
+          matchesQuery(entry),
       );
       const setEntries = entries.filter(([, info]) => info.is_set);
       const unsetEntries = entries.filter(([, info]) => !info.is_set);
@@ -868,7 +893,12 @@ export default function EnvPage() {
     // Sorted alphabetically; an in-flight (just-added, unsaved) row carries the
     // custom category locally so it shows here immediately.
     const customEntries = Object.entries(vars)
-      .filter(([, info]) => info.category === "custom" && !info.channel_managed)
+      .filter(
+        (entry) =>
+          entry[1].category === "custom" &&
+          !entry[1].channel_managed &&
+          matchesQuery(entry),
+      )
       .sort(([a], [b]) => a.localeCompare(b));
 
     return {
@@ -876,7 +906,7 @@ export default function EnvPage() {
       nonProviderGrouped: nonProvider,
       customEntries,
     };
-  }, [vars, showAdvanced, t]);
+  }, [vars, showAdvanced, normalizedQuery, t]);
 
   if (!vars) {
     return (
@@ -888,13 +918,20 @@ export default function EnvPage() {
 
   const totalProviders = providerGroups.length;
   const configuredProviders = providerGroups.filter((g) => g.hasAnySet).length;
+  const visibleEntries = Object.values(vars).filter(
+    (info) => !info.channel_managed && (showAdvanced || !info.advanced),
+  );
+  const totalSetKeys = visibleEntries.filter((info) => info.is_set).length;
+  const setToolKeys = visibleEntries.filter(
+    (info) => info.category === "tool" && info.is_set,
+  ).length;
 
   const pendingClearKey = keyClear.pendingId;
   const pendingKeyDescription =
     pendingClearKey && vars ? vars[pendingClearKey]?.description : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="boltz-env">
       <PluginSlot name="env:top" />
       <Toast toast={toast} />
 
@@ -911,22 +948,85 @@ export default function EnvPage() {
         loading={keyClear.isDeleting}
       />
 
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm text-muted-foreground">
-            {t.env.description} <code>~/.sci/.env</code>
-          </p>
-          <p className="text-xs text-text-tertiary">
-            {t.env.changesNote}
-          </p>
+      <StatGrid
+        columns={4}
+        items={[
+          {
+            id: "providers",
+            icon: Zap,
+            tone: "purple",
+            label: t.env.llmProviders,
+            value: configuredProviders,
+            valueSuffix: (
+              <span className="text-sm font-medium text-muted-foreground">
+                /{totalProviders}
+              </span>
+            ),
+          },
+          {
+            id: "configured",
+            icon: CheckCircle2,
+            tone: "emerald",
+            label: t.common.configured,
+            value: totalSetKeys,
+            valueClassName: "text-success",
+          },
+          {
+            id: "tool-keys",
+            icon: KeyRound,
+            tone: "sky",
+            label: t.app.nav.keys,
+            value: setToolKeys,
+          },
+          {
+            id: "custom-keys",
+            icon: ShieldCheck,
+            tone: "amber",
+            label: t.env.customTitle,
+            value: customEntries.length,
+          },
+        ]}
+      />
+
+      <div className="boltz-env-toolbar">
+        <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted-foreground">{t.env.description}</p>
+            <code className="boltz-env-path-chip">~/.sci/.env</code>
+          </div>
+          <p className="text-xs text-text-tertiary">{t.env.changesNote}</p>
         </div>
-        <Button
-          size="sm"
-          outlined
-          onClick={() => setShowAdvanced(!showAdvanced)}
-        >
-          {showAdvanced ? t.env.hideAdvanced : t.env.showAdvanced}
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[13rem]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter keys…"
+              aria-label="Filter environment keys"
+              className="h-8 pl-8 pr-7 text-xs"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear key filter"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <Button
+            size="sm"
+            outlined
+            onClick={() => setShowAdvanced(!showAdvanced)}
+          >
+            {showAdvanced ? t.env.hideAdvanced : t.env.showAdvanced}
+          </Button>
+        </div>
       </div>
 
       <div id="section-oauth">
@@ -949,7 +1049,7 @@ export default function EnvPage() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="grid gap-0 p-0">
+        <CardContent className="grid gap-2.5 p-4">
           {providerGroups.map((group) => (
             <ProviderGroupCard
               key={group.name}

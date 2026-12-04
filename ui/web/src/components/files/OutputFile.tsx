@@ -60,12 +60,12 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
     try { await downloadOutputFile(file, scope); } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
-  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded border border-border bg-secondary/40 px-2 py-1 align-middle" title={file.path}>
-    <FileIcon size={14} aria-hidden="true" />
-    <button type="button" className="break-all text-primary underline" onClick={() => void download()} disabled={busy}>{file.name}</button>
-    <button type="button" className="text-xs underline" onClick={() => setOpen(true)}>Preview</button>
-    <button type="button" className="inline-flex items-center gap-1 text-xs underline" aria-label={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={12} />{busy ? 'Checking…' : 'Download'}</button>
-    <Link className="inline-flex items-center gap-1 text-xs underline" to={outputFilesLink(file, scope)}><FolderOpen size={12} />Show in Files</Link>
+  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
+    <FileIcon size={13} aria-hidden="true" className="text-[var(--boltz-purple-soft)] shrink-0" />
+    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => void download()} disabled={busy}>{file.name}</button>
+    <button type="button" className="text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline cursor-pointer" onClick={() => setOpen(true)}>Preview</button>
+    <button type="button" className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline cursor-pointer" aria-label={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={12} />{busy ? 'Checking…' : 'Download'}</button>
+    <Link className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline" to={outputFilesLink(file, scope)}><FolderOpen size={12} />Show in Files</Link>
     {error && <span role="alert" className="text-destructive">{error}</span>}
     {open && <Dialog open onOpenChange={setOpen}><DialogContent className="max-w-5xl">
       <DialogHeader><DialogTitle>{file.name}</DialogTitle><DialogDescription>{file.path}</DialogDescription></DialogHeader>

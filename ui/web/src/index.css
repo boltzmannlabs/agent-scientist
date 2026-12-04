@@ -43,52 +43,44 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Agent Scientist — black canvas with theme-controlled accents. */
+/* Agent Scientist — Boltzmann Purple #4F1985 Dual-Mode Canvas        */
 /* ------------------------------------------------------------------ */
 
 :root {
-  /* ThemeProvider controls accents and typography. Keep the branded canvas
-     black even when an older saved theme supplies inline background tokens. */
   --foreground: color-mix(in srgb, #ffffff 0%, transparent);
   --foreground-base: #ffffff;
   --foreground-alpha: 0;
-  --midground: color-mix(in srgb, #ffe6cb 100%, transparent);
-  --midground-base: #ffe6cb;
+  --midground: color-mix(in srgb, #ffffff 100%, transparent);
+  --midground-base: #ffffff;
   --midground-alpha: 1;
-  --background: #000000 !important;
-  --background-base: #000000 !important;
-  --background-alpha: 1 !important;
-  --component-header-background: #000000 !important;
-  --component-sidebar-background: #000000 !important;
+  --background: #050507;
+  --background-base: #050507;
+  --background-alpha: 1;
+  --component-header-background: #0a0a0d;
+  --component-sidebar-background: #0a0a0d;
 
-  /* Keep the dashboard's serif typography across saved color themes;
-     an explicit choice in the font picker still takes precedence. */
-  --theme-font-sans: var(--theme-font-override-sans, "Times New Roman", Times, "Liberation Serif", serif) !important;
-  --theme-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo,
-    Consolas, monospace;
-  --theme-font-display: var(--theme-font-sans) !important;
+  --theme-font-sans: var(--theme-font-override-sans, "Plus Jakarta Sans", system-ui, -apple-system, sans-serif);
+  --theme-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --theme-font-display: var(--theme-font-sans);
   --font-rules-compressed: var(--theme-font-sans);
   --font-rules-expanded: var(--theme-font-sans);
   --font-mondwest: var(--theme-font-sans);
-  --theme-base-size: 16px !important;
-  --theme-line-height: 1.5 !important;
-  --theme-letter-spacing: 0 !important;
+  --theme-base-size: 14px;
+  --theme-line-height: 1.5;
+  --theme-letter-spacing: 0;
 
   /* Layout tokens. */
-  --radius: 0.5rem;
-  --theme-radius: 0.5rem;
+  --radius: 0.75rem;
+  --theme-radius: 0.75rem;
   --theme-spacing-mul: 1;
   --theme-density: comfortable;
 
-  /* Data-series accents — consumed by Analytics + Models pages for the
-     input-vs-output token visualisations (chart bars, table values,
-     legend swatches). Defaults are tuned for the Sci-teal LENS_0
-     look: cream input + emerald-400 output read as warm/cool against
-     the dark canvas. Themes override via ThemeProvider, which emits
-     these as `--series-input-token` / `--series-output-token`. */
-  --series-input-token: #ffe6cb;
+  /* Data-series accents */
+  --series-input-token: #a86bf5;
   --series-output-token: #34d399;
 }
+
+@import './components/boltzmann-ui/boltzmann-skin.css';
 
 /* Theme tokens cascade into the document root so every descendant inherits
    the font stack, base size, and letter spacing without explicit calls. */

@@ -37,6 +37,7 @@ import { Label } from "@sci/ui/ui/components/label";
 import { Separator } from "@sci/ui/ui/components/separator";
 import { Tabs, TabsList, TabsTrigger } from "@sci/ui/ui/components/tabs";
 import { useI18n } from "@/i18n";
+import { ScientificWorkspace } from "@/components/boltzmann-ui/ScientificWorkspace";
 import { registerSlot, PluginSlot } from "./slots";
 
 // ---------------------------------------------------------------------------
@@ -181,6 +182,7 @@ export function exposePluginSDK() {
       TabsTrigger,
       Toast,
       PluginSlot,
+      ScientificWorkspace,
     },
 
     // Utilities

@@ -28,8 +28,11 @@ vi.mock("@/lib/api", () => ({
   setManagementProfile: vi.fn(),
   getManagementProfile: vi.fn(() => ""),
 }));
-vi.mock("@/components/PlatformsCard", () => ({ PlatformsCard: () => null }));
-vi.mock("@/components/Markdown", () => ({ Markdown: () => null }));
+vi.mock("@/pages/ChatPage", () => ({
+  ChatConversation: ({ resume, profile }: { resume: string; profile: string }) => (
+    <div data-testid="session-chat-pane" data-resume={resume} data-profile={profile} />
+  ),
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -125,13 +128,13 @@ describe("SessionsPage per-row profile routing (#99387)", () => {
         last_active: 1, is_active: false, message_count: 2, tool_call_count: 0, input_tokens: 1, output_tokens: 1, preview: "hi" },
     ]);
 
-    // expand → transcript read
-    await act(async () => click(button("Delete session")!.closest("div.cursor-pointer")));
-    await waitFor(() => apiMocks.getSessionMessages.mock.calls.length > 0);
-    expect(apiMocks.getSessionMessages).toHaveBeenCalledWith("sid-guanli", "guanli");
-
-    await act(async () => click(button("Export session")));
-    expect(apiMocks.exportSessionUrl).toHaveBeenCalledWith("sid-guanli", "guanli");
+    // selecting row mounts live ChatConversation on the right pane using its owning profile
+    await waitFor(() =>
+      Boolean(document.querySelector('[data-testid="session-chat-pane"]')),
+    );
+    const chatPane = document.querySelector('[data-testid="session-chat-pane"]');
+    expect(chatPane?.getAttribute("data-resume")).toBe("sid-guanli");
+    expect(chatPane?.getAttribute("data-profile")).toBe("guanli");
 
     await act(async () => click(button("Rename session")));
     const input = document.querySelector<HTMLInputElement>('input[placeholder="Session title"]');
