@@ -5,6 +5,8 @@ import '../../../../node_modules/molstar/build/viewer/molstar.css';
 const MolstarComp = ({ storagelink,ext }) => {
     const viewerRef = useRef(null);
 
+    console.log('MolstarComp props:', { storagelink, ext });
+
     useEffect(() => {
        
         let viewer;
@@ -53,7 +55,7 @@ const MolstarComp = ({ storagelink,ext }) => {
         };
     }, [storagelink,ext]);
 
-    return <div style={{minHeight: '50vh'}} id="Molapp" className='mol-star'></div>;
+    return <div style={{ position: 'relative', height: '60vh', minHeight: '50vh', overflow: 'hidden' }} id="Molapp" className='mol-star'></div>;
 };
 
 export default MolstarComp;

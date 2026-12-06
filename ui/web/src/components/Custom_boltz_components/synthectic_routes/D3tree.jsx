@@ -6,12 +6,6 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, AppBar, Button, C
 import Card from '@mui/material/Card';
 import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from "@mui/material/styles";
-
-
-
-
-
-
 import Apollo from '../assets/Vendorlogos/apollo-scientific-logo.png';
 import Chembl from '../assets/Vendorlogos/chembllogopng.png';
 import Chemdiv from '../assets/Vendorlogos/chemdivlogo.webp';
@@ -54,6 +48,30 @@ const containerStyles = {
     display: 'block',
     margin: 'auto'
 };
+
+
+// close control for sub-dialogs, styled after the parent @sci/ui dialog close button;
+// absolute top-right, z-indexed above dialog content layers
+const DialogCloseButton = ({ onClick, dark = false }) => (
+    <IconButton
+        aria-label="close"
+        size="small"
+        onClick={onClick}
+        sx={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            zIndex: 2000,
+            width: 28,
+            height: 28,
+            padding: 0,
+            color: dark ? 'rgba(255, 255, 255, 0.6)' : 'rgba(0, 0, 0, 0.45)',
+            '&:hover': { color: dark ? '#ffffff' : 'rgba(0, 0, 0, 0.85)' },
+        }}
+    >
+        <CloseOutlined sx={{ fontSize: 16 }} />
+    </IconButton>
+);
 
 
 
@@ -787,7 +805,7 @@ export default function D3tree({
 
 
 
-  console.log("treeobj", treeobj.path)
+ 
     
 
 
@@ -1032,13 +1050,16 @@ export default function D3tree({
 
             <Dialog open={referencedialog} PaperProps={{
                 sx: {
+                    position: 'relative',
+                    backgroundColor: 'white',
                     width: '50vw',
                     height: '40vh',
                     maxWidth: '50vw',
                     maxHeight: '40vh',
-                     
+
                 },
             }} disablePortal={true} disableEscapeKeyDown={false} onClose={closeReferenceDialog}>
+                <DialogCloseButton dark onClick={closeReferenceDialog} />
                 <DialogTitle fullWidth={true} sx={{
                     color: "white",
                     backgroundColor: "black", ...iconstyle2, fontWeight: 'bold',
@@ -1063,7 +1084,7 @@ export default function D3tree({
                         }
                     </Tabs>
                 </DialogTitle>
-                <DialogContent className='REflist' sx={{ overflowY: 'scroll', overflowX: 'hidden', width: '100%' }}>
+                <DialogContent className='REflist' sx={{ overflowY: 'scroll', backgroundColor:"white", overflowX: 'hidden', width: '100%' }}>
 
                     <>
                         {
@@ -1128,14 +1149,6 @@ export default function D3tree({
 
                     </>
                 </DialogContent>
-                <Divider />
-                <DialogActions>
-                    <Grid container display='block' spacing={2}>
-                        <Grid item>
-                            <ColorButton2 fullWidth={true} onClick={closeReferenceDialog} endIcon={<CloseOutlined />}>Close</ColorButton2>
-                        </Grid>
-                    </Grid>
-                </DialogActions>
             </Dialog>
 
 
@@ -1147,8 +1160,10 @@ export default function D3tree({
                             pointerEvents: 'auto',
                             '& .MuiDialog-container': { pointerEvents: 'auto' },
                             '& .MuiPaper-root': { pointerEvents: 'auto' },
+                            backgroundColor: 'white',
                         }}
             >
+                <DialogCloseButton onClick={() => setrefdialog(false)} />
                 <DialogTitle fullWidth={true} sx={{
                     backgroundColor: theme?.palette.secondary.light, ...iconstyle2, boxShadow: '0px 1px 5px 0px #323259', textAlign: 'center', fontWeight: 'bold',
                     fontSize: '1rem', paddingTop: '5px', paddingBottom: '5px'
@@ -1157,7 +1172,7 @@ export default function D3tree({
                     Reference no: {X + 1}
                     <IconButton color="primary" sx={X >= refusid.length - 1 && { visibility: 'hidden' }} onClick={() => setX(X + 1)}><ArrowForwardOutlined sx={iconstyle2} /></IconButton>
                 </DialogTitle>
-                <DialogContent sx={{ maxHeight: '400px', minHeight: '400px' }} >
+                <DialogContent sx={{ maxHeight: '400px', minHeight: '400px',backgroundColor:"white" }} >
                     {
                         referencedata.length > 0 &&
                         <>
@@ -1211,14 +1226,8 @@ export default function D3tree({
                 </DialogContent>
                 <Divider />
                 <DialogActions>
-                    <Grid container spacing={2}>
-                        <Grid item sm={6} xs={6}>
-                            <ColorButton2 endIcon={<CancelOutlined />} onClick={() => setrefdialog(false)}>
-                                Close
-                            </ColorButton2>
-                        </Grid>
-                        <Grid item sm={6} xs={6}>
-
+                    <Grid container spacing={2} justifyContent="center">
+                        <Grid item>
                             <div style={{ display: 'block', textAlign: 'center' }}>
                                 <Typography variant="h3" component='a' sx={iconstyle2} target="blank" href={reflink[X]}>Open Link</Typography>
                             </div>
@@ -1228,8 +1237,10 @@ export default function D3tree({
             </Dialog>
 
             {/*node dialog*/}
-            <Dialog open={nodedialog} maxWidth='xl' disablePortal={true} >
-                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden' }}>
+            <Dialog open={nodedialog} maxWidth='xl' disablePortal={true}
+                    PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}>
+                <DialogCloseButton onClick={() => { setnodedialog(false); setVendorsdata([]) }} />
+                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden',backgroundColor:"white" }}>
                     <Grid container spacing={2} sx={{ width: '700px', maxHeight: "300px", minHeight: "300px" }}>
                         <Grid item sm={6} md={6} xl={6} sx={{ width:"40%",overflowY: 'scroll', maxHeight: "300px", minHeight: "300px", display:"flex", justifyContent:"center", alignItems:"center" }}  >
                             {
@@ -1330,19 +1341,9 @@ export default function D3tree({
                         </Grid>
                     </Grid>
                 </DialogContent>
-                <Divider />
-                <DialogActions>
-                    <Grid container spacing={2} sx={{ width: '500px' }}>
-                        <Grid item sm={12} xs={12}>
-                            <ColorButton2 endIcon={<CancelOutlined />} fullWidth={true} onClick={() => { setnodedialog(false); setVendorsdata([]) }}>
-                                Close
-                            </ColorButton2>
-                        </Grid>
-                    </Grid>
-                </DialogActions>
             </Dialog>
 
-           
+
 
             {/* // show intermediate routes dialog */}
             {/* <Dialog open={ShowmoreRoutes}>
@@ -1388,21 +1389,20 @@ export default function D3tree({
                 open={checkboxalertdialog}
                 aria-labelledby="alert-dialog-title"
                 aria-describedby="alert-dialog-description"
+                PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}
             >
+                <DialogCloseButton onClick={() => setcheckboxalertdialog(false)} />
                 <DialogContent>
                     <Alert severity="error">cant connect to this path, intermediates are for path </Alert>
                 </DialogContent>
-                <DialogActions>
-                    <Button color="secondary" variant="contained" size="small" onClick={() => setcheckboxalertdialog(false)} autoFocus>
-                        Ok
-                    </Button>
-                </DialogActions>
             </Dialog>
 
 
             {/* Download dialog */}
 
-            <Dialog open={Dwndiag} >
+            <Dialog open={Dwndiag}
+                    PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}>
+                <DialogCloseButton onClick={() => setDwndiag(false)} />
                 <DialogContent
                     sx={{ display: 'none' }}
                 >
@@ -1425,14 +1425,6 @@ export default function D3tree({
                                 setDwndiag(false)
                             }}>
                                 Download PDF
-                            </ColorButton>
-                        </Grid>
-                        <Grid item sm={10} xs={12} >
-                            <ColorButton endIcon={<CancelOutlined />} onClick={() => {
-                                setDwndiag(false)
-                            }}
-                                padding={12} >
-                                cancel
                             </ColorButton>
                         </Grid>
                     </Grid>
