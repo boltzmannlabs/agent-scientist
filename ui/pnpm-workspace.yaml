@@ -3,4 +3,8 @@ packages:
   - apps/shared
   - apps/ui
 
+allowBuilds:
+  '@scarf/scarf': set this to true or false
+  unicode-animations: set this to true or false
+
 storeDir: ../../cache/pnpm-store
