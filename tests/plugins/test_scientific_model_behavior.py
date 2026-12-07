@@ -22,11 +22,12 @@ def test_first_connection_default_is_scoped_and_relogin_keeps_later_choice(scien
     untouched = (homes['b'] / 'config.yaml').read_bytes()
     with profile_scope(homes['a']):
         result, message = onboarding.connect(token='fixture-a')
-        assert result.authenticated and 'New-conversation default:' in message
+        assert result.authenticated and 'New-conversation default: boltzmann_models / inkling.' in message
         config = read_config()
         assert config['model']['provider'] == 'boltzmann_models'
-        assert config['model']['default'] == 'discoveryrsi'
-        assert config['agent']['reasoning_effort'] == 'medium'
+        assert config['model']['default'] == 'inkling'
+        # Inkling's route has no reasoning control, so none is chosen for the profile.
+        assert 'reasoning_effort' not in config.get('agent', {})
         assert config['terminal'] == {'backend': 'docker', 'image': 'fixture'}
         assert 'api_key' not in config['model'] and 'context_length' not in config['model']
         from plugins.boltzmann import nodeapi_helpers
@@ -34,7 +35,7 @@ def test_first_connection_default_is_scoped_and_relogin_keeps_later_choice(scien
         monkeypatch.setattr(nodeapi_helpers, 'authenticate_api_key',
             lambda key: AuthenticationResult(True, 'verified', 'fixture@example.test', 100.75, 2))
         assert 'Available credits: 100.75' in account_usage().details
-        update_config(lambda c: (c['model'].update(default='glm'), c['agent'].update(reasoning_effort='high')))
+        update_config(lambda c: (c['model'].update(default='glm'), c.setdefault('agent', {}).update(reasoning_effort='high')))
         before = (homes['a'] / 'config.yaml').read_bytes()
         onboarding.connect(token='fixture-a')
         assert (homes['a'] / 'config.yaml').read_bytes() == before
@@ -82,6 +83,7 @@ def test_wire_normalization_effort_and_limits_do_not_rewrite_saved_messages(scie
     provider = get_provider_profile('boltzmann_models')
     assert provider.supported_reasoning_efforts('discoveryrsi') == ('low', 'medium', 'high')
     assert not provider.supported_reasoning_efforts('qwen')
+    assert not provider.supported_reasoning_efforts('inkling')
     with pytest.raises(ValueError, match='effort'):
         client.chat.completions.create(model='discoveryrsi', messages=[], reasoning_effort='invented')
     assert len(seen) == 3

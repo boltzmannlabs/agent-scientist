@@ -46,7 +46,9 @@ def _logout(ctx,args,**context):
 
 
 def terminal_management(raw_args='',**context):
-    return 'Open the owning profile with sci-prototype --cli to use this interactive SCI command. No configuration was changed.'
+    from plugins.boltzmann.host import managed_command
+    command=managed_command() or 'sci'
+    return f'Open the owning profile with {command} --cli to use this interactive SCI command. No configuration was changed.'
 
 
 def account_status(raw_args='',**context):
@@ -106,6 +108,9 @@ def register(ctx):
         'export-chat':'Export retained user and assistant messages as Markdown'}
     for name,description in commands.items():
         ctx.register_command(name,terminal_management,description='SCI terminal: '+description)
+    ctx.register_command('explain_video', terminal_management,
+                         description='Create a narrated research video from selected chat evidence or files',
+                         args_hint='[optional direction]')
     ctx.register_command('boltzmann_status',account_status,description='Read-only verification and account credits for this profile')
     from plugins.boltzmann.services import capability_overview
     ctx.register_command('capabilities',lambda raw_args='',**kw:capability_overview(raw_args),description='Search skills, tools, MCPs and plugins without running services')

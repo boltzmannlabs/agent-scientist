@@ -140,10 +140,15 @@ def request(action, *, home=None, **params):
 
 def _server_uses_older_release(record):
     release = Path(__file__).resolve().parents[3]
-    if not (release / '.agsci-release.json').is_file():
+    has_release_marker = any((release / name).is_file() for name in ('.sci-release.json', '.agsci-release.json'))
+    if (not has_release_marker
+            and os.environ.get('AGSCI_LINKED_CHECKOUT') != str(release / 'distribution')):
         return False
     try:
-        command = psutil.Process(record['pid']).cmdline()
+        process = psutil.Process(record['pid'])
+        if generation := os.environ.get('AGSCI_RUNTIME_GENERATION'):
+            return process.environ().get('AGSCI_RUNTIME_GENERATION') != generation
+        command = process.cmdline()
     except psutil.NoSuchProcess:
         return False
     except psutil.AccessDenied:

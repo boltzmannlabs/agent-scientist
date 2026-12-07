@@ -31,6 +31,15 @@ def main(argv=None):
     build=BASE/'builds'/version
     core=venv_python(BASE/'environments'/version)
     requirements=installed_requirements(core)+['gemmi>=0.7.5,<0.8','rdkit>=2026.9.1,<2027']
+    # Dashboard voice transcription ships with the runtime: the same pins as the
+    # pyproject ``stt-whisper`` extra (whose platform gate is mirrored here), so the
+    # local whisper provider works without a manual ``pm install`` step.
+    import platform as _platform
+    import sys as _sys
+    _supported=(_platform.machine()!='ARM64' or _sys.platform!='win32') and \
+        (_platform.machine()!='x86_64' or _platform.system()!='Darwin') and _sys.platform!='android'
+    if _supported:
+        requirements+=['faster-whisper==1.2.1','av==18.1.0']
     vendor=ROOT/'science/vendor/agriformulations'
     from vendor_wheel import formulation_wheel
     wheel,wheel_sha=formulation_wheel(vendor,BASE/'cache')

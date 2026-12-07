@@ -9,8 +9,9 @@ def main():
 
 def _run():
     from hermes_cli.curses_ui import curses_radiolist
+    from plugins.boltzmann.host import managed_command
     from plugins.boltzmann.onboarding import verify_and_save,finish_login
-    print('Agent Scientist · Boltzmann Labs\nThis installation uses its own prototype data and environments.')
+    print('Agent Scientist · Boltzmann Labs\nThis installation uses its own data and environments.')
     choices=['Boltzmann login and models','Configure another model provider','Full Hermes setup','Cancel']
     index=curses_radiolist('Quick setup',choices,cancel_returns=-1)
     if index in {-1,3}:
@@ -20,11 +21,12 @@ def _run():
         result=verify_and_save()
         print(finish_login(result))
         if not result.authenticated:return 1
-        from plugins.boltzmann.model_gateway import setup_model
-        if not setup_model('qwen'):
+        from plugins.boltzmann.model_gateway import DEFAULT_MODEL, setup_model
+        if not setup_model(DEFAULT_MODEL):
             print('Model selection cancelled; Boltzmann login saved. Previous model settings are unchanged.')
             return 0
-        print('Setup saved. Launch sci-prototype --cli or sci-prototype dashboard --no-open.')
+        command = managed_command() or 'sci-prototype --cli'
+        print(f'Setup saved. Launch {command} to start chatting.')
     elif index==1:
         from hermes_cli.main import cmd_model
         import argparse

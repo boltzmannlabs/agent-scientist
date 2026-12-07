@@ -44,7 +44,7 @@ def no_external_network(monkeypatch):
     def model_catalog(request,**kwargs):
         if not request.full_url.rstrip('/').endswith('/models'):return blocked()
         return io.BytesIO(json.dumps({'data':[{'id':name} for name in
-            ('qwen','glm','discoveryrsi','codex')]}).encode())
+            ('qwen','glm','discoveryrsi','codex','inkling')]}).encode())
     monkeypatch.setattr(urllib_security,'open_credentialed_url',model_catalog)
     yield
     assert not attempts, 'Uncontrolled request stacks: '+str(attempts)
