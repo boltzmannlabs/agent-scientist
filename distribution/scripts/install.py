@@ -66,7 +66,7 @@ def _streaming_run(command, *, cwd, stdout, stderr, env):
     """Run one installation step with its output live: every line prints to the
     terminal as it happens and is teed into the step's evidence log file."""
     process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
-                               env=env, text=True, errors='replace', bufsize=1)
+                               env=env, encoding='utf-8', errors='replace', bufsize=1)
     try:
         for line in process.stdout:
             print(line, end='', flush=True)

@@ -179,7 +179,8 @@ def initialize(home):
             destination=home/'skills'/'sci-science'/skill.parent.relative_to(source)
             if not destination.exists():
                 destination.parent.mkdir(parents=True,exist_ok=True)
-                shutil.copytree(skill.parent,destination,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+                try:shutil.copytree(skill.parent,destination,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+                except FileExistsError:pass  # a concurrent first launch seeded the same skill
         import ast
         version=runtime_for_home(home)
         overlays=json.loads((BASE/'builds'/version/'.sci-skill-overlays.json').read_text())
