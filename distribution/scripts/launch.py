@@ -56,6 +56,13 @@ def installed_home():
     return home
 
 
+def persistent_cache():
+    """Caches that survive release swaps on managed installs: the heavy downloads
+    (Python wheels, node modules) must not repeat because a release directory changed."""
+    home = installed_home()
+    return home / 'cache' if home else BASE / 'cache'
+
+
 def runtime_for_home(home):
     home = Path(home)
     if (root := installed_home()) and home.is_relative_to(root) and not home.is_relative_to(BASE/'data'):
@@ -138,10 +145,10 @@ def environment(version,profile='main',state_set=None,*,generation=None):
     runtime=data/'.runtime';runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
     env={key:os.environ[key] for key in ('HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','PROMPT_TOOLKIT_COLOR_DEPTH','TERM_PROGRAM','SSH_CONNECTION','SSH_CLIENT','SSH_TTY','NO_COLOR','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','ComSpec','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME') if key in os.environ}
     env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
-        HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(BASE/'cache'/version),
+        HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(persistent_cache()/version),
         HERMES_GATEWAY_LOCK_DIR=str(runtime/'gateway-locks'),XDG_RUNTIME_DIR=str(runtime),
         XDG_STATE_HOME=str(data/'.state'),XDG_CONFIG_HOME=str(data/'.config'),XDG_DATA_HOME=str(data/'.data'),
-        PYTHONPYCACHEPREFIX=str(BASE/'cache'/version/'pycache'),PYTHONNOUSERSITE='1',
+        PYTHONPYCACHEPREFIX=str(persistent_cache()/version/'pycache'),PYTHONNOUSERSITE='1',
         PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1',
         PATH=os.pathsep.join([str(ROOT/'bin'),str(interpreter(version).parent),os.environ.get('PATH','')]),
         PYTHONPATH=str(BASE/'builds'/version),HERMES_WEB_DIST=str(BASE/'builds'/version/'sci-web-dist'),TZ='UTC')

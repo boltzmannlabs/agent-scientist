@@ -24,7 +24,7 @@ print(json.dumps(sorted({d.metadata['Name']+'=='+d.version
 
 
 def main(argv=None):
-    from launch import venv_python, manager_runtime
+    from launch import persistent_cache, venv_python, manager_runtime
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('version',choices=['baseline','candidate'])
     version=parser.parse_args(argv).version
@@ -42,7 +42,7 @@ def main(argv=None):
         requirements+=['faster-whisper==1.2.1','av==18.1.0']
     vendor=ROOT/'science/vendor/agriformulations'
     from vendor_wheel import formulation_wheel
-    wheel,wheel_sha=formulation_wheel(vendor,BASE/'cache')
+    wheel,wheel_sha=formulation_wheel(vendor,launch.persistent_cache())
     requirements.append('sci-agriformulations @ '+wheel.as_uri()+'#sha256='+wheel_sha)
     identity={'requirements':requirements,'lock':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest(),
         'commit':json.loads((build/'.sci-build.json').read_text())['commit'],'wheel_sha256':wheel_sha}
@@ -56,7 +56,7 @@ def main(argv=None):
     (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
     env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
     env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
-               XDG_CACHE_HOME=str(BASE/'cache'),PYTHONPATH=str(build),PYTHONNOUSERSITE='1')
+               XDG_CACHE_HOME=str(launch.persistent_cache()),PYTHONPATH=str(build),PYTHONNOUSERSITE='1')
     request=evidence/f'{version}-dependency-build.py'
     request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+
         '\nprint(pm.build_requirements_environment(requirements,out=Path('+repr(str(out))+

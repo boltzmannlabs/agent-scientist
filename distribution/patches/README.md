@@ -127,3 +127,8 @@ file to its directory with the file highlighted, instead of answering "Path is
 not a directory", and adds a bounded filename search endpoint
 (`/api/files/search`) that finds files and folders by name under the current
 managed directory. Sensitive paths and symlinks are never followed or returned.
+
+`0082-pm-windows-command-resolution.patch` resolves staged tool commands
+against the staged environment's PATH on Windows: CreateProcess searches the
+caller's PATH, so a provisioned `pnpm.exe` named bare was not found and the
+web build failed before it started.

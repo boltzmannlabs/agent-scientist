@@ -176,6 +176,12 @@ def stage_source(destination: Path) -> None:
         source = ROOT / name
         if source.is_file():
             shutil.copy2(source, destination / name)
+    # Patches are applied with git apply against LF sources: a Windows clone may
+    # hold them as CRLF, so they land normalized no matter how it checked them out.
+    for patch in sorted((destination / 'distribution' / 'patches').rglob('*.patch')):
+        data = patch.read_bytes()
+        if b'\r' in data:
+            patch.write_bytes(data.replace(b'\r\n', b'\n'))
 
 
 def release_steps(release: Path, version: str, surface: str):
@@ -454,6 +460,10 @@ def main(argv=None) -> int:
     if not shutil.which('git'):
         parser.error('Git is required to install the pinned Hermes runtime.')
 
+    # Heavy downloads persist across releases: a rerun must not repeat gigabytes.
+    persistent = Path.home() / '.sci' / 'cache'
+    os.environ.setdefault('npm_config_store_dir', str(persistent / 'pnpm-store'))
+    os.environ.setdefault('UV_CACHE_DIR', str(persistent / 'uv'))
     for name in ('SIGTERM', 'SIGHUP'):
         number = getattr(signal, name, None)
         if number is not None:
