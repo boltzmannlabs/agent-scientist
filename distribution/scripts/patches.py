@@ -22,11 +22,16 @@ def verify_series(build,records):
                 if source.is_symlink():raise ValueError('Patched source must not be linked')
                 (scratch/relative).parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(source,scratch/relative)
+        # Same flags as the apply loop: a strict plain apply here would disagree with the
+        # applied result on Windows (global autocrlf), breaking every reverse check.
+        def _apply_command(reverse):
+            command=['git','-c','core.autocrlf=false','apply','--ignore-whitespace']
+            if reverse:command.append('--reverse')
+            return command
         for rows,reverse in ((reversed(records),True),(records,False)):
             for row in rows:
-                command=['git','apply',*(['--reverse'] if reverse else []),str(ROOT/row['source'])]
-                subprocess.run([*command[:2],'--check',*command[2:]],cwd=scratch,check=True)
-                subprocess.run(command,cwd=scratch,check=True)
+                subprocess.run([*_apply_command(reverse),'--check',str(ROOT/row['source'])],cwd=scratch,check=True)
+                subprocess.run([*_apply_command(reverse),str(ROOT/row['source'])],cwd=scratch,check=True)
         for relative in files:
             expected=build/relative;actual=scratch/relative
             if expected.exists()!=actual.exists() or (expected.exists() and expected.read_bytes()!=actual.read_bytes()):
