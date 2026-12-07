@@ -398,6 +398,21 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
         text = buf.text.strip()
         parts = text.split(maxsplit=1)
         name = parts[0].lower() if parts else ''
+        if name == '/update':
+            import json as _json
+            from pathlib import Path as _Path
+            from hermes_constants import get_hermes_home
+            if not (_Path.home()/'.sci'/'.sci-install').is_file():
+                self._console_print('`sci update` updates a managed ~/.sci installation; this session is not one.')
+                buf.reset(append_to_history=True)
+                return True
+            home=str(get_hermes_home())
+            (_Path(home)/'sci-update-request.json').write_text(_json.dumps(
+                {'home':home,'view':'main','update':True}),encoding='utf-8')
+            self._console_print('Updating from source. Agent Scientist will close and relaunch when the update finishes.')
+            self._detach_on_exit=True
+            buf.reset(append_to_history=True)
+            return True
         if name in {'/side', '/sides', '/btw'}:
             owner = self._side_owner if self._side_surface else self
             args = parts[1] if len(parts) > 1 else ''
@@ -561,6 +576,19 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
         if name=='/deactivate':
             if args.strip():self._console_print('Usage: /deactivate');return True
             return self._sci_activate('main')
+        if name == '/update':
+            import json as _json
+            from pathlib import Path as _Path
+            from hermes_constants import get_hermes_home
+            if not (_Path.home()/'.sci'/'.sci-install').is_file():
+                self._console_print('`sci update` updates a managed ~/.sci installation; this session is not one.')
+                return True
+            home=str(get_hermes_home())
+            (_Path(home)/'sci-update-request.json').write_text(_json.dumps(
+                {'home':home,'view':'main','update':True}),encoding='utf-8')
+            self._console_print('Updating from source. Agent Scientist will close and relaunch when the update finishes.')
+            self._detach_on_exit=True
+            return False
         if name in {'/side', '/sides'}:
             from .side_session import command as side_command
             return side_command(self, name, args)

@@ -503,6 +503,13 @@ def main(argv=None) -> int:
         say(f'Note: add {launcher_dirs[0]} to your PATH to use the {PRIMARY_COMMAND} command.')
     for warning in result.warnings:
         say(f'Warning: {warning}')
+    try:
+        origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'],
+                                         text=True, stderr=subprocess.DEVNULL).strip()
+        atomic_write(Path.home() / '.sci' / 'update-source.json',
+                     json.dumps({'url': origin, 'branch': 'main'}, indent=2) + '\n')
+    except (OSError, subprocess.CalledProcessError):
+        pass  # a checkout without an origin simply records nothing
     if _stop_signals:
         say('A stop signal was received during the final backup step. The installation is complete; '
             'Quick Setup was skipped.')

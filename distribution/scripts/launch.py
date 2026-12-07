@@ -256,6 +256,10 @@ def main():
     exe=interpreter(args.version)
     if not exe.exists():raise SystemExit('Prototype environment is not built. See docs/IMPLEMENTATION.md.')
     if command[:1]==['--']:command=command[1:]
+    if release and command[:1] == ['update']:
+        # The managed self-update: pull the recorded source and run its installer.
+        return subprocess.call([sys.executable, str(ROOT / 'distribution/scripts/update_managed.py'),
+                                *command[1:]], cwd=home)
     if release and command == ['desktop']:
         if release['surface'] != 'desktop':
             raise ValueError('This installation does not include the desktop surface.')
@@ -287,7 +291,19 @@ def main():
             previous=signal.signal(signal.SIGTERM,lambda signum,frame:process.send_signal(signum) if process.poll() is None else None)
             try:result=wait_for_child(process)
             finally:signal.signal(signal.SIGTERM,previous)
-        if not control.exists():return result
+        if not control.exists():
+            update_request=home/'sci-update-request.json'
+            if update_request.is_file() and release:
+                update_request.unlink()
+                print('Updating Agent Scientist from source (this may take a while) ...',flush=True)
+                code=subprocess.call([sys.executable,str(ROOT/'distribution/scripts/update_managed.py'),'--yes'],cwd=home)
+                if code==0:
+                    print('Update complete. Restarting on the new release ...',flush=True)
+                    shim=Path.home()/'.sci'/'bin'/'sci_dispatch.py'
+                    os.execv(sys.executable,[sys.executable,'-I',str(shim),*sys.argv[1:]])
+                print('Update failed; the previous release is still selected.',flush=True)
+                return code or 1
+            return result
         request=json.loads(control.read_text());control.unlink()
         target=Path(request['home']).resolve()
         root=data_root(args.version,args.state_set)
