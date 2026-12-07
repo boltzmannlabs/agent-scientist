@@ -60,7 +60,7 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
       const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
       const mime = value.mime_type;
       const kind = getPreviewKind(mime, file);
-      if (kind === 'text' || kind === 'csv') {
+      if (kind === 'text' ) {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
         if (text.includes('\0')) throw new Error('This format has no browser preview. Use Download to open it with a suitable application.');
         setPreview({ text: text.slice(0, 64000) + (text.length > 64000 ? '\n… Preview truncated. Download for the complete file.' : ''), kind });
