@@ -31,10 +31,16 @@ def formulation_wheel(vendor: Path, cache: Path):
             return wheel,saved['wheel_sha256']
     with tempfile.TemporaryDirectory(prefix='reviewed-formulation-',dir=target) as temporary:
         scratch=Path(temporary);member=scratch/'agri_tool/storage.py';member.parent.mkdir()
+        # Line endings are normalized on both sides (a Windows clone may carry the
+        # patch as CRLF, the archived source may hold either), and the patch applies
+        # with autocrlf off, so the built wheel is byte-identical on every platform.
         with zipfile.ZipFile(source) as original:
-            member.write_bytes(original.read('agri_tool/storage.py'))
-            subprocess.run(['git','apply','--check',str(patch.resolve())],cwd=scratch,check=True)
-            subprocess.run(['git','apply',str(patch.resolve())],cwd=scratch,check=True)
+            source_bytes=original.read('agri_tool/storage.py').replace(b'\r\n',b'\n')
+            member.write_bytes(source_bytes)
+            patched=patch.read_bytes().replace(b'\r\n',b'\n');normalized=scratch/'normalized.patch'
+            normalized.write_bytes(patched)
+            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--check',str(normalized.resolve())],cwd=scratch,check=True)
+            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace',str(normalized.resolve())],cwd=scratch,check=True)
             updated=member.read_bytes();compile(updated,'agri_tool/storage.py','exec')
             old_prefix='sci_agriformulations-'+manifest['version']+'.dist-info/'
             new_prefix='sci_agriformulations-'+identity['version']+'.dist-info/'

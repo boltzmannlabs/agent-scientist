@@ -1,0 +1,4 @@
+# Patch files must keep exact LF bytes: installers apply them with git apply,
+# and CRLF conversion would break context matching on Windows checkouts.
+*.patch binary
+*.whl binary

@@ -1,4 +1,6 @@
 $ErrorActionPreference = 'Stop'
+# Build output contains UTF-8 marks; keep the console from garbling them.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 . (Join-Path $PSScriptRoot 'distribution\scripts\windows_python.ps1')
 $script = Join-Path $PSScriptRoot 'distribution\scripts\install_sci.py'
 Invoke-InstallerPython -Script $script -Arguments $args
