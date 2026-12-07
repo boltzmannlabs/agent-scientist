@@ -63,6 +63,9 @@ def prepare_reference(lock, reference):
         if git(reference, 'remote', 'get-url', 'origin') != lock['repository']:
             raise ValueError('Reference origin differs from the approved lock; nothing changed.')
         subprocess.run(['git', '-C', str(reference), 'remote', 'set-url', '--push', 'origin', 'DISABLED'], check=True)
+        # Deep upstream doc trees exceed Windows' default path limit; make sure a reference
+        # cloned by an older installer can still check out new pins on such hosts.
+        subprocess.run(['git', '-C', str(reference), 'config', 'core.longpaths', 'true'], check=True)
         verify_pins(lock, reference)
         return reference
     reference.parent.mkdir(parents=True, exist_ok=True)
@@ -72,10 +75,15 @@ def prepare_reference(lock, reference):
             subprocess.run(['git', 'init', str(clone)], check=True)
             subprocess.run(['git', '-C', str(clone), 'remote', 'add', 'origin', lock['repository']], check=True)
         else:
-            subprocess.run(['git', 'clone', '--filter=blob:none', '--no-checkout', '--depth=1',
+            # core.longpaths is stored in the clone's config, so later fetches and the
+            # checkout inherit it: Windows' default path limit breaks deep upstream trees.
+            subprocess.run(['git', '-c', 'core.longpaths=true', 'clone', '--filter=blob:none',
+                            '--no-checkout', '--depth=1',
                             '--branch', versions[selected]['release'],
                             lock['repository'], str(clone)], check=True)
         subprocess.run(['git', '-C', str(clone), 'remote', 'set-url', '--push', 'origin', 'DISABLED'], check=True)
+        if versions[selected].get('kind', 'release') == 'commit':
+            subprocess.run(['git', '-C', str(clone), 'config', 'core.longpaths', 'true'], check=True)
         verify_pins(lock, clone, shallow=True)
         subprocess.run(['git', '-C', str(clone), 'checkout', '--detach', versions[selected]['commit']], check=True)
         if git(clone, 'status', '--porcelain'):

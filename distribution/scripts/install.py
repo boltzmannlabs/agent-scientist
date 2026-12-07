@@ -11,8 +11,6 @@ import json
 import os
 import subprocess
 import sys
-import threading
-import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,7 +62,23 @@ def save_journal(path, data):
     temporary.replace(path)
 
 
-def install(steps, evidence, *, run=subprocess.run):
+def _streaming_run(command, *, cwd, stdout, stderr, env):
+    """Run one installation step with its output live: every line prints to the
+    terminal as it happens and is teed into the step's evidence log file."""
+    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
+                               env=env, text=True, errors='replace', bufsize=1)
+    try:
+        for line in process.stdout:
+            print(line, end='', flush=True)
+            stdout.write(line)
+    finally:
+        process.stdout.close()
+        process.wait()
+    return subprocess.CompletedProcess(command, process.returncode)
+
+
+def install(steps, evidence, *, run=None):
+    run = run or _streaming_run
     evidence = Path(evidence)
     evidence.mkdir(parents=True, mode=0o700)
     journal = evidence/'install.json'
@@ -76,18 +90,9 @@ def install(steps, evidence, *, run=subprocess.run):
             entry = {'name': name, 'command': command, 'status': 'running', 'log': str(evidence/(name+'.log'))}
             state['steps'].append(entry); save_journal(journal, state)
             print('Installing Agent Scientist: '+name, flush=True)
-            stopped=threading.Event();started=time.monotonic()
-            def progress():
-                while not stopped.wait(20):
-                    print(f'  {name} still running ({int(time.monotonic()-started)}s). Log: {entry["log"]}',flush=True)
-            heartbeat=threading.Thread(target=progress,daemon=True)
-            heartbeat.start()
-            try:
-                with Path(entry['log']).open('w',encoding='utf-8') as log:
-                    result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                 env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
-            finally:
-                stopped.set();heartbeat.join()
+            with Path(entry['log']).open('w',encoding='utf-8',errors='replace') as log:
+                result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                             env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
             entry['returncode'] = result.returncode
             entry['status'] = 'passed' if result.returncode == 0 else 'failed'
             save_journal(journal, state)
