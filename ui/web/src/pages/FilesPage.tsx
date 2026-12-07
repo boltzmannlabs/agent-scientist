@@ -17,6 +17,7 @@ import {
   FolderOpen,
   FolderPlus,
   RefreshCw,
+  Search,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -38,7 +39,7 @@ import { useToast } from "@sci/ui/hooks/use-toast";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { api } from "@/lib/api";
-import type { ManagedFileEntry, ManagedFilesResponse } from "@/lib/api";
+import type { ManagedFileEntry, ManagedFilesResponse,  } from "@/lib/api";
 import { PluginSlot } from "@/plugins";
 import { errorMessage } from "@/lib/api-error";
 import { OpenLocalStructure, StructureButton } from '@/components/structure/StructurePreview';
@@ -90,6 +91,9 @@ export default function FilesPage() {
   const dragDepthRef = useRef(0);
   const [currentPath, setCurrentPath] = useState<string | undefined>(undefined);
   const [pathInput, setPathInput] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState<ManagedSearchResponse | null>(null);
+  const [searching, setSearching] = useState(false);
   const [listing, setListing] = useState<ManagedFilesResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -173,6 +177,7 @@ export default function FilesPage() {
 
   const openDirectory = (entry: ManagedFileEntry) => {
     if (entry.is_directory) {
+      setSearch(null);
       void load(entry.path);
     }
   };
@@ -183,7 +188,30 @@ export default function FilesPage() {
       showToast("Path required", "error");
       return;
     }
+    setSearch(null);
     await load(nextPath);
+  };
+
+  const runSearch = async () => {
+    const query = searchInput.trim();
+    if (!query) {
+      showToast("Search text required", "error");
+      return;
+    }
+    setSearching(true);
+    try {
+      const result = await api.searchFiles(query, activePath || undefined, { profile: owningProfile, sessionId });
+      setSearch(result);
+    } catch (e) {
+      showToast(`Search failed: ${errorMessage(e)}`, "error");
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const clearSearch = () => {
+    setSearch(null);
+    setSearchInput("");
   };
 
   const createDirectory = async () => {
@@ -273,13 +301,79 @@ export default function FilesPage() {
       await api.deleteFile(pendingDelete.path, pendingDelete.is_directory);
       showToast("Deleted", "success");
       setPendingDelete(null);
-      await load(activePath);
+      if (search) {
+        const result = await api.searchFiles(search.query, search.path, { profile: owningProfile, sessionId });
+        setSearch(result);
+      } else {
+        await load(activePath);
+      }
     } catch (e) {
       showToast(`Delete failed: ${errorMessage(e)}`, "error");
     } finally {
       setDeleting(false);
     }
   };
+
+  const renderRow = (entry: ManagedFileEntry, selected: boolean, readOnly = Boolean(listing?.read_only)) => (
+    <div
+      key={entry.path}
+      data-file-path={entry.path}
+      data-highlighted={selected || undefined}
+      className={`grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border/60 px-4 py-2 text-sm last:border-b-0 hover:bg-background/35 ${selected ? 'bg-primary/10 ring-1 ring-inset ring-primary/40' : ''}`}
+    >
+      {entry.is_directory ? <button
+        type="button"
+        onClick={() => (entry.is_directory ? openDirectory(entry) : void downloadFile(entry))}
+        className="flex min-w-0 items-center gap-2 text-left font-mono text-foreground"
+      >
+        {entry.is_directory ? (
+          <Folder className="h-4 w-4 shrink-0 text-warning" />
+        ) : (
+          <FileIcon className="h-4 w-4 shrink-0 text-text-tertiary" />
+        )}
+        <span className="truncate">{entry.name}</span>
+      </button> : <OutputFile file={entry} scope={scope} />}
+      <span className="text-xs tabular-nums text-text-secondary">{formatBytes(entry.size)}</span>
+      <span className="truncate text-xs text-text-secondary">
+        {entry.mtime > 0 && Number.isFinite(entry.mtime) ? DATE_FORMAT.format(entry.mtime * 1000) : "-"}
+      </span>
+      <span className="flex justify-end gap-1">
+        {entry.is_directory ? (
+          <Button
+            ghost
+            size="icon"
+            type="button"
+            onClick={() => openDirectory(entry)}
+            aria-label={`Open ${entry.name}`}
+          >
+            <FolderOpen />
+          </Button>
+        ) : (
+          <Button
+            ghost
+            size="icon"
+            type="button"
+            onClick={() => void downloadFile(entry)}
+            aria-label={`Download ${entry.name}`}
+          >
+            <Download />
+          </Button>
+        )}
+        {!entry.is_directory && structureFormat(entry.name) && <StructureButton source={{ name: entry.name, path: entry.path, ...scope }} label="3D" />}
+        <Button
+          ghost
+          size="icon"
+          type="button"
+          onClick={() => setPendingDelete(entry)}
+          aria-label={`Delete ${entry.name}`}
+          disabled={readOnly}
+          className="text-destructive hover:text-destructive"
+        >
+          <Trash2 />
+        </Button>
+      </span>
+    </div>
+  );
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-4">
@@ -318,6 +412,24 @@ export default function FilesPage() {
             {activePath}
           </div>
         )}
+        <form
+          className="flex min-w-0 items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void runSearch();
+          }}
+        >
+          <Input
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            aria-label="Search files"
+            placeholder="Search files by name"
+            className="h-9 w-52 min-w-0"
+          />
+          <Button type="submit" size="sm" outlined className="uppercase" prefix={searching ? <Spinner /> : <Search />}>
+            Search
+          </Button>
+        </form>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <OpenLocalStructure />
           <Button
@@ -378,108 +490,71 @@ export default function FilesPage() {
         </span>
       </button>
 
-      <Card className="min-w-0 max-w-full overflow-hidden">
-        <CardContent className="overflow-x-auto p-0">
-          {error && (
-            <div className="border-b border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-
-          <div className="grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary">
-            <span>Name</span>
-            <span>Size</span>
-            <span>Modified</span>
-            <span className="text-right">Actions</span>
-          </div>
-
-          {listing?.parent && (
-            <button
-              type="button"
-              onClick={() => void load(listing.parent ?? undefined)}
-              className="grid w-full min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border/60 px-4 py-2 text-left text-sm transition hover:bg-background/40"
-            >
-              <span className="flex min-w-0 items-center gap-2 font-mono text-text-secondary">
-                <ArrowUp className="h-4 w-4 shrink-0 text-text-tertiary" />
-                ..
+      {search ? (
+        <Card className="min-w-0 max-w-full overflow-hidden">
+          <CardContent className="overflow-x-auto p-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2 text-sm">
+              <span className="min-w-0 truncate text-text-secondary">
+                {search.entries.length} result{search.entries.length === 1 ? "" : "s"} for “{search.query}” in
+                {' '}
+                <span className="font-mono" title={search.path}>{search.path}</span>
+                {search.truncated && ' — showing the first matches only'}
               </span>
-              <span />
-              <span />
-              <span />
-            </button>
-          )}
-
-          {loading && !listing ? (
-            <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <Spinner />
-              Loading files...
+              <Button ghost size="sm" type="button" onClick={clearSearch}>Clear search</Button>
             </div>
-          ) : listing && listing.entries.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">No files</div>
-          ) : (
-            listing?.entries.map((entry) => (
-              <div
-                key={entry.path}
-                data-file-path={entry.path}
-                data-highlighted={entry.path === selectedFile || entry.name === selectedName || undefined}
-                className={`grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border/60 px-4 py-2 text-sm last:border-b-0 hover:bg-background/35 ${entry.path === selectedFile || entry.name === selectedName ? 'bg-primary/10 ring-1 ring-inset ring-primary/40' : ''}`}
-              >
-                {entry.is_directory ? <button
-                  type="button"
-                  onClick={() => (entry.is_directory ? openDirectory(entry) : void downloadFile(entry))}
-                  className="flex min-w-0 items-center gap-2 text-left font-mono text-foreground"
-                >
-                  {entry.is_directory ? (
-                    <Folder className="h-4 w-4 shrink-0 text-warning" />
-                  ) : (
-                    <FileIcon className="h-4 w-4 shrink-0 text-text-tertiary" />
-                  )}
-                  <span className="truncate">{entry.name}</span>
-                </button> : <OutputFile file={entry} scope={scope} />}
-                <span className="text-xs tabular-nums text-text-secondary">{formatBytes(entry.size)}</span>
-                <span className="truncate text-xs text-text-secondary">
-                  {entry.mtime > 0 && Number.isFinite(entry.mtime) ? DATE_FORMAT.format(entry.mtime * 1000) : "-"}
-                </span>
-                <span className="flex justify-end gap-1">
-                  {entry.is_directory ? (
-                    <Button
-                      ghost
-                      size="icon"
-                      type="button"
-                      onClick={() => openDirectory(entry)}
-                      aria-label={`Open ${entry.name}`}
-                    >
-                      <FolderOpen />
-                    </Button>
-                  ) : (
-                    <Button
-                      ghost
-                      size="icon"
-                      type="button"
-                      onClick={() => void downloadFile(entry)}
-                      aria-label={`Download ${entry.name}`}
-                    >
-                      <Download />
-                    </Button>
-                  )}
-                  {!entry.is_directory && structureFormat(entry.name) && <StructureButton source={{ name: entry.name, path: entry.path, ...scope }} label="3D" />}
-                  <Button
-                    ghost
-                    size="icon"
-                    type="button"
-                    onClick={() => setPendingDelete(entry)}
-                    aria-label={`Delete ${entry.name}`}
-                    disabled={listing?.read_only}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 />
-                  </Button>
-                </span>
+            {search.entries.length === 0 ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">No matches</div>
+            ) : search.entries.map((entry) => renderRow(entry, false, Boolean(search.read_only)))}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="min-w-0 max-w-full overflow-hidden">
+          <CardContent className="overflow-x-auto p-0">
+            {error && (
+              <div className="border-b border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+                {error}
               </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
+            )}
+
+            <div className="grid min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-text-tertiary">
+              <span>Name</span>
+              <span>Size</span>
+              <span>Modified</span>
+              <span className="text-right">Actions</span>
+            </div>
+
+            {listing?.parent && (
+              <button
+                type="button"
+                onClick={() => void load(listing.parent ?? undefined)}
+                className="grid w-full min-w-[42rem] grid-cols-[minmax(12rem,1fr)_7rem_10rem_9rem] items-center gap-3 border-b border-border/60 px-4 py-2 text-left text-sm transition hover:bg-background/40"
+              >
+                <span className="flex min-w-0 items-center gap-2 font-mono text-text-secondary">
+                  <ArrowUp className="h-4 w-4 shrink-0 text-text-tertiary" />
+                  ..
+                </span>
+                <span />
+                <span />
+                <span />
+              </button>
+            )}
+
+            {loading && !listing ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+                <Spinner />
+                Loading files...
+              </div>
+            ) : listing && listing.entries.length === 0 ? (
+              <div className="py-12 text-center text-sm text-muted-foreground">No files</div>
+            ) : (
+              listing?.entries.map((entry) => renderRow(
+                entry,
+                entry.path === selectedFile || entry.name === selectedName,
+              ))
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <PluginSlot name="files:bottom" />
 

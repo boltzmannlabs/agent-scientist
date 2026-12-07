@@ -8,11 +8,36 @@ import { errorMessage } from '@/lib/api-error';
 import { downloadOutputFile, outputFilesLink, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
 import CsvDataViewer from '@/components/Custom_boltz_components/csv_viewer/csv_viewer';
 import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
+import { useTheme, type DashboardTheme } from '@/themes';
 
 const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
 const PorteineViewer = lazy(() => import('@/components/Custom_boltz_components/protein_viewers/MolstarComp'));
 const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 const VIEWER_WIDTH = 'w-[75vw]';
+
+function getDialogThemeStyles(theme: DashboardTheme) {
+  const { palette, colorOverrides } = theme;
+  const foreground = palette.midground.hex;
+  const background = palette.background.hex;
+  const border =
+    colorOverrides?.border ??
+    `color-mix(in srgb, ${foreground} 16%, ${background})`;
+
+  return {
+    content: {
+      backgroundColor: background,
+      color: foreground,
+      borderColor: border,
+    },
+    title: { color: colorOverrides?.primary ?? foreground },
+    description: {
+      color:
+        colorOverrides?.mutedForeground ??
+        `color-mix(in srgb, ${foreground} 68%, ${background})`,
+    },
+    divider: { borderColor: border },
+  };
+}
 
 function PreviewLoader({ label }: { label: string }) {
   return <div className="boltz-route-loader" role="status" aria-busy="true" aria-live="polite">
@@ -114,6 +139,8 @@ export function OutputFile({ file, scope }: { file: OutputFileReference; scope: 
 }
 
 function FileActions({ file, scope }: { file: OutputFileReference; scope: OutputFileScope }) {
+  const { theme } = useTheme();
+  const dialogThemeStyles = getDialogThemeStyles(theme);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -129,12 +156,12 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
     <button type="button" className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline cursor-pointer" aria-label={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={12} />{busy ? 'Checking…' : 'Download'}</button>
     <Link className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline" to={outputFilesLink(file, scope)}><FolderOpen size={12} />Show in Files</Link>
     {error && <span role="alert" className="text-destructive">{error}</span>}
-    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col">
-      <DialogHeader className="shrink-0"><DialogTitle>{file.name}</DialogTitle><DialogDescription>{file.path}</DialogDescription></DialogHeader>
+    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
+      <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
       <div className="relative min-h-0 flex-1 overflow-auto">
         <FilePreview file={file} scope={scope} />
       </div>
-        <DialogFooter className="shrink-0 border-t border-midground/15">
+        <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
         {/* <Button type="button" onClick={() => void download()} disabled={busy}>
           <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
         </Button> */}
@@ -144,6 +171,8 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
 }
 
 export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference; scope: OutputFileScope, Opens: boolean }) {
+  const { theme } = useTheme();
+  const dialogThemeStyles = getDialogThemeStyles(theme);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -160,12 +189,12 @@ export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference;
   }, [Opens]);
   return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
     <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
-    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col">
-      <DialogHeader className="shrink-0"><DialogTitle>{file.name}</DialogTitle><DialogDescription>{file.path}</DialogDescription></DialogHeader>
+    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
+      <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
       <div className="relative min-h-0 flex-1 overflow-auto">
         <FilePreview file={file} scope={scope} />
       </div>
-    <DialogFooter className="shrink-0 border-t border-midground/15">
+    <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
         {error && <span role="alert" className="text-destructive">{error}</span>}
         {/* <Button type="button" onClick={() => void download()} disabled={busy}>
           <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
