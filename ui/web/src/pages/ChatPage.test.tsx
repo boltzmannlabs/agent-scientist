@@ -30,7 +30,10 @@ class FakeGateway {
       { slug: 'boltzmann_models', name: 'Boltzmann models', models: ['qwen', 'glm', 'discoveryrsi'], is_current: true,
         capabilities: { discoveryrsi: { fast: false, reasoning: true, supported_efforts: ['low', 'medium', 'high'], can_disable_reasoning: false } } },
     ] };
-    if (method === 'commands.catalog') return { pairs: [['/plan', 'Prepare a plan without implementing changes']] };
+    if (method === 'commands.catalog') return { pairs: [
+      ['/plan', 'Prepare a plan without implementing changes'],
+      ['/explain_video', 'Create a narrated research video'],
+    ] };
     if (method === 'prompt.queue') return { items: [], revision: 0 };
     if (method === 'session.ownership') return { status: 'available', session_id: params.session_id, lease_id: '', movable: false };
     if (method === 'session.move') return { status: 'released' };
@@ -500,6 +503,32 @@ it.each([false, true])('offers /plan and sends its backend planning instructions
     ['prompt.submit', { profile: 'a', session_id: side ? 'side-a' : 'runtime-a', surface: 'web', text: planningPrompt }],
   ]);
   expect(surface().querySelector('[role=log]')?.textContent).not.toContain(planningPrompt);
+});
+
+it.each([true, false])('suggests /explain_video and submits only a confirmed review (confirmed=%s)', async confirmed => {
+  await render();
+  const gw = instances[0];
+  const original = gw.request.getMockImplementation()!;
+  const seed = 'Create a video from the reviewed evidence.json.';
+  gw.request.mockImplementation(async (method, params) => {
+    if (method === 'plugin.boltzmann.video.review') {
+      return { seed: confirmed ? seed : null, message: 'Video generation cancelled.' };
+    }
+    return original(method, params);
+  });
+  await fill('/explain');
+  const option = surface().querySelector('[role=option]') as HTMLButtonElement;
+  expect(option?.textContent).toContain('/explain_video');
+  await act(async () => option.click());
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).value).toBe('/explain_video ');
+  await fill('/explain_video Focus on the result');
+  await click('Send message');
+  expect(gw.request).toHaveBeenCalledWith('plugin.boltzmann.video.review', {
+    profile: 'a', session_id: 'runtime-a', direction: 'Focus on the result',
+  }, 720_000);
+  expect(gw.request.mock.calls.filter(([method]) => method === 'prompt.submit')).toEqual(confirmed ? [
+    ['prompt.submit', { profile: 'a', session_id: 'runtime-a', surface: 'web', text: seed }],
+  ] : []);
 });
 
 it.each(['idle', 'queue', 'steer'])('opens an independent side chat while main is %s and keeps main running', async mode => {

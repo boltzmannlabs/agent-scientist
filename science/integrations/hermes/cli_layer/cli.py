@@ -383,9 +383,12 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
     def _sci_specialist_control(self,event,text,has_images):
         parts=text.strip().split(maxsplit=2)
         if not has_images and len(parts)>=2 and parts[0].lower()=='/subagent' and parts[1].lower() in {'status','history','stop','steer'}:
-            if self._side_surface:
+            if self._side_surface or not getattr(self, '_agent_running', False):
+                # Idle browsing can wait for a modal: use the native command
+                # worker, leaving this UI loop free to receive its answer.
                 return False
-            self.process_command(text)
+            from .specialist_controls import dispatch_busy
+            dispatch_busy(self, text)
             event.app.current_buffer.reset(append_to_history=True);event.app.invalidate()
             return True
         return False
@@ -570,6 +573,10 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
         if name in {'/add_tool','/add_mcp'}:
             from .service_add import queue_request
             queue_request(self,args,'tool' if name=='/add_tool' else 'MCP server')
+            return True
+        if name=='/explain_video':
+            from .explain_video import run
+            run(self, command)
             return True
         if name=='/export-chat':
             from .chat_export import export_chat

@@ -28,7 +28,7 @@ def test_instruction_discovery_and_late_authorization_stay_separate_across_profi
                 assert entry.check_fn() and get_plugin_manager() is manager
             linked=json.loads(skill_view('boltzmann:tools',
                 file_path='references/modules/protein-antibody-generation.md',preprocess=False))
-            assert linked['success'] and 'Random_Antibody_Generation' in linked['content']
+            assert linked['success'] and 'CDR_Generator' in linked['content']
     for home,ready in ((homes[0],True),(homes[1],False),(homes[0],True)):
         with profile_scope(home):
             discover_plugins()

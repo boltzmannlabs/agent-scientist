@@ -170,8 +170,9 @@ plugin-activating configuration UI resolver. Native aliases and live remote sche
 names remain visible. Merely opening the view does not install, probe, authorize,
 refresh schemas or rebuild a conversation prompt.
 
-“Set up missing defaults” remains explicit. It uses the established managed MCP
-setup, connection approval, handshake and individual-tool allowlist review.
+“Set up connection” opens setup for the selected MCP. “Set up missing defaults”
+opens batch selection from the capabilities list. Both use the established
+connection approval, handshake and individual-tool allowlist review.
 Disabled/custom existing connections and exclusions remain intact; failures offer
 retry/removal. Reviewed connections are saved atomically only after confirmation,
 with concurrent-edit protection and next-conversation activation. Approved managed

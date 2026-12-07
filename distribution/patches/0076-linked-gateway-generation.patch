@@ -1,0 +1,14 @@
+--- a/hermes_cli/gateway_runtime.py
++++ b/hermes_cli/gateway_runtime.py
+@@ -399,5 +399,11 @@
+     from hermes_cli.gateway_runtime_service import remaining
+     observed = discover_gateway_endpoint(home, timeout=remaining(deadline))
++    if observed.endpoint is not None and os.getenv("AGSCI_RUNTIME_GENERATION"):
++        from science_layer.gateway_generation import reconcile
++
++        control = control_home_for(home, observed.endpoint)
++        if verdict := reconcile(home, control, timeout=min(2.0, remaining(deadline))):
++            return GatewayDiscovery(verdict[0], reason_code=verdict[1], detail=verdict[2])
+     if observed.state != "incompatible" or observed.reason_code != "runtime_protocol":
+         return observed
+     if home in replaced:

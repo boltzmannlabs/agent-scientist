@@ -96,7 +96,8 @@ runtimes. The same five tools execute jobs.
 Read `skills/boltzmann-tools/DISTRIBUTION.md` for provenance, sanitization,
 historical verification limits, and excluded private/maintenance material.
 Installing this knowledge never grants access: authorization remains profile-
-and-key-bound, and every operation revalidates against the service.
+and-key-bound, every operation passes the execution gate, and the gate checks
+the service again whenever its last successful check has expired.
 
 ## Scientific execution routing
 

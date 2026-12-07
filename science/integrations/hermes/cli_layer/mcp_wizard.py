@@ -1,9 +1,13 @@
 """MCP credential/reconnect recovery over the native read-only handshake."""
 from copy import deepcopy
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from plugins.boltzmann import services
 from plugins.boltzmann.host import get_home,profile_scope
+from plugins.boltzmann.research_provider_defaults import (
+    DETAILS, is_managed, is_nvidia_build_key,
+)
 from tools.mcp_tool_common import mcp_server_enabled
+from .oauth_terminal import oauth_terminal
 
 
 @contextmanager
@@ -17,21 +21,49 @@ def credential_scope(values):
 def credentials(ui,row,existing):
     values={}
     for secret in services.required_secrets(row):
-        choices=(['Use existing key'] if existing.get(secret) else [])+['Enter new profile key','Remove service','Cancel']
-        action=ui.choose(f'{row["name"]}: {secret} (hidden; private copy from this connection’s owning profile)',choices)
-        if action=='Remove service':return None
-        values[secret]=existing[secret] if action=='Use existing key' else ui.secret(secret,'New '+row['name']+' credential')
+        # NVIDIA connections ask for their key here. It opens the profile's shared NVIDIA slot,
+        # so a mistyped replacement is refused before anything is saved.
+        build_key=row['name'] in ('nvidia_literature','nvidia_rfd4_proteina')
+        while True:
+            choices=(['Use existing key'] if existing.get(secret) else [])+['Enter new profile key','Remove service','Cancel']
+            action=ui.choose(f'{row["name"]}: {secret} (hidden; private copy from this connection’s owning profile)',choices)
+            if action=='Remove service':return None
+            values[secret]=existing[secret] if action=='Use existing key' else ui.secret(secret,'New '+row['name']+' credential')
+            if not build_key or action=='Use existing key' or is_nvidia_build_key(values[secret]):break
+            ui.show('That is not an NVIDIA Build key: NVIDIA Build keys start with nvapi-. Nothing was saved. '
+                    'Enter the key again, use the existing key, or remove this service.')
     return values
 
 
 def _discover(ui,row,owner,values,old):
     name=row['name']
-    ui.show(name+': '+row.get('destination','')+'. Connecting lists tools; selection grants only named tools. A local server runs executable code. ToolUniverse may download a shared managed runtime; it remains installed if later setup is cancelled.')
+    ui.show(name+': '+row.get('destination','')+'. Connecting lists tools; selection grants only named tools.')
+    if name=='tooluniverse':
+        ui.show('ToolUniverse may download a shared managed runtime. Approved downloads remain installed after cancellation.')
+    if name=='biomcp' and is_managed(name,row['config']):
+        ui.show(DETAILS[name] + ' Connection review starts the installed local server.')
+    if name=='nvidia_literature' and is_managed(name,row['config']):
+        ui.show('Tool calls send the query and public titles/abstracts to NVIDIA. '
+                'The setup handshake does not call the reranker.')
+    if name=='nvidia_rfd4_proteina' and is_managed(name,row['config']):
+        ui.show('Generation calls send the supplied structure and design request to NVIDIA’s hosted trial API '
+                'and save returned mmCIF structures into this profile’s workspace. '
+                'The setup handshake and validation tool do not contact NVIDIA.')
+    oauth=name=='openalex' and is_managed(name,row['config']) and row['config'].get('auth')=='oauth'
+    interaction=nullcontext()
+    if oauth:
+        from tools.mcp_oauth import force_interactive_oauth
+        ui.show('OpenAlex opens a browser for this profile. The sign-in can persist in the profile after cancellation. '
+                'Tool permissions are saved separately when setup is completed.')
+        ui.choose('Approve OpenAlex browser sign-in?', ['Approve sign-in','Cancel'])
+        interaction=force_interactive_oauth()
     ui.choose('Approve this connection/installation and read-only discovery?', ['Connect and discover','Cancel'])
-    with profile_scope(owner),credential_scope(values):
+    with profile_scope(owner),credential_scope(values),interaction,oauth_terminal(getattr(ui,'cli',None)):
         result=services.discover(name,approve_network=True,approve_local_execution=True)
     tools={t['name']:t['description'] for t in result['tools']}
     if not tools:raise ValueError('The connection returned no tools to select.')
+    if oauth:
+        ui.show('Connected to OpenAlex. Choose which tools to enable in this profile.')
     allowed=(old or {}).get('tools',{}).get('include',[])
     defaults=set(allowed) if isinstance(allowed,list) else set()
     while True:

@@ -185,40 +185,47 @@ def preflight_submission(job, payload):
         if rule.get("execution_blocked"):
             report.errors.append(f"{field}: this input is explicitly blocked pending an approved validator.")
             continue
-        if not isinstance(storage, str):
-            report.errors.append(f"{field}: expected a file reference string.")
-            continue
-        if storage.startswith(("/", "~/", "file:")):
-            report.errors.append(f"{field}: upload the local file before submitting; local paths are not platform references.")
-            continue
-        try:
-            receipt, identity = ReceiptStore().find(_receipt_key(job, field, storage))
-        except ReceiptStorageError as exc:
-            report.errors.append(str(exc))
-            continue
-        if receipt and identity:
-            # Retention is not an authorization grant. If the user approves
-            # best-effort reuse after a key change, still track the referenced evidence.
-            report.upload_receipt_ids.append(identity)
-        if prop["x-input-kind"] == "file_or_value" and not receipt:
-            # Inline values are an explicitly documented mode, not inferred from
-            # the field's name or filename extension. Uploaded references retain receipts.
-            report.warnings.append(f"{field}: no upload receipt; confirm this is the documented inline value or an authorized platform reference.")
-            continue
-        if prop["x-input-kind"] == "artifact" and not receipt:
-            report.warnings.append(f"{field}: confirm this reference came from the authorized upstream job; no new local upload is required.")
-            continue
-        if not receipt or receipt.get("authorization") != fingerprint(current_key()):
-            report.warnings.append(f"{field}: no current-profile validation receipt for this reference. Contents were not checked; confirm its authorized provenance and best-effort use.")
-            continue
-        if receipt.get("contract") != _contract_digest(store, job, field) or receipt.get("context") != _context(rule, payload):
-            report.errors.append(f"{field}: validation rules or dependent inputs changed; validate and upload again.")
-        else:
-            # Inventories and warnings are trusted only with the same profile,
-            # validator semantics and relevant parameter context as the upload.
-            inventories[field] = receipt.get("inventory", {})
-            report.warnings.extend(receipt["validation"]["warnings"])
-            report.info.extend(receipt["validation"].get("info", []))
+        is_file_array = prop.get("type") == "array" and prop["x-input-kind"] in {"file", "artifact"}
+        references = storage if is_file_array else [storage]
+        field_inventories = []
+        for index, storage in enumerate(references):
+            label = f"{field}[{index}]" if is_file_array else field
+            if not isinstance(storage, str) or not storage.strip():
+                report.errors.append(f"{label}: expected a file reference string.")
+                continue
+            if storage.startswith(("/", "~/", "file:")):
+                report.errors.append(f"{label}: upload the local file before submitting; local paths are not platform references.")
+                continue
+            try:
+                receipt, identity = ReceiptStore().find(_receipt_key(job, field, storage))
+            except ReceiptStorageError as exc:
+                report.errors.append(str(exc))
+                continue
+            if receipt and identity:
+                # Retention is not an authorization grant. If the user approves
+                # best-effort reuse after a key change, still track the referenced evidence.
+                report.upload_receipt_ids.append(identity)
+            if prop["x-input-kind"] == "file_or_value" and not receipt:
+                # Inline values are an explicitly documented mode, not inferred from
+                # the field's name or filename extension. Uploaded references retain receipts.
+                report.warnings.append(f"{label}: no upload receipt; confirm this is the documented inline value or an authorized platform reference.")
+                continue
+            if prop["x-input-kind"] == "artifact" and not receipt:
+                report.warnings.append(f"{label}: confirm this reference came from the authorized upstream job; no new local upload is required.")
+                continue
+            if not receipt or receipt.get("authorization") != fingerprint(current_key()):
+                report.warnings.append(f"{label}: no current-profile validation receipt for this reference. Contents were not checked; confirm its authorized provenance and best-effort use.")
+                continue
+            if receipt.get("contract") != _contract_digest(store, job, field) or receipt.get("context") != _context(rule, payload):
+                report.errors.append(f"{label}: validation rules or dependent inputs changed; validate and upload again.")
+            else:
+                # Inventories and warnings are trusted only with the same profile,
+                # validator semantics and relevant parameter context as the upload.
+                field_inventories.append(receipt.get("inventory", {}))
+                report.warnings.extend(receipt["validation"]["warnings"])
+                report.info.extend(receipt["validation"].get("info", []))
+        if field_inventories:
+            inventories[field] = field_inventories if is_file_array else field_inventories[0]
     if not report.errors and job == "Catalytic_Geometry":
         from .enzyme_validation import validate_joint_files
         validate_joint_files(payload, inventories, report)

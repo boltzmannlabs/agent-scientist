@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from science_layer.subagent_package_io import tree, relative, verify, digest, LOCK
 
 TOKEN = re.compile(r'\{\{([^{}]+)\}\}')
-_PRIVATE_PATH = re.compile(r'(?:/home/|/Users/|/root/|[A-Za-z]:[\\/]|\.sci/(?:profiles|subagent-data)/)')
+_PRIVATE_PATH = re.compile(r'(?:/home/|/Users/|/root/|(?<![A-Za-z0-9_])[A-Za-z]:[\\/]|\.sci/(?:profiles|subagent-data)/)')
 _SECRET = re.compile(r'(?i)(?:-----BEGIN .*PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,})|'
                      r'(?:api[_-]?key|password|access[_-]?token|client[_-]?secret)\s*[:=]\s*["\']?(?!\$\{|\{\{|unknown\b|example\b|none\b)[A-Za-z0-9_+/=-]{16,})')
 
@@ -46,7 +46,7 @@ def hash_value(value):
 def dependency(dep):
     common = {'id', 'kind', 'optional'}
     fields = {
-        'mcp': {'config', 'tools'}, 'plugin': {'source', 'revision', 'tools', 'skills'},
+        'mcp': {'config', 'tools'}, 'plugin': {'source', 'revision', 'tools', 'skills', 'owner_workflow'},
         'program': {'version', 'version_args', 'version_contains', 'artifacts'},
         'boltzmann': {'modules', 'contract_sha256'},
     }
@@ -82,6 +82,8 @@ def _mcp_dependency(dep):
 
 
 def _plugin_dependency(dep):
+    if 'owner_workflow' in dep and type(dep['owner_workflow']) is not bool:
+        raise ValueError('owner_workflow must be boolean.')
     https(dep.get('source', ''))
     if not isinstance(dep.get('revision'), str) or not re.fullmatch('[a-fA-F0-9]{40}', dep['revision']):
         raise ValueError('Plugin sources require an exact 40-character commit SHA.')
@@ -133,8 +135,12 @@ def validate(root, *, allow_draft=False, require_lock=False):
         raise ValueError('Missing or invalid manifest.yaml.') from exc
     allowed = {'schema_version', 'id', 'name', 'version', 'authors', 'license', 'description', 'sci_requires',
                'instructions', 'output', 'tools', 'skills', 'skill_files', 'dependencies', 'references',
-               'limits', 'platforms', 'fixtures', 'children', 'unresolved', 'automatic'}
-    obj(manifest, allowed, allowed - {'children', 'unresolved', 'automatic', 'skill_files'})
+               'limits', 'platforms', 'fixtures', 'children', 'unresolved', 'automatic', 'entrypoint', 'display_name'}
+    obj(manifest, allowed, allowed - {'children', 'unresolved', 'automatic', 'skill_files', 'entrypoint', 'display_name'})
+    if 'entrypoint' in manifest and type(manifest['entrypoint']) is not bool:
+        raise ValueError('entrypoint must be true or false.')
+    if 'display_name' in manifest and (not isinstance(manifest['display_name'], str) or not manifest['display_name'].strip()):
+        raise ValueError('display_name must be nonempty text.')
     if type(manifest['schema_version']) is not int or manifest['schema_version'] not in (1, 2):
         raise ValueError('Unsupported package schema version.')
     identifier(manifest['id']); identifier(manifest['name'])

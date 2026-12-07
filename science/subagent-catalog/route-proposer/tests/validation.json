@@ -1,0 +1,25 @@
+{
+  "package_id": "route-proposer",
+  "package_version": "0.7.0",
+  "local": {
+    "status": "passed",
+    "environment": "Linux amd64. No-budget candidate d6da0f7f65e98cf46f77cca184b32ed0a70a4dde uses SCI schema v2 for unlimited specialist assignment duration.",
+    "checks": [
+      "Clean reviewed installation passed on servers 6 and 16. Server 6 ordinary-prompt fixture used the actual installed workflow, a synthetic service and a scripted model. One submission, five polls on the same job, one download after a 7,201-second virtual-clock advance; one model graph and one additional proposer graph survived the terminal merge.",
+      "On server 16, 62 deployed-code regressions passed. The revised unbounded observer recovered all 25 real model records from an existing authenticated REBOLT receipt.",
+      "Authenticated vanillin run 04f386aaaedc466fa3b46a350f841228 completed both branches. Main and the specialist used Codex via boltzmann_models. REBOLT returned 30 raw records and 26 passed the workflow limits. The specialist contributed two distinct graphs, and round seven stopped when REBOLT completed. Branch overlap was 651.056 s. Chemical feasibility was unassessed.",
+      "Exact candidate supporting plugin suite passed 498 tests and 265 subtests, with 88% statement coverage.",
+      "Virtual-time regression advanced active search and proposal tasks by 7,201 seconds. Both continued, retained a graph, and stopped the pending proposal upon model completion.",
+      "REBOLT observer test checked the same accepted receipt across pending responses, with no duplicate submission. Main admission and runner tests verified that old template budgets are removed.",
+      "Earlier candidate da4fcbae established live automatic delegation using codex / boltzmann_models. Separate retrospective retrieval yielded 25 model graphs and 6 additional distinct proposer graphs. The earlier workflow stopped at its local deadline.",
+      "A fresh profile installed through public GitHub. Both Main and the private specialist installed the exact pinned revision. The specialist was enabled with timeout_seconds=0 and Main bound the reviewed workflow to the installed specialist alias.",
+      "Integrated merged-dev validation is pending."
+    ]
+  },
+  "integrated": {
+    "status": "pending",
+    "tested_commit": null,
+    "environment": "",
+    "checks": []
+  }
+}

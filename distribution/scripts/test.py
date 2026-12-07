@@ -24,7 +24,7 @@ if selected_files:
 paths=['tests/plugins/sci_science/'+name for name in selected_files] if selected_files else [test_path]
 if args.native_files:
     paths=args.native_files
-    if any(not name.startswith('tests/') or '..' in Path(name).parts or not (build/name).is_file() for name in paths):raise ValueError('Choose existing native test files.')
+    if any(not name.startswith(('tests/', 'plugins/boltzmann/specialists/catalog/')) or '..' in Path(name).parts or not (build/name).is_file() for name in paths):raise ValueError('Choose existing native test files.')
 if args.upstream:
     paths=['tests/hermes_cli/test_resume_display.py','tests/hermes_cli/test_banner.py',
            'tests/agent/test_sequential_tool_timeout.py','tests/agent/test_tool_dispatch_helpers.py',

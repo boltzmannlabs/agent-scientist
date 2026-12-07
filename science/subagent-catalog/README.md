@@ -1,148 +1,130 @@
-# Contributing company specialists: dev → validation → main
+# Contribute a specialist or team
 
-Create specialists in **main or any profile**. The SCI main profile and Git main
-branch are different things. A portable package must not depend on the creator's
-profile name, private IDs or machine state.
+**Create and test in SCI → prepare a portable package → PR to dev → test merged dev
+→ tell maintainers → reviewed promotion to main and release.**
 
-**Contributors prepare source files and test them. SCI does not provide package
-export, seal or validation slash commands.** Maintainers own internal checks,
-release artifacts, review and distribution. Existing definition-only JSON sharing
-is not a complete contribution package.
+There is no evidence-only follow-up PR, exact-commit receipt requirement, automatic
+merge, or package-export wizard. Submit corrective changes when a test finds a problem.
+The SCI main profile and the Git main branch are different things.
 
-## What to submit
+## Prepare
 
-Copy and edit [the starter template](../contribution-templates/subagent/README.md).
-[The complete package specification](../website/docs/user-guide/features/subagent-packages.md)
-describes every manifest field, dependency type and runtime mapping. The starter
-template contains editable sample files; no example specialist is distributed in the catalog.
+Start a contribution branch from dev, in a separate checkout. Keep your working SCI
+profiles and conversations unchanged. Copy [the starter](../templates/subagent/README.md)
+to `science/subagent-catalog/<package-id>/`. Translate your tested specialist's
+instructions, capabilities and child relationships into the manifest; do not copy
+its private directory. See [the package format](../../docs/SUBAGENT_PACKAGES.md) and
+[the team example](../templates/subagent-hierarchy.md).
 
 ```text
-subagent-catalog/<package-id>/
-    manifest.yaml                  # portable definition and required capabilities
-    instructions.md                # task instructions, no machine paths/secrets
-    README.md                      # purpose, license, permissions, setup, usage, limits
-    skills/<custom-skill>/          # complete custom skill, references and scripts
-        SKILL.md
-    references/                    # optional approved redistributable resources
-    tests/
-        sample.csv                 # harmless approved/synthetic fixture
-        expected.json              # observable expected results
-        validation.json            # contributor's actual local and dev test evidence
+science/subagent-catalog/<package-id>/
+  manifest.yaml
+  instructions.md
+  README.md
+  skills/<skill>/SKILL.md       # include supporting resources when needed
+  references/                  # optional, redistributable resources
+  tests/input.csv
+  tests/expected.json
+  tests/validation.json        # actual local checks, never invented results
 ```
 
-Do not include generated `files.lock.json` or `hermes_cli/data/subagent_catalog.json`;
-these are maintainer-generated integrity/release artifacts. Do not include `.env`,
-API keys, OAuth tokens, authorization receipts, history, memory, run logs, private
-data, caches, environments, installed binaries or absolute contributor paths.
-Skills can contain supporting resources, not only SKILL.md; include everything needed
-and licensed. Reference maintained Boltzmann modules instead of copying the connector.
+Use one package per specialist, including children. Children keep independent IDs
+and versions. The normal catalog shows unreferenced packages as entry points;
+`entrypoint: true` also exposes a reusable child independently. `entrypoint: false`
+keeps an internal package out of the normal view. Show all packages remains available.
+`display_name` provides a readable label without changing stable package identities.
 
-## 1. Prepare and test locally
+Include author/license information, requirements, external destinations, permissions,
+costs, supported platforms and limitations. Include synthetic or approved fixtures.
+Never include credentials, authorization receipts, chats, memory, private datasets,
+absolute machine paths, environments or installed software. Reference maintained
+Boltzmann modules rather than copying the connector. Do not submit generated locks
+or the shared catalog snapshot as part of an ordinary package PR.
 
-Use a separate contribution checkout based on **origin/dev**, leaving your working
-agent checkout and HERMES_HOME intact. These are ordinary Git operations, not commands
-that assemble/validate a specialist for you:
+## Test the package
+
+Use the new distribution's launcher with a disposable state set, not a global SCI
+installation. Build the chosen pinned runtime through PM if it is not already built:
 
 ```bash
-git fetch origin dev
-git worktree add -b subagents/my-specialist ../agent-sci-contribution origin/dev
-cd ../agent-sci-contribution
+python3 distribution/scripts/bootstrap.py
+python3 distribution/scripts/build.py candidate
+./bin/sci-prototype --state-set package-test --cli
 ```
 
-After creating your specialist, manually prepare `subagent-catalog/<id>/` using the
-template. Read the saved definition in `<owning-HERMES_HOME>/subagents/<name>.json` for
-its instructions, grants and selected modules. Private supporting skills live under
-`<owning-HERMES_HOME>/subagent-data/<extension-id>/skills/`; service configuration and
-software there are **not** portable state to copy wholesale. Translate the required
-capabilities into the manifest using the specification.
+Configure your own test model and required services through supported setup. In SCI:
 
-Test with a clean SCI home and a differently named profile. Use your own test model
-and service credentials through supported setup, never commit them. Verify actual
-fixture outputs and artifact counts, missing inputs/authorization, cancellation,
-private skill/tool availability and separation from other profiles. A service merely
-appearing in a catalog is not execution evidence. Record charges/limits and untested
-modes honestly. Testable expected values go in `tests/expected.json`.
+```text
+/subagent package install /absolute/checkout/science/subagent-catalog/my-team
+/new
+/subagent run my-team Inspect /absolute/path/to/approved-fixture.csv
+```
 
-Fill the local section of `tests/validation.json` only with checks actually passed;
-leave integrated status **pending** at this point. Update ID/version consistently.
-No special exporter, sealing or validation slash command is needed.
+Choose the destination profile, review the full team and requirements, complete any
+private setup, then finish once. Children are prepared automatically. Repeated
+owning-profile tool requirements appear together; private connections retain their
+individual permissions and authentication. Missing setup leaves the team disabled:
 
-## 2. Open a PR to dev
+```text
+/subagent package resume my-team
+```
+
+Complete the shared requirement once in that profile, then resume the lead. Completed
+preparation is reused. Cancellation retains preparation without publishing it, and
+an unfinished update preserves the working installation. No active conversation's
+prompt or tool snapshot is rebuilt; start `/new` to use saved changes.
+
+Inspect real outputs, permissions, missing-input/setup behavior and cancellation.
+For teams verify actual nested runs and result/artifact handoffs. Test a renamed
+installation and profiles A → B → A. MCP discovery alone is not proof of business
+execution. Record only checks actually performed in `tests/validation.json`:
+
+```json
+{
+  "package_id": "my-team",
+  "package_version": "1.0.0",
+  "local": {
+    "status": "passed",
+    "environment": "Actual SCI/runtime version, OS, backend, model and integrations",
+    "checks": ["Actual observed checks and fixture results"]
+  }
+}
+```
+
+An existing `integrated` section may remain pending; it is optional supporting data.
+
+## Submit and release
+
+Commit only your package folders and necessary related changes. Open a PR to **dev**
+using the specialist PR template. Catalog validation checks source, portability,
+child/version relationships and local test descriptions without executing contributed
+code. Separate CI steps run selected package fixture tests and controlled regressions
+on both pinned Hermes runtimes. Production API keys are not supplied.
+
+After merge, test the merged dev build and report results in the existing PR or to
+the maintainer. No extra evidence PR is needed. Maintainers review the tested package
+versions and promote the approved changes to main. Substantive package changes bump
+the package version; evidence-only corrections do not.
+
+Maintainers generate and check the release snapshot on the promotion checkout:
 
 ```bash
-git add subagent-catalog/my-specialist
-git diff --cached
-git commit -m "Add my-specialist specialist package"
-git push -u origin subagents/my-specialist
+python3 distribution/scripts/validate_subagent_catalog.py --write-snapshot
+python3 distribution/scripts/validate_subagent_catalog.py --check-snapshot
 ```
 
-Open the PR with **base: dev**, preferably using `.github/PULL_REQUEST_TEMPLATE/subagent.md`.
-Include purpose, output contract, provenance/license, SCI/platform/backend requirements,
-integrations, credential names only, data transfers, permissions, costs and limitations.
-Do not use `git add .`. Do not edit the shared generated catalog snapshot.
+The workflow also checks snapshot freshness for PRs to main. Configure the two
+`Specialist package acceptance` runtime checks and review requirements in GitHub if
+branch protection is wanted; repository files do not change remote protections.
 
-Maintainers review the package and internal CI before merging to dev. CI checks source
-format, portability, known secret/path patterns, declared resources, local evidence,
-version changes and controlled integration regressions. It never runs contributed
-fixture scripts or uses production credentials. Contributors remain responsible for
-their tests; maintainer review is independent acceptance, not a transfer of that duty.
+SCI releases distribute the catalog as inert data. Recipients choose `/subagent catalog`,
+review and install the lead, and use their own profile credentials. Merging or updating
+SCI never silently installs a team, grants access, or overwrites local customizations.
 
-## 3. Test the merged dev revision
+## Included contributions
 
-Use this independent distribution checkout and a dedicated prototype data set.
-The global installed SCI launcher is outside this prototype.
-
-```bash
-cd /path/to/sci-hermes-prototype/distribution
-python3 distribution/scripts/qualify.py
-./bin/sci-prototype --state-set package-validation --cli
-```
-
-Build output must be fresh when changing the pin; preserve an environment used by
-another process. The managed build can download declared dependencies. Configure
-approved test credentials in this isolated profile; do not copy personal state.
-
-In that dev CLI: `/subagent catalog`, choose the package, install into **Current owning
-profile** or your disposable test profile, review access, `/new`, then
-`/subagent run <name> <fixture assignment>`. Repeat the real case study and inspect
-outputs. Missing credentials should produce setup-required behavior, not fallback.
-
-Record the full 40-character `git rev-parse HEAD`, package version, SCI version,
-OS/architecture/backend, integrations exercised, commands/assignments, expected versus
-observed results and any costs. Notify maintainers through the PR and update
-`tests/validation.json` through a follow-up **PR to dev**. Updating evidence alone does
-not require a version bump; changing instructions/skills/dependencies/fixtures does.
-
-If anything fails, fix the package in a PR to dev, merge, test the new dev commit and
-replace stale evidence. Do not claim passed based on the contributor's old installation.
-
-## 4. Maintainer promotion and release
-
-Review the contributor's exact-dev-commit evidence, perform final scientific/software
-acceptance and select only approved changes for a main-promotion branch. If dev contains
-unfinished work, do not merge the entire branch; select the approved release batch.
-
-On that reviewed promotion checkout, maintainers generate the release snapshot:
-
-```bash
-python scripts/validate_subagent_catalog.py --write-snapshot
-python scripts/validate_subagent_catalog.py --base <full-origin-main-SHA> --promotion --check-snapshot
-git add hermes_cli/data/subagent_catalog.json
-```
-
-Use the checkout's PM interpreter. Main PR CI requires local and integrated evidence,
-a tested commit in fetched origin/dev history, identical package contents to that
-commit (excluding evidence/integrity artifacts), and a fresh release snapshot. This
-also supports approved cherry-picks without requiring all dev commits on main.
-
-The final maintainer approval remains mandatory; CI checks evidence consistency, not
-scientific truth. Configure GitHub branch protection/rulesets for **dev and main** to
-require PR review and the `Specialist package acceptance` check, and restrict direct pushes.
-Local code cannot enforce those repository-admin settings; the workflow must be pushed
-before GitHub can run it. No automatic merge or release is performed by this feature.
-
-After main acceptance, release normally. Users get the catalog with the SCI update,
-select a specialist, review permissions and supply their own credentials. Merge does
-not activate services or overwrite customized local specialists. Catalog install and
-reviewed updates use the existing recipient commands; conversation changes apply at
-`/new`.
+The release includes RNA and antibody teams, three enzyme specialists, the postrun
+workflow reviewer 0.3.0, route-proposer 0.7.0 and transcriptomics 1.0.0 from PR #128. See the
+[migration guide](../../docs/SUBAGENT_MIGRATION.md) for exact source commits, preserved
+contracts, platform/setup requirements and fresh verification scope. Original package
+validation records are historical evidence, not live tests of this distribution.

@@ -5,13 +5,15 @@ from science_layer.skill_add_status import WizardInputTimeout
 
 
 class SpecialistUI(WizardUI):
-    def ask(self, question, choices=(), *, allow_other=True, allow_blank=False):
+    def ask(self, question, choices=(), *, allow_other=True, allow_blank=False, table=None):
         if not getattr(getattr(self.cli, '_app', None), 'is_running', False):
             raise ValueError('Use this wizard in the interactive terminal CLI.')
         while True:
-            result = self.cli._clarify_callback([{'qid': 'specialist', 'question': question,
-                                                 'choices': list(choices), 'multi_select': False,
-                                                 'allow_other': allow_other}])
+            entry = {'qid': 'specialist', 'question': question,
+                     'choices': list(choices), 'multi_select': False, 'allow_other': allow_other}
+            if table is not None:
+                entry['table'] = table
+            result = self.cli._clarify_callback([entry])
             if result.get('outcome') == 'timed_out':
                 raise WizardInputTimeout('Input timed out. Your draft is retained in this CLI/profile.')
             if result.get('outcome') != 'submitted':

@@ -8,7 +8,7 @@ def verify_series(build,records):
     if not records:return
     files=set()
     for row in records:
-        for line in (ROOT/row['source']).read_text().splitlines():
+        for line in (ROOT/row['source']).read_text(encoding='utf-8').splitlines():
             if line.startswith(('+++ b/','--- a/')):
                 relative=Path(line[6:])
                 if relative.is_absolute() or '..' in relative.parts:raise ValueError('Unsafe patch path')

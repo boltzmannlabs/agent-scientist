@@ -1,0 +1,153 @@
+{
+  "version": "1.5.7",
+  "workflows": {
+    "cell-line-reference-review": [
+      "cellosaurus_search_cell_lines",
+      "cellosaurus_get_cell_line_info"
+    ],
+    "clinical-guideline-provenance-review": [
+      "MAGICapp_list_guidelines",
+      "MAGICapp_get_guideline"
+    ],
+    "clinical-terminology-crosswalk": [
+      "RxTerms_search_drugs",
+      "HealthConditions_search",
+      "ols_search_terms",
+      "ols_get_term_info",
+      "ols_get_term_xrefs"
+    ],
+    "clinical-trial-registry-review": [
+      "search_clinical_trials",
+      "get_clinical_trial_status_and_dates"
+    ],
+    "compound-assay-data-review": [
+      "ChEMBL_get_molecule",
+      "PubChemBioAssay_get_assay_summary"
+    ],
+    "curated-pathway-evidence-review": [
+      "ReactomeContent_search",
+      "PathwayCommons_get_pathway"
+    ],
+    "drug-regulatory-history": [
+      "OpenFDA_search_drug_approvals",
+      "OpenFDA_get_approval_history"
+    ],
+    "drug-repurposing-evidence-review": [
+      "ChEMBL_get_molecule",
+      "search_clinical_trials"
+    ],
+    "drug-safety-evidence-review": [
+      "OpenFDA_search_drug_events",
+      "FDA_get_drug_label"
+    ],
+    "drug-target-evidence-review": [
+      "OpenTargets_get_graphql_schema",
+      "OpenTargets_query_graphql"
+    ],
+    "food-composition-evidence-review": [
+      "FoodDataCentral_search_foods",
+      "FoodDataCentral_get_food"
+    ],
+    "glycan-reference-evidence-review": [
+      "GlyGen_search_glycans",
+      "GlyGen_get_glycan"
+    ],
+    "human-gwas-evidence-review": [
+      "gwas_search_studies",
+      "gwas_search_associations"
+    ],
+    "human-hla-reference-review": [
+      "IPD_search_hla_alleles",
+      "IPD_get_hla_allele"
+    ],
+    "human-immunology-study-discovery": [
+      "ImmPort_search_studies",
+      "PubMed_search_articles"
+    ],
+    "human-noncoding-rna-annotation": [
+      "RNAcentral_search",
+      "RNAcentral_get_xrefs_and_pubs"
+    ],
+    "human-regulatory-annotation-review": [
+      "ENCODE_search_annotations",
+      "Ensembl_get_region_features"
+    ],
+    "human-tissue-expression-evidence": [
+      "GTEx_get_median_gene_expression",
+      "HPA_get_comprehensive_gene_details_by_ensembl_id"
+    ],
+    "human-variant-evidence-review": [
+      "ClinVar_search_variants",
+      "ClinVar_get_variant_details"
+    ],
+    "model-organism-orthology-review": [
+      "EnsemblCompara_get_orthologues",
+      "MGI_search_genes"
+    ],
+    "pharmacogenomic-reference-evidence": [
+      "PharmGKB_search_drugs",
+      "PharmGKB_search_genes"
+    ],
+    "plant-reference-annotation-review": [
+      "Planteome_search_annotations",
+      "PlantReactome_search_pathways"
+    ],
+    "population-genetics-reference-review": [
+      "dbsnp_get_frequencies",
+      "EnsemblVar_get_population_frequencies"
+    ],
+    "protein-interaction-evidence": [
+      "STRING_get_interaction_partners",
+      "ReactomeInteractors_get_protein_interactors"
+    ],
+    "protein-modification-evidence": [
+      "iPTMnet_search",
+      "iPTMnet_get_ptm_sites"
+    ],
+    "protein-reference-record-review": [
+      "UniProt_get_entry_by_accession",
+      "UniProtIDMap_to_pdb",
+      "QuickGO_annotations_by_gene",
+      "InterPro_get_protein_domains"
+    ],
+    "proteomics-dataset-discovery": [
+      "PRIDE_search_proteomics",
+      "MassIVE_search_datasets"
+    ],
+    "public-brain-atlas-evidence": [
+      "AllenBrain_search_structures",
+      "AllenBrain_get_structure"
+    ],
+    "public-cancer-cohort-review": [
+      "GDC_list_projects",
+      "cBioPortal_get_cancer_studies"
+    ],
+    "public-cancer-variant-evidence": [
+      "civic_search_variants",
+      "civic_get_variant"
+    ],
+    "public-expression-dataset-discovery": [
+      "geo_search_datasets",
+      "biostudies_search"
+    ],
+    "public-life-science-dataset-discovery": [
+      "biostudies_search",
+      "ebi_search_domain"
+    ],
+    "public-radiology-dataset-discovery": [
+      "TCIA_list_collections"
+    ],
+    "public-research-funding-discovery": [
+      "NIHReporter_search_projects",
+      "NIHReporter_get_project"
+    ],
+    "rare-disease-gene-evidence-review": [
+      "ClinGen_search_gene_validity",
+      "Orphanet_get_genes"
+    ],
+    "scientific-literature-search": [
+      "PubMed_search_articles",
+      "PubMed_get_article"
+    ]
+  }
+}

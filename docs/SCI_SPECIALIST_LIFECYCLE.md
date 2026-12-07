@@ -33,6 +33,39 @@ outcomes, reports, available transcripts and job effects. An interrupted or time
 out parent is not proof that scientific work failed. Reconcile existing job IDs
 before deciding whether to submit anything again.
 
+### Browsing runs in the terminal
+
+`/subagent history` and `/subagent status` open the SCI run browser when the
+terminal is idle. Use the arrow keys and Enter to select a run. Search matches
+specialist names, run IDs, task text, execution status and task outcome. Next /
+previous page, Refresh, Back to history and Esc let you navigate without starting
+a model request. Wide terminals show aligned columns; narrow terminals show
+stacked entries. Lists contain ten runs per page.
+
+`/subagent history 2` prints a particular page. `/subagent status <run-id>` shows
+the task, execution status, task outcome, duration, model/provider, available
+progress, exact saved report, errors, artifacts and transcript location. Use
+`/subagent status <run-id> --json` for the complete stored record with its current
+status projection. While a model turn is running, the commands print a snapshot
+instead of opening another interactive modal.
+
+Inspection reads only the owning profile's saved records and the existing
+runtime's live roster. It does not query Boltzmann or run a scientific job.
+Refresh rechecks the roster. A saved running/queued receipt without a visible
+live worker is shown as **unknown**, since the worker may belong to another
+conversation or process; this does not prove a remote job stopped. Inspection
+never changes saved receipts, the active model, prompt or tool snapshot.
+
+Idle run browsing executes on the native command worker. The Enter key handler
+only queues the command, so the UI loop remains available for arrow keys,
+selection and Escape. During a foreground model turn, inspection, stop and steer
+use a separate profile-bound control worker and retain the conversation selected
+at submission. Those requests always render a snapshot; a foreground turn ending
+while a roster request is pending cannot open a new modal unexpectedly.
+
+`/subagent show` opens a read-only specialist name picker; `/subagent show NAME`
+prints that definition directly. These views do not change saved definitions.
+
 ## Giving an auditor the actual child reports
 
 Completed results now include `report_artifacts`: an exact UTF-8 report file and,

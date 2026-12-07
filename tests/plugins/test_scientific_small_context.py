@@ -90,13 +90,48 @@ def test_small_route_switch_and_summary_preserve_identifiers_across_profiles(sci
                 agent.close()
 
 
-def test_oversized_protected_input_is_not_sent_even_with_compression_disabled(science_home, model_wire):
+def test_over_budget_turn_compacts_without_waiting_for_fresh_usage(science_home, model_wire):
+    from agent.model_metadata import estimate_request_tokens_rough
+    from plugins.boltzmann.model_gateway import endpoint
+
+    with profile_scope(science_home):
+        agent = build_agent()
+        try:
+            agent.switch_model('glm', 'boltzmann_models', api_key='fixture-small-key',
+                               base_url=endpoint(), api_mode='chat_completions')
+            compressor = agent.context_compressor
+            budget = compressor.context_length - compressor.max_tokens
+            history = []
+            for index in range(64):
+                history.extend([{'role': 'user', 'content': f'Review batch {index}.'},
+                                {'role': 'assistant', 'content': 'measurement confirmed ' * 500}])
+            assert estimate_request_tokens_rough(history) > budget
+            compressor.awaiting_real_usage_after_compression = True
+
+            result = agent.run_conversation('Continue the review.', conversation_history=history)
+
+            assert result['completed']
+            summary, reply = model_wire
+            assert summary['model'] == 'qwen' and reply['model'] == 'glm'
+            assert estimate_request_tokens_rough(reply['messages'], tools=reply.get('tools')) <= budget
+        finally:
+            agent.close()
+
+
+@pytest.mark.parametrize('model', ['qwen', 'glm'])
+def test_oversized_protected_input_is_not_sent_even_with_compression_disabled(science_home, model_wire, model):
+    from plugins.boltzmann.model_gateway import endpoint
+
     for enabled in (True, False):
         home = science_home / ('enabled' if enabled else 'disabled')
         home.mkdir()
         with profile_scope(home):
             agent = build_agent()
             try:
+                if model != 'qwen':
+                    agent.switch_model(model, 'boltzmann_models', api_key='fixture-small-key',
+                                       base_url=endpoint(), api_mode='chat_completions')
+                    assert agent.model == model
                 agent.compression_enabled = enabled
                 before = len(model_wire)
                 result = agent.run_conversation('uncompressible ' * 40000, system_message='Keep user input intact.')

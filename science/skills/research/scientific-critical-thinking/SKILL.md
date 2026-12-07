@@ -68,3 +68,13 @@ Use the Python API examples in the detailed workflow.
 Check exit status and scientific payload, not just whether a command ran. Verify shapes, units, record counts and identities, numerical tolerances, and output artifacts as applicable. Report methods, versions, assumptions, and unresolved limitations. Successful local tests do not establish live-service availability or scientific validity for a new dataset.
 
 Detailed workflow: `references/upstream-workflow.md`. Upstream notices and revision are in `LICENSE.upstream.md` and `provenance.json`.
+
+For manuscript review, link findings to manuscript sections and distinguish reproducibility gaps, design limitations, and editorial issues. Prioritize claims that change the conclusion.
+
+When reviewing a proposed scientific question, record the uncertainty it resolves, the observable outcome, and evidence that could change the interpretation.
+
+## Additional upstream references
+
+- [ToolUniverse scientific-peer-review](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-scientific-peer-review/SKILL.md)
+- [ToolUniverse self-review](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-self-review/SKILL.md)
+- [ToolUniverse scientific-problem-selection](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-scientific-problem-selection/SKILL.md)

@@ -1,6 +1,6 @@
 """Prepare package graphs with the existing installer; publish parents after their children."""
-from contextlib import ExitStack
 from pathlib import Path
+from contextlib import nullcontext
 
 from plugins.boltzmann.specialists.store import inventory, load, save, validate_name
 from science_layer.subagent_package_graph import CHILDREN, bindings, child_requirements, installed_problem, resolve_graph
@@ -80,11 +80,13 @@ def _unchanged_parent(item, row, owner):
 
 
 def install_hierarchy(root, owner, cli, ui, *, name, source):
-    from science_layer.subagent_package_catalog import package
-    from science_layer.subagent_package_install import _existing, _install_locked, check_compatibility
+    from science_layer.subagent_package_install import _existing, _install_locked, check_compatibility, definition_digest
     from science_layer.specialist_children import apply_limits, review_limits
+    from science_layer.subagent_package_view import overview, owner_tools, missing_summary, title
+    from science_layer import subagent_package_pending as pending
     package_id, rows = _sources(root, source)
     order = resolve_graph(rows, [package_id])
+    rows = {key: rows[key] for key in order}
     for row in rows.values():
         check_compatibility(row['manifest'])
     items = inventory()[0]
@@ -96,54 +98,110 @@ def install_hierarchy(root, owner, cli, ui, *, name, source):
     selection = _existing(ui, items, name, rows[package_id]['manifest'], rows[package_id]['digest'],
                           hierarchy_changed=changed)
     name, previous, _ = selection
-    ui.show('Package hierarchy (children first):\n' + '\n'.join(
-        f"  {key} {rows[key]['manifest']['version']} — {rows[key]['digest']}" + ''.join(
-            f"\n    {c['role']} -> {c['package']} ({c['version']})" for c in child_requirements(rows[key]['manifest'])) for key in order) +
-        '\nEach package retains its own capability scope. Existing definitions stay unchanged during preparation; '
-        'cancellation may leave reviewed downloads/private setup, but does not publish a partial hierarchy.')
+    available = owner_tools(owner)
+    ui.show(overview(rows, package_id, available))
+    ui.choose('Prepare this package/team in the selected profile?', ['Prepare team', 'Cancel'])
+    progress = pending.begin(owner, name, package_id, rows, source)
+    owner_workflow = next((dep for dep in rows[package_id]['manifest']['dependencies'] if dep.get('owner_workflow')), None)
+    if owner_workflow and not progress.get('owner_reviewed'):
+        if len(rows) != 1:
+            raise ValueError('The reviewed combined route workflow is installed through its standalone entry point.')
+        from science_layer.subagent_package_owner_workflow import review
+        review(owner, name, ui)
+        progress['owner_reviewed'] = True
+        pending.write(owner, progress)
     selected, staged, occupied = {}, [], set(items) | {name}
-    # Keep all extracted catalog resources alive until preparation and publication finish.
-    with ExitStack() as stack:
-        paths = {key: stack.enter_context(package(key, rows=rows)) for key in order}
-        for key in order:
-            row = rows[key]
-            child_bindings = {c['role']: selected[c['package']] for c in child_requirements(row['manifest'])}
-            if key == package_id:
-                choice = selection
-            else:
-                candidate, resume = _candidate(items, row, child_bindings, owner)
-                if candidate and not resume:
-                    selected[key] = candidate
-                    ui.show(f'Reusing reviewed child: {key} -> {candidate.name}')
-                    continue
-                local = candidate.name if candidate else _unused_name(name + '-' + row['manifest']['name'], occupied)
-                choice = (local, candidate, resume)
-            child_source = 'catalog:' + key if 'path' not in row or source.startswith('catalog:') else str(Path(row['path']).absolute())
-            item = _install_locked(paths[key], owner, cli, ui, name=choice[0], source=source if key == package_id else child_source,
-                                   selection=choice, child_bindings=child_bindings, publish=False, expected_digest=row['digest'])
-            selected[key] = item
-            occupied.add(item.name)
-            staged.append((item, choice[1]))
-        lead = selected[package_id]
-        if previous and previous.enabled and previous.package_info.get('state') == 'ready' and not lead.enabled:
-            raise ValueError('New hierarchy setup is incomplete. The existing working hierarchy was preserved; '
-                             'prepared private destinations are retained for inspection and retry.')
-        prepared = {**items, **{item.name: item for item, _ in staged}}
-        depth = review_limits(ui, lead, items=prepared) if lead.enabled else None
-        staged_names = {item.name for item, _ in staged}
-        for item in selected.values():
-            if item.name not in staged_names and load(item.name, owner).revision != item.revision:
-                raise ValueError('Child specialist changed during hierarchy review: ' + item.name + '; existing hierarchy preserved.')
-        if depth is not None:
-            apply_limits(depth)
+    occupied.update(item.name for item in progress['prepared'].values())
+    for key in order:
+        row = rows[key]
+        child_bindings = {c['role']: selected[c['package']] for c in child_requirements(row['manifest'])}
+        retained = progress['prepared'].get(key)
+        if retained is not None:
+            live = items.get(retained.name)
+            if live and live.extension_id == retained.extension_id:
+                if live.package_info.get('definition_digest') != definition_digest(live):
+                    raise ValueError('Local capability edits are preserved; review them or install the package under a new name: ' + live.name)
+                retained = live
+            from plugins.boltzmann.specialists.extensions import extension_home, fingerprint
+            if (retained.package_info.get('definition_digest') != definition_digest(retained)
+                    or fingerprint(extension_home(retained)) != retained.extension_revision):
+                raise ValueError('Retained setup changed. Review its private files before resuming: ' + retained.name)
+            expected_children = bindings(row['manifest'], child_bindings)
+            same_children = retained.package_info['resolved'].get(CHILDREN, {}) == expected_children
+            inherited = {tool for tool in row['manifest']['tools'] if not tool.startswith('mcp:')} - {'sci_specialist_run'}
+            if retained.enabled and same_children and inherited <= available | set(retained.private_tools):
+                selected[key] = retained
+                if retained.name not in items:
+                    staged.append((retained, None))
+                elif items[retained.name].revision != retained.revision:
+                    # The working lead may be an older revision during an update.
+                    if key == package_id and previous:
+                        staged.append((retained, previous))
+                    else:
+                        raise ValueError('A retained specialist was edited; saved definitions are unchanged.')
+                ui.show('Reusing completed preparation: ' + title(row['manifest']))
+                continue
+            choice = (retained.name, retained, True)
+            original = items.get(retained.name)
+        elif key == package_id:
+            choice, original = selection, previous
+        else:
+            candidate, resume = _candidate(items, row, child_bindings, owner)
+            inherited = {tool for tool in row['manifest']['tools'] if not tool.startswith('mcp:')} - {'sci_specialist_run'}
+            if candidate and not resume and not inherited <= available | set(candidate.private_tools):
+                candidate = None
+            if candidate and not resume:
+                selected[key] = candidate
+                ui.show('Reusing reviewed child: ' + title(row['manifest']))
+                continue
+            local = candidate.name if candidate else _unused_name(name + '-' + row['manifest']['name'], occupied)
+            choice, original = (local, candidate, resume), candidate
+        def checkpoint(item, key=key):
+            progress['prepared'][key] = item
+            pending.write(owner, progress)
+        source_root = Path(progress['sources']) / key
+        child_source = 'catalog:' + key if source.startswith('catalog:') else str(source_root)
+        item = _install_locked(source_root, owner, cli, ui, name=choice[0],
+                               source=source if key == package_id else child_source, selection=choice,
+                               child_bindings=child_bindings, publish=False, expected_digest=row['digest'],
+                               reviewed=True, checkpoint=checkpoint)
+        selected[key] = item
+        occupied.add(item.name)
+        staged.append((item, original))
+    lead = selected[package_id]
+    if not lead.enabled:
+        ui.show('Setup needed — ' + title(rows[package_id]['manifest']) + '\n' + missing_summary(selected.values())
+                + '\nUse /subagent package resume ' + name + ' after completing the missing setup.')
+    if previous and previous.enabled and previous.package_info.get('state') == 'ready' and not lead.enabled:
+        raise ValueError('New team setup is incomplete. The existing working hierarchy was preserved; '
+                         'use /subagent package resume ' + name + ' to continue retained preparation.')
+    prepared = {**items, **{item.name: item for item, _ in staged}}
+    depth = review_limits(ui, lead, items=prepared) if lead.enabled else None
+    ui.choose('Finish team installation',
+              ['Enable complete team for the next conversation' if lead.enabled else 'Save setup progress', 'Cancel'])
+    staged_names = {item.name for item, _ in staged}
+    for item in selected.values():
+        if item.name not in staged_names and load(item.name, owner).revision != item.revision:
+            raise ValueError('Child specialist changed during team review; existing hierarchy preserved.')
+    if depth is not None:
+        apply_limits(depth)
+    from science_layer.subagent_package_owner_workflow import activate
+    from plugins.boltzmann.specialists.extensions import extension_home
+    activation = activate(owner, extension_home(lead), lead, owner_workflow) if owner_workflow and lead.enabled else nullcontext()
+    with activation:
         published = {}
         for item, original in staged:
             published[item.name] = save(item, expected_revision=original.revision if original else None)
-        lead = published[lead.name]
-        if lead.enabled:
-            from .specialist_capabilities import enable_dispatch
-            enable_dispatch()
-        ui.show(f'Installed hierarchy {lead.name}: ' + ('ready; use /new.' if lead.enabled else
-                'disabled; finish the reported child/setup requirements and retry installation.') +
-                '\nChildren: ' + ', '.join(lead.children))
-        return lead
+            key = next(key for key, member in selected.items() if member.name == item.name)
+            progress['prepared'][key] = published[item.name]
+            pending.write(owner, progress)
+    lead = published.get(lead.name, lead)
+    if lead.enabled:
+        from .specialist_capabilities import enable_dispatch
+        enable_dispatch()
+        pending.finish(owner, name)
+    ui.show('Installed ' + title(rows[package_id]['manifest']) + ': ' +
+            ('ready; use /new, then /subagent run ' + lead.name + ' <task>.' if lead.enabled else
+             'setup needed; choose Complete setup for the team.') +
+            '\n' + str(len(selected)) + ' agent(s); individual permissions preserved.')
+    return lead

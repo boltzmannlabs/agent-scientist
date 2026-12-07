@@ -1,5 +1,12 @@
 # ToolUniverse discovery during profile creation
 
+The current managed connection offers individual research operations mapped to
+the [standard scientific skills](TOOLUNIVERSE_SKILL_COMPATIBILITY.md). Discovery
+lists their schemas. The owning profile grants access by saving the selected
+tools. Use **Reconnect and edit tools** to review an older managed connection.
+
+## Earlier discovery fix
+
 The immediate failure after **Check connection** was an integration error:
 SCI passed `cancel_event` to the pinned Hermes `_probe_single_server`, whose
 signature did not support it. Python raised `TypeError` before starting the MCP
@@ -48,13 +55,13 @@ scientific tools or requesting model inference:
 
 ```bash
 python3 evals/compatibility/tooluniverse_profile_creation.py \
-  --runtime candidate --command /absolute/path/to/tooluniverse
+  --runtime candidate --python /absolute/path/to/tooluniverse/venv/bin/python
 ```
 
 Evidence, exact results and changed-file hashes are recorded in the prototype
 workspace under `evidence/tooluniverse-profile-fix/REPORT.json`.
 
-Final verification on both maintained Hermes pins: **546 SCI tests and 150 native
+Verification of the earlier fix on both Hermes pins: **546 SCI tests and 150 native
 MCP tests passed per pin, with no failures or skips**. Real ToolUniverse discovery
 and new-profile publication passed on each pin, returning all five connector
 tools while saving only the selected `list_tools` permission. Assembly verification

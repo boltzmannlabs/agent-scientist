@@ -63,24 +63,6 @@
         }
       }
     },
-    "Antibody_Backbone_to_Sequence_Generation": {
-      "source": "operator-confirmed 2026-09-12: helper parses chain A regardless of H/L mode",
-      "files": {
-        "dataPath": {
-          "formats": [
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "required_chains": [
-            "A"
-          ],
-          "header_case_sensitive": true,
-          "notes": "ZIP containing PDB backbone files; each must contain chain A, which the helper parses for both H/L modes."
-        }
-      }
-    },
     "Cat_Pred": {
       "source": "Owner-supplied CatPred submission error, 2026-10-26: Missing required column(s): Seq_id, Sequence / Sequences, SMILES in catpred.csv. Supersedes the 2026-10-13 case-insensitive upload assumption for the submission credit checker.",
       "files": {
@@ -759,22 +741,6 @@
         }
       }
     },
-    "Antibody_Numbering": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "dataPath": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "Heavy_chain",
-            "Light_chain"
-          ],
-          "notes": "Use the exact source field."
-        }
-      }
-    },
     "Antibody_Prediction": {
       "source": "modules/protein-property-prediction.md",
       "files": {
@@ -787,7 +753,7 @@
             "Heavy_chain",
             "Light_chain"
           ],
-          "notes": "S3 path to CSV (upload first)"
+          "notes": "The current combined form specifies exact Heavy_chain and Light_chain columns. Standalone worker notes have different headers; see the Antibody Property Prediction review notes. Normalization by the combined wrapper has not been confirmed."
         }
       }
     },
@@ -917,26 +883,6 @@
         }
       }
     },
-    "Insilico_Directed_Evolution": {
-      "source": "modules/protein-optimization.md",
-      "files": {
-        "fasta_path": {
-          "formats": [
-            "fasta"
-          ],
-          "sequence_validation": {
-            "alphabet": "ACDEFGHIKLMNPQRSTVWY",
-            "case_sensitive": false,
-            "max_records": 1,
-            "positions_field": "positions"
-          },
-          "validation_context": [
-            "positions"
-          ],
-          "notes": "One parent .fasta; the inspected worker accepts .fasta, not the generic .fa suffix. Positions must match its normalized parent sequence. CSV worker support is not established Node acceptance."
-        }
-      }
-    },
     "Enzymes": {
       "source": "modules/protein-property-prediction.md",
       "files": {
@@ -1019,36 +965,6 @@
           ],
           "header_case_sensitive": true,
           "notes": "Uploaded file: `.pdb`"
-        }
-      }
-    },
-    "kcatnet": {
-      "source": "modules/protein-property-prediction.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "Sequences",
-            "Smiles"
-          ],
-          "notes": "Exact Sequences and Smiles headers are required by the reported server diagnostic. Positive submission with corrected headers has not yet been verified.",
-          "semantic_values": {
-            "Sequences": {
-              "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZUO",
-              "whitespace": "remove",
-              "case_sensitive": true
-            },
-            "Smiles": {
-              "smiles": true
-            }
-          },
-          "forbidden_columns": [
-            "sequence",
-            "smile"
-          ]
         }
       }
     },
@@ -1149,23 +1065,6 @@
                 "sequences"
               ]
             }
-          ]
-        }
-      }
-    },
-    "Motiff_Scaffolding": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "S3 path to PDB (upload first)",
-          "structure_profile": "protein_structure",
-          "validation_context": [
-            "contigs",
-            "targets"
           ]
         }
       }
@@ -3691,6 +3590,144 @@
           "extra_columns": true,
           "header_case_sensitive": true,
           "notes": "Uppercase SMILES required; uppercase ID optional. Additional columns are accepted but not used for prediction. ID generation/preservation, invalid-row behavior and output ordering have not been supplied."
+        }
+      }
+    },
+    "anarci_agent": {
+      "source": "https://github.com/oxpig/ANARCI",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a FASTA file or CSV containing the sequences to number. Supply this field or sequences, exclusively. CSV requires a column named sequences, matched without regard to capitalization; FASTA must have normal > headers. Sequences are checked for canonical amino acid letters after loading.",
+          "formats": [
+            "csv",
+            "fasta"
+          ]
+        }
+      }
+    },
+    "mol1_agent": {
+      "source": "https://github.com/molence/Mol-1",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+          "formats": [
+            "zip"
+          ]
+        }
+      }
+    },
+    "opendde_agent": {
+      "source": "https://github.com/aurekaresearch/OpenDDE",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files.",
+          "formats": [
+            "zip"
+          ]
+        }
+      }
+    },
+    "pathfold_agent": {
+      "source": "https://github.com/kiharalab/PathFold",
+      "files": {
+        "af2_embedding": {
+          "notes": "Uploaded storage key of a NumPy NPZ archive containing arrays named single and pair. For N residues, single must have shape [N, 384] and pair must have shape [N, N, 128]. Both arrays must contain only finite values, and N must equal the C-alpha residue count in the folded and initial PDB structures.",
+          "formats": [
+            "npz"
+          ]
+        },
+        "folded_pdb": {
+          "notes": "Uploaded storage key of the folded reference PDB used to define the target contact pattern. It must contain a C-alpha atom for each modeled residue, and its residue count must match every initial structure and both embedding arrays.",
+          "formats": [
+            "pdb"
+          ]
+        },
+        "initial_structures": {
+          "notes": "Uploaded PDB keys for the previous folding states, ordered from oldest to newest. The list length must exactly equal prev_frames, so valid counts are one, three or six. Entries must be distinct storage keys, and every structure must have the same C-alpha residue count as folded_pdb.",
+          "formats": [
+            "pdb"
+          ],
+          "multiple_files": true
+        }
+      }
+    },
+    "protenix_v1_agent": {
+      "source": "https://github.com/bytedance/Protenix",
+      "files": {
+        "input_path": {
+          "notes": "Uploaded storage key of a native prediction input file containing a nonempty list of jobs. Each job needs a unique name and a nonempty sequences/entity list in this model's native format. Supply sequence and molecular identities inside that input; a FASTA or PDB file alone is not this field's accepted payload format."
+        },
+        "features_zip": {
+          "notes": "Uploaded ZIP containing prepared MSA, template or ligand feature files used by the native prediction input. Feature paths inside that input must be relative to the ZIP root; external FILE_ ligand references are resolved inside it. Absolute paths, parent-directory traversal and symbolic-link entries are rejected. The total uncompressed archive size must be at most 4,294,967,296 bytes (4 GiB). Omit the ZIP when the native input does not need external feature files."
+        }
+      }
+    },
+    "abflow_agent": {
+      "source": "user-supplied BoltzPro wrapper handoff; https://github.com/WangWenda87/AbFlow",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "IMGT-numbered antibody-antigen PDB with explicit heavy, light and antigen chains."
+        },
+        "surf_file": {
+          "formats": [
+            "pkl"
+          ],
+          "notes": "Optional trusted AbFlow surface pickle. Local pickle uploads are rejected by the connector safe-file policy; omit to let the wrapper compute the surface, or use only a trusted existing platform storage reference."
+        }
+      }
+    },
+    "diffab_agent": {
+      "source": "user-supplied BoltzPro wrapper handoff; https://github.com/luost26/diffab",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Antibody-antigen complex PDB; if no_renumber=true, it must already be correctly Chothia-numbered."
+        }
+      }
+    },
+    "bindcraft2_agent": {
+      "source": "user-supplied BoltzPro wrapper handoff; https://github.com/PacesaLab/BindCraft2",
+      "files": {
+        "settings_path": {
+          "notes": "Native campaign settings file. Target entries must align one-for-one and in order with target_paths."
+        },
+        "target_paths": {
+          "formats": [
+            "pdb",
+            "cif",
+            "fasta",
+            "fa"
+          ],
+          "multiple_files": true,
+          "notes": "Upload each target file separately, then pass returned references in settings order."
+        },
+        "scaffold_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Optional uploaded external binder-scaffold structure."
+        }
+      }
+    },
+    "rfd4_proteina_agent": {
+      "source": "user-supplied BoltzPro wrapper handoff; https://github.com/RosettaCommons/RFD4-Proteina",
+      "files": {
+        "input_path": {
+          "formats": [
+            "cif"
+          ],
+          "notes": "Annotated antibody-target CIF with native design/conditioning annotations; plain PDB-to-CIF conversion is insufficient."
         }
       }
     }

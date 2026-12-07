@@ -1,0 +1,72 @@
+name: Specialist packages
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    name: Specialist package acceptance (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          path: distribution
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.14'
+      - name: Prepare pinned runtime and isolated PM environment
+        working-directory: distribution
+        run: |
+          python distribution/scripts/bootstrap.py
+          python distribution/scripts/build.py ${{ matrix.runtime }}
+      - name: Validate source packages without executing contributed files
+        working-directory: distribution
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          args=()
+          if [ -n "$BASE_SHA" ]; then args+=(--base "$BASE_SHA"); fi
+          python distribution/scripts/validate_subagent_catalog.py --runtime "$RUNTIME" "${args[@]}"
+      - name: Verify maintainer release snapshot for main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        working-directory: distribution
+        run: python distribution/scripts/validate_subagent_catalog.py --runtime ${{ matrix.runtime }} --check-snapshot
+      - name: Prepare pinned support source and isolated backend for offline checks
+        working-directory: distribution
+        run: python distribution/scripts/prepare_subagent_checks.py --backend --runtime ${{ matrix.runtime }}
+      - name: Controlled package and execution tests
+        working-directory: distribution
+        run: >-
+          python distribution/scripts/test.py ${{ matrix.runtime }} --files
+          test_scientific_authoring.py test_scientific_package_hierarchy.py
+          test_scientific_package_teams.py test_scientific_package_contribution.py test_scientific_package_execution.py
+          test_scientific_specialist_profile_mcps.py test_scientific_specialist_handoff.py
+          test_scientific_specialist_defaults.py test_scientific_specialist_review_parity.py
+          test_scientific_specialist_optional_input.py test_scientific_specialist_instruction_editor.py
+          test_scientific_specialist_run_views.py
+          test_scientific_specialist_command_input.py
+          test_scientific_management_dispatch.py test_scientific_command_completion.py
+          test_scientific_migrated_catalog.py test_scientific_migrated_execution.py
+          test_scientific_migrated_handoffs.py test_scientific_migrated_route.py
+          test_scientific_migrated_route_execution.py test_scientific_route_transport.py
+          test_scientific_transcriptomics.py
+          test_scientific_assignment_effects.py test_scientific_specialist_lifecycle.py
+          test_scientific_nested_specialists.py test_scientific_specialist_input_paths.py test_scientific_specialists.py
+      - name: Migrated RNA and postrun software fixtures
+        working-directory: distribution
+        run: >-
+          python distribution/scripts/test.py ${{ matrix.runtime }} --native-files
+          plugins/boltzmann/specialists/catalog/rna-agent/tests/test_contract.py
+          plugins/boltzmann/specialists/catalog/rna-model-discovery/tests/test_contract.py
+          plugins/boltzmann/specialists/catalog/rna-model-execution/tests/test_contract.py
+          plugins/boltzmann/specialists/catalog/postrun-workflow-reviewer/tests/test_workflow_gate.py

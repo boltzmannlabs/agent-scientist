@@ -1,8 +1,8 @@
-"""Expose the authorized provider before the model chooses a scientific skill.
+"""Provide discovery and execution guidance for the authorized Boltzmann connector.
 
 Plugin skills deliberately live outside the ordinary available-skills index.
 The existing prompt-section API freezes this discovery guidance per session;
-the execution gate still revalidates credentials independently on every call.
+the execution gate still checks credentials independently on every call.
 """
 
 from .auth import available
@@ -16,45 +16,40 @@ List scientific names grouped by domain and module title, not the five connector
 Include all active entries for all-tools requests; separate on-hold and omit removed/ignored.
 No jobs/uploads for inventory. Respect profile restrictions; membership is not readiness.
 
-Inspect Boltzmann before another provider or local-generation skill.
-Load skill_view(name='boltzmann:tools') and the matching complete module/contract.
-Plugin skills are outside the ordinary index. For deferred tools use tool_search,
-tool_describe, then tool_call; index absence does not mean unavailable.
+For scientific execution, look for available tools and workflows that match
+the user's inputs and requested outputs. Consider authorized Boltzmann tools
+alongside other available options. Choose the best fit and honor an explicit
+tool or platform choice when available and suitable.
+
+When a Boltzmann workflow is selected, load skill_view(name='boltzmann:tools')
+and the matching complete module and contract. Plugin skills are outside the
+ordinary index. Discover deferred operations with tool_search and inspect their
+schemas with tool_describe before using tool_call. Follow the contract for
+validation, submission, status checks, and result verification.
 
 Collect missing scientific inputs with the clarify tool when it is available in
 an interactive session, not a plain-text list of questions. Batch independent
 questions in one form. Use documented choices for enum fields and open-ended
 questions for text, numbers and file paths; never invent scientific options.
-Reuse explicit inputs already given; do not ask for CCO or its input mode again.
+Reuse inputs the user already provided.
 If clarify is unavailable or undelivered, explain and ask in plain text.
 An unanswered question is not an answer or approval; only a YOLO policy_response
 can supply supported defaults.
 Follow clarify's YOLO policy; explicit false keeps a requested validation gate.
 
-For random-antibody requests, start with
-references/modules/protein-antibody-generation.md. Preserve the requested
-count, ask only for missing required inputs, and never ask the user to name an
-experiment. Do not promise counts or pairing before checking returned files.
+If the selected Boltzmann workflow needs a skill that is missing from an
+authorized profile, report the registration or activation problem for that
+workflow. Start /new after enabling required tools. If gateway registration is
+stale, reload it or restart the gateway when idle. Keep explicit skill
+disables in effect. If the profile needs authorization, use /boltzmann_login.
+If the selected workflow is blocked, explain why and get approval before
+switching execution providers unless the user already requested the alternative.
 
-When the contract matches the requested inputs/outputs, use Boltzmann plugin tools.
-Supporting skills may prepare/validate data, never switch providers or install a
-local generator. Do not inspect GPUs before choosing the execution provider.
-
-If boltzmann:tools is missing while this profile is authorized, stop and report a
-workflow registration/setup problem. Do not ask for /boltzmann_login or a new key
-to fix missing instructions. The execution gateway needs its plugin registration
-reloaded, or a gateway restart when idle; /new or reopening a terminal alone does
-not restart a gateway. Explicitly disabled skills must stay disabled.
-If required tools were just enabled, start /new to load the saved selection.
-Do not treat deferred activation as 'no suitable tool exists'.
-If authentication fails, a contract is blocked, or inputs are missing, explain
-the blocker; do not silently switch providers. Get approval before alternative
-scientific execution unless the user explicitly requested that alternative.
-Literature, coding and non-execution questions need not use Boltzmann.
-
-Submit once; retain and poll the same job ID. Never duplicate a pending or
-ambiguously submitted job. Verify actual artifacts and counts, report partial
-results honestly, and never automatically submit a top-up job.
+Submit once and retain the job ID. If an equivalent job already exists, report
+its status or reuse its results. Start another job only when the user explicitly
+requests a rerun or a separate run. Verify an unknown submission outcome before
+retrying. Verify actual artifacts and counts, report partial results, and never
+automatically submit a top-up job.
 Download final artifacts with boltzmann_download without output_folder unless
 the user requested a location. Its default is the owning profile's persistent
 workspace/outputs directory. Keep conversions there too, never in temporary
@@ -68,11 +63,13 @@ cancellation, with no overall queue deadline. Then check the returned artifacts.
 No background monitor or continuation is started automatically. Cancelling the
 wait does not cancel the remote scientific job; preserve its ID for later checks.
 
-A status-check error ends the attempt. Report the blocker and job ID immediately;
-completion remains unknown. On stop_polling=true do not use terminal, execute_code,
-read_file or diagnostic tools for recovery, inspect env/credentials, guess endpoints
-or create polling scripts. Only an explicit request for further diagnosis permits
-that work; never expose credentials. Running a prediction is not that permission.
+If the status tool returns a blocker, stop the current check and report the
+reason and job ID. Treat the outcome as unknown unless the service confirms a
+terminal state. When the user asks to check again, use the authorized connector
+and the same job ID. A failed status check does not authorize a new submission.
+On stop_polling=true, use the connector's recovery guidance. Get an explicit
+request before investigating further. Avoid guessed endpoints, artifact paths,
+unapproved polling scripts and credential inspection. Never expose credentials.
 """
 
 

@@ -101,7 +101,10 @@ def test_new_requests_fresh_viewer_and_keeps_queue_and_saved_context(science_hom
             assert cli._detach_on_exit and cli._should_exit and calls.count('exit')==1
             import json
             request=json.loads((home/'sci-next-view.json').read_text())
-            assert request=={'home':str(home.resolve()),'view':'main','session':None,'seed':''}
+            assert request['home'] == str(home.resolve())
+            assert request['view'] == 'main'
+            assert request['session'] is None and not request['seed']
+            assert request.get('move') is None
             assert db.get_session('saved')['system_prompt']=='frozen-'+home.name
             assert db.get_messages('saved')[0]['content']=='retain me'
             (home/'sci-next-view.json').unlink()

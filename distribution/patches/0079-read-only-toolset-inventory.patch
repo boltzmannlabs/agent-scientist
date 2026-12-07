@@ -1,0 +1,88 @@
+--- a/hermes_cli/tools_config.py
++++ b/hermes_cli/tools_config.py
+@@ -400,7 +400,7 @@
+     return default
+ 
+ 
+-def enabled_mcp_server_names(config: dict) -> set[str]:
++def enabled_mcp_server_names(config: dict, *, cached_plugins_only: bool = False) -> set[str]:
+     """MCP servers globally enabled in config.yaml or by a plugin (shared by platform + cron resolvers). Enabled
+     unless ``enabled`` is explicitly falsey; portable-plugin servers (in-memory) count — enabling the plugin is
+     the opt-in."""
+@@ -413,9 +413,14 @@
+     }
+     try:
+         projected = _projected_plugin_toolsets()
+-        if projected is None:
++        if projected is not None:
++            portable = projected[1]
++        elif cached_plugins_only:
++            from hermes_cli.plugins import get_plugin_manager
++            portable = set(get_plugin_manager().get_portable_mcp_servers())
++        else:
+             from hermes_cli.plugins import get_portable_mcp_server_names_nowait
+-        portable = projected[1] if projected is not None else get_portable_mcp_server_names_nowait()
++            portable = get_portable_mcp_server_names_nowait()
+         names |= portable - set(mcp_servers)  # native config wins on a name collision (mirrors _load_mcp_config)
+     except Exception:
+         logger.debug("Failed to include portable MCP servers", exc_info=True)
+@@ -569,8 +574,9 @@
+     return isinstance(_coerce_platform_toolsets_value(raw, platform), list)
+ 
+ 
+-def _get_platform_tools(config: dict, platform: str, *, include_default_mcp_servers: bool = True) -> set[str]:
+-    """Resolve which individual toolset names are enabled for a platform."""
++def _get_platform_tools(config: dict, platform: str, *, include_default_mcp_servers: bool = True,
++                        cached_plugins_only: bool = False) -> set[str]:
++    """Resolve enabled toolsets; inventory callers can avoid initiating plugin discovery."""
+     platform_toolsets = config.get("platform_toolsets") or {}
+     toolset_names = _coerce_platform_toolsets_value(platform_toolsets.get(platform), platform)
+     # An explicitly saved list (even a composite like ``hermes-discord``) is an opt-in to the platform's
+@@ -603,7 +609,12 @@
+     toolset_names = expanded
+ 
+     configurable_keys = _configurable_keys()
+-    plugin_ts_keys = _get_plugin_toolset_keys()
++    if cached_plugins_only:
++        from hermes_cli.plugins import get_plugin_toolsets
++        projected = _projected_plugin_toolsets()
++        plugin_ts_keys = {key for key, _, _ in (projected[0] if projected is not None else get_plugin_toolsets())}
++    else:
++        plugin_ts_keys = _get_plugin_toolset_keys()
+     platform_default_keys = _platform_default_keys()
+     # Plugin toolsets are first-class on a saved list: ``[hermes-cli, a2a]`` must survive filtering.
+     # Plugin-provided toolsets are first-class on a platform-toolsets list — explicit config like
+@@ -627,7 +638,8 @@
+ 
+     # Explicit non-configurable entries (custom toolsets, MCP server names) pass through.
+     explicit_passthrough = {ts for ts in toolset_names if ts not in explicit_known_keys and ts not in platform_default_keys}
+-    enabled_toolsets |= _merge_mcp_servers(config, toolset_names, explicit_passthrough, include_default_mcp_servers)
++    enabled_toolsets |= _merge_mcp_servers(config, toolset_names, explicit_passthrough, include_default_mcp_servers,
++                                           cached_plugins_only=cached_plugins_only)
+ 
+     # Legacy profile opt-in is a fallback only. A saved platform list (even
+     # empty) is authoritative, so a later disable cannot silently re-enable it.
+@@ -642,7 +654,7 @@
+         disabled_names = [name.strip() for name in parse_config_string_list(disabled_toolsets) if name.strip()]
+         enabled_toolsets = _prune_toolsets_stripped_by_disabled(enabled_toolsets, disabled_names)
+ 
+-    if explicitly_configured and toolset_names:
++    if explicitly_configured and toolset_names and not cached_plugins_only:
+         _warn_all_invalid_platform_toolsets(platform, toolset_names, config)
+     return enabled_toolsets
+ 
+@@ -732,11 +744,12 @@
+ 
+ 
+ def _merge_mcp_servers(
+-    config: dict, toolset_names: list[str], explicit_passthrough: set[str], include_default_mcp_servers: bool
++    config: dict, toolset_names: list[str], explicit_passthrough: set[str], include_default_mcp_servers: bool,
++    *, cached_plugins_only: bool = False,
+ ) -> set[str]:
+     """Explicit passthrough entries plus this platform's MCP servers: listed names form an allowlist, else every
+     globally enabled server (when ``include_default_mcp_servers``); the ``no_mcp`` sentinel disables all."""
+-    enabled_mcp_servers = enabled_mcp_server_names(config)
++    enabled_mcp_servers = enabled_mcp_server_names(config, cached_plugins_only=cached_plugins_only)
+     configured = config.get("mcp_servers") if isinstance(config.get("mcp_servers"), dict) else {}
+     known = enabled_mcp_servers | {str(name) for name in configured}
+     # ``mcp-<server>`` names the same server as its bare alias: either spelling selects only that server

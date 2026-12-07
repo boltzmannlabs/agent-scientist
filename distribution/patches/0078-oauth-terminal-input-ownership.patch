@@ -1,0 +1,80 @@
+--- a/tools/mcp_oauth.py
++++ b/tools/mcp_oauth.py
+@@ -219,6 +219,12 @@
+ # start a browser flow.
+ _oauth_interactive_enabled = contextvars.ContextVar("_oauth_interactive_enabled", default=True)
+ _oauth_interactive_forced = contextvars.ContextVar("_oauth_interactive_forced", default=False)
++_oauth_terminal_paste = contextvars.ContextVar("_oauth_terminal_paste", default=None)
++
++
++def use_oauth_terminal_paste(read_line):
++    """Let the active terminal UI provide a cancellable OAuth paste prompt."""
++    return _contextvar_set(_oauth_terminal_paste, read_line)
+ 
+ # Paste-prompt tokens that exit OAuth without auth; the waiter maps the sentinel to
+ # OAuthNonInteractiveError("user_skipped") so MCP setup continues without this server.
+@@ -724,7 +730,11 @@
+         line = sys.stdin.readline()
+     except (KeyboardInterrupt, OSError, ValueError):
+         return
+-    line = (line or "").strip()
++    _accept_pasted_callback(result, line or "")
++
++
++def _accept_pasted_callback(result: dict, line: str) -> None:
++    line = line.strip()
+     if not line or _result_taken(result):
+         return  # EOF / blank, or the HTTP listener already won
+     if line.lower() in _SKIP_TOKENS:
+@@ -749,6 +759,12 @@
+     result.update(auth_code=parsed["code"], state=parsed["state"], error=parsed["error"], iss=parsed["iss"])
+     if parsed["code"]:
+         print("  Got authorization code from paste — completing flow.", file=sys.stderr)
++
++
++async def _read_from_terminal(result: dict, read_line) -> None:
++    while not _result_taken(result):
++        line = await read_line()
++        _accept_pasted_callback(result, "skip" if line is None else line)
+ 
+ 
+ # Remote-session hints printed under the authorization URL: a proxy callback forwards the redirect
+@@ -901,9 +917,13 @@
+         # the duration of the poll), so a cancelled flow — e.g. the handshake timeout firing mid-login —
+         # left the port bound and the retry on the same pinned/cached port died with EADDRINUSE (#113771).
+         threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True).start()
+-        # Paste fallback races the HTTP listener; whichever fills result first wins (no stdin reader
+-        # under a dashboard flow — the gateway's stdin is not the user's).
+-        if _is_interactive() and dashboard_flow is None:
++        # When a terminal UI owns input, its cancellable prompt must finish restoring
++        # that input before the next setup picker starts. A blocked readline cannot do that.
++        paste_task = None
++        read_line = _oauth_terminal_paste.get()
++        if dashboard_flow is None and read_line is not None:
++            paste_task = asyncio.create_task(_read_from_terminal(result, read_line))
++        elif _is_interactive() and dashboard_flow is None:
+             print(
+                 "\n  Or paste the redirect URL here (or the ``?code=...&state=...`` portion) and press Enter. "
+                 "Type ``skip`` + Enter to continue without this server:",
+@@ -912,11 +932,19 @@
+         elapsed = 0.0
+         try:
+             while elapsed < timeout and not _result_taken(result):
++                if paste_task is not None and paste_task.done():
++                    paste_task.result()
+                 await asyncio.sleep(0.5)
+                 elapsed += 0.5
+         finally:
+-            server.shutdown()  # returns once the serve loop exits (≤ poll_interval) — the port is free after close
+-            server.server_close()
++            try:
++                if paste_task is not None:
++                    paste_task.cancel()
++                    with contextlib.suppress(asyncio.CancelledError):
++                        await paste_task
++            finally:
++                server.shutdown()  # returns once the serve loop exits (≤ poll_interval)
++                server.server_close()
+         return _callback_outcome(result, cimd_url)
+ 
+     return _wait

@@ -2,7 +2,6 @@
 from dataclasses import replace
 
 from plugins.boltzmann.specialists.store import inventory
-from plugins.boltzmann.host import get_home
 
 
 def hierarchy_depth(item, items=None):
@@ -17,9 +16,9 @@ def hierarchy_depth(item, items=None):
         if name in depths:
             return depths[name]
         child = items.get(name)
-        if child is None or not child.enabled or child.needs_review:
+        if child is None or (name != item.name and (not child.enabled or child.needs_review)):
             raise ValueError(f'Child specialist {name} is missing, disabled or awaiting review.')
-        if child.package_info and child.package_info.get('state') != 'ready':
+        if name != item.name and child.package_info and child.package_info.get('state') != 'ready':
             raise ValueError(f'Child specialist {name} has incomplete setup.')
         depth = 1 + max((visit(n, (*ancestors, name)) for n in child.children), default=0)
         depths[name] = depth
@@ -29,6 +28,9 @@ def hierarchy_depth(item, items=None):
 
 
 def select_children(ui, item):
+    if item.package_info and not item.children:
+        ui.show('No child agents. This is a leaf specialist; use the owning team to complete package setup.')
+        return item
     from science_layer.specialist_wizard import pick
     items, _ = inventory()
     options = {name: child.purpose for name, child in items.items()

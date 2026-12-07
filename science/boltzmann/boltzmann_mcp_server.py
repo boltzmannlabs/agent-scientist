@@ -19,6 +19,7 @@ from boltzmann.tools import (
     handle_boltzmann_upload,
 )
 from boltzmann.auth import require_authorized
+from boltzmann.authentication import VerificationUnavailable
 
 mcp = MCPServer(
     "boltzmann",
@@ -91,7 +92,7 @@ def boltzmann_fetch_tool_log(experiment_id: str, collection: str | None = None,
 def main() -> None:
     try:
         require_authorized()
-    except PermissionError as exc:
+    except (PermissionError, VerificationUnavailable) as exc:
         print(str(exc), file=sys.stderr)
         raise SystemExit(2)
     mcp.run(transport="stdio")

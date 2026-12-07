@@ -36,13 +36,15 @@ _BOUNDS = {"minimum": operator.ge, "maximum": operator.le,
            "exclusiveMinimum": operator.gt, "exclusiveMaximum": operator.lt}
 
 
-def validate_schema(value, schema, report, path="payload"):
+def validate_schema(value, schema, report, path="payload", *, documented_fields=()):
+    properties = schema.get("properties", {})
+    known_fields = properties.keys() | documented_fields
     for keyword in ("allOf", "oneOf"):
         if keyword in schema:
             branches = []
             for alternative in schema[keyword]:
                 candidate = ValidationReport()
-                validate_schema(value, alternative, candidate, path)
+                validate_schema(value, alternative, candidate, path, documented_fields=known_fields)
                 branches.append(candidate)
             if keyword == "allOf":
                 for candidate in branches:
@@ -53,7 +55,8 @@ def validate_schema(value, schema, report, path="payload"):
     if "if" in schema:
         condition = ValidationReport()
         validate_schema(value, schema["if"], condition, path)
-        validate_schema(value, schema.get("then" if not condition.errors else "else", {}), report, path)
+        validate_schema(value, schema.get("then" if not condition.errors else "else", {}), report, path,
+                        documented_fields=known_fields)
     if "not" in schema:
         forbidden = ValidationReport()
         validate_schema(value, schema["not"], forbidden, path)
@@ -92,18 +95,17 @@ def validate_schema(value, schema, report, path="payload"):
             if left in value and right in value and value[left] != value[right]:
                 report.errors.append(f"{path}.{left} and {right} must contain the same documented input value.")
         for name in schema.get("required", []):
-            prop = schema.get("properties", {}).get(name, {})
+            prop = properties.get(name, {})
             if name not in value or value[name] is None or (value[name] == "" and not prop.get("x-allow-empty")):
                 report.errors.append(f"{path}.{name}: required value missing.")
-        props = schema.get("properties", {})
         for name, item in value.items():
-            if name in props:
-                validate_schema(item, props[name], report, f"{path}.{name}")
+            if name in properties:
+                validate_schema(item, properties[name], report, f"{path}.{name}")
             elif isinstance(schema.get("additionalProperties"), dict):
                 validate_schema(item, schema["additionalProperties"], report, f"{path}.{name}")
             elif schema.get("additionalProperties") is False:
                 report.errors.append(f"{path}.{name}: undocumented field.")
-            elif "properties" in schema:
+            elif "properties" in schema and name not in documented_fields:
                 report.warnings.append(f"{path}.{name}: no documented field rule; review before submission.")
     if isinstance(value, list):
         if len(value) < schema.get("minItems", 0):

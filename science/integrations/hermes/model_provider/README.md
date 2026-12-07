@@ -17,12 +17,31 @@ for gateway routes, including `codex`; it does not use Codex OAuth.
 
 ## Authentication and profiles
 
-Each inference request checks the owning profile's saved `BOLTZMANN_API_KEY`, its
-authorization receipt, and the account-verification service. Missing or rejected
+Each inference request checks the owning profile's saved `BOLTZMANN_API_KEY` and
+its authorization receipt. The account-verification service is asked again
+whenever its last successful check for that profile and key is older than 60
+seconds, so a running turn depends on it once per interval rather than once per
+request. The gateway authenticates the key on every request regardless, and a
+key the gateway refuses drops the trusted check at once. Missing or rejected
 authorization stops the request. A main-profile key is not inherited by another
 profile. Specialists use their owning profile's model account without copying
 the key into their private workspace. Background title/compression clients retain
 the same authorization checks, including asynchronous clients.
+
+The read-only verifier keeps its HTTP status and failure kind. Timeouts,
+connection failures, rate limits and temporary service or response failures
+are not a verdict on the key: the native agent retries them with its bounded
+recovery, without changing the key or provider, and they are never reported
+as a rejected API key. An untrusted certificate, like any other verifier
+answer that retrying cannot change, ends the request without key advice.
+A verifier 401/403 is confirmed by one second check before the key is treated
+as rejected, because the service has refused valid keys for short windows; a
+confirmed rejection is terminal and points to `/boltzmann_login`. Login and
+profile setup keep a single verification attempt and report it without
+retrying. Scientific tools stop before execution when verification gives no
+verdict and report `not_started`; this does not establish the outcome of
+any already submitted job, and no submission or upload is replayed by the
+verifier.
 
 There is no automatic switch to another account or provider after a failure.
 Removing or replacing the key is checked again on the next request, including
@@ -36,7 +55,8 @@ DiscoveryRSI accepts low/medium/high reasoning effort. Other routes keep their
 server-managed effort. Thinking remains hidden by the SCI display setting.
 Leading system messages are combined only in the request copy, preserving saved
 history and instruction text. The non-streaming transport has no default read
-deadline; explicit caller timeouts remain effective and failed requests are not retried.
+deadline; explicit caller timeouts remain effective. The SDK does not retry
+completion requests internally; the native agent owns its bounded recovery.
 
 ## Responses, usage and credits
 

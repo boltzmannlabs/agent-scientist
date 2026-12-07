@@ -39,7 +39,7 @@ def verify(version):
     allowed=set()
     for row in records:
         patch=ROOT/row.get('source','distribution/patches/'+row['patch'])
-        allowed.update(line[6:] for line in patch.read_text().splitlines() if line.startswith('+++ b/'))
+        allowed.update(line[6:] for line in patch.read_text(encoding='utf-8').splitlines() if line.startswith('+++ b/'))
     original={name.replace('\\','/'):digest for name,digest in json.loads((build/'.sci-upstream-tree.json').read_text()).items()}
     changed=[name for name,digest in original.items() if not (build/name).is_file() or sha(build/name)!=digest]
     assert set(changed)<=allowed, 'Unexpected upstream modifications: '+str(set(changed)-allowed)

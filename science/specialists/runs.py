@@ -39,12 +39,12 @@ def record(child, goal, result=None):
     atomic_json_write(path, row, mode=0o600)
 
 
-def history(home=None):
+def history(home=None, *, active=None):
     from tools.delegate_tool_registry import list_active_subagents
     root = Path(home or get_home()) / "subagent-runs"
     if root.is_symlink():
         raise ValueError("Run receipt directory must not be a symbolic link.")
-    active = {r["subagent_id"]: r for r in list_active_subagents()}
+    active = {r["subagent_id"]: r for r in (list_active_subagents() if active is None else active)}
     rows = []
     for path in root.glob("*.json"):
         if path.is_symlink():
@@ -53,13 +53,19 @@ def history(home=None):
         if not row.get('run_id'):continue  # Assignment journals are shared evidence, not extra worker runs.
         if isinstance(row.get('result'), dict):
             from plugins.boltzmann.specialists.results import assess_entry
-            row['result'] = assess_entry(dict(row['result']))
-            row['status'] = row['result'].get('status', row.get('status'))
-        if row.get("status") == "queued":
+            result = row['result']
+            if result.get('results'):
+                result['results'] = [assess_entry(dict(entry)) for entry in result['results']]
+                row['status'] = result['results'][0].get('status', row.get('status'))
+            else:
+                row['result'] = assess_entry(dict(result))
+                row['status'] = row['result'].get('status', row.get('status'))
+        if row.get("status") in {"queued", "running"}:
             live = active.get(row["run_id"])
             row["status"] = "running" if live else "unknown"
             if live:
-                row["progress"] = {k: live.get(k) for k in ("current_tool", "iteration", "tool_count", "started_at")}
+                row["progress"] = {"current_tool": live.get('current_tool') or live.get('last_tool'),
+                                   **{k: live.get(k) for k in ("iteration", "tool_count", "started_at")}}
             if not live:
                 row["note"] = "No live worker is recorded here. It may have stopped or belong to another process; this is not proof a remote job stopped."
         rows.append(row)

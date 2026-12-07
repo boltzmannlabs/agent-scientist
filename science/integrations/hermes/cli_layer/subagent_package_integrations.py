@@ -85,9 +85,16 @@ def plugin(dep, home, owner, cli, ui, render):
         from hermes_cli.plugins_cmd_catalog import raise_if_removed
         git_url = pc._resolve_git_url(dep['source'])[0]
         raise_if_removed(dep['source'], git_url)
-        target, manifest, name = pc._install_plugin_core(dep['source'], force=False, ref=dep['revision'],
+        before_swap = None
+        if dep.get('owner_workflow'):
+            from science_layer.retrosynthesis_package import apply_overlay
+            before_swap = lambda manifest, tree: apply_overlay(manifest, tree, dep)
+        target, manifest, name = pc._install_plugin_core(dep['source'], force=False, ref=dep['revision'], before_swap=before_swap,
             scan_decision_cb=lambda scan: ui.choose(f'Scan: {scan.verdict}; review findings: {scan.findings}',
                                                   ['Accept scan warnings', 'Cancel']) == 'Accept scan warnings')
+        if dep.get('owner_workflow'):
+            from science_layer.retrosynthesis_package import prepare_backend, configure_private
+            configure_private(home, prepare_backend(home, ui))
         from pm.plugin_declarations import read_python_declaration
         declaration = read_python_declaration(target)
         ui.show('Declared Python dependencies: ' + repr(declaration.install_requirements))

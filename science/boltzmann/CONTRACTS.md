@@ -166,11 +166,6 @@ Optional dictionary-provenance outputs must be retained with the original ZIP.
   the former. Require explicit values without inventing defaults. Native
   `1 <= top_k <= num_structures` applies when complex generation is enabled;
   do not impose that conditional bound on the disabled branch.
-- `Motiff_Scaffolding`: preserve the current native exclusive upper length bound.
-  Positive bounds must satisfy `min_lengths < max_lengths`; both zero remains
-  the existing unrestricted mode. Fixed length L is represented by `[L,L+1)`.
-  Reject equal positive bounds instead of silently adding one to user inputs.
-  Full native contig compatibility remains disclosed as unchecked.
 - PLACER PDB inputs require distinct protein and non-water ligand chain IDs,
   matching the observed native chain-collision failure. The check does not
   rename chains or apply that PDB-specific restriction to CIF inputs. Backend

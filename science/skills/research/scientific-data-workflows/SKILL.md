@@ -39,8 +39,8 @@ Confirm the requested input, output, available tools, and prerequisites before f
 ## Procedure
 
 1. Identify scientific operations, required inputs, output fields, and backend constraints. For ordinary database lookups, proceed from the named entity and requested fields; ask for a concrete test only when the user requests testing but omits the test target. For a single-tool test, count scientific executions separately from discovery/schema calls.
-2. Discover operations with `mcp__tooluniverse__find_tools` and inspect returned parameter schemas before execution. Load the execution-wrapper schema with `tool_describe` when needed. Search a precise capability or exact tool name separately if a compound query omits a required operation; compound searches may return adjacent tools.
-3. Execute through `mcp__tooluniverse__execute_tool` with explicit arguments. In ToolUniverse-only tests, never replace failed scientific calls with remembered facts or another backend. Do not install software or alter environment configuration for a read-only test. If higher-priority instructions require ancillary retrieval, disclose it separately from the tested scientific path.
+2. Discover individually enabled ToolUniverse operations, search by name or capability, and inspect the returned schemas. Use the managed connector’s direct operations. A legacy connector may expose discovery and a dispatcher under its saved permissions.
+3. Run the selected operation with explicit arguments. In a ToolUniverse-only test, report an unavailable operation or failed result. Load each branch’s required data before starting dependent operations.
 4. Inspect the scientific payload, not just wrapper success. Responses may contain JSON serialized inside `result`. Check required fields before continuing; stop dependent operations when an accession, sequence, entity ID, or numeric input is missing.
 5. Pass actual returned identifiers and full sequences into downstream operations. Preserve sequence strings exactly. Do not use accession-based refetch when the requested handoff is a sequence. Record producer tool and field → returned identifier or sequence → consumer tool and argument. Prefer direct programmatic transfer when available; otherwise check the submitted string against the source payload.
 6. Parallelize independent calculations only after their shared retrieval succeeds. Submit each domain separately to each requested calculator; never concatenate chains. Compare returned lengths and overlapping composition fields, and report discrepancies rather than smoothing them over.
@@ -65,3 +65,11 @@ Do not treat installed instructions or historical integration notes as proof tha
 ## Verification
 
 Inspect actual outputs, provenance, counts, units, and limitations. Report missing dependencies or partial results honestly. A successful command or security review does not establish scientific correctness.
+
+For instrument exports, identify instrument and export version, original columns and units, and the sample key before standardizing data. Preserve a schema map, unknown fields, and the original artifacts. Check row counts and join cardinality at each stage.
+
+## Additional upstream references
+
+- [ToolUniverse lab-data-standardization](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-lab-data-standardization/SKILL.md)
+- [ToolUniverse data-wrangling](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-data-wrangling/SKILL.md)
+- [ToolUniverse data-integration-analysis](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-data-integration-analysis/SKILL.md)

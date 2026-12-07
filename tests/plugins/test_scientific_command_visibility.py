@@ -90,7 +90,7 @@ def test_hidden_shortcuts_keep_canonical_instruction_module_and_profile_authoriz
             assert skill['success'] and 'Boltzmann tools' in skill['content']
             workflow = json.loads(skill_view('boltzmann-random-antibody-generation', preprocess=False, allow_setup=False))
             assert workflow['success'] and 'Internal workflow instructions.' in workflow['content']
-            assert module['success'] and 'Random_Antibody_Generation' in module['content']
+            assert module['success'] and 'CDR_Generator' in module['content']
             assert '/boltzmann:tools' in get_interactive_skill_commands()
             assert bool(entry.check_fn()) is authorized
             assert (home / 'config.yaml').read_bytes() == before

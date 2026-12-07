@@ -18,6 +18,7 @@ from .nodeapi_helpers import (
     fetch_tool_log,
 )
 from .auth import current_key, require_authorized
+from .authentication import VerificationUnavailable
 from .contracts import ContractStore
 from .preflight import decision, preflight_submission, validated_upload
 from .receipt_store import ReceiptStore, ReceiptStorageError, GUIDANCE
@@ -27,10 +28,19 @@ from .output_paths import output_directory
 # boundary so stale conversations or manually supplied job names cannot invoke
 # tools that are no longer part of Agent Scientist.
 _RETIRED_JOB_NAMES = frozenset({
+    "Antibody_Backbone_to_Sequence_Generation",
+    "Antibody_Numbering",
+    "Backbone_Generation",
     "Fragment_based_generation_Inference",
+    "Insilico_Directed_Evolution",
     "Merge_Substructure",
+    "Motiff_Scaffolding",
+    "Random_Controlled_Mutagenesis",
+    "Sequence_based_peptide_generation",
     "Substructures",
     "Synergy_Prediction",
+    "Uncondtional_Sampling",
+    "kcatnet",
 })
 
 # ───────────────────────────────────────────────
@@ -54,6 +64,11 @@ def _run_with_timeout(fn, tool_name: str, kwargs: dict):
     """
     try:
         require_authorized()
+    except VerificationUnavailable as exc:
+        # Nothing was submitted, so a transient verification failure leaves the tool safe to run again.
+        return json.dumps({"error": str(exc), "authorization_required": False,
+                           "verification_failure": exc.failure_kind, "http_status": exc.http_status,
+                           "status": "not_started", "safe_to_retry": exc.retryable})
     except PermissionError as exc:
         return json.dumps({"error": str(exc), "authorization_required": True})
     timeout = _TOOL_TIMEOUTS.get(tool_name, 300)
@@ -156,6 +171,14 @@ def _handle_boltzmann_submit_inner(**kwargs):
     missing = []
     if not job_name:
         missing.append("job_name")
+    if isinstance(job_name, str) and job_name in _RETIRED_JOB_NAMES:
+        return json.dumps({
+            "error": f"The Boltzmann tool `{job_name}` has been permanently removed and cannot be submitted.",
+            "removed_tool": True,
+            "job_name": job_name,
+            "status": "not_started",
+            "submitted": False,
+        })
     if not experiment_data:
         missing.append("experiment_data")
     if missing:
@@ -174,13 +197,6 @@ def _handle_boltzmann_submit_inner(**kwargs):
 
     if not experiment_name:
         experiment_name = _generated_experiment_name(job_name, experiment_data)
-
-    if job_name in _RETIRED_JOB_NAMES:
-        return json.dumps({
-            "error": f"The Boltzmann tool `{job_name}` has been permanently removed and cannot be submitted.",
-            "removed_tool": True,
-            "job_name": job_name,
-        })
 
     if job_name == "Enzyme_RFD3" and isinstance(experiment_data, dict):
         from .enzyme_validation import prepare_rfd3_payload

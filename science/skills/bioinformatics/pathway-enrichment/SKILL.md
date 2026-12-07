@@ -33,6 +33,10 @@ Use when the request needs the capability above. Apply the relevant steps to the
 
 ## Prerequisites
 
+The managed g:Profiler MCP supports hosted over-representation analysis for approved public human gene lists. Find `enrich_human_gene_set` in the enabled tools and inspect its schema. Use it with the tested background when supplied, then report the returned database release, background, and adjusted p-values. It uses g:SCS at 0.05 for Gene Ontology and Reactome. For ranked GSEA, other organisms, or offline input, use the applicable local workflow below.
+
+### Local analysis
+
 - An approved isolated Linux scientific Python environment (Python 3.12 was used for the original validation). Resolve and verify its interpreter on this machine; no environment or dependency is installed by this skill.
 - Reference dependency versions (check availability and compatibility before execution): `gseapy==1.3.1`, `gprofiler-official==1.0.0`, `numpy==2.5.3`, `pandas==2.3.3`.
 - Optional prerequisites: Network for remote Enrichr or g:Profiler queries; local GMT files support offline workflows
@@ -74,3 +78,9 @@ Choose an actual helper from the list below; the placeholder is not a command to
 Check exit status and scientific payload, not just whether a command ran. Verify shapes, units, record counts and identities, numerical tolerances, and output artifacts as applicable. Report methods, versions, assumptions, and unresolved limitations. Successful local tests do not establish live-service availability or scientific validity for a new dataset.
 
 Detailed workflow: `references/upstream-workflow.md`. Upstream notices and revision are in `LICENSE.upstream.md` and `provenance.json`.
+
+Document the measured or eligible gene background. Check identifier mapping and pathway database release and keep multiple-test correction scoped to the tested family.
+
+## Additional upstream references
+
+- [ToolUniverse gene-enrichment](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-gene-enrichment/SKILL.md)

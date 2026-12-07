@@ -1,6 +1,6 @@
 # Local CLI Reference
 
-All bundled commands use only the Python standard library. They:
+The audit and scaffold commands use only the Python standard library. They:
 
 - accept explicit UTF-8 JSON, CSV, or Markdown files;
 - reject symbolic-link inputs;
@@ -24,6 +24,12 @@ python3 scripts/scaffold_manuscript.py \
 
 The output directory must not exist. The command never overwrites files. Generated
 documents are explicitly incomplete and not submission-ready.
+
+## Export Markdown, LaTeX, and PDF
+
+`export_manuscript.py` uses local Pandoc and Tectonic for a completed draft.
+See [the full-paper workflow](manuscript_export.md) for input format, figures,
+official style selection and renderer setup.
 
 ## Manifest validation
 

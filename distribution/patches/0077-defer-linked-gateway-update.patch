@@ -1,0 +1,50 @@
+--- a/hermes_cli/gateway_runtime.py
++++ b/hermes_cli/gateway_runtime.py
+@@ -401,8 +401,10 @@
+     if observed.endpoint is not None and os.getenv("AGSCI_RUNTIME_GENERATION"):
+         from science_layer.gateway_generation import reconcile
+ 
+         control = control_home_for(home, observed.endpoint)
+-        if verdict := reconcile(home, control, timeout=min(2.0, remaining(deadline))):
+-            return GatewayDiscovery(verdict[0], reason_code=verdict[1], detail=verdict[2])
++        if verdict := reconcile(home, control, deadline=deadline):
++            state, reason, detail = verdict
++            return GatewayDiscovery(state, observed.endpoint if state == "ready" else None,
++                                    reason_code=reason, detail=detail)
+     if observed.state != "incompatible" or observed.reason_code != "runtime_protocol":
+         return observed
+--- a/hermes_cli/gateway_client.py
++++ b/hermes_cli/gateway_client.py
+@@ -8,6 +8,7 @@
+ import json
+ import os
+ from pathlib import Path
++import sys
+ import time
+ 
+ # The owner's protocol name; session_contract is dependency-free (no config/plugins load).
+@@ -356,6 +357,8 @@
+             detail = f" ({detail})" if detail else ""
+             raise GatewayUnavailableError(f"Gateway {result.state}: {result.reason_code or 'not_ready'}{detail}",
+                                           result.state, result.reason_code)
++        if result.reason_code == "sci_update_pending" and result.detail:
++            print(result.detail, file=sys.stderr, flush=True)
+         endpoint = result.endpoint
+         try:
+             policy: dict = {"refuse_restart_wait": True} if _REFUSE_RESTART_WAIT.get() else {}
+--- a/hermes_cli/gateway_runtime_start.py
++++ b/hermes_cli/gateway_runtime_start.py
+@@ -81,6 +81,13 @@
+         env.pop(key, None)
++    if os.environ.get("AGSCI_LINKED_CHECKOUT"):
++        from science_layer.gateway_generation import published_generation
++
++        # The child imports from disk. A surviving viewer may still carry the
++        # fingerprint it started with, even after the linked build was refreshed.
++        if generation := published_generation(root):
++            env["AGSCI_RUNTIME_GENERATION"] = generation
+     remaining(deadline)
+     logs = home / "logs"
+     logs.mkdir(parents=True, exist_ok=True)
+     if sys.platform == "darwin":  # LAN access must outlive the app that asked for the gateway
+         if job := start_gateway_job(command, env=env, cwd=root, log_path=logs / "gateway-stdio.log",

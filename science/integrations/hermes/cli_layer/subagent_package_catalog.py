@@ -9,11 +9,14 @@ from science_layer.subagent_package_schema import validate
 from science_layer.subagent_package_io import relative
 
 CATALOG = Path(__file__).resolve().parents[1] / 'plugins/boltzmann/specialists/catalog'
+_BUNDLED_CATALOG = CATALOG
 SNAPSHOT = Path(__file__).parent / 'data' / 'subagent_catalog.json'
 
 
 def catalog():
-    if CATALOG.is_dir():
+    # Use the sealed release snapshot for bundled packages. Executing packaged
+    # helper scripts may create bytecode beside the reference copy; it is not release input.
+    if CATALOG != _BUNDLED_CATALOG and CATALOG.is_dir():
         rows = {}
         for folder in sorted(CATALOG.iterdir()):
             if folder.is_dir() and (folder / 'manifest.yaml').is_file():
@@ -65,6 +68,12 @@ def package(package_id, *, rows=None):
         if manifest != row['manifest'] or digest != row['digest']:
             raise ValueError('Embedded catalog metadata/integrity mismatch.')
         yield root
+
+
+def install(package_id, owner, cli, ui, *, name=None):
+    from science_layer.subagent_package_install import install as install_reviewed
+    with package(package_id) as root:
+        return install_reviewed(root, owner, cli, ui, name=name, source='catalog:' + package_id)
 
 
 def updates(ui):

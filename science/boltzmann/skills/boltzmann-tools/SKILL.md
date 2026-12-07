@@ -71,6 +71,12 @@ Each request field declares its input kind: inline `value`, uploaded `file`,
 to decide whether an upload is needed. Missing extra file rules or limits do not
 make a documented request unavailable.
 
+When a user needs scientific-method details, upstream model modes, or native file-format guidance, search and open the GitHub repository linked by that tool, including its README and relevant docs/source. Keep upstream findings separate from this platform contract: exact job names, accepted `experiment_data` fields and platform limits in these reference files govern submissions. Do not copy upstream CLI flags into a request unless the wrapper exposes them.
+
+For Mol-1, OpenDDE, PathFold, Protenix v1, ANARCI, AbFlow, DiffAb, BindCraft2 and RFD4-Proteina, read the matching module and `references/upstream-tools-guide.md`. For a declared array of
+uploaded files, upload each file under the same input field and use the
+returned references in the documented order.
+
 For BoltChem feature descriptions and result interpretation, read
 `references/boltchem-product-guide.md`. It covers Create Dataset, IC50,
 Binding Affinity Energy, Molecular Docking and FEP. Product navigation paths

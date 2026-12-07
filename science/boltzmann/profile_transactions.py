@@ -1,13 +1,23 @@
 """Recoverable publication of reviewed profile settings and their credentials."""
 from hashlib import sha256
 from pathlib import Path
-import json,os,uuid
+import json,re,uuid
 from .host import get_home,mkdir_private,storage_lock,atomic_json_write,atomic_write_bytes
 
 _ALLOWED={'config.yaml','SOUL.md','.env','plugin-data/agent-plugin-boltzmann-07d90381/state.json'}
 _LIMIT=16*1024*1024
 
 def digest(data):return sha256(data).hexdigest() if data is not None else None
+
+def credential_update(data, secrets):
+    lines = (data or b'').decode('utf-8').splitlines()
+    for name, value in secrets.items():
+        if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name) or not isinstance(value, str):
+            raise ValueError('Invalid credential slot.')
+        assignment = re.compile(rf'^\s*(?:export\s+)?{re.escape(name)}\s*=')
+        lines = [line for line in lines if not assignment.match(line)]
+        lines.append(f'{name}={json.dumps(value)}')
+    return ('\n'.join(lines) + '\n').encode()
 
 def read(path):
     if path.is_symlink():raise ValueError('Profile update files cannot be symbolic links.')

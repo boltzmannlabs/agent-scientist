@@ -21,6 +21,9 @@ def render_questions(self):
     if not state:
         return []
     questions_list = state.get("questions") or []
+    if len(questions_list) == 1 and isinstance(questions_list[0].get('table'), dict):
+        from .question_table import render_table
+        return render_table(self, questions_list[0]['table'])
     answers = state.get("answers") or {}
     answer_meta = state.get("answer_meta") or {}
     active = state.get("active", 0)
