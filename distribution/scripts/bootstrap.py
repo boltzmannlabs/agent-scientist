@@ -22,16 +22,24 @@ def git(reference, *args):
     return subprocess.check_output(['git', '-C', str(reference), *args], text=True).strip()
 
 
+def _longpaths():
+    """Windows' default path limit breaks the upstream documentation trees.
+
+    ``git clone -c`` does NOT persist the setting into the new repository, so
+    every file-creating git call below carries it explicitly as well."""
+    return ['-c', 'core.longpaths=true']
+
+
 def verify_pins(lock, reference, *, shallow=False):
     for pin in lock['versions'].values():
         if pin.get('kind', 'release') == 'commit':
-            subprocess.run(['git', '-C', str(reference), 'fetch', *(['--depth=1'] if shallow else []),
+            subprocess.run(['git', '-C', str(reference), *_longpaths(), 'fetch', *(['--depth=1'] if shallow else []),
                             'origin', pin['commit']], check=True)
             resolved = git(reference, 'rev-parse', 'FETCH_HEAD^{commit}')
             if resolved != pin['commit']:
                 raise ValueError('Fetched source does not match the locked commit; reference publication refused.')
             continue
-        subprocess.run(['git', '-C', str(reference), 'fetch', *(['--depth=1'] if shallow else []),
+        subprocess.run(['git', '-C', str(reference), *_longpaths(), 'fetch', *(['--depth=1'] if shallow else []),
                         'origin', 'tag', pin['release']], check=True)
         resolved = git(reference, 'rev-parse', pin['release']+'^{commit}')
         if resolved != pin['commit']:
@@ -75,17 +83,14 @@ def prepare_reference(lock, reference):
             subprocess.run(['git', 'init', str(clone)], check=True)
             subprocess.run(['git', '-C', str(clone), 'remote', 'add', 'origin', lock['repository']], check=True)
         else:
-            # core.longpaths is stored in the clone's config, so later fetches and the
-            # checkout inherit it: Windows' default path limit breaks deep upstream trees.
-            subprocess.run(['git', '-c', 'core.longpaths=true', 'clone', '--filter=blob:none',
+            subprocess.run(['git', *_longpaths(), 'clone', '--filter=blob:none',
                             '--no-checkout', '--depth=1',
                             '--branch', versions[selected]['release'],
                             lock['repository'], str(clone)], check=True)
         subprocess.run(['git', '-C', str(clone), 'remote', 'set-url', '--push', 'origin', 'DISABLED'], check=True)
-        if versions[selected].get('kind', 'release') == 'commit':
-            subprocess.run(['git', '-C', str(clone), 'config', 'core.longpaths', 'true'], check=True)
+        subprocess.run(['git', '-C', str(clone), 'config', 'core.longpaths', 'true'], check=True)
         verify_pins(lock, clone, shallow=True)
-        subprocess.run(['git', '-C', str(clone), 'checkout', '--detach', versions[selected]['commit']], check=True)
+        subprocess.run(['git', '-C', str(clone), *_longpaths(), 'checkout', '--detach', versions[selected]['commit']], check=True)
         if git(clone, 'status', '--porcelain'):
             raise ValueError('New upstream reference is not clean; publication refused.')
         if reference.exists():
