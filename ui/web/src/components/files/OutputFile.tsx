@@ -134,11 +134,44 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
       <div className="relative min-h-0 flex-1 overflow-auto">
         <FilePreview file={file} scope={scope} />
       </div>
-      <DialogFooter className="shrink-0 border-t border-midground/15">
-        <Button type="button" onClick={() => void download()} disabled={busy}>
+        <DialogFooter className="shrink-0 border-t border-midground/15">
+        {/* <Button type="button" onClick={() => void download()} disabled={busy}>
           <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
-        </Button>
+        </Button> */}
       </DialogFooter>
     </DialogContent></Dialog>}
+  </span>;
+}
+
+export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference; scope: OutputFileScope, Opens: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function download() {
+    setBusy(true); setError('');
+    try { await downloadOutputFile(file, scope); } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  useEffect(() => {
+    if (Opens) {
+      setOpen(true);
+    }
+  }, [Opens]);
+  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
+    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
+    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col">
+      <DialogHeader className="shrink-0"><DialogTitle>{file.name}</DialogTitle><DialogDescription>{file.path}</DialogDescription></DialogHeader>
+      <div className="relative min-h-0 flex-1 overflow-auto">
+        <FilePreview file={file} scope={scope} />
+      </div>
+    <DialogFooter className="shrink-0 border-t border-midground/15">
+        {error && <span role="alert" className="text-destructive">{error}</span>}
+        {/* <Button type="button" onClick={() => void download()} disabled={busy}>
+          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
+        </Button> */}
+      </DialogFooter>
+    </DialogContent>
+    </Dialog>}
   </span>;
 }

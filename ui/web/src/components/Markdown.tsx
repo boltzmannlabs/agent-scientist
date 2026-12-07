@@ -1,7 +1,11 @@
 import { useMemo, type ReactNode } from "react";
+import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import { StructureLink } from '@/components/structure/StructurePreview';
 import { structureSourceFromLink } from '@/lib/structure-source';
+import { OutviewFile } from '@/components/files/OutputFile';
+import { outputFileReference, outputFilesLink, type OutputFileScope } from '@/lib/output-files';
+import { useProfileScope } from '@/contexts/useProfileScope';
 
 /**
  * Lightweight markdown renderer for LLM output.
@@ -21,6 +25,12 @@ export function Markdown({
   highlightTerms?: string[];
   streaming?: boolean;
 }) {
+  const { profile, currentProfile } = useProfileScope();
+  const search = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const scope: OutputFileScope = {
+    profile: profile || currentProfile,
+    sessionId: search.get('session_id') || search.get('resume') || undefined,
+  };
   const blocks = useMemo(() => parseBlocks(content), [content]);
   const caret = streaming ? <StreamingCaret /> : null;
 
@@ -31,6 +41,7 @@ export function Markdown({
           key={i}
           block={block}
           highlightTerms={highlightTerms}
+          scope={scope}
           caret={caret && i === blocks.length - 1 ? caret : null}
         />
       ))}
@@ -184,17 +195,19 @@ function parseBlocks(text: string): BlockNode[] {
 function Block({
   block,
   highlightTerms,
+  scope,
   caret,
 }: {
   block: BlockNode;
   highlightTerms?: string[];
+  scope: OutputFileScope;
   caret?: ReactNode;
 }) {
   switch (block.type) {
     case 'table':
       return <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px] tabular-nums">
-        <thead><tr>{block.headers.map((cell, index) => <th key={index} className="border-b border-[var(--boltz-border)] px-2.5 py-2 text-left font-mono text-[11px] font-medium text-[var(--boltz-text-muted)]"><InlineContent text={cell} highlightTerms={highlightTerms} /></th>)}</tr></thead>
-        <tbody>{block.rows.map((row, index) => <tr key={index}>{block.headers.map((_, column) => <td key={column} className="border-b border-[var(--boltz-border)] px-2.5 py-2.5 align-top text-[var(--boltz-text)]"><InlineContent text={row[column] || ''} highlightTerms={highlightTerms} /></td>)}</tr>)}</tbody>
+        <thead><tr>{block.headers.map((cell, index) => <th key={index} className="border-b border-[var(--boltz-border)] px-2.5 py-2 text-left font-mono text-[11px] font-medium text-[var(--boltz-text-muted)]"><InlineContent text={cell} highlightTerms={highlightTerms} scope={scope} /></th>)}</tr></thead>
+        <tbody>{block.rows.map((row, index) => <tr key={index}>{block.headers.map((_, column) => <td key={column} className="border-b border-[var(--boltz-border)] px-2.5 py-2.5 align-top text-[var(--boltz-text)]"><InlineContent text={row[column] || ''} highlightTerms={highlightTerms} scope={scope} /></td>)}</tr>)}</tbody>
       </table>{caret}</div>;
     case "code":
       return (
@@ -216,7 +229,7 @@ function Block({
       };
       return (
         <Tag className={sizes[Tag]}>
-          <InlineContent text={block.content} highlightTerms={highlightTerms} />
+          <InlineContent text={block.content} highlightTerms={highlightTerms} scope={scope} />
           {caret}
         </Tag>
       );
@@ -239,7 +252,7 @@ function Block({
         >
           {block.items.map((item, i) => (
             <li key={i}>
-              <InlineContent text={item} highlightTerms={highlightTerms} />
+              <InlineContent text={item} highlightTerms={highlightTerms} scope={scope} />
               {i === last ? caret : null}
             </li>
           ))}
@@ -250,7 +263,7 @@ function Block({
     case "paragraph":
       return (
         <p>
-          <InlineContent text={block.content} highlightTerms={highlightTerms} />
+          <InlineContent text={block.content} highlightTerms={highlightTerms} scope={scope} />
           {caret}
         </p>
       );
@@ -315,9 +328,11 @@ function parseInline(text: string): InlineNode[] {
 function InlineContent({
   text,
   highlightTerms,
+  scope,
 }: {
   text: string;
   highlightTerms?: string[];
+  scope: OutputFileScope;
 }) {
   const nodes = useMemo(() => parseInline(text), [text]);
 
@@ -334,6 +349,18 @@ function InlineContent({
               />
             );
           case "code":
+            {
+              const isAbsoluteFilePath = /^(?:\/|[a-z]:[\\/]|file:|sandbox:)/i.test(node.content) && /\.[^/\\]+$/.test(node.content);
+              const outputFile = isAbsoluteFilePath ? outputFileReference(node.content) : null;
+              if (outputFile) {
+                return (
+                  <span key={i} className="inline-flex items-center gap-2">
+                    <OutviewFile file={outputFile} scope={scope} Opens={false} />
+                    <Link to={outputFilesLink(outputFile, scope)} className="text-[11px] text-[var(--boltz-text-secondary)] underline">Show in Files</Link>
+                  </span>
+                );
+              }
+            }
             return (
               <code
                 key={i}

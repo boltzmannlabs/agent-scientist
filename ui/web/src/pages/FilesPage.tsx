@@ -78,6 +78,7 @@ export default function FilesPage() {
   const { profile, currentProfile } = useProfileScope();
   const owningProfile = profile || currentProfile;
   const sessionId = params.get('session_id') || undefined;
+  const scope = { profile: owningProfile, sessionId };
   const linkedPath = params.get('path') || undefined;
   const selectedFile = params.get('file');
   const selectedName = selectedFile && !selectedFile.startsWith('/') && !/^[a-z]:/i.test(selectedFile)
@@ -259,7 +260,7 @@ export default function FilesPage() {
   const downloadFile = async (entry: ManagedFileEntry) => {
     if (entry.is_directory) return;
     try {
-      await downloadOutputFile(entry, { profile: owningProfile, sessionId });
+      await downloadOutputFile(entry, scope);
     } catch (e) {
       showToast(`Download failed: ${errorMessage(e)}`, "error");
     }
@@ -434,7 +435,7 @@ export default function FilesPage() {
                     <FileIcon className="h-4 w-4 shrink-0 text-text-tertiary" />
                   )}
                   <span className="truncate">{entry.name}</span>
-                </button> : <OutputFile file={entry} scope={{ profile: owningProfile, sessionId }} />}
+                </button> : <OutputFile file={entry} scope={scope} />}
                 <span className="text-xs tabular-nums text-text-secondary">{formatBytes(entry.size)}</span>
                 <span className="truncate text-xs text-text-secondary">
                   {entry.mtime > 0 && Number.isFinite(entry.mtime) ? DATE_FORMAT.format(entry.mtime * 1000) : "-"}
@@ -461,7 +462,7 @@ export default function FilesPage() {
                       <Download />
                     </Button>
                   )}
-                  {!entry.is_directory && structureFormat(entry.name) && <StructureButton source={{ name: entry.name, path: entry.path, profile: owningProfile, sessionId }} label="3D" />}
+                  {!entry.is_directory && structureFormat(entry.name) && <StructureButton source={{ name: entry.name, path: entry.path, ...scope }} label="3D" />}
                   <Button
                     ghost
                     size="icon"
