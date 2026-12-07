@@ -14,6 +14,7 @@ import uuid
 from install import install, plan
 
 ROOT = Path(__file__).resolve().parents[2]
+SETUP_REQUIRED = 3  # science_layer.install_status
 SOURCE_DIRS = ('bin', 'distribution', 'science', 'tests', 'ui')
 SOURCE_FILES = ('README.md', 'LICENSE', 'pyproject.toml', 'install-prototype.sh',
                 'install-prototype.ps1', 'install-agsci.sh', 'install-agsci.ps1')
@@ -80,7 +81,7 @@ def install_agsci(home, public_bin, surface):
             raise ValueError(f"Agent Scientist is already installed with the {current.get('surface')} surface.")
         subprocess.run([sys.executable, '-I', str(shim), '--help'], check=True, stdout=subprocess.DEVNULL)
         print(f'Agent Scientist is already installed. Launch with {public}.')
-        return
+        return shim
     owner = checked_path(home / '.agsci-install')
     ownership = 'Agent Scientist managed installation\n'
     if owner.exists():
@@ -100,6 +101,7 @@ def install_agsci(home, public_bin, surface):
     stage_source(destination)
     journal = install(release_steps(release, version, surface), release / 'evidence/installation')
     publish_release(home, public, release, version, surface, journal)
+    return shim
 
 
 def release_steps(release, version, surface):
@@ -116,6 +118,9 @@ def publish_release(home, public, release, version, surface, journal):
     atomic_write(release / '.agsci-release.json', json.dumps({'runtime': version, 'surface': surface}) + '\n')
     entry = release / 'distribution/distribution/scripts/launch.py'
     subprocess.run([sys.executable, str(entry), '--help'], check=True, stdout=subprocess.DEVNULL)
+    print('Setting up ToolUniverse, PubMed, ClinicalTrials.gov, Open Targets, and g:Profiler.', flush=True)
+    subprocess.run([sys.executable, str(entry), '-p', 'main', '--run-module',
+                    'plugins.boltzmann.default_mcps'], check=True)
     public.parent.mkdir(parents=True, exist_ok=True)
     shim.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     atomic_write(shim, (ROOT / 'distribution/scripts/agsci_dispatch.py').read_text(encoding='utf-8'))
@@ -133,10 +138,38 @@ def publish_release(home, public, release, version, surface, journal):
     print(f'Home: {home}\nInstallation record: {journal}')
 
 
+def offer_quick_setup(shim, *, non_interactive):
+    retry = 'Run agsci setup --quick when you are ready.'
+    if non_interactive or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        print(retry)
+        return
+
+    # Use the published dispatcher directly, before PATH registration in PowerShell.
+    launcher = [sys.executable, '-I', str(shim), '-p', 'main']
+    try:
+        status = subprocess.run(
+            [*launcher, '--run-module', 'science_layer.install_status'], check=False,
+        ).returncode
+        if status == 0:
+            return
+        if status != SETUP_REQUIRED:
+            print(f'Could not check model setup (exit {status}). {retry}')
+            return
+        result = subprocess.run([*launcher, 'setup', '--quick'], check=False)
+        if result.returncode:
+            print(f'Quick Setup ended with exit {result.returncode}. {retry}')
+    except KeyboardInterrupt:
+        print(f'\nQuick Setup interrupted. {retry}')
+    except OSError as error:
+        print(f'Could not open Quick Setup. {error} {retry}')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--surface', choices=('cli', 'web', 'desktop'), default='web')
     parser.add_argument('--plan', action='store_true', help='Show the installation paths without writing.')
+    parser.add_argument('--non-interactive', '--no-setup', action='store_true',
+                        help='Install without opening Quick Setup.')
     args = parser.parse_args(argv)
     home = Path.home() / '.agentsci'
     public_bin = home / 'bin' if os.name == 'nt' else Path.home() / '.local/bin'
@@ -149,9 +182,10 @@ def main(argv=None):
     if not shutil.which('git'):
         parser.error('Git is required to install the pinned Hermes runtime.')
     try:
-        install_agsci(home, public_bin, args.surface)
+        shim = install_agsci(home, public_bin, args.surface)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f'Agent Scientist installation stopped. {error}\n')
+    offer_quick_setup(shim, non_interactive=args.non_interactive)
     return 0
 
 

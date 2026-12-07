@@ -2,9 +2,10 @@
   "name": "Agent Scientist",
   "publisher": "Boltzmann Labs",
   "prototype": true,
-  "launcher": "sci-prototype",
+  "launcher": "sci",
+  "home_dir": ".sci",
   "default_profile": "main",
-  "data_policy": "prototype-only",
+  "data_policy": "managed-home",
   "gateway": "https://sciagent.boltzmann.co.in/v1",
   "data_generation": "application-v4"
 }

@@ -95,5 +95,35 @@ The native desktop frontend is generated output. SCI presentation overlays and p
 | 0071 Dashboard listener options | Allow a distribution to brand its dashboard and bind the next free port while leaving the primary host record in place. | Dashboard starts with busy ports and an existing dashboard owner | Native standalone dashboard options cover branding and port selection |
 | 0072 Terminal waiting queue | Use submission IDs to keep foreground prompts out of the queue view while the gateway claims them. The dock also excludes turns already adopted from the gateway. | An ordinary prompt shows no queue. A second prompt with identical text remains visible while waiting. | Terminal queue views distinguish waiting prompts from the active turn |
 | 0073 CLI exit resume commands | Let a distribution provide copyable resume commands in the native exit summary. SCI supplies the managed launcher and owning profile. | Main and named profile resume commands resolve to the saved chat | Native exit summary accepts distribution launcher commands |
+| 0074 NVIDIA Kimi K3.1 Pro | Add the exact model to NVIDIA NIM's fallback picker and declare native images, tools, context and reasoning in its provider profile. | Controlled OpenAI-compatible image request and SSE response | NVIDIA profile declares the same model capabilities and wire options |
 
 Confirm that installed agsci includes patches 0064, 0069, and 0070, then verify that a queued model switch takes effect after the turn ends and the idle footer immediately shows the confirmed model.
+
+`0075-code-output-artifact-provenance.patch` preserves explicitly declared
+`files_modified` from a code cell's JSON output before stdout clipping. SCI verifies
+those exact local files in the owning assignment before allowing a downstream handoff.
+It does not scan a workspace for guessed outputs or grant arbitrary filesystem access.
+
+`0076-linked-gateway-generation.patch` checks the SCI build generation at gateway attachment.
+`0077-defer-linked-gateway-update.patch` allows the client to attach to a verified
+compatible gateway while reporting a pending update. Fresh gateway processes use
+the latest published generation when they start.
+
+`0078-oauth-terminal-input-ownership.patch` lets SCI supply a cancellable OAuth
+paste prompt. Browser approval or cancellation releases terminal input before
+SCI opens the tool selection menu.
+
+`0079-read-only-toolset-inventory.patch` lets the inventory use Hermes' platform
+toolset resolver with already registered plugin metadata. The capability picker
+can show effective toolsets without starting plugin discovery.
+
+`0080-chat-completions-input-budget.patch` makes the assembled request's input
+budget a hard limit for chat completions. The existing preflight compressor can
+run before any over-budget request, including after a model switch or compaction.
+If the request still cannot fit, preflight ends the turn before sending it.
+
+`0081-files-tab-file-search.patch` resolves a Files-tab path that points at a
+file to its directory with the file highlighted, instead of answering "Path is
+not a directory", and adds a bounded filename search endpoint
+(`/api/files/search`) that finds files and folders by name under the current
+managed directory. Sensitive paths and symlinks are never followed or returned.
