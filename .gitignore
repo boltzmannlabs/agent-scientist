@@ -39,3 +39,7 @@ ui/scripts/build/*
 !ui/scripts/build/web.mjs
 !ui/scripts/build/frontend-common.mjs
 !ui/scripts/build/freshness.mjs
+
+# Local session worktrees and Claude settings
+.claude/worktrees/
+.claude/settings.json
