@@ -406,11 +406,16 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
                 self._console_print('`sci update` updates a managed ~/.sci installation; this session is not one.')
                 buf.reset(append_to_history=True)
                 return True
+            from pathlib import Path as _Path2
+            if (_Path2.home()/'.sci'/'runtime'/'checkout.json').exists():
+                self._console_print('This installation runs a development checkout: update it with git pull in the checkout; sci update does not apply.')
+                buf.reset(append_to_history=True);return True
             home=str(get_hermes_home())
             (_Path(home)/'sci-update-request.json').write_text(_json.dumps(
                 {'home':home,'view':'main','update':True}),encoding='utf-8')
-            self._console_print('Updating from source. Agent Scientist will close and relaunch when the update finishes.')
-            self._detach_on_exit=True
+            self._console_print('Updating from source. Agent Scientist will close now and relaunch when the update finishes.')
+            try:self._app.exit()
+            except Exception:pass
             buf.reset(append_to_history=True)
             return True
         if name in {'/side', '/sides', '/btw'}:
@@ -583,10 +588,14 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
             if not (_Path.home()/'.sci'/'.sci-install').is_file():
                 self._console_print('`sci update` updates a managed ~/.sci installation; this session is not one.')
                 return True
+            from pathlib import Path as _Path2
+            if (_Path2.home()/'.sci'/'runtime'/'checkout.json').exists():
+                self._console_print('This installation runs a development checkout: update it with git pull in the checkout; sci update does not apply.')
+                return True
             home=str(get_hermes_home())
             (_Path(home)/'sci-update-request.json').write_text(_json.dumps(
                 {'home':home,'view':'main','update':True}),encoding='utf-8')
-            self._console_print('Updating from source. Agent Scientist will close and relaunch when the update finishes.')
+            print('Updating from source. Agent Scientist will close now and relaunch when the update finishes.')
             self._detach_on_exit=True
             return False
         if name in {'/side', '/sides'}:
