@@ -300,6 +300,7 @@ export default function SessionsPage() {
   }, [requestedSession]);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+  const searchRequestRef = useRef(0);
   const sessionsRequestRef = useRef(0);
   const newestSeenRef = useRef<string | null>(null);
   const pageRef = useRef(page);
@@ -328,6 +329,15 @@ export default function SessionsPage() {
         if (!silent) setLoading(false);
       });
   }, []);
+
+  const clearSearch = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    searchRequestRef.current += 1;
+    setSearch("");
+    setSearchResults(null);
+    setSearching(false);
+    loadSessions(pageRef.current);
+  }, [loadSessions]);
 
   useEffect(() => {
     pageRef.current = page;
@@ -369,12 +379,11 @@ export default function SessionsPage() {
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
+    const requestId = ++searchRequestRef.current;
 
     if (!search.trim()) {
-      debounceRef.current = setTimeout(() => {
-        setSearchResults(null);
-        setSearching(false);
-      }, 0);
+      setSearchResults(null);
+      setSearching(false);
       return;
     }
 
@@ -383,9 +392,17 @@ export default function SessionsPage() {
       setSearchResults(null);
       api
         .searchSessions(search.trim())
-        .then((resp) => setSearchResults(resp.results))
-        .catch(() => setSearchResults(null))
-        .finally(() => setSearching(false));
+        .then((resp) => {
+          if (requestId === searchRequestRef.current) {
+            setSearchResults(resp.results);
+          }
+        })
+        .catch(() => {
+          if (requestId === searchRequestRef.current) setSearchResults(null);
+        })
+        .finally(() => {
+          if (requestId === searchRequestRef.current) setSearching(false);
+        });
     }, 300);
 
     return () => {
@@ -514,7 +531,9 @@ export default function SessionsPage() {
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <FlaskConical className="h-8 w-8 mb-3 opacity-40" />
           <p className="text-sm font-medium">
-            {search ? t.sessions.noMatch : t.sessions.noSessions}
+            {search ? t.sessions.noMatch : t.sessions.noSessions} <button  onClick={clearSearch} style={{textDecoration: 'underline',cursor: 'pointer'}} className="text-primary hover:underline">
+              clear
+            </button>
           </p>
           {!search && (
             <p className="text-xs mt-1 text-text-tertiary">
@@ -572,12 +591,13 @@ export default function SessionsPage() {
                     {search && (
                       <Button
                         ghost
-                        size="xs"
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setSearch("")}
-                        aria-label={t.common.clear}
+                        size="icon"
+                        className="absolute right-1.5 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                        onClick={clearSearch}
+                        aria-label="Clear search"
+                        title="Clear search"
                       >
-                        <X />
+                        <X className="h-3.5 w-3.5" />
                       </Button>
                     )}
                   </div>
