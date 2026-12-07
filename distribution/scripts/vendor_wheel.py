@@ -39,8 +39,8 @@ def formulation_wheel(vendor: Path, cache: Path):
             member.write_bytes(source_bytes)
             patched=patch.read_bytes().replace(b'\r\n',b'\n');normalized=scratch/'normalized.patch'
             normalized.write_bytes(patched)
-            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--check',str(normalized.resolve())],cwd=scratch,check=True)
-            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace',str(normalized.resolve())],cwd=scratch,check=True)
+            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn','--check',str(normalized.resolve())],cwd=scratch,check=True)
+            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(normalized.resolve())],cwd=scratch,check=True)
             updated=member.read_bytes();compile(updated,'agri_tool/storage.py','exec')
             old_prefix='sci_agriformulations-'+manifest['version']+'.dist-info/'
             new_prefix='sci_agriformulations-'+identity['version']+'.dist-info/'
