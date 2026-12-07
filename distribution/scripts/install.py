@@ -65,6 +65,12 @@ def save_journal(path, data):
 def _streaming_run(command, *, cwd, stdout, stderr, env):
     """Run one installation step with its output live: every line prints to the
     terminal as it happens and is teed into the step's evidence log file."""
+    # The installer's own stdout may be a cp1252 pipe (Windows); build output is
+    # UTF-8. Reconfigure so printing can never crash the step mid-build.
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except (AttributeError, OSError):
+        pass
     process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
                                env=env, encoding='utf-8', errors='replace', bufsize=1)
     try:
