@@ -60,8 +60,10 @@ def apply(build):
             if applied[patch.name]['sha256']!=digest:
                 raise ValueError('Applied patch changed; assemble a fresh build: '+patch.name)
             continue
-        subprocess.run(['git','apply','--check',str(source)],cwd=build,check=True)
-        subprocess.run(['git','apply',str(source)],cwd=build,check=True)
+        # --ignore-whitespace keeps CRLF checkouts on Windows applicable; autocrlf off
+        # for this invocation so the applied result matches the locked LF context.
+        subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--check',str(source)],cwd=build,check=True)
+        subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace',str(source)],cwd=build,check=True)
         records.append({'patch':patch.name,'sha256':digest,'source':str(source.relative_to(ROOT))})
     manifest.write_text(json.dumps(records,indent=2)+'\n')
 if __name__=='__main__':

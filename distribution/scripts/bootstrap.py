@@ -72,8 +72,11 @@ def prepare_reference(lock, reference):
             raise ValueError('Reference origin differs from the approved lock; nothing changed.')
         subprocess.run(['git', '-C', str(reference), 'remote', 'set-url', '--push', 'origin', 'DISABLED'], check=True)
         # Deep upstream doc trees exceed Windows' default path limit; make sure a reference
-        # cloned by an older installer can still check out new pins on such hosts.
+        # cloned by an older installer can still check out new pins on such hosts, and keep
+        # its line endings patch-compatible.
         subprocess.run(['git', '-C', str(reference), 'config', 'core.longpaths', 'true'], check=True)
+        subprocess.run(['git', '-C', str(reference), 'config', 'core.autocrlf', 'false'], check=True)
+        subprocess.run(['git', '-C', str(reference), 'config', 'core.eol', 'lf'], check=True)
         verify_pins(lock, reference)
         return reference
     reference.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +91,11 @@ def prepare_reference(lock, reference):
                             '--branch', versions[selected]['release'],
                             lock['repository'], str(clone)], check=True)
         subprocess.run(['git', '-C', str(clone), 'remote', 'set-url', '--push', 'origin', 'DISABLED'], check=True)
+        # LF line endings in the reference worktree: Windows' default autocrlf would check
+        # the source out with CRLF and every patch would fail its context match.
         subprocess.run(['git', '-C', str(clone), 'config', 'core.longpaths', 'true'], check=True)
+        subprocess.run(['git', '-C', str(clone), 'config', 'core.autocrlf', 'false'], check=True)
+        subprocess.run(['git', '-C', str(clone), 'config', 'core.eol', 'lf'], check=True)
         verify_pins(lock, clone, shallow=True)
         subprocess.run(['git', '-C', str(clone), *_longpaths(), 'checkout', '--detach', versions[selected]['commit']], check=True)
         if git(clone, 'status', '--porcelain'):

@@ -783,10 +783,19 @@ class LegacyArchive:
         else:
             if present:
                 if self._created_by_installer(home):
-                    try:
-                        remove_tree(home)
-                    except OSError as error:
-                        problems.append(f'Could not remove the incomplete installation {home}: {error}')
+                    # Windows antivirus briefly locks freshly written .git pack files,
+                    # so a removal that fails is retried before giving up.
+                    last_error: OSError | None = None
+                    for _attempt in range(3):
+                        try:
+                            remove_tree(home)
+                            last_error = None
+                            break
+                        except OSError as remove_error:
+                            last_error = remove_error
+                            time.sleep(2)
+                    if last_error is not None:
+                        problems.append(f'Could not remove the incomplete installation {home}: {last_error}')
                 else:
                     problems.append(f'{home} was not removed because it does not carry the installer marker.')
             if not home.exists():
