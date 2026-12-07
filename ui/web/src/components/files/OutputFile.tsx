@@ -2,15 +2,13 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Download, FileIcon, FolderOpen } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sci/ui/ui/components/dialog';
-import { Button } from '@sci/ui/ui/components/button';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/api-error';
 import { downloadOutputFile, outputFilesLink, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
-import CsvDataViewer from '@/components/Custom_boltz_components/csv_viewer/csv_viewer';
 import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
 
-const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
 const PorteineViewer = lazy(() => import('@/components/Custom_boltz_components/protein_viewers/MolstarComp'));
+const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 const VIEWER_WIDTH = 'w-[75vw]';
 
@@ -38,9 +36,6 @@ function getPreviewKind(mime: string, file: OutputFileReference): string {
   if (mime === 'application/pdf') {
     return 'pdf';
   }
-  if (/scoring/i.test(file.path) && /json/i.test(file.path)) {
-    return 'retrosynthesis';
-  }
   if(/pdb/i.test(file.path)){
     return 'pdb';
   }
@@ -55,7 +50,7 @@ function getPreviewKind(mime: string, file: OutputFileReference): string {
 
 function FilePreview({ file, scope }: { file: OutputFileReference; scope: OutputFileScope }) {
   const { profile, sessionId } = scope;
-  const [preview, setPreview] = useState<{ text?: string; url?: string; kind?: string; error?: string;blob?:any } | null>(null);
+  const [preview, setPreview] = useState<{ text?: string; url?: string; kind?: string; error?: string; blob?: string | Blob } | null>(null);
   useEffect(() => {
     const abort = new AbortController();
     let url = '';
@@ -65,18 +60,15 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
       const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
       const mime = value.mime_type;
       const kind = getPreviewKind(mime, file);
-
-      console.log('preview kind:', kind, 'mime:', mime, 'file path:', file.path);
-      if (kind === 'text' || kind === 'retrosynthesis') {
+      if (kind === 'text' || kind === 'csv') {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
         if (text.includes('\0')) throw new Error('This format has no browser preview. Use Download to open it with a suitable application.');
-        setPreview({ text: kind === 'retrosynthesis' ? text : text.slice(0, 64000) + (text.length > 64000 ? '\n… Preview truncated. Download for the complete file.' : ''), kind });
+        setPreview({ text: text.slice(0, 64000) + (text.length > 64000 ? '\n… Preview truncated. Download for the complete file.' : ''), kind });
         return;
       }
       url = URL.createObjectURL(new Blob([bytes], { type: mime }));
       if (kind === 'pdb' || kind === 'sdf') {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        console.log('PDB/SDF preview text length:', text.length);
         setPreview({ url, kind, blob: text });
         return;
       }
@@ -88,18 +80,12 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
     }).catch(error => { if (!abort.signal.aborted) setPreview({ error: errorMessage(error) }); });
     return () => { abort.abort(); if (url) URL.revokeObjectURL(url); };
   }, [file.name, file.path, profile, sessionId]);
-  // if (structureFormat(file.name)) return <Suspense fallback={<p>Loading structure…</p>}>
-  //   <StructureViewport source={{ name: file.name, path: file.path, profile: scope.profile, sessionId: scope.sessionId }} />
-  // </Suspense>;
   if (!preview) return <PreviewLoader label="Loading preview…" />;
   if (preview.error) return <p role="alert">Preview unavailable: {preview.error} You can still use Download.</p>;
   if (preview.kind === 'image') return <img src={preview.url} alt={file.name} className="max-h-[65vh] max-w-full object-contain" />;
   if (preview.kind === 'audio') return <audio src={preview.url} controls />;
   if (preview.kind === 'video') return <video src={preview.url} controls className="max-h-[65vh] max-w-full" />;
   if (preview.kind === 'pdf') return <iframe src={preview.url} title={file.name} sandbox="" className={`h-[65vh] ${VIEWER_WIDTH}`} />;
-   if (preview.kind === 'retrosynthesis') return <Suspense fallback={<PreviewLoader label="Loading retrosynthesis tree…" />}>
-    <div className={VIEWER_WIDTH}><D3tree Data={preview.text} Preview /></div>
-  </Suspense>;
   if(preview.kind === 'pdb' || preview.kind === 'sdf') return <Suspense fallback={<PreviewLoader label="Loading protein viewer…" />}>
     <div className={VIEWER_WIDTH}><PorteineViewer storagelink={preview.blob} ext={preview.kind} /></div>
   </Suspense>;
@@ -145,13 +131,6 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
 
 export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference; scope: OutputFileScope, Opens: boolean }) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function download() {
-    setBusy(true); setError('');
-    try { await downloadOutputFile(file, scope); } catch (cause) { setError(errorMessage(cause)); }
-    finally { setBusy(false); }
-  }
 
   useEffect(() => {
     if (Opens) {
@@ -165,12 +144,7 @@ export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference;
       <div className="relative min-h-0 flex-1 overflow-auto">
         <FilePreview file={file} scope={scope} />
       </div>
-    <DialogFooter className="shrink-0 border-t border-midground/15">
-        {error && <span role="alert" className="text-destructive">{error}</span>}
-        {/* <Button type="button" onClick={() => void download()} disabled={busy}>
-          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
-        </Button> */}
-      </DialogFooter>
+    <DialogFooter className="shrink-0 border-t border-midground/15" />
     </DialogContent>
     </Dialog>}
   </span>;

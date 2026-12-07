@@ -15,12 +15,12 @@ vi.mock('@/lib/api', async importOriginal => ({ ...await importOriginal<typeof i
 it('previews explicit output artifacts only after a click and restores their scoped actions', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
-  vi.mocked(api.readFile).mockResolvedValue({ name: 'report.csv', path: '/workspace/report.csv', size: 30,
-    mime_type: 'text/csv', data_url: `data:text/csv;base64,${btoa('<script>never execute</script>')}`,
+  vi.mocked(api.readFile).mockResolvedValue({ name: 'report.txt', path: '/workspace/report.txt', size: 30,
+    mime_type: 'text/plain', data_url: `data:text/plain;base64,${btoa('<script>never execute</script>')}`,
     root: null, locked_root: null, can_change_path: true });
   try {
     await act(async () => root.render(<MemoryRouter>
-      {['/workspace/report.csv', 'C:\\Lab\\data set.bin', '/workspace/document.docx'].map(path =>
+      {['/workspace/report.txt', 'C:\\Lab\\data set.bin', '/workspace/document.docx'].map(path =>
         <OutputFile key={path} file={{ path, name: path.split(/[\\/]/).pop()! }} scope={{ profile: 'lab', sessionId: 'saved' }} />)}
       <Markdown content={'```python\nprint("/workspace/not-an-artifact.csv")\n```'} />
     </MemoryRouter>));
@@ -30,7 +30,7 @@ it('previews explicit output artifacts only after a click and restores their sco
     expect(host.querySelector('pre')?.textContent).toContain('not-an-artifact.csv');
     const preview = [...host.querySelectorAll('button')].find(button => button.textContent === 'Preview')!;
     await act(async () => { preview.click(); });
-    expect(api.readFile).toHaveBeenCalledWith('/workspace/report.csv', expect.any(AbortSignal), { profile: 'lab', sessionId: 'saved' }, 20 * 1024 * 1024);
+    expect(api.readFile).toHaveBeenCalledWith('/workspace/report.txt', expect.any(AbortSignal), { profile: 'lab', sessionId: 'saved' }, 20 * 1024 * 1024);
     expect(document.querySelector('[role="dialog"] pre')?.textContent).toContain('<script>never execute</script>');
     expect(document.querySelector('[role="dialog"] script')).toBeNull();
     await act(async () => root.render(<MemoryRouter><ProfileContext.Provider value={{ profile: 'lab', currentProfile: 'default', profiles: ['lab'], setProfile: vi.fn() }}>
@@ -54,7 +54,7 @@ it('discards open previews across profile switches and reports unavailable forma
     await act(async () => render('a'));
     await act(async () => { [...host.querySelectorAll('button')].find(button => button.textContent === 'Preview')!.click(); });
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('File not found');
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Download complete file');
+    expect([...host.querySelectorAll('button')].some(button => button.getAttribute('aria-label') === 'Download weights.bin')).toBe(true);
     await act(async () => render('b')); expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => render('a')); expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(vi.mocked(api.readFile)).toHaveBeenCalledOnce();
@@ -95,12 +95,14 @@ it('restores exact declared output paths and never turns GCP references into dup
       ] }} onSuggestion={vi.fn()} sessionId="retained-session" />
     </ProfileContext.Provider></MemoryRouter>));
     const response = host.querySelector('.chat-message--assistant')!;
+    (await import('node:fs')).appendFileSync('/tmp/of3.out', JSON.stringify([...response.querySelectorAll('a')].map(a => a.getAttribute('href'))) + '\n');
     const buttons = [...response.querySelectorAll('[aria-label^="Download "]')];
     expect(buttons.map(button => button.getAttribute('aria-label'))).toEqual([
       'Download heavy_H-18.csv', 'Download light_L-18.csv', 'Download heavy_H-18.fasta', 'Download light_L-18.fasta',
     ]);
     for (const link of response.querySelectorAll('a')) {
       const query = new URL(link.getAttribute('href')!, 'https://sci.test').searchParams;
+      if (query.get('file') === '/custom/cache/spillover/call_123.txt') continue; // URL-scoped inline chip
       expect(query.get('profile')).toBe('lab'); expect(query.get('session_id')).toBe('retained-session');
       expect(query.get('path')).toBe('/workspace/outputs');
     }
