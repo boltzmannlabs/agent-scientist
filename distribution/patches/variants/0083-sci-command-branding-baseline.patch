@@ -1,0 +1,31 @@
+--- a/hermes_cli/_parser.py
++++ b/hermes_cli/_parser.py
+@@ -231,7 +231,7 @@
+     """
+     chat_parser = subparsers.add_parser(
+         "chat", help="Interactive chat with the agent",
+-        description="Start an interactive chat session with Hermes Agent")
++        description="Start an interactive chat session with Agent Scientist")
+     add, inherited, SUPPRESS = chat_parser.add_argument, _inherited_flag, argparse.SUPPRESS
+     _query_group = chat_parser.add_mutually_exclusive_group()
+     _query_group.add_argument("-q", "--query", help=(
+@@ -389,7 +389,7 @@
+     ``subparsers.add_parser(...)``.
+     """
+     parser = HermesArgumentParser(
+-        prog="hermes", description="Hermes Agent - AI assistant with tool-calling capabilities",
++        prog="sci", description="Agent Scientist - scientific AI agent with tool-calling capabilities",
+         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=_EPILOGUE)
+     _add_top_level_flags(parser)
+     # metavar keeps the usage line to ``hermes [...] <command>`` instead of the brace list of
+--- a/hermes_cli/commands.py
++++ b/hermes_cli/commands.py
+@@ -342,7 +342,7 @@
+                cli_only=True, desktop="terminal"),
+     CommandDef("image", "Attach a local image file for your next prompt", "Info",
+                cli_only=True, args_hint="<path>", desktop="terminal"),
+-    CommandDef("update", "Update Hermes Agent to the latest version", "Info",
++    CommandDef("update", "Update Agent Scientist to the latest version", "Info",
+                busy_policy="dispatch", desktop="terminal"),
+     CommandDef("version", "Show Hermes Agent version", "Info", aliases=("v",),
+                busy_policy="dispatch", execute="version"),

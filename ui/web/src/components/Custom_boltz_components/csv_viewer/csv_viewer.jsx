@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import MoleculeStructure from "@/components/Custom_boltz_components/synthectic_routes/RDkit/MoleculeStructure";
+import { useTheme } from "@/themes";
 
 const parseCsvLine = (line) => {
   const result = [];
@@ -61,12 +62,31 @@ const parseCsvText = (text) => {
 };
 
 const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
+  const { theme } = useTheme();
   const [allRows, setAllRows] = useState([]);
   const [columnDefs, setColumnDefs] = useState([]);
   const [page, setPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState([]);
   const [quickFilterText, setQuickFilterText] = useState("");
   const gridRef = useRef();
+  const gridThemeStyle = useMemo(() => {
+    const palette = theme.palette;
+    const colors = theme.colorOverrides;
+    const primary = colors?.primary ?? palette.midground.hex;
+
+    return {
+      "--ag-background-color": palette.background.hex,
+      "--ag-foreground-color": palette.midground.hex,
+      "--ag-header-background-color": colors?.card ?? palette.background.hex,
+      "--ag-header-foreground-color": colors?.cardForeground ?? palette.midground.hex,
+      "--ag-odd-row-background-color": colors?.secondary ?? palette.background.hex,
+      "--ag-row-hover-color": `color-mix(in srgb, ${colors?.accent ?? primary} 10%, transparent)`,
+      "--ag-border-color":
+        colors?.border ??
+        `color-mix(in srgb, ${palette.midground.hex} 16%, ${palette.background.hex})`,
+      "--ag-input-focus-border-color": primary,
+    };
+  }, [theme]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -221,6 +241,8 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
         boxSizing: "border-box",
         p: 2,
         overflow: "hidden",
+        bgcolor: theme.palette.background.hex,
+        color: theme.palette.midground.hex,
       }}
     >
       {/* Header & Toolbar */}
@@ -271,6 +293,7 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
           minHeight: 0,
           width: "100%",
         }}
+        style={gridThemeStyle}
       >
         <AgGridReact
           ref={gridRef}
@@ -304,6 +327,18 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
           shape="rounded"
           showFirstButton
           showLastButton
+          sx={{
+            "& .MuiPaginationItem-root": {
+              color: theme.palette.midground.hex,
+            },
+            "& .MuiPaginationItem-root.Mui-selected": {
+              color: theme.colorOverrides?.primaryForeground ?? "#ffffff",
+              backgroundColor: theme.colorOverrides?.primary ?? theme.palette.midground.hex,
+            },
+            "& .MuiPaginationItem-root.Mui-selected:hover": {
+              backgroundColor: theme.colorOverrides?.primary ?? theme.palette.midground.hex,
+            },
+          }}
         />
       </Box>
     </Box>

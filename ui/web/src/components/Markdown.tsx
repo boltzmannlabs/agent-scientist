@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import { StructureLink } from '@/components/structure/StructurePreview';
 import { structureSourceFromLink } from '@/lib/structure-source';
-import { OutviewFile } from '@/components/files/OutputFile';
+import { OutviewFile, OutputFile } from '@/components/files/OutputFile';
 import { outputFileReference, outputFilesLink, type OutputFileScope } from '@/lib/output-files';
 import { useProfileScope } from '@/contexts/useProfileScope';
 
@@ -34,6 +34,8 @@ export function Markdown({
   const blocks = useMemo(() => parseBlocks(content), [content]);
   const caret = streaming ? <StreamingCaret /> : null;
 
+
+  console.log(content, blocks, caret, scope, highlightTerms);
   return (
     <div className="text-sm text-foreground leading-relaxed space-y-2">
       {blocks.map((block, i) => (
@@ -64,6 +66,7 @@ function StreamingCaret() {
 /* ------------------------------------------------------------------ */
 
 type BlockNode =
+  | { type: "file"; path: string }
   | { type: "code"; lang: string; content: string }
   | { type: "table"; headers: string[]; rows: string[][] }
   | { type: "heading"; level: number; content: string }
@@ -114,7 +117,12 @@ function parseBlocks(text: string): BlockNode[] {
         i++;
       }
       i++; // skip closing ```
-      blocks.push({ type: "code", lang, content: codeLines.join("\n") });
+      const code = codeLines.join("\n");
+      if (lang.toLowerCase() === "file") {
+        blocks.push({ type: "file", path: code.trim() });
+      } else {
+        blocks.push({ type: "code", lang, content: code });
+      }
       continue;
     }
 
@@ -204,6 +212,25 @@ function Block({
   caret?: ReactNode;
 }) {
   switch (block.type) {
+    case "file": {
+      const file = outputFileReference(block.path, undefined, true);
+      if (!file) {
+        return (
+          <pre className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-deep)] px-3.5 py-3 text-xs font-mono leading-relaxed text-[var(--boltz-text-secondary)] overflow-x-auto">
+            <code>
+              {block.path}
+              {caret}
+            </code>
+          </pre>
+        );
+      }
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <OutputFile file={file} scope={scope} />
+          {caret}
+        </div>
+      );
+    }
     case 'table':
       return <div className="overflow-x-auto"><table className="w-full border-collapse text-[12.5px] tabular-nums">
         <thead><tr>{block.headers.map((cell, index) => <th key={index} className="border-b border-[var(--boltz-border)] px-2.5 py-2 text-left font-mono text-[11px] font-medium text-[var(--boltz-text-muted)]"><InlineContent text={cell} highlightTerms={highlightTerms} scope={scope} /></th>)}</tr></thead>

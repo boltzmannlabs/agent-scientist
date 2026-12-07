@@ -177,6 +177,7 @@ export default function FilesPage() {
 
   const openDirectory = (entry: ManagedFileEntry) => {
     if (entry.is_directory) {
+      setSearch(null);
       void load(entry.path);
     }
   };
@@ -187,6 +188,7 @@ export default function FilesPage() {
       showToast("Path required", "error");
       return;
     }
+    setSearch(null);
     await load(nextPath);
   };
 

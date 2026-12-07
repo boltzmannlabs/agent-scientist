@@ -132,3 +132,8 @@ managed directory. Sensitive paths and symlinks are never followed or returned.
 against the staged environment's PATH on Windows: CreateProcess searches the
 caller's PATH, so a provisioned `pnpm.exe` named bare was not found and the
 web build failed before it started.
+
+`0083-sci-command-branding.patch` brands the user-facing CLI help as Agent
+Scientist: the parser identifies as `sci`, the header and the update command
+describe Agent Scientist instead of Hermes Agent. Baseline uses the registered
+variant (its parser differs slightly).
