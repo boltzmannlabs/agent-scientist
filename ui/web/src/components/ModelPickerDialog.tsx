@@ -84,6 +84,23 @@ interface Props {
   reasoningEffort?: string;
 }
 
+// A normal open reads each provider's catalog from the server's disk cache only. A provider whose
+// cache is cold, or was invalidated because a saved credential file changed, arrives signed in
+// with no models while a background fetch warms the cache. Re-read at these delays while that
+// fetch finishes instead of waiting for the user to press "Refresh Models"; an explicit refresh is
+// the last resort for when the background fetch did not deliver.
+const CATALOG_RE_READ_DELAYS_MS = [700, 1600, 3200];
+
+/** Providers that are signed in but whose catalog has not been read yet. */
+function pendingCatalogs(result: ModelOptionsResult | undefined): ModelOptionProvider[] {
+  return (result?.providers ?? []).filter(
+    (provider) =>
+      provider.authenticated === true &&
+      !provider.is_user_defined &&
+      (provider.models ?? []).length === 0,
+  );
+}
+
 export function ModelPickerDialog(props: Props) {
   const {
     gw,
@@ -112,8 +129,19 @@ export function ModelPickerDialog(props: Props) {
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingExpensiveConfirm | null>(null);
   const closedRef = useRef(false);
+  const reloadTimers = useRef<number[]>([]);
+  // The latest selection, for callbacks that run after the component has re-rendered.
+  const selection = useRef({ slug: "", model: "" });
+  useEffect(() => {
+    selection.current = { slug: selectedSlug, model: selectedModel };
+  }, [selectedSlug, selectedModel]);
 
-  const applyOptions = (r: ModelOptionsResult) => {
+  const clearReloads = () => {
+    reloadTimers.current.forEach((id) => window.clearTimeout(id));
+    reloadTimers.current = [];
+  };
+
+  const applyOptions = (r: ModelOptionsResult, keepSelection = false) => {
     const next = r?.providers ?? [];
     setProviders(next);
     setCurrentModel(String(r?.model ?? ""));
@@ -122,7 +150,14 @@ export function ModelPickerDialog(props: Props) {
       if (prev && next.some((p) => p.slug === prev)) return prev;
       return (next.find((p) => p.is_current) ?? next[0])?.slug ?? "";
     });
-    setSelectedModel("");
+    if (!keepSelection) {
+      setSelectedModel("");
+      return;
+    }
+    // A re-read must not drop what was picked while the catalogs were still loading.
+    const picked = selection.current;
+    const offered = next.find((p) => p.slug === picked.slug)?.models ?? [];
+    setSelectedModel(offered.includes(picked.model) ? picked.model : "");
   };
 
   const requestOptions = (refresh = false) =>
@@ -143,6 +178,8 @@ export function ModelPickerDialog(props: Props) {
         );
 
   const refreshOptions = () => {
+    // The user took over: a scheduled re-read must not follow this refresh.
+    clearReloads();
     setError(null);
     setRefreshing(true);
 
@@ -161,6 +198,29 @@ export function ModelPickerDialog(props: Props) {
       });
   };
 
+  const loadPendingCatalogs = (attempt: number) => {
+    if (closedRef.current) return;
+    if (attempt >= CATALOG_RE_READ_DELAYS_MS.length) {
+      refreshOptions(); // The background fetch did not deliver: ask for it explicitly, once.
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      reloadTimers.current = reloadTimers.current.filter((id) => id !== timer);
+      if (closedRef.current) return;
+      requestOptions()
+        .then((r) => {
+          if (closedRef.current) return;
+          applyOptions(r, true);
+          if (pendingCatalogs(r).length > 0) loadPendingCatalogs(attempt + 1);
+        })
+        .catch(() => {
+          // A failed re-read leaves the list as it is; the explicit refresh at the end reports errors.
+          if (!closedRef.current) loadPendingCatalogs(attempt + 1);
+        });
+    }, CATALOG_RE_READ_DELAYS_MS[attempt]);
+    reloadTimers.current.push(timer);
+  };
+
   // Load providers + models on open.
   useEffect(() => {
     closedRef.current = false;
@@ -169,6 +229,7 @@ export function ModelPickerDialog(props: Props) {
       .then((r) => {
         if (closedRef.current) return;
         applyOptions(r);
+        if (pendingCatalogs(r).length > 0) loadPendingCatalogs(0);
       })
       .catch((e) => {
         if (closedRef.current) return;
@@ -181,6 +242,7 @@ export function ModelPickerDialog(props: Props) {
 
     return () => {
       closedRef.current = true;
+      clearReloads();
     };
     // Deliberately omit props from deps — stable for the dialog's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps

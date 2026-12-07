@@ -89,15 +89,35 @@ export async function downloadOutputFile(file: OutputFileReference, scope: Outpu
       413: 'This file exceeds the server download limit.' };
     throw new Error(errors[response.status] || `Download failed (HTTP ${response.status}).`);
   }
-  // Native path-bound tickets avoid exposing a reusable session token in URLs.
-  const { ticket } = await fetchJSON<{ ticket: string }>('/api/files/ticket', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ route: 'download', path: file.path, profile: scope.profile || 'default', session_id: scope.sessionId }),
-  });
-  query.set('ticket', ticket);
+  // Path-bound tickets avoid exposing a reusable session token in URLs — but only some serving
+  // surfaces mint them (the dashboard's policy leaves download tickets off and answers 404).
+  // Any ticket failure falls back to streaming through the authenticated session, so downloads
+  // work everywhere; the GET route itself is served on every surface.
+  try {
+    const { ticket } = await fetchJSON<{ ticket: string }>('/api/files/ticket', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ route: 'download', path: file.path, profile: scope.profile || 'default', session_id: scope.sessionId }),
+    });
+    query.set('ticket', ticket);
+    const anchor = document.createElement('a');
+    anchor.href = `${SCI_BASE_PATH}/api/fs/download?${query}`;
+    anchor.download = file.name;
+    anchor.rel = 'noreferrer';
+    document.body.append(anchor); anchor.click(); anchor.remove();
+    return;
+  } catch { /* fall through to the session-authenticated stream */ }
+  const stream = await authedFetch(`/api/fs/download?${query}`);
+  if (!stream.ok) {
+    const errors: Record<number, string> = { 400: 'Choose a regular file to download.', 401: 'Sign in again to download this file.', 403: 'Access to this file is not allowed.',
+      404: 'This file or its originating conversation is no longer available.', 409: 'This file is unavailable here; check its execution backend or whether it is in use.',
+      413: 'This file exceeds the server download limit.' };
+    throw new Error(errors[stream.status] || `Download failed (HTTP ${stream.status}).`);
+  }
+  const url = URL.createObjectURL(await stream.blob());
   const anchor = document.createElement('a');
-  anchor.href = `${SCI_BASE_PATH}/api/fs/download?${query}`;
+  anchor.href = url;
   anchor.download = file.name;
   anchor.rel = 'noreferrer';
   document.body.append(anchor); anchor.click(); anchor.remove();
+  URL.revokeObjectURL(url);
 }
