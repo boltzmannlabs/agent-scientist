@@ -655,6 +655,11 @@ export const api = {
     if (scope?.sessionId) query.set('session_id', scope.sessionId);
     return fetchJSON<ManagedFilesResponse>(`${scope?.sessionId ? "/api/plugins/boltzmann/outputs/list" : "/api/files"}?${query}`);
   },
+  searchFiles: (query: string, path?: string, scope?: { profile: string; sessionId?: string }) => {
+    const parsed = new URLSearchParams({ query, profile: scope?.profile || getManagementProfile() || 'default' });
+    if (path) parsed.set('path', path);
+    return fetchJSON<ManagedSearchResponse>(`/api/files/search?${parsed}`);
+  },
   readFile: (path: string, signal?: AbortSignal, scope?: { profile: string; sessionId?: string }, maxBytes?: number) => {
     const query = new URLSearchParams({ path, profile: scope?.profile || getManagementProfile() || 'default' });
     if (scope?.sessionId) query.set('session_id', scope.sessionId);
@@ -2408,6 +2413,17 @@ export interface ManagedFilesResponse {
   parent: string | null;
   locked_root: string | null;
   can_change_path: boolean;
+  /** Set when the requested path was a file: the listing is that file's directory. */
+  highlight?: string | null;
+  entries: ManagedFileEntry[];
+}
+
+export interface ManagedSearchResponse {
+  read_only?: boolean;
+  root: string | null;
+  path: string;
+  query: string;
+  truncated?: boolean;
   entries: ManagedFileEntry[];
 }
 

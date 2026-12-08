@@ -41,8 +41,8 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
     setSelectedCommand(0);
   }, [text]);
   function addFiles(files: File[]) {
-    const valid = files.filter(f => ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp'].includes(f.type) && f.size <= 25 * 1024 * 1024);
-    setError(valid.length !== files.length ? 'Choose a PNG, JPEG, GIF, WebP, or BMP image up to 25 MB.' : '');
+    const valid = files.filter(f =>  f.size <= 25 * 1024 * 1024);
+    setError(valid.length !== files.length ? 'Choose a file up to 25 MB.' : '');
     setImages(prev => [...prev, ...valid]);
   }
   async function submit() {
@@ -95,7 +95,7 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
         <input ref={picker} hidden type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" onChange={e => { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
         <button type="button" className={isLaunchpad ? 'hc-tool-btn' : 'chat-icon-button hc-chip'} disabled={disabled || busy} aria-label="Attach images" title="Attach images" onClick={() => picker.current?.click()}>
           <Paperclip size={isLaunchpad ? 14 : 16} />
-          {isLaunchpad && <span>Attach images</span>}
+          {isLaunchpad && <span>Attach files</span>}
         </button>
         {onChooseModel && <button type="button" className="chat-model-picker hc-model" onClick={onChooseModel} aria-label={`Choose model. Current model: ${modelLabel}`} title={modelLabel ? `Model: ${modelLabel}` : 'Choose model'}>
           <span className="model-dot" aria-hidden="true" />

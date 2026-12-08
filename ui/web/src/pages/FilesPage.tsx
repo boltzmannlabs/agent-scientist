@@ -39,7 +39,7 @@ import { useToast } from "@sci/ui/hooks/use-toast";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { api } from "@/lib/api";
-import type { ManagedFileEntry, ManagedFilesResponse,  } from "@/lib/api";
+import type { ManagedFileEntry, ManagedFilesResponse, ManagedSearchResponse } from "@/lib/api";
 import { PluginSlot } from "@/plugins";
 import { errorMessage } from "@/lib/api-error";
 import { OpenLocalStructure, StructureButton } from '@/components/structure/StructurePreview';
