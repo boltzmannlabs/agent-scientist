@@ -137,3 +137,17 @@ web build failed before it started.
 Scientist: the parser identifies as `sci`, the header and the update command
 describe Agent Scientist instead of Hermes Agent. Baseline uses the registered
 variant (its parser differs slightly).
+
+`0084-loopback-dashboard-owner-identity.patch` stamps the owner's OS subject
+on the ungated loopback dashboard connection, so the dashboard can reopen the
+owner's conversations that native Desktop or the terminal created. Baseline
+uses the registered variant.
+
+`0085-owner-may-open-unstamped-chats.patch` lets the machine owner reopen a
+conversation that carries no login stamp. With 0084 alone the loopback
+dashboard counted as the owner and was refused its own unstamped chats. Any
+chat stamped for a different login stays refused.
+
+`0086-owner-surface-in-ownership-verdict.patch` adds an optional
+`owner_surface` to the chat ownership verdict, so the dashboard can say where
+a chat is open ("This chat is open in the terminal"). It changes no decision.

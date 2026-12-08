@@ -1,0 +1,19 @@
+--- a/tui_gateway/session_handoff.py
++++ b/tui_gateway/session_handoff.py
+@@ -172,7 +172,15 @@
+         row = db.get_session(params["session_id"])
+         if row is not None:
+             user = server._transport_auth_user_id(server.current_transport())
+-            if row.get("user_id") != user:
++            # A conversation with no login stamp has no owner to protect it from: it
++            # belongs to whoever owns this machine. Any other mismatch stays refused.
++            recorded = row.get("user_id")
++            unstamped = recorded is None or not str(recorded).strip()
++            owner = False
++            if unstamped:
++                from gateway.owner_identity import host_owner_subject
++                owner = user == host_owner_subject()
++            if recorded != user and not owner:
+                 raise PermissionError("Conversation is not available for this login")
+             target = db.resolve_resume_session_id(params["session_id"])
+             return {**params, "session_id": target or params["session_id"]}
