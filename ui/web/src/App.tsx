@@ -1,3 +1,4 @@
+import { BoltzmannApiKeyPrompt } from "@/components/boltzmann-ui/BoltzmannApiKeyPrompt";
 import { BoltzmannHexLogo } from "@/components/boltzmann-ui/BoltzmannHexLogo";
 import { BoltzmannSidebar } from "@/components/boltzmann-ui/BoltzmannSidebar";
 import {
@@ -579,12 +580,12 @@ export default function App() {
         <PageHeaderProvider pluginTabs={pluginTabMeta}>
           <div
             className={cn(
-              "relative z-2 flex min-w-0 min-h-0 flex-1 flex-col",
+              "relative z-2 flex w-full min-w-0 flex-col",
+              (isDocsRoute || isChatRoute || isSessionsRoute) && "min-h-0 flex-1",
               !isChatRoute &&
                 !isSessionsRoute &&
                 "px-3 sm:px-6 pt-2 sm:pt-4 lg:pt-5",
               isSessionsRoute && "px-2.5 sm:px-3.5 pt-2.5 pb-2.5 sm:pb-3.5",
-              (isDocsRoute || isSessionsRoute) && "min-h-0 flex-1",
             )}
           >
             <PluginSlot name="pre-main" />
@@ -649,6 +650,7 @@ export default function App() {
       </div>
 
       <PluginSlot name="overlay" />
+      <BoltzmannApiKeyPrompt />
     </div>
     </ProfileProvider>
   );

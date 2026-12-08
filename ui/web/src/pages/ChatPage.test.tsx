@@ -109,7 +109,7 @@ it('waits through a prolonged backend outage and resumes without resending a sub
   expect(gw.connect).toHaveBeenCalledTimes(recoveredAttempts);
 });
 
-it('cancels automatic reconnect on unmount and after chat ownership moves away', async () => {
+it('cancels automatic reconnect on unmount and allows continuing after session.reclaimed', async () => {
   vi.useFakeTimers();
   await render(); const gw = instances[0];
   await act(async () => {
@@ -118,7 +118,8 @@ it('cancels automatic reconnect on unmount and after chat ownership moves away',
     await vi.advanceTimersByTimeAsync(120_000);
   });
   expect(gw.connect).toHaveBeenCalledTimes(1);
-  expect(container.textContent).toContain('Read-only in this window');
+  expect(container.textContent).not.toContain('Read-only in this window');
+  expect(container.textContent).not.toContain('This chat is open elsewhere');
   // A separately mounted chat with an unavailable backend must release its timer too.
   configureGateway = candidate => { candidate.connect.mockRejectedValue(new Error('Backend unavailable')); };
   await render('b'); const other = instances.at(-1)!;
@@ -250,61 +251,7 @@ it.each(['a', 'default'])('starts /new in main from %s without resuming main’s
   }
 });
 
-it('keeps stopping work behind an explicit confirmation and leaves the owner unchanged on cancel', async () => {
-  sessionStorage.setItem('sci-web-chat:a', 'owned-chat');
-  let owned = true;
-  let attempts = 0;
-  configureGateway = gw => {
-    const base = gw.request.getMockImplementation()!;
-    gw.request.mockImplementation(async (method, params) => {
-      if (method === 'session.ownership') return { status: owned ? 'elsewhere' : 'available', session_id: 'owned-chat', lease_id: 'owner-lease', movable: true, supports_wait: true };
-      if (method === 'session.move') {
-        attempts++;
-        if (attempts === 1) return { status: 'pending' };
-        if (attempts === 2) throw new Error('Owner still stopping');
-        owned = false; return { status: 'released', cancelled_queued: 2 };
-      }
-      return base(method, params);
-    });
-  };
-    await render(); const gw = instances[0];
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
-    expect(container.querySelector('[aria-label="Close and release chat"]')).toBeNull();
-    expect(document.querySelector('[role=dialog]')).toBeNull();
-    const access = container.querySelector<HTMLDetailsElement>('details[aria-label="Chat access"]')!;
-    expect(access.open).toBe(false);
-    await act(async () => access.querySelector('summary')!.click());
-    expect(access.open).toBe(true);
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.move')).toBe(false);
-    expect(container.textContent).toContain('Open when finished');
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Stop and move…')!.click());
-    const cancel = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Keep running')!;
-    expect(document.activeElement).toBe(cancel);
-    expect(document.querySelector('[role=dialog]')).toBeNull();
-    expect(document.body.style.overflow).not.toBe('hidden');
-    await act(async () => cancel.click());
-    await act(async () => access.querySelector('summary')!.click());
-    expect(access.open).toBe(false);
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.move')).toBe(false);
-    await act(async () => access.querySelector('summary')!.click());
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Stop and move…')!.click());
-    vi.useFakeTimers();
-    try {
-    await act(async () => Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Stop and move')!.click());
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
-    await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(surface().textContent).toContain('Could not open this chat here: Owner still stopping');
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Stop and move…')!.click());
-    await act(async () => Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Stop and move')!.click());
-    expect(gw.request).toHaveBeenCalledWith('session.move', { session_id: 'owned-chat', profile: 'a', owner_lease_id: 'owner-lease', confirm: true, stop_running: true });
-    expect(gw.request).toHaveBeenCalledWith('session.resume', expect.objectContaining({ session_id: 'owned-chat', claim_ownership: true, auto_continue: false }));
-    expect(gw.request.mock.calls.some(([m]) => m === 'prompt.submit')).toBe(false);
-    expect(surface().textContent).toContain('This move cancelled 2 queued follow-up message(s)');
-    } finally { vi.useRealTimers(); }
-});
-
-it('takes control on the same backend without restarting a request and restores its queued follow-up', async () => {
+it('automatically takes control when open elsewhere without restarting work and restores queued state', async () => {
   sessionStorage.setItem('sci-web-chat:a', 'owned-chat');
   let owned = true;
   const respond = vi.fn();
@@ -314,7 +261,6 @@ it('takes control on the same backend without restarting a request and restores 
       if (method === 'session.ownership') return { status: owned ? 'elsewhere' : 'available', session_id: 'owned-chat', lease_id: 'same-runtime', movable: true, transfer_kind: 'take_control', control_token: 'controller-generation' };
       if (method === 'session.move') {
         owned = false;
-        // A question can arrive after attach but before the move RPC/resume snapshot returns.
         const approval: ServerRequest = { id: 'during-transfer', method: 'approval', params: { session_id: 'runtime-a', description: 'Keep this pending question', choices: ['once', 'deny'] }, respond, fail: vi.fn() };
         expect(Array.from(gw.requestHandlers).some(handler => handler(approval) === true)).toBe(true);
         return { status: 'transferred' };
@@ -327,9 +273,7 @@ it('takes control on the same backend without restarting a request and restores 
   };
   await render(); const gw = instances[0];
   expect(document.querySelector('[role=dialog]')).toBeNull();
-  expect(document.body.textContent).not.toContain('Stop and move');
-  await act(async () => container.querySelector('details[aria-label="Chat access"] > summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-  await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Continue here')!.click());
+  expect(document.body.textContent).not.toContain('This chat is open elsewhere');
   expect(gw.request).toHaveBeenCalledWith('session.move', expect.objectContaining({ owner_control_token: 'controller-generation', confirm: true, stop_running: false }));
   expect(surface().textContent).toContain('Already streaming');
   expect(surface().textContent).toContain('Queued messages (1)');
@@ -343,79 +287,38 @@ it('takes control on the same backend without restarting a request and restores 
   expect(gw.request.mock.calls.some(([m]) => ['prompt.submit', 'session.interrupt', 'session.close'].includes(m))).toBe(false);
 });
 
-it('waits for another backend without interrupting it or resending the request', async () => {
+it('automatically claims and resumes on a 4090 ownership error', async () => {
   sessionStorage.setItem('sci-web-chat:a', 'owned-chat');
-  let owned = true;
-  let waiting = true;
+  let moved = false;
   configureGateway = gw => {
     const base = gw.request.getMockImplementation()!;
     gw.request.mockImplementation(async (method, params) => {
-      if (method === 'session.ownership') return { status: owned ? 'elsewhere' : 'available', session_id: 'owned-chat', lease_id: 'owner-lease', movable: true, supports_wait: true };
-      if (method === 'session.move') {
-        if (waiting) return { status: 'pending' };
-        owned = false; return { status: 'released' };
+      if (method === 'session.resume' && !moved) {
+        throw new JsonRpcGatewayError('Chat is open elsewhere', { code: 4090,
+          data: { ownership: { status: 'elsewhere', session_id: 'owned-chat', lease_id: 'other-owner', movable: true } } });
       }
-      return base(method, params);
-    });
-  };
-  await render(); const gw = instances[0];
-  expect(document.querySelector('[role=dialog]')).toBeNull();
-  await act(async () => container.querySelector('details[aria-label="Chat access"] > summary')!.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-  vi.useFakeTimers();
-  try {
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Open when finished')!.click());
-    expect(gw.request).toHaveBeenCalledWith('session.move', expect.objectContaining({ stop_running: false }));
-    expect(surface().textContent).toContain('Nothing has been interrupted');
-    expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Cancel waiting')!.click());
-    const moves = gw.request.mock.calls.filter(([m]) => m === 'session.move').length;
-    await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(gw.request.mock.calls.filter(([m]) => m === 'session.move')).toHaveLength(moves);
-    expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
-    await act(async () => Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Open when finished')!.click());
-    waiting = false;
-    await act(async () => vi.advanceTimersByTimeAsync(1000));
-    expect(gw.request).toHaveBeenCalledWith('session.resume', expect.objectContaining({ auto_continue: false }));
-    expect(surface().textContent).not.toContain('This move cancelled');
-    expect(gw.request.mock.calls.some(([m]) => ['prompt.submit', 'session.interrupt'].includes(m))).toBe(false);
-  } finally { vi.useRealTimers(); }
-});
-
-it('shows the move confirmation after a server ownership refusal and ignores unattached output', async () => {
-  sessionStorage.setItem('sci-web-chat:a', 'owned-chat');
-  configureGateway = gw => {
-    const base = gw.request.getMockImplementation()!;
-    gw.request.mockImplementation(async (method, params) => {
-      if (method === 'session.resume') throw new JsonRpcGatewayError('Chat is open elsewhere', { code: 4090,
-        data: { ownership: { status: 'elsewhere', session_id: 'owned-chat', lease_id: 'other-owner', movable: true } } });
+      if (method === 'session.move') { moved = true; return { status: 'transferred' }; }
       return base(method, params);
     });
   };
   await render();
-  expect(document.querySelector('[role=dialog]')).toBeNull();
-  expect(document.body.textContent).toContain('Update that SCI instance after its work finishes');
-  expect(Array.from(document.querySelectorAll('button')).some(button => button.textContent === 'Open when finished')).toBe(false);
-  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
-  await act(async () => instances[0].emit('message.delta', { text: 'Foreign answer without its question' }));
-  expect(surface().textContent).not.toContain('Foreign answer without its question');
-  expect(instances[0].request.mock.calls.some(([method]) => method === 'session.move' || method === 'prompt.submit')).toBe(false);
+  expect(document.body.textContent).not.toContain('This chat is open elsewhere');
+  expect(instances[0].request).toHaveBeenCalledWith('session.move', expect.objectContaining({ session_id: 'owned-chat', owner_lease_id: 'other-owner', confirm: true, stop_running: false }));
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(false);
 });
 
-it('makes a moved-away chat read-only without reconnecting or resending', async () => {
+it('keeps a reclaimed chat accessible from this window and reconnects on next send', async () => {
   await render(); const gw = instances[0];
   await fill('Keep my question'); await click('Send message');
   await act(async () => gw.emit('message.complete', { text: 'Saved answer', status: 'complete' }));
-  await act(async () => gw.emit('session.reclaimed', { session_id: 'unrelated-chat', stored_session_id: 'other', reason: 'moved' }));
-  expect(surface().textContent).not.toContain('Read-only in this window');
   await act(async () => gw.emit('session.reclaimed', { session_id: 'runtime-a', stored_session_id: 'stored-a', reason: 'moved' }));
-  expect(surface().textContent).toContain('Read-only in this window');
-  expect(container.querySelector<HTMLDetailsElement>('details[aria-label="Chat access"]')!.open).toBe(false);
+  expect(surface().textContent).not.toContain('Read-only in this window');
+  expect(surface().textContent).not.toContain('This chat is open elsewhere');
   expect(surface().textContent).toContain('Saved answer');
-  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
-  expect(sessionStorage.getItem('sci-web-chat:a')).toBe('');
-  await render('a', false); await render('a', true);
-  expect(instances).toHaveLength(1);
-  expect(gw.request.mock.calls.filter(([m]) => m === 'prompt.submit')).toHaveLength(1);
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(false);
+  await fill('Continue from here'); await click('Send message');
+  expect(gw.request).toHaveBeenCalledWith('session.resume', expect.objectContaining({ session_id: 'stored-a' }));
+  expect(gw.request).toHaveBeenCalledWith('prompt.submit', expect.objectContaining({ text: 'Continue from here' }));
 });
 
 it('isolates A→B→A and reconnects by resuming authoritative state without resending prompts', async () => {

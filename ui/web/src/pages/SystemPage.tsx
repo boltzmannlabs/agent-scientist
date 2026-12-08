@@ -9,7 +9,6 @@ import {
   Cpu,
   Database,
   Download,
-  Globe,
   HardDrive,
   KeyRound,
   Link2,
@@ -28,7 +27,6 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@sci/ui/ui/components/badge";
-import { CopyLinkButton } from "@/components/boltzmann-ui/CopyLinkButton";
 import { Button } from "@sci/ui/ui/components/button";
 import { Spinner } from "@sci/ui/ui/components/spinner";
 import { H2 } from "@sci/ui/ui/components/typography/h2";
@@ -67,7 +65,6 @@ import type {
   SystemStats,
   UpdateCheckResponse,
   CuratorStatus,
-  PortalStatus,
   DebugShareResponse,
   GatewayMigratePlan,
 } from "@/lib/api";
@@ -214,7 +211,6 @@ export default function SystemPage() {
   );
   const [hooks, setHooks] = useState<HooksResponse | null>(null);
   const [curator, setCurator] = useState<CuratorStatus | null>(null);
-  const [portal, setPortal] = useState<PortalStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [activeAction, setActiveAction] = useState<string | null>(null);
@@ -275,13 +271,12 @@ export default function SystemPage() {
       api.getCheckpoints(),
       api.getHooks(),
       api.getCurator(),
-      api.getPortal(),
       // Cached (non-forced) check so the version row shows update status on
       // load without a separate effect / a forced network round-trip.
       api.checkSciUpdate(false),
       api.getGatewayMigratePlan(),
     ])
-      .then(([s, st, m, p, c, h, cur, prt, upd, mig]) => {
+      .then(([s, st, m, p, c, h, cur, upd, mig]) => {
         if (s.status === "fulfilled") setStatus(s.value);
         if (st.status === "fulfilled") setStats(st.value);
         if (m.status === "fulfilled") setMemory(m.value);
@@ -289,7 +284,6 @@ export default function SystemPage() {
         if (c.status === "fulfilled") setCheckpoints(c.value);
         if (h.status === "fulfilled") setHooks(h.value);
         if (cur.status === "fulfilled") setCurator(cur.value);
-        if (prt.status === "fulfilled") setPortal(prt.value);
         if (upd.status === "fulfilled") setUpdateInfo(upd.value);
         if (mig.status === "fulfilled") setMigratePlan(mig.value);
       })
@@ -712,7 +706,7 @@ export default function SystemPage() {
     : HOOK_EVENTS_FALLBACK;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6 pb-8">
       <Toast toast={toast} />
       <input
         ref={importUploadInputRef}
@@ -855,15 +849,16 @@ export default function SystemPage() {
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-start gap-2.5">
                 <Checkbox
+                  className="mt-[2px]"
                   checked={hookApprove}
                   id="hook-approve"
                   onCheckedChange={(checked) => setHookApprove(checked === true)}
                 />
 
                 <Label
-                  className="cursor-pointer text-sm font-normal normal-case tracking-normal text-muted-foreground"
+                  className="cursor-pointer text-sm font-normal normal-case tracking-normal leading-snug text-muted-foreground"
                   htmlFor="hook-approve"
                 >
                   Approve now (grant consent so it fires; otherwise it stays
@@ -905,27 +900,27 @@ export default function SystemPage() {
           <Server className="h-4 w-4" /> Host
         </H2>
         <Card>
-          <CardContent className="py-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-3 gap-x-6 text-sm">
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">OS</div>
-                <div>{stats?.os} {stats?.os_release}</div>
+          <CardContent className="p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OS</div>
+                <div className="mt-1 font-medium text-foreground">{stats?.os} {stats?.os_release}</div>
               </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Arch</div>
-                <div>{stats?.arch}</div>
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Arch</div>
+                <div className="mt-1 font-medium text-foreground">{stats?.arch}</div>
               </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Host</div>
-                <div className="truncate">{stats?.hostname}</div>
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Host</div>
+                <div className="mt-1 font-medium text-foreground truncate" title={stats?.hostname}>{stats?.hostname}</div>
               </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Python</div>
-                <div>{stats?.python_impl} {stats?.python_version}</div>
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Python</div>
+                <div className="mt-1 font-medium text-foreground">{stats?.python_impl} {stats?.python_version}</div>
               </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">Sci</div>
-                <div className="flex items-center gap-2">
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 font-medium text-foreground">
                   <span>v{stats?.sci_version}</span>
                   {canUpdateSci &&
                     updateInfo &&
@@ -940,11 +935,11 @@ export default function SystemPage() {
                     ) : null)}
                 </div>
               </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                   <Cpu className="h-3 w-3" /> CPU
                 </div>
-                <div>
+                <div className="mt-1 font-medium text-foreground">
                   {stats?.cpu_count ?? "—"} cores
                   {typeof stats?.cpu_percent === "number"
                     ? ` · ${stats.cpu_percent.toFixed(0)}%`
@@ -952,33 +947,33 @@ export default function SystemPage() {
                 </div>
               </div>
               {stats?.memory && (
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Memory</div>
-                  <div>
+                <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Memory</div>
+                  <div className="mt-1 font-medium text-foreground">
                     {formatBytes(stats.memory.used)} / {formatBytes(stats.memory.total)} ({stats.memory.percent}%)
                   </div>
                 </div>
               )}
               {stats?.disk && (
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                     <HardDrive className="h-3 w-3" /> Disk
                   </div>
-                  <div>
+                  <div className="mt-1 font-medium text-foreground">
                     {formatBytes(stats.disk.used)} / {formatBytes(stats.disk.total)} ({stats.disk.percent}%)
                   </div>
                 </div>
               )}
               {typeof stats?.uptime_seconds === "number" && (
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Uptime</div>
-                  <div>{formatDuration(stats.uptime_seconds)}</div>
+                <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Uptime</div>
+                  <div className="mt-1 font-medium text-foreground">{formatDuration(stats.uptime_seconds)}</div>
                 </div>
               )}
               {stats?.load_avg && stats.load_avg.length >= 3 && (
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Load avg</div>
-                  <div>{stats.load_avg.map((n) => n.toFixed(2)).join(" / ")}</div>
+                <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Load avg</div>
+                  <div className="mt-1 font-medium text-foreground">{stats.load_avg.map((n) => n.toFixed(2)).join(" / ")}</div>
                 </div>
               )}
             </div>
@@ -1033,64 +1028,14 @@ export default function SystemPage() {
         </Card>
       </section>
 
-      {/* ── Portal ────────────────────────────────────────────────── */}
-      <section className="flex flex-col gap-3">
-        <H2 variant="sm" className="flex items-center gap-2 text-muted-foreground">
-          <Globe className="h-4 w-4" /> Nous Portal
-        </H2>
-        <Card>
-          <CardContent className="flex flex-col gap-3 py-4">
-            <div className="flex items-center gap-3">
-              <Badge tone={portal?.logged_in ? "success" : "secondary"}>
-                {portal?.logged_in ? "logged in" : "not logged in"}
-              </Badge>
-              {portal?.provider && (
-                <span className="text-sm text-muted-foreground">
-                  inference provider: {portal.provider}
-                </span>
-              )}
-              <span className="ml-auto inline-flex items-center gap-1.5">
-                <a
-                  href={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-primary underline"
-                >
-                  Manage subscription
-                </a>
-                <CopyLinkButton value={portal?.subscription_url || "https://portal.nousresearch.com/manage-subscription"} />
-              </span>
-            </div>
-            {portal?.features && portal.features.length > 0 && (
-              <div className="flex flex-col gap-1 border-t border-border pt-3">
-                <span className="text-xs uppercase tracking-wider text-muted-foreground">
-                  Tool Gateway routing
-                </span>
-                {portal.features.map((f) => (
-                  <div key={f.label} className="flex items-center justify-between text-sm">
-                    <span>{f.label}</span>
-                    <span className="text-muted-foreground">{f.state}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {!portal?.logged_in && (
-              <p className="text-xs text-muted-foreground">
-                Log in with <span className="font-mono">sci portal</span>.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </section>
-
       {/* ── Curator ───────────────────────────────────────────────── */}
       <section className="flex flex-col gap-3">
         <H2 variant="sm" className="flex items-center gap-2 text-muted-foreground">
           <Sparkles className="h-4 w-4" /> Skill curator
         </H2>
         <Card>
-          <CardContent className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="flex flex-wrap items-center gap-3">
               <Badge tone={curator?.paused ? "warning" : curator?.enabled ? "success" : "secondary"}>
                 {curator?.paused ? "paused" : curator?.enabled ? "active" : "disabled"}
               </Badge>
@@ -1099,7 +1044,7 @@ export default function SystemPage() {
                 {curator?.last_run_at ? ` · last run ${new Date(curator.last_run_at).toLocaleString()}` : " · never run"}
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" ghost onClick={toggleCuratorPaused}>
                 {curator?.paused ? "Resume" : "Pause"}
               </Button>
@@ -1122,8 +1067,8 @@ export default function SystemPage() {
           <Power className="h-4 w-4" /> Gateway
         </H2>
         <Card>
-          <CardContent className="flex items-center justify-between py-4">
-            <div className="flex items-center gap-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <div className="flex flex-wrap items-center gap-3">
               <Badge tone={gatewayRunning ? "success" : "secondary"}>
                 {gatewayRunning ? "running" : "stopped"}
               </Badge>
@@ -1136,7 +1081,7 @@ export default function SystemPage() {
                 </Link>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 className="uppercase"
@@ -1174,8 +1119,8 @@ export default function SystemPage() {
           {migratePlan && !migratePlan.already_multiplexed && migratePlan.profiles.length > 1 && (
             migratePlan.eligible || migratePlan.blockers.length > 0
           ) && (
-            <CardContent className="flex flex-col gap-2 border-t border-border py-4 text-sm">
-              <div className="flex items-center justify-between gap-3">
+            <CardContent className="flex flex-col gap-2 border-t border-border p-5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-muted-foreground">
                   Your profiles each run their own gateway. One multiplexed gateway serves every profile from a single process.
                 </span>
@@ -1239,7 +1184,7 @@ export default function SystemPage() {
                 {formatBytes(memory?.builtin_files.memory ?? 0)} · USER.md:{" "}
                 {formatBytes(memory?.builtin_files.user ?? 0)}
               </span>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
                 <Button size="sm" ghost className="text-destructive" onClick={() => memoryReset.requestDelete("memory")}>
                   Reset MEMORY.md
                 </Button>
@@ -1461,16 +1406,16 @@ export default function SystemPage() {
         <Card>
           <CardContent className="flex flex-col gap-3 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-2">
-                <Share2 className="h-4 w-4 mt-0.5 text-muted-foreground" />
-                <div className="flex flex-col">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <Share2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="text-sm font-medium">Share debug report</span>
-                  <span className="text-xs text-muted-foreground max-w-prose">
-                    Uploads system info + logs to a public paste service and
-                    returns links to send the Sci team. Pastes auto-delete
-                    after 6 hours.
-                  </span>
                 </div>
+                <span className="text-xs text-muted-foreground max-w-prose">
+                  Uploads system info + logs to a public paste service and
+                  returns links to send the Sci team. Pastes auto-delete
+                  after 6 hours.
+                </span>
               </div>
               <Button
                 size="sm"
@@ -1497,7 +1442,7 @@ export default function SystemPage() {
               />
 
               <Label
-                className="cursor-pointer select-none text-xs font-normal normal-case tracking-normal text-muted-foreground"
+                className="cursor-pointer select-none text-xs font-normal normal-case tracking-normal leading-snug text-muted-foreground"
                 htmlFor="share-redact"
               >
                 Redact credential-shaped tokens before upload (recommended)
@@ -1590,7 +1535,7 @@ export default function SystemPage() {
           <Database className="h-4 w-4" /> Checkpoints
         </H2>
         <Card>
-          <CardContent className="flex items-center justify-between py-4">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
             <span className="text-sm text-muted-foreground">
               {checkpoints?.sessions.length ?? 0} session(s) ·{" "}
               {formatBytes(checkpoints?.total_bytes ?? 0)}
@@ -1621,7 +1566,7 @@ export default function SystemPage() {
         )}
         {hooks?.hooks.map((h: HookEntry, i) => (
           <Card key={`${h.event}-${i}`}>
-            <CardContent className="flex items-center gap-3 py-3">
+            <CardContent className="flex flex-wrap items-center gap-3 p-4">
               <Badge tone="outline">{h.event}</Badge>
               {h.matcher && (
                 <span className="text-xs text-muted-foreground">matcher: {h.matcher}</span>

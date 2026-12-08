@@ -37,6 +37,13 @@ import { groupCoreNavItems, type ShellNavItem } from "./navGroups";
 import { SidebarCreditsCard } from "./SidebarCreditsCard";
 import { SidebarNavIcon, SidebarNavIconStyles } from "./SidebarNavIcons";
 
+function triggerNewChat() {
+  if (typeof window !== "undefined") {
+    (window as { __boltzNewChatRequested?: boolean }).__boltzNewChatRequested = true;
+    window.dispatchEvent(new Event("boltz:new-chat"));
+  }
+}
+
 interface BoltzmannSidebarProps {
   collapsed: boolean;
   isDesktopCollapsed: boolean;
@@ -94,6 +101,7 @@ export function BoltzmannSidebar({
         {isDesktopCollapsed && (
           <Link
             to="/chat"
+            onClick={triggerNewChat}
             className="boltz-sb-collapsed-logo boltz-desktop-only"
             aria-label={t.app.brand}
             title={t.app.brand}
@@ -280,11 +288,8 @@ function SidebarNavLink({
         end={path === "/sessions"}
         onClick={() => {
           setClickTick((n) => n + 1);
+          if (path === "/chat") triggerNewChat();
           closeMobile();
-          if (path === "/chat" && typeof window !== "undefined") {
-            (window as { __boltzNewChatRequested?: boolean }).__boltzNewChatRequested = true;
-            window.dispatchEvent(new CustomEvent("boltz:new-chat"));
-          }
         }}
         aria-label={collapsed ? navLabel : undefined}
         onFocus={collapsed ? showTooltip : undefined}

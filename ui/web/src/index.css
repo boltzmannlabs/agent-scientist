@@ -114,8 +114,8 @@ code, kbd, pre, samp, .font-mono, .font-mono-ui {
   --spacing: calc(0.25rem * var(--theme-spacing-mul, 1));
   --font-sans: var(--theme-font-sans);
   --font-mono: var(--theme-font-mono);
-  --text-xs: 0.875rem;
-  --text-sm: 0.9375rem;
+  --text-xs: 0.9375rem;
+  --text-sm: 1rem;
 }
 
 #root {

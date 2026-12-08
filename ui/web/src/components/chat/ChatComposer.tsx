@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowUp, ChevronDown, Paperclip, Square, X, Gauge, Trash2 } from 'lucide-react';
+import { FileTypeIcon } from '@/components/files/FileTypeIcon';
 import { ChatPermissionsControl, type ChatPermissionsOptions } from './ChatPermissionsControl';
 import { ChatVoiceControls, type ChatVoiceOptions } from './ChatVoiceControls';
 
@@ -46,8 +47,8 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
     setImages(prev => [...prev, ...valid]);
   }
   async function submit() {
-    if (!text.trim() || disabled || sending || (busy && !['queue', 'steer'].includes(busyMode))) return;
-    if (images.length && text.startsWith('/')) { setError('Send images with a normal message, rather than a slash command.'); return; }
+    if ((!text.trim() && !images.length) || disabled || sending || (busy && !['queue', 'steer'].includes(busyMode))) return;
+    if (images.length && text.startsWith('/')) { setError('Send attachments with a normal message, rather than a slash command.'); return; }
     setSending(true); setError('');
     const sentText = text;
     const ok = busy ? await (busyMode === 'queue' ? onQueue(sentText.trim()) : onSteer(sentText.trim())) : await onSend(sentText.trim(), images);
@@ -63,7 +64,16 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (commandMatches.length && event.key === 'ArrowDown') { event.preventDefault(); setSelectedCommand(index => (index + 1) % commandMatches.length); return; }
     if (commandMatches.length && event.key === 'ArrowUp') { event.preventDefault(); setSelectedCommand(index => (index - 1 + commandMatches.length) % commandMatches.length); return; }
-    if (commandMatches.length && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); chooseCommand(commandMatches[selectedCommand]?.[0] || commandMatches[0][0]); return; }
+    if (commandMatches.length && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      const chosen = commandMatches[selectedCommand]?.[0] || commandMatches[0][0];
+      if (chosen.toLowerCase() === text.trim().toLowerCase() && !/^\/(plan|goal)$/i.test(chosen)) {
+        void submit();
+      } else {
+        chooseCommand(chosen);
+      }
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); }
   }
   const isLaunchpad = variant === 'launchpad';
@@ -83,17 +93,16 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
     </div>}
     <form className={`chat-composer ${isLaunchpad ? 'is-launchpad' : 'is-compact'}`} onSubmit={e => { e.preventDefault(); void submit(); }}>
       {toolbar}
-      {images.length > 0 && <div className="chat-attachments">{images.map((file, index) => <span key={`${file.name}-${index}`}>{file.name}<button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImages(prev => prev.filter((_, i) => i !== index))}><X size={14} /></button></span>)}</div>}
-      <div className={isLaunchpad ? 'hc-top-zone' : 'hc-thread-zone'}>
-        {isLaunchpad && !text && <span className="hc-caret" aria-hidden="true" />}
-        <textarea ref={field} aria-label="Message Agent Scientist" placeholder={isLaunchpad ? 'Ask Agent Scientist anything, attach images, or type / for commands…' : 'Message Agent Scientist…'} rows={2} value={text} disabled={disabled}
+      {images.length > 0 && <div className="chat-attachments">{images.map((file, index) => <span key={`${file.name}-${index}`} title={file.name}><FileTypeIcon name={file.name} size={14} /><span className="chat-attachment-name">{file.name}</span><button type="button" aria-label={`Remove ${file.name}`} onClick={() => setImages(prev => prev.filter((_, i) => i !== index))}><X size={14} /></button></span>)}</div>}
+      <div className={isLaunchpad ? 'hc-top-zone' : 'hc-thread-zone'} onClick={() => field.current?.focus()}>
+        <textarea ref={field} aria-label="Message Agent Scientist" placeholder={isLaunchpad ? 'Ask Agent Scientist anything, attach files, or type / for commands…' : 'Message Agent Scientist…'} rows={2} value={text} disabled={disabled}
           onChange={e => setText(e.target.value)}
           onPaste={e => { const files = Array.from(e.clipboardData.files); if (files.length) { e.preventDefault(); addFiles(files); } }}
           onKeyDown={handleKeyDown} />
       </div>
       <div className={`chat-composer-actions ${isLaunchpad ? 'hc-dock' : 'hc-bar'}`}>
-        <input ref={picker} hidden type="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" onChange={e => { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
-        <button type="button" className={isLaunchpad ? 'hc-tool-btn' : 'chat-icon-button hc-chip'} disabled={disabled || busy} aria-label="Attach images" title="Attach images" onClick={() => picker.current?.click()}>
+        <input ref={picker} hidden type="file" multiple onChange={e => { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
+        <button type="button" className={isLaunchpad ? 'hc-tool-btn' : 'chat-icon-button hc-chip'} disabled={disabled || busy} aria-label="Attach files" title="Attach files" onClick={() => picker.current?.click()}>
           <Paperclip size={isLaunchpad ? 14 : 16} />
           {isLaunchpad && <span>Attach files</span>}
         </button>
@@ -114,9 +123,9 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
           {busyMode === 'steer' && text && <button type="button" aria-label="Delete steer draft" title="Delete steer draft" onClick={() => setText('')}><Trash2 size={13} /></button>}
         </div>}
         <div className="hc-right">
-          <span className="chat-keyboard-hint hc-hint">{busy ? (busyMode === 'queue' ? 'Send next' : 'Steer reply') : isLaunchpad ? 'Enter ↵' : 'Enter to send · Shift+Enter'}</span>
+          <span className="chat-keyboard-hint hc-hint">{busy ? (busyMode === 'queue' ? 'Send next' : 'Steer reply') : isLaunchpad ? 'Enter ↵' : 'Enter to send'}</span>
           {busy ? <button type="button" className="chat-stop hc-stop" aria-label="Stop response" disabled={disabled} onClick={() => void onStop()}><Square size={12} fill="currentColor" /></button> : null}
-          {(!busy || text.trim()) && <button className={`chat-send ${isLaunchpad ? 'hc-send-pill' : 'hc-send'} ${busy ? 'chat-send--busy' : ''}`} type="submit" aria-label={busy ? (busyMode === 'queue' ? 'Queue message' : 'Steer response') : 'Send message'} disabled={disabled || !text.trim() || sending}>
+          {(!busy || text.trim()) && <button className={`chat-send ${isLaunchpad ? 'hc-send-pill' : 'hc-send'} ${busy ? 'chat-send--busy' : ''}`} type="submit" aria-label={busy ? (busyMode === 'queue' ? 'Queue message' : 'Steer response') : 'Send message'} disabled={disabled || (!text.trim() && !images.length) || sending}>
             {isLaunchpad && <span>Send</span>}
             <ArrowUp size={isLaunchpad ? 14 : 16} />
           </button>}

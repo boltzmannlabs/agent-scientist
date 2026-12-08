@@ -1,15 +1,16 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Download, FileIcon, FolderOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Eye, FolderOpen } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sci/ui/ui/components/dialog';
 import { Button } from '@sci/ui/ui/components/button';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/api-error';
 import { downloadOutputFile, outputFilesLink, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
-import CsvDataViewer from '@/components/Custom_boltz_components/csv_viewer/csv_viewer';
 import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
+import { FileTypeIcon } from './FileTypeIcon';
 import { useTheme, type DashboardTheme } from '@/themes';
 
+const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
 const PorteineViewer = lazy(() => import('@/components/Custom_boltz_components/protein_viewers/MolstarComp'));
 const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
@@ -90,8 +91,6 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
       const bytes = Uint8Array.from(atob(data), char => char.charCodeAt(0));
       const mime = value.mime_type;
       const kind = getPreviewKind(mime, file);
-
-      console.log('preview kind:', kind, 'mime:', mime, 'file path:', file.path);
       if (kind === 'text' || kind === 'retrosynthesis') {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
         if (text.includes('\0')) throw new Error('This format has no browser preview. Use Download to open it with a suitable application.');
@@ -101,12 +100,18 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
       url = URL.createObjectURL(new Blob([bytes], { type: mime }));
       if (kind === 'pdb' || kind === 'sdf') {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        console.log('PDB/SDF preview text length:', text.length);
         setPreview({ url, kind, blob: text });
         return;
       }
       if (kind === 'csv') {
-        setPreview({ url, kind, blob: new Blob([bytes], { type: mime }) });
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        if (/,/.test(text) && /\r?\n/.test(text.trim())) {
+          setPreview({ url, kind, blob: new Blob([bytes], { type: mime }) });
+        } else {
+          URL.revokeObjectURL(url);
+          url = '';
+          setPreview({ text: text.slice(0, 64000), kind: 'text' });
+        }
         return;
       }
       setPreview({ url, kind });
@@ -134,13 +139,77 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
   return <pre className={`max-h-[65vh] ${VIEWER_WIDTH} overflow-auto whitespace-pre-wrap break-words text-xs`}>{preview.text}</pre>;
 }
 
-export function OutputFile({ file, scope }: { file: OutputFileReference; scope: OutputFileScope }) {
-  return <FileActions key={`${scope.profile}:${scope.sessionId || ''}:${file.path}`} file={file} scope={scope} />;
-}
+const OUTPUT_CHIP_CLASS = 'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[var(--boltz-border)] bg-transparent px-1.5 py-0.5 align-middle font-mono text-[11px] text-[var(--boltz-text)] transition-colors hover:border-[var(--boltz-border-strong)]';
+const OUTPUT_ACTION_CLASS = 'inline-flex items-center gap-1 rounded px-1.5 py-px text-[10.5px] font-sans font-medium text-[var(--boltz-text-secondary)] no-underline transition-colors hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-text)] cursor-pointer disabled:opacity-50';
+const VIEWER_SCROLL_BTN_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--boltz-border)] bg-[var(--boltz-surface-pill)] text-[var(--boltz-text-secondary)] transition-colors hover:border-[var(--boltz-purple)] hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-text)] cursor-pointer';
 
-function FileActions({ file, scope }: { file: OutputFileReference; scope: OutputFileScope }) {
+function OutputPreviewDialog({
+  file,
+  scope,
+  open,
+  onOpenChange,
+  onDownload,
+  busy,
+  error,
+}: {
+  file: OutputFileReference;
+  scope: OutputFileScope;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDownload: () => void;
+  busy: boolean;
+  error: string;
+}) {
   const { theme } = useTheme();
   const dialogThemeStyles = getDialogThemeStyles(theme);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  function scrollPreview(deltaX: number) {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const gridViewport = container.querySelector<HTMLElement>('.ag-body-horizontal-scroll-viewport, .ag-center-cols-viewport');
+    const target = gridViewport && gridViewport.scrollWidth > gridViewport.clientWidth ? gridViewport : container;
+    if (typeof target.scrollBy === 'function') {
+      target.scrollBy({ left: deltaX, behavior: 'smooth' });
+    } else {
+      target.scrollLeft += deltaX;
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
+        <DialogHeader className="shrink-0">
+          <DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle>
+          <DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription>
+        </DialogHeader>
+        <div ref={scrollContainerRef} className="relative min-h-0 flex-1 overflow-auto rounded-xl">
+          <FilePreview file={file} scope={scope} />
+        </div>
+        <DialogFooter className="shrink-0 flex flex-wrap items-center gap-2 border-t border-midground/15" style={dialogThemeStyles.divider}>
+          <div className="mr-auto flex items-center gap-1.5">
+            <button type="button" className={VIEWER_SCROLL_BTN_CLASS} aria-label="Scroll left" title="Scroll left" onClick={() => scrollPreview(-300)}>
+              <ChevronLeft size={14} aria-hidden="true" />
+            </button>
+            <button type="button" className={VIEWER_SCROLL_BTN_CLASS} aria-label="Scroll right" title="Scroll right" onClick={() => scrollPreview(300)}>
+              <ChevronRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+          {error && <span role="alert" className="text-destructive text-xs">{error}</span>}
+          <Button type="button" onClick={onDownload} disabled={busy}>
+            <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function OutputFile({ file, scope, variant = 'pill' }: { file: OutputFileReference; scope: OutputFileScope; variant?: 'pill' | 'row' }) {
+  return <FileActions key={`${scope.profile}:${scope.sessionId || ''}:${file.path}`} file={file} scope={scope} variant={variant} />;
+}
+
+function FileActions({ file, scope, variant = 'pill' }: { file: OutputFileReference; scope: OutputFileScope; variant?: 'pill' | 'row' }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -149,30 +218,32 @@ function FileActions({ file, scope }: { file: OutputFileReference; scope: Output
     try { await downloadOutputFile(file, scope); } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
-  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
-    <FileIcon size={13} aria-hidden="true" className="text-[var(--boltz-purple-soft)] shrink-0" />
-    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => void download()} disabled={busy}>{file.name}</button>
-    <button type="button" className="text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline cursor-pointer" onClick={() => setOpen(true)}>Preview</button>
-    <button type="button" className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline cursor-pointer" aria-label={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={12} />{busy ? 'Checking…' : 'Download'}</button>
-    <Link className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline" to={outputFilesLink(file, scope)}><FolderOpen size={12} />Show in Files</Link>
+  const filesUrl = outputFilesLink(file, scope);
+  if (variant === 'row') {
+    return (
+      <span className="inline-flex min-w-0 max-w-full items-center gap-2 font-mono text-[13px] text-[var(--boltz-text)]" title={file.path}>
+        <FileTypeIcon name={file.name} size={15} />
+        <button type="button" className="min-w-0 truncate font-medium text-[var(--boltz-text)] hover:text-[var(--boltz-purple-soft)] cursor-pointer text-left" onClick={() => setOpen(true)}>{file.name}</button>
+        <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--boltz-border)] bg-[var(--boltz-surface-pill)] px-2 py-0.5 font-sans text-[11px] font-medium text-[var(--boltz-text-secondary)] transition-colors hover:border-[var(--boltz-purple)] hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-text)] cursor-pointer" title={`Preview ${file.name}`} onClick={() => setOpen(true)}><Eye size={12} aria-hidden="true" />Preview</button>
+        <Link className="inline-flex shrink-0 items-center rounded-md p-1 text-[var(--boltz-text-tertiary)] transition-colors hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-purple-soft)]" to={filesUrl} aria-label={`Show ${file.name} in Files`} title="Highlight in Files"><FolderOpen size={12} aria-hidden="true" /></Link>
+        {error && <span role="alert" className="text-destructive text-xs">{error}</span>}
+        {open && <OutputPreviewDialog file={file} scope={scope} open={open} onOpenChange={setOpen} onDownload={() => void download()} busy={busy} error={error} />}
+      </span>
+    );
+  }
+  return <span className={OUTPUT_CHIP_CLASS} title={file.path}>
+    <FileTypeIcon name={file.name} size={12} />
+    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:text-[var(--boltz-purple-soft)] cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
+    <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-[var(--boltz-border)]" />
+    <button type="button" className={OUTPUT_ACTION_CLASS} title={`Preview ${file.name}`} onClick={() => setOpen(true)}><Eye size={11} aria-hidden="true" />Preview</button>
+    <button type="button" className={OUTPUT_ACTION_CLASS} aria-label={`Download ${file.name}`} title={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={11} aria-hidden="true" />{busy ? 'Checking…' : 'Download'}</button>
+    <Link className={OUTPUT_ACTION_CLASS} to={filesUrl}><FolderOpen size={11} aria-hidden="true" />Show in Files</Link>
     {error && <span role="alert" className="text-destructive">{error}</span>}
-    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
-      <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
-      <div className="relative min-h-0 flex-1 overflow-auto">
-        <FilePreview file={file} scope={scope} />
-      </div>
-        <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
-        {/* <Button type="button" onClick={() => void download()} disabled={busy}>
-          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
-        </Button> */}
-      </DialogFooter>
-    </DialogContent></Dialog>}
+    {open && <OutputPreviewDialog file={file} scope={scope} open={open} onOpenChange={setOpen} onDownload={() => void download()} busy={busy} error={error} />}
   </span>;
 }
 
-export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference; scope: OutputFileScope, Opens: boolean }) {
-  const { theme } = useTheme();
-  const dialogThemeStyles = getDialogThemeStyles(theme);
+export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file: OutputFileReference; scope: OutputFileScope; Opens: boolean; showInFiles?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -187,20 +258,13 @@ export function OutviewFile({ file, scope, Opens }: { file: OutputFileReference;
       setOpen(true);
     }
   }, [Opens]);
-  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
-    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
-    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
-      <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
-      <div className="relative min-h-0 flex-1 overflow-auto">
-        <FilePreview file={file} scope={scope} />
-      </div>
-    <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
-        {error && <span role="alert" className="text-destructive">{error}</span>}
-        {/* <Button type="button" onClick={() => void download()} disabled={busy}>
-          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
-        </Button> */}
-      </DialogFooter>
-    </DialogContent>
-    </Dialog>}
+  return <span className={OUTPUT_CHIP_CLASS} title={file.path}>
+    <FileTypeIcon name={file.name} size={12} />
+    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:text-[var(--boltz-purple-soft)] cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
+    <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-[var(--boltz-border)]" />
+    <button type="button" className={OUTPUT_ACTION_CLASS} title={`Preview ${file.name}`} onClick={() => setOpen(true)}><Eye size={11} aria-hidden="true" />Preview</button>
+    <button type="button" className={OUTPUT_ACTION_CLASS} title={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={11} aria-hidden="true" />{busy ? 'Checking…' : 'Download'}</button>
+    {showInFiles && <Link className={OUTPUT_ACTION_CLASS} to={outputFilesLink(file, scope)}><FolderOpen size={11} aria-hidden="true" />Show in Files</Link>}
+    {open && <OutputPreviewDialog file={file} scope={scope} open={open} onOpenChange={setOpen} onDownload={() => void download()} busy={busy} error={error} />}
   </span>;
 }

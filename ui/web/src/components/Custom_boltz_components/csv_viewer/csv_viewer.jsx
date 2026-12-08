@@ -3,15 +3,19 @@ import { AgGridReact } from "ag-grid-react";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
 import {
-  Button,
   Typography,
   Box,
   Stack,
   Pagination,
   TextField,
   InputAdornment,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import MoleculeStructure from "@/components/Custom_boltz_components/synthectic_routes/RDkit/MoleculeStructure";
 import { useTheme } from "@/themes";
 
@@ -62,29 +66,41 @@ const parseCsvText = (text) => {
 };
 
 const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
-  const { theme } = useTheme();
+  const { theme, colorMode } = useTheme();
   const [allRows, setAllRows] = useState([]);
   const [columnDefs, setColumnDefs] = useState([]);
   const [page, setPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState([]);
   const [quickFilterText, setQuickFilterText] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
   const gridRef = useRef();
+  const gridContainerRef = useRef(null);
   const gridThemeStyle = useMemo(() => {
     const palette = theme.palette;
     const colors = theme.colorOverrides;
     const primary = colors?.primary ?? palette.midground.hex;
 
     return {
+      colorScheme: colorMode === "light" ? "light" : "dark",
       "--ag-background-color": palette.background.hex,
       "--ag-foreground-color": palette.midground.hex,
       "--ag-header-background-color": colors?.card ?? palette.background.hex,
       "--ag-header-foreground-color": colors?.cardForeground ?? palette.midground.hex,
+      "--ag-control-panel-background-color": colors?.card ?? palette.background.hex,
+      "--ag-subheader-background-color": colors?.card ?? palette.background.hex,
       "--ag-odd-row-background-color": colors?.secondary ?? palette.background.hex,
       "--ag-row-hover-color": `color-mix(in srgb, ${colors?.accent ?? primary} 10%, transparent)`,
+      "--ag-selected-row-background-color": `color-mix(in srgb, ${primary} 16%, transparent)`,
       "--ag-border-color":
         colors?.border ??
         `color-mix(in srgb, ${palette.midground.hex} 16%, ${palette.background.hex})`,
+      "--ag-input-border-color":
+        colors?.border ??
+        `color-mix(in srgb, ${palette.midground.hex} 22%, ${palette.background.hex})`,
       "--ag-input-focus-border-color": primary,
+      "--ag-alpine-active-color": primary,
+      "--ag-wrapper-border-radius": "14px",
+      "--ag-font-family": "var(--boltz-font-sans, inherit)",
     };
   }, [theme]);
 
@@ -123,7 +139,7 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
             editable: false,
             sortable: true,
             filter: isNumeric ? "agNumberColumnFilter" : "agTextColumnFilter",
-            floatingFilter: true,
+            floatingFilter: false,
             minWidth: isSmiles ? 220 : 140,
             ...(isSmiles && {
               cellRenderer: (params) => (
@@ -168,16 +184,45 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
     };
   }, [blob]);
 
+  const scrollTableHorizontally = (deltaX) => {
+    const container = gridContainerRef.current;
+    if (!container) return;
+    const viewport =
+      container.querySelector(".ag-body-horizontal-scroll-viewport") ||
+      container.querySelector(".ag-center-cols-viewport");
+    if (!viewport) return;
+    if (typeof viewport.scrollBy === "function") {
+      viewport.scrollBy({ left: deltaX, behavior: "smooth" });
+    } else {
+      viewport.scrollLeft += deltaX;
+    }
+  };
+
+  const toggleFilters = () => {
+    setShowFilters((prev) => {
+      if (prev) {
+        setQuickFilterText("");
+        gridRef.current?.api?.setFilterModel?.(null);
+      }
+      return !prev;
+    });
+  };
+
   const defaultColDef = useMemo(
     () => ({
       editable: false,
       sortable: true,
       filter: true,
-      floatingFilter: true,
+      floatingFilter: showFilters,
       resizable: true,
       flex: 1,
     }),
-    []
+    [showFilters]
+  );
+
+  const visibleColumnDefs = useMemo(
+    () => columnDefs.map((col) => ({ ...col, floatingFilter: showFilters })),
+    [columnDefs, showFilters]
   );
 
   const hasSmilesColumn = useMemo(
@@ -244,60 +289,131 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
         color: theme.palette.midground.hex,
       }}
     >
-      {/* Header & Toolbar */}
-      {/* <Stack
+      <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
         alignItems={{ xs: "stretch", sm: "center" }}
         spacing={1.5}
         sx={{ mb: 1.5, flexShrink: 0 }}
       >
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          CSV Data Table
+        <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 500 }}>
+          {allRows.length} {allRows.length === 1 ? "row" : "rows"} · {columnDefs.length} columns
         </Typography>
 
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <TextField
-            size="small"
-            placeholder="Search all columns..."
-            value={quickFilterText}
-            onChange={(e) => setQuickFilterText(e.target.value)}
-            sx={{ minWidth: 240 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+        <Stack direction="row" spacing={1} alignItems="center">
+          {showFilters && (
+            <TextField
+              size="small"
+              autoFocus
+              placeholder="Search all columns…"
+              value={quickFilterText}
+              onChange={(e) => setQuickFilterText(e.target.value)}
+              sx={{
+                minWidth: 220,
+                "& .MuiOutlinedInput-root": {
+                  color: theme.palette.midground.hex,
+                  borderRadius: "10px",
+                  "& fieldset": {
+                    borderColor: theme.colorOverrides?.border ?? "rgba(148, 163, 184, 0.3)",
+                  },
+                  "&:hover fieldset": {
+                    borderColor: theme.colorOverrides?.primary ?? theme.palette.midground.hex,
+                  },
+                },
+                "& .MuiInputBase-input::placeholder": {
+                  opacity: 0.7,
+                },
+              }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" sx={{ color: theme.palette.midground.hex, opacity: 0.65 }} />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          )}
 
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={handleDownload}
-            disabled={selectedRows.length === 0}
-            sx={{ whiteSpace: "nowrap" }}
-          >
-            Download Selected ({selectedRows.length})
-          </Button>
+          <Tooltip title="Scroll table left">
+            <IconButton
+              size="small"
+              aria-label="Scroll table left"
+              onClick={() => scrollTableHorizontally(-280)}
+              sx={{
+                border: "1px solid",
+                borderColor: theme.colorOverrides?.border ?? "rgba(148, 163, 184, 0.3)",
+                borderRadius: "10px",
+                color: theme.palette.midground.hex,
+                p: 0.75,
+              }}
+            >
+              <ChevronLeftIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="Scroll table right">
+            <IconButton
+              size="small"
+              aria-label="Scroll table right"
+              onClick={() => scrollTableHorizontally(280)}
+              sx={{
+                border: "1px solid",
+                borderColor: theme.colorOverrides?.border ?? "rgba(148, 163, 184, 0.3)",
+                borderRadius: "10px",
+                color: theme.palette.midground.hex,
+                p: 0.75,
+              }}
+            >
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={showFilters ? "Hide filters" : "Filter columns"}>
+            <IconButton
+              size="small"
+              aria-label={showFilters ? "Hide filters" : "Filter columns"}
+              aria-pressed={showFilters}
+              onClick={toggleFilters}
+              sx={{
+                border: "1px solid",
+                borderColor: showFilters
+                  ? (theme.colorOverrides?.primary ?? theme.palette.midground.hex)
+                  : (theme.colorOverrides?.border ?? "rgba(148, 163, 184, 0.3)"),
+                borderRadius: "10px",
+                color: showFilters
+                  ? (theme.colorOverrides?.primary ?? theme.palette.midground.hex)
+                  : theme.palette.midground.hex,
+                bgcolor: showFilters
+                  ? `color-mix(in srgb, ${theme.colorOverrides?.primary ?? theme.palette.midground.hex} 14%, transparent)`
+                  : "transparent",
+                p: 0.75,
+              }}
+            >
+              <FilterListIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Stack>
-      </Stack> */}
+      </Stack>
 
      
       <Box
+        ref={gridContainerRef}
         className="ag-theme-alpine"
         sx={{
           flex: 1,
           minHeight: 0,
           width: "100%",
+          borderRadius: "14px",
+          overflow: "hidden",
+          border: "1px solid",
+          borderColor: theme.colorOverrides?.border ?? "rgba(148, 163, 184, 0.28)",
         }}
         style={gridThemeStyle}
       >
         <AgGridReact
           ref={gridRef}
           rowData={paginatedRows}
-          columnDefs={columnDefs}
+          columnDefs={visibleColumnDefs}
           defaultColDef={defaultColDef}
           quickFilterText={quickFilterText}
           rowSelection="multiple"

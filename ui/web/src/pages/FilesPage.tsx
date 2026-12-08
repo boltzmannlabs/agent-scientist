@@ -332,7 +332,7 @@ export default function FilesPage() {
           <FileIcon className="h-4 w-4 shrink-0 text-text-tertiary" />
         )}
         <span className="truncate">{entry.name}</span>
-      </button> : <OutputFile file={entry} scope={scope} />}
+      </button> : <OutputFile file={entry} scope={scope} variant="row" />}
       <span className="text-xs tabular-nums text-text-secondary">{formatBytes(entry.size)}</span>
       <span className="truncate text-xs text-text-secondary">
         {entry.mtime > 0 && Number.isFinite(entry.mtime) ? DATE_FORMAT.format(entry.mtime * 1000) : "-"}

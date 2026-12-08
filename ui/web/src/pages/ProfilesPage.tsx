@@ -9,13 +9,17 @@ import {
 import { useNavigate } from "react-router";
 import { useProfileScope } from "@/contexts/useProfileScope";
 import {
+  Activity,
   AlignLeft,
   Check,
   ChevronDown,
   Cpu,
+  Layers,
+  MessageSquare,
   MoreVertical,
   Pencil,
   Package,
+  Search,
   Sparkles,
   Terminal,
   Trash2,
@@ -367,6 +371,7 @@ export default function ProfilesPage() {
 
   // Per-profile "set active" in-flight name
   const [settingActive, setSettingActive] = useState<string | null>(null);
+  const [profileFilter, setProfileFilter] = useState("");
 
   const modelKey = (provider: string | null, model: string | null) =>
     provider && model ? `${provider}\u0000${model}` : "";
@@ -774,6 +779,23 @@ export default function ProfilesPage() {
   }, [setEnd, t.common.create, loading, navigate]);
 
   const cloning = cloneFrom !== null;
+  const runningCount = useMemo(
+    () => profiles.filter((p) => p.gateway_running).length,
+    [profiles],
+  );
+  const totalSkillsCount = useMemo(
+    () => profiles.reduce((sum, p) => sum + (p.skill_count || 0), 0),
+    [profiles],
+  );
+  const filteredProfiles = useMemo(() => {
+    const q = profileFilter.trim().toLowerCase();
+    if (!q) return profiles;
+    return profiles.filter((p) =>
+      `${p.name} ${p.display_name ?? ""} ${p.description ?? ""} ${p.model ?? ""} ${p.distribution_name ?? ""}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [profileFilter, profiles]);
 
   if (loading) {
     return (
@@ -817,23 +839,23 @@ export default function ProfilesPage() {
           <div
             className={cn(
               themedBody,
-              "relative w-full max-w-md border border-border bg-card shadow-2xl flex flex-col max-h-[90vh]",
+              "relative w-full max-w-md rounded-2xl border border-[var(--boltz-border-strong)] bg-[var(--boltz-surface)] shadow-2xl backdrop-blur-md flex flex-col max-h-[90vh]",
             )}
           >
             <Button
               ghost
               size="icon"
               onClick={() => setCreateModalOpen(false)}
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
               aria-label="Close"
             >
-              <X />
+              <X className="h-4 w-4" />
             </Button>
 
-            <header className="p-5 pb-3 border-b border-border">
+            <header className="px-5 py-4 border-b border-[var(--boltz-border)]">
               <h2
                 id="create-profile-title"
-                className="font-mondwest text-display text-base tracking-wider"
+                className="text-base font-semibold text-foreground tracking-tight"
               >
                 Clone profile
               </h2>
@@ -890,7 +912,7 @@ export default function ProfilesPage() {
 
                 <textarea
                   id="profile-description"
-                  className="flex min-h-[64px] w-full border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex min-h-[72px] w-full rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3 py-2 text-sm text-[var(--boltz-text)] shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-[var(--boltz-purple)]"
                   placeholder={L.descriptionPlaceholder}
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
@@ -925,13 +947,14 @@ export default function ProfilesPage() {
                 )}
               </div>
 
-              <fieldset className="grid gap-3 border-t border-border pt-4">
-                <legend className="font-mondwest text-display text-xs tracking-wider text-muted-foreground">
+              <fieldset className="grid gap-3 border-t border-[var(--boltz-border)] pt-4">
+                <legend className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {L.advancedOptions}
                 </legend>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-start gap-2.5">
                   <Checkbox
+                    className="mt-[2px]"
                     checked={cloneAll}
                     disabled={!cloning}
                     id="clone-all"
@@ -940,7 +963,7 @@ export default function ProfilesPage() {
 
                   <Label
                     className={cn(
-                      "font-mondwest normal-case tracking-normal text-sm cursor-pointer",
+                      "normal-case tracking-normal font-normal text-sm leading-snug cursor-pointer",
                       !cloning && "opacity-50",
                     )}
                     htmlFor="clone-all"
@@ -949,8 +972,9 @@ export default function ProfilesPage() {
                   </Label>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-start gap-2.5">
                   <Checkbox
+                    className="mt-[2px]"
                     checked={noSkills}
                     id="no-skills"
                     disabled={cloning}
@@ -959,7 +983,7 @@ export default function ProfilesPage() {
 
                   <Label
                     className={cn(
-                      "font-mondwest normal-case tracking-normal text-sm cursor-pointer",
+                      "normal-case tracking-normal font-normal text-sm leading-snug cursor-pointer",
                       cloning && "opacity-50",
                     )}
                     htmlFor="no-skills"
@@ -984,266 +1008,400 @@ export default function ProfilesPage() {
         </div>
       )}
 
-      {/* Active profile banner */}
-      {activeInfo && (
-        <Card>
-          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-xs">
-            <span className="flex items-center gap-2 text-muted-foreground">
-              <Check className="h-3.5 w-3.5 text-success" />
-
-              <span>
-                {L.activeProfile}:{" "}
-                <span className="font-medium text-foreground">
-                  {activeInfo.active}
-                </span>
+      {/* Overview metrics strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="border-[var(--boltz-purple)]/35 bg-[var(--boltz-purple-tint-subtle)]">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Check className="h-3.5 w-3.5 text-[var(--boltz-purple-soft)]" />
+              <span>{L.activeProfile}</span>
+            </div>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="truncate text-base font-semibold text-foreground">
+                {activeInfo?.active || "default"}
               </span>
-            </span>
-
-            {activeInfo.current !== activeInfo.active && (
-              <span className="font-mono text-muted-foreground/80">
-                ({activeInfo.current})
-              </span>
-            )}
+              {activeInfo && activeInfo.current !== activeInfo.active && (
+                <Badge tone="outline" className="font-mono text-[10px]">
+                  {activeInfo.current}
+                </Badge>
+              )}
+            </div>
           </CardContent>
         </Card>
-      )}
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Users className="h-3.5 w-3.5" />
+              <span>{t.profiles.allProfiles}</span>
+            </div>
+            <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-foreground">
+              {profiles.length}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Activity className="h-3.5 w-3.5 text-success" />
+              <span>Gateways active</span>
+            </div>
+            <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-foreground">
+              {runningCount}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                / {profiles.length}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <Layers className="h-3.5 w-3.5" />
+              <span>{t.profiles.skills}</span>
+            </div>
+            <div className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-foreground">
+              {totalSkillsCount}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* List */}
-      <div className="flex flex-col gap-3">
-        <H2
-          variant="sm"
-          className="flex items-center gap-2 text-muted-foreground"
-        >
-          <Users className="h-4 w-4" />
-          {t.profiles.allProfiles} ({profiles.length})
-        </H2>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <H2
+            variant="sm"
+            className="flex items-center gap-2 text-muted-foreground"
+          >
+            <Users className="h-4 w-4 shrink-0" />
+            <span>
+              {t.profiles.allProfiles} ({filteredProfiles.length}
+              {profileFilter.trim() ? ` / ${profiles.length}` : ""})
+            </span>
+          </H2>
 
-        {profiles.length === 0 && (
+          {profiles.length > 0 && (
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                aria-label="Filter profiles"
+                className="h-8 pl-8 text-xs"
+                placeholder="Filter profiles…"
+                value={profileFilter}
+                onChange={(e) => setProfileFilter(e.target.value)}
+              />
+            </div>
+          )}
+        </div>
+
+        {profiles.length === 0 ? (
           <Card>
-            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+            <CardContent className="py-10 text-center text-sm text-muted-foreground">
               {t.profiles.noProfiles}
             </CardContent>
           </Card>
-        )}
+        ) : filteredProfiles.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-sm text-muted-foreground">
+              No profiles match &ldquo;{profileFilter.trim()}&rdquo;.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredProfiles.map((p) => {
+              const isRenaming = renamingFrom === p.name;
+              const isEditingSoul = editingSoulFor === p.name;
+              const isEditingDesc = editingDescFor === p.name;
+              const isEditingModel = editingModelFor === p.name;
+              const active = isActive(p);
+              const displayLabel = p.display_name?.trim()
+                ? `${p.display_name.trim()} (${p.name})`
+                : p.name;
+              return (
+                <Card
+                  key={p.name}
+                  className={cn(
+                    "h-full transition-colors",
+                    active
+                      ? "border-[var(--boltz-purple)]/55 bg-[var(--boltz-purple-tint-subtle)]"
+                      : "hover:border-[var(--boltz-purple)]/35",
+                  )}
+                >
+                  <CardContent className="flex h-full flex-col gap-3.5 p-4">
+                    {isRenaming ? (
+                      <div className="flex flex-col gap-2">
+                        <Input
+                          autoFocus
+                          value={renameTo}
+                          onChange={(e) => setRenameTo(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleRenameSubmit();
+                            if (e.key === "Escape") setRenamingFrom(null);
+                          }}
+                          aria-invalid={
+                            renameTo.trim() !== "" &&
+                            renameTo.trim() !== p.name &&
+                            !PROFILE_NAME_RE.test(renameTo.trim())
+                          }
+                        />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {profiles.map((p) => {
-            const isRenaming = renamingFrom === p.name;
-            const isEditingSoul = editingSoulFor === p.name;
-            const isEditingDesc = editingDescFor === p.name;
-            const isEditingModel = editingModelFor === p.name;
-            const active = isActive(p);
-            return (
-              <Card key={p.name} className="h-full">
-                <CardContent className="flex h-full flex-col gap-3 p-4">
-                  {isRenaming ? (
-                    <div className="flex flex-col gap-2">
-                      <Input
-                        autoFocus
-                        value={renameTo}
-                        onChange={(e) => setRenameTo(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleRenameSubmit();
-                          if (e.key === "Escape") setRenamingFrom(null);
-                        }}
-                        aria-invalid={
-                          renameTo.trim() !== "" &&
-                          renameTo.trim() !== p.name &&
-                          !PROFILE_NAME_RE.test(renameTo.trim())
-                        }
-                      />
+                        {(() => {
+                          const trimmed = renameTo.trim();
+                          const invalid =
+                            trimmed !== "" &&
+                            trimmed !== p.name &&
+                            !PROFILE_NAME_RE.test(trimmed);
+                          return (
+                            <p
+                              className={cn(
+                                "text-xs",
+                                invalid
+                                  ? "text-destructive"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {invalid
+                                ? `${t.profiles.invalidName}: ${t.profiles.nameRule}`
+                                : t.profiles.nameRule}
+                            </p>
+                          );
+                        })()}
 
-                      {(() => {
-                        const trimmed = renameTo.trim();
-                        const invalid =
-                          trimmed !== "" &&
-                          trimmed !== p.name &&
-                          !PROFILE_NAME_RE.test(trimmed);
-                        return (
-                          <p
+                        <div className="flex gap-1.5">
+                          <Button size="sm" onClick={handleRenameSubmit}>
+                            {t.common.save}
+                          </Button>
+
+                          <Button
+                            size="sm"
+                            ghost
+                            onClick={() => setRenamingFrom(null)}
+                          >
+                            {t.common.cancel}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
                             className={cn(
-                              "text-xs",
-                              invalid
-                                ? "text-destructive"
-                                : "text-muted-foreground",
+                              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-xs font-bold uppercase tracking-wide",
+                              active
+                                ? "border-[var(--boltz-purple)]/50 bg-[var(--boltz-purple-tint)] text-foreground"
+                                : "border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] text-[var(--boltz-text-secondary)]",
                             )}
                           >
-                            {invalid
-                              ? `${t.profiles.invalidName}: ${t.profiles.nameRule}`
-                              : t.profiles.nameRule}
-                          </p>
-                        );
-                      })()}
-
-                      <div className="flex gap-1.5">
-                        <Button size="sm" onClick={handleRenameSubmit}>
-                          {t.common.save}
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          ghost
-                          onClick={() => setRenamingFrom(null)}
-                        >
-                          {t.common.cancel}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-start gap-2">
-                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                          <span className="font-medium text-sm truncate">
-                            {p.display_name?.trim() ? `${p.display_name.trim()} (${p.name})` : p.name}
+                            {p.name.slice(0, 2)}
                           </span>
 
-                          {active && (
-                            <Badge tone="success">{L.activeBadge}</Badge>
-                          )}
+                          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="truncate text-sm font-semibold text-foreground"
+                                title={displayLabel}
+                              >
+                                {displayLabel}
+                              </span>
 
-                          {p.is_default && (
-                            <Badge tone="secondary">
-                              {t.profiles.defaultBadge}
-                            </Badge>
-                          )}
+                              <span
+                                className={cn(
+                                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                                  p.gateway_running
+                                    ? "border-success/35 bg-success/10 text-success"
+                                    : "border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] text-muted-foreground",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    p.gateway_running
+                                      ? "bg-success"
+                                      : "bg-muted-foreground/45",
+                                  )}
+                                />
+                                {p.gateway_running
+                                  ? L.gatewayRunning
+                                  : L.gatewayStopped}
+                              </span>
+                            </div>
 
-                          {p.has_alias && (
-                            <Badge tone="outline">{L.aliasBadge}</Badge>
-                          )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {active && (
+                                <Badge tone="success">{L.activeBadge}</Badge>
+                              )}
 
-                          {p.has_env && (
-                            <Badge tone="outline">{t.profiles.hasEnv}</Badge>
-                          )}
+                              {p.is_default && (
+                                <Badge tone="secondary">
+                                  {t.profiles.defaultBadge}
+                                </Badge>
+                              )}
 
-                          {p.distribution_name && (
-                            <Badge tone="outline" className="gap-1">
-                              <Package className="h-3 w-3" />
-                              {p.distribution_name}
-                              {p.distribution_version
-                                ? `@${p.distribution_version}`
-                                : ""}
+                              {p.has_alias && (
+                                <Badge tone="outline">{L.aliasBadge}</Badge>
+                              )}
+
+                              {p.has_env && (
+                                <Badge tone="outline">{t.profiles.hasEnv}</Badge>
+                              )}
+
+                              {p.distribution_name && (
+                                <Badge tone="outline" className="gap-1">
+                                  <Package className="h-3 w-3" />
+                                  {p.distribution_name}
+                                  {p.distribution_version
+                                    ? `@${p.distribution_version}`
+                                    : ""}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+
+                          <ProfileActionsMenu
+                            isActive={active}
+                            isDefault={p.is_default}
+                            isEditingDesc={isEditingDesc}
+                            isEditingModel={isEditingModel}
+                            isEditingSoul={isEditingSoul}
+                            settingActive={settingActive === p.name}
+                            labels={{
+                              actions: L.actions,
+                              setActive: L.setActive,
+                              editModel: L.editModel,
+                              editDescription: L.editDescription,
+                              editSoul: t.profiles.editSoul,
+                              manageSkills: L.manageSkills,
+                              openInTerminal: t.profiles.openInTerminal,
+                              rename: t.profiles.rename,
+                              delete: t.common.delete,
+                            }}
+                            onCopyCommand={() =>
+                              handleCopyTerminalCommand(p.name)
+                            }
+                            onDelete={() => profileDelete.requestDelete(p.name)}
+                            onEditDescription={() => openDescEditor(p)}
+                            onEditModel={() => openModelEditor(p)}
+                            onEditSoul={() => openSoulEditor(p.name)}
+                            onManageSkills={() =>
+                              navigate(
+                                `/skills?profile=${encodeURIComponent(p.name)}`,
+                              )
+                            }
+                            onRename={() => {
+                              setRenamingFrom(p.name);
+                              setRenameTo(p.name);
+                            }}
+                            onSetActive={() => handleSetActive(p.name)}
+                          />
+                        </div>
+
+                        <div className="flex items-start gap-2 text-xs">
+                          <span
+                            className={cn(
+                              "line-clamp-2 leading-relaxed",
+                              p.description
+                                ? "text-[var(--boltz-text-secondary)]"
+                                : "text-muted-foreground/70 italic",
+                            )}
+                          >
+                            {p.description || L.noDescription}
+                          </span>
+
+                          {p.description && p.description_auto && (
+                            <Badge tone="warning" className="shrink-0">
+                              {L.reviewBadge}
                             </Badge>
                           )}
                         </div>
 
-                        <ProfileActionsMenu
-                          isActive={active}
-                          isDefault={p.is_default}
-                          isEditingDesc={isEditingDesc}
-                          isEditingModel={isEditingModel}
-                          isEditingSoul={isEditingSoul}
-                          settingActive={settingActive === p.name}
-                          labels={{
-                            actions: L.actions,
-                            setActive: L.setActive,
-                            editModel: L.editModel,
-                            editDescription: L.editDescription,
-                            editSoul: t.profiles.editSoul,
-                            manageSkills: L.manageSkills,
-                            openInTerminal: t.profiles.openInTerminal,
-                            rename: t.profiles.rename,
-                            delete: t.common.delete,
-                          }}
-                          onCopyCommand={() =>
-                            handleCopyTerminalCommand(p.name)
-                          }
-                          onDelete={() => profileDelete.requestDelete(p.name)}
-                          onEditDescription={() => openDescEditor(p)}
-                          onEditModel={() => openModelEditor(p)}
-                          onEditSoul={() => openSoulEditor(p.name)}
-                          onManageSkills={() =>
-                            navigate(
-                              `/skills?profile=${encodeURIComponent(p.name)}`,
-                            )
-                          }
-                          onRename={() => {
-                            setRenamingFrom(p.name);
-                            setRenameTo(p.name);
-                          }}
-                          onSetActive={() => handleSetActive(p.name)}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--boltz-border)]">
-                        <span className="inline-flex items-center gap-1.5 text-xs">
-                          <span
-                            className={cn(
-                              "h-2 w-2 rounded-full",
-                              p.gateway_running
-                                ? "bg-success"
-                                : "bg-muted-foreground/45",
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "font-medium",
-                              p.gateway_running
-                                ? "text-success"
-                                : "text-muted-foreground",
-                            )}
-                          >
-                            {p.gateway_running
-                              ? L.gatewayRunning
-                              : L.gatewayStopped}
-                          </span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-start gap-2 text-xs">
-                        <span
-                          className={cn(
-                            "line-clamp-2 leading-relaxed",
-                            p.description
-                              ? "text-[var(--boltz-text-secondary)]"
-                              : "text-muted-foreground/70 italic",
+                        <div className="mt-auto grid gap-1.5 rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-3 text-xs">
+                          {p.model && (
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                                {t.profiles.model}
+                              </span>
+                              <span className="font-medium text-foreground truncate">
+                                {p.model}
+                                {p.provider ? ` (${p.provider})` : ""}
+                              </span>
+                            </div>
                           )}
-                        >
-                          {p.description || L.noDescription}
-                        </span>
 
-                        {p.description && p.description_auto && (
-                          <Badge tone="warning" className="shrink-0">
-                            {L.reviewBadge}
-                          </Badge>
-                        )}
-                      </div>
-
-                      <div className="mt-auto grid gap-1.5 rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-3 text-xs">
-                        {p.model && (
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                              {t.profiles.model}
+                              {t.profiles.skills}
                             </span>
-                            <span className="font-medium text-foreground truncate">
-                              {p.model}
-                              {p.provider ? ` (${p.provider})` : ""}
+                            <span className="font-mono font-semibold text-foreground tabular-nums">
+                              {p.skill_count}
                             </span>
                           </div>
-                        )}
 
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                          <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--boltz-border)]">
+                            <span className="font-mono text-[11px] text-muted-foreground truncate" title={p.path}>
+                              {p.path}
+                            </span>
+                            <CopyLinkButton value={p.path} />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {active ? (
+                            <Button
+                              size="sm"
+                              outlined
+                              className="h-7 px-2.5 text-xs"
+                              prefix={<MessageSquare className="h-3.5 w-3.5" />}
+                              onClick={() => navigate("/chat")}
+                            >
+                              Chat
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              outlined
+                              className="h-7 px-2.5 text-xs"
+                              disabled={settingActive === p.name}
+                              prefix={<Check className="h-3.5 w-3.5" />}
+                              onClick={() => handleSetActive(p.name)}
+                            >
+                              {L.setActive}
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            ghost
+                            className="h-7 px-2.5 text-xs"
+                            prefix={<Package className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              navigate(
+                                `/skills?profile=${encodeURIComponent(p.name)}`,
+                              )
+                            }
+                          >
                             {t.profiles.skills}
-                          </span>
-                          <span className="font-mono font-semibold text-foreground tabular-nums">
-                            {p.skill_count}
-                          </span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            ghost
+                            className="h-7 px-2.5 text-xs"
+                            prefix={<Cpu className="h-3.5 w-3.5" />}
+                            onClick={() => openModelEditor(p)}
+                          >
+                            {t.profiles.model}
+                          </Button>
                         </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--boltz-border)]">
-                          <span className="font-mono text-[11px] text-muted-foreground truncate" title={p.path}>
-                            {p.path}
-                          </span>
-                          <CopyLinkButton value={p.path} />
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Editor dialog — model / description / SOUL for the selected profile */}
@@ -1259,23 +1417,23 @@ export default function ProfilesPage() {
           <div
             className={cn(
               themedBody,
-              "relative w-full max-w-lg border border-border bg-card shadow-2xl flex flex-col max-h-[90vh]",
+              "relative w-full max-w-lg rounded-2xl border border-[var(--boltz-border-strong)] bg-[var(--boltz-surface)] shadow-2xl backdrop-blur-md flex flex-col max-h-[90vh]",
             )}
           >
             <Button
               ghost
               size="icon"
               onClick={closeEditor}
-              className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+              className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
               aria-label="Close"
             >
-              <X />
+              <X className="h-4 w-4" />
             </Button>
 
-            <header className="p-5 pb-3 border-b border-border">
+            <header className="px-5 py-4 border-b border-[var(--boltz-border)]">
               <h2
                 id="profile-editor-title"
-                className="font-mondwest text-display text-base tracking-wider"
+                className="text-base font-semibold text-foreground tracking-tight"
               >
                 {editorKind === "model"
                   ? L.editModel
@@ -1340,7 +1498,7 @@ export default function ProfilesPage() {
                   <div className="flex items-center justify-between gap-2">
                     <Label
                       htmlFor="profile-desc-editor"
-                      className="font-mondwest text-display text-xs tracking-wider text-muted-foreground"
+                      className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                     >
                       {L.description}
                     </Label>
@@ -1359,7 +1517,7 @@ export default function ProfilesPage() {
 
                   <textarea
                     id="profile-desc-editor"
-                    className="flex min-h-[96px] w-full border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="flex min-h-[104px] w-full rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5 text-sm text-[var(--boltz-text)] shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-[var(--boltz-purple)]"
                     placeholder={L.descriptionPlaceholder}
                     value={descText}
                     onChange={(e) => setDescText(e.target.value)}
@@ -1382,14 +1540,14 @@ export default function ProfilesPage() {
                 <>
                   <Label
                     htmlFor="profile-soul-editor"
-                    className="font-mondwest text-display text-xs tracking-wider text-muted-foreground"
+                    className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                   >
                     {t.profiles.soulSection}
                   </Label>
 
                   <textarea
                     id="profile-soul-editor"
-                    className="flex min-h-[280px] w-full border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="flex min-h-[280px] w-full rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5 text-sm font-mono text-[var(--boltz-text)] shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-[var(--boltz-purple)]"
                     placeholder={t.profiles.soulPlaceholder}
                     value={soulText}
                     onChange={(e) => setSoulText(e.target.value)}

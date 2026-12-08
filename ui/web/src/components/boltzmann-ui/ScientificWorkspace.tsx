@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { fetchJSON } from "@/lib/api";
+import { BOLTZ_AUTH_UPDATED_EVENT, type BoltzmannAuthUpdatedDetail } from "@/lib/boltzmann-usage-footer";
 import { BoltzmannHexLogo } from "./BoltzmannHexLogo";
 import { StatGrid, type StatCardItem } from "./StatGrid";
 
@@ -95,6 +96,11 @@ export function ScientificWorkspace() {
       }
       setNotice(result.message);
       setRefresh((count) => count + 1);
+      window.dispatchEvent(
+        new CustomEvent<BoltzmannAuthUpdatedDetail>(BOLTZ_AUTH_UPDATED_EVENT, {
+          detail: { profile: "default", authorized: true, message: result.message },
+        }),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

@@ -555,40 +555,38 @@ export default function ChannelsPage() {
             <Card key={platform.id} className="border-border">
               <CardContent className="flex flex-col gap-4 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <StateIcon
-                      className={cn(
-                        "h-5 w-5 shrink-0 mt-0.5",
-                        platform.state === "connected"
-                          ? "text-success"
-                          : platform.state === "fatal" ||
-                              platform.state === "startup_failed"
-                            ? "text-destructive"
-                            : "text-muted-foreground",
-                      )}
-                    />
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mondwest normal-case text-sm font-medium">
-                          {platform.name}
-                        </span>
-                        <Badge tone={badge.tone}>{badge.label}</Badge>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {platform.description}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <StateIcon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          platform.state === "connected"
+                            ? "text-success"
+                            : platform.state === "fatal" ||
+                                platform.state === "startup_failed"
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                        )}
+                      />
+                      <span className="font-mondwest normal-case text-sm font-medium">
+                        {platform.name}
                       </span>
-                      {platform.error_message && (
-                        <span className="text-xs text-destructive">
-                          {platform.error_message}
-                        </span>
-                      )}
-                      {platform.ingress_url && (
-                        <span className="text-xs text-muted-foreground break-all">
-                          Callback URL (shared listener):{" "}
-                          <code className="font-mono">{platform.ingress_url}</code>
-                        </span>
-                      )}
+                      <Badge tone={badge.tone}>{badge.label}</Badge>
                     </div>
+                    <span className="text-xs text-muted-foreground">
+                      {platform.description}
+                    </span>
+                    {platform.error_message && (
+                      <span className="text-xs text-destructive">
+                        {platform.error_message}
+                      </span>
+                    )}
+                    {platform.ingress_url && (
+                      <span className="text-xs text-muted-foreground break-all">
+                        Callback URL (shared listener):{" "}
+                        <code className="font-mono">{platform.ingress_url}</code>
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">

@@ -1,3 +1,4 @@
+export { BoltzmannApiKeyPrompt } from "./BoltzmannApiKeyPrompt";
 export { BoltzmannHexLogo } from "./BoltzmannHexLogo";
 export { BoltzmannSidebar } from "./BoltzmannSidebar";
 export { ChatLaunchpad } from "./ChatLaunchpad";

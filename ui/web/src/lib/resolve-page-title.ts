@@ -20,6 +20,7 @@ const BUILTIN: Record<string, keyof Translations["app"]["nav"]> = {
 // initialisms ("/mcp" → "Mcp") and can't match multi-word labels.
 const BUILTIN_LITERAL: Record<string, string> = {
   "/files": "Files",
+  "/profiles/new": "Create science profile",
   "/mcp": "MCP",
   "/channels": "Channels",
   "/webhooks": "Webhooks",
