@@ -79,9 +79,10 @@ def verify(version):
             'scientific_files_verified':count,'modified_upstream_files':sorted(changed),
             'patches':records,'reference_clean':True,'upstream_push_disabled':True,'installed_sci_launcher_unchanged':True if initial is not None else None}
     (BASE/'evidence'/f'{version}-assembly-verification.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(f"verify-source: {result['scientific_files_verified']} scientific files verified · "
-          f"{len(result['patches'])} patches applied · reference clean: {result['reference_clean']} · "
-          f"full report: {BASE/'evidence'/f'{version}-assembly-verification.json'}")
+    summary=f"{result['scientific_files_verified']} scientific files verified · {len(result['patches'])} patches applied"
+    # The installer shows this one line beside the step's result; everything else stays in the log.
+    print('SCI_SUMMARY: '+summary)
+    print(f"{summary} · reference clean: {result['reference_clean']} · full report: {BASE/'evidence'/f'{version}-assembly-verification.json'}")
     return result
 
 if __name__=='__main__':

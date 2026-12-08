@@ -8,11 +8,14 @@ from pathlib import Path
 import argparse
 import collections
 import datetime
-import time
 import json
 import os
+import queue
+import shutil
 import subprocess
 import sys
+import threading
+import time
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,7 +67,9 @@ def save_journal(path, data):
     temporary.replace(path)
 
 
-_STATUS_WIDTH = 96
+_SUMMARY_PREFIX = 'SCI_SUMMARY: '  # a step's one-line result, shown beside its "done" line
+_TICK = 1.0  # seconds between status updates while a step runs
+_SILENT = object()  # a tick that arrived without output
 
 
 def _fmt_duration(seconds: float) -> str:
@@ -72,64 +77,126 @@ def _fmt_duration(seconds: float) -> str:
     return f'{minutes}m {seconds:02d}s'
 
 
-def _streaming_run(command, *, cwd, stdout, stderr, env):
-    """Verbose mode: every line prints to the terminal as it happens and is
-    teed into the step's evidence log file."""
+def _utf8_console():
     # The installer's own stdout may be a cp1252 pipe (Windows); build output is
     # UTF-8. Reconfigure so printing can never crash the step mid-build.
     try:
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    except (AttributeError, OSError):
+    except (AttributeError, OSError, ValueError):
         pass
-    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
-                               env=env, encoding='utf-8', errors='replace', bufsize=1)
-    try:
-        for line in process.stdout:
-            print(line, end='', flush=True)
-            stdout.write(line)
-    finally:
-        process.stdout.close()
-        process.wait()
-    return subprocess.CompletedProcess(command, process.returncode)
 
 
-def _capture_run(command, *, name, cwd, stdout, stderr, env):
-    """Quiet mode (default): all output is captured into the step's evidence log
-    file, the console shows a single in-place progress line, and on failure the
-    last lines of the step are returned for the console."""
+def _on_terminal() -> bool:
+    """Whether the installer's output goes straight to a terminal. Only there is an
+    in-place status line meaningful: a redirected stream would gain a line per tick."""
     try:
-        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    except (AttributeError, OSError):
-        pass
-    started = time.monotonic()
-    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
-                               env=env, encoding='utf-8', errors='replace', bufsize=1)
+        return bool(sys.stdout.isatty())
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def _paint(text: str) -> None:
+    try:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+    except (OSError, ValueError):
+        pass  # a console that went away must not fail the installation
+
+
+def _follow(process, log, *, name, started, live, echo):
+    """Write the process's output to ``log`` and follow it until it ends.
+
+    Returns ``(last lines, line count, summary)``. ``echo`` prints every line as it
+    arrives (verbose mode). ``live`` keeps one in-place status line on the terminal;
+    it advances on a timer, so a step that stays silent for minutes still shows it
+    is running.
+    """
+    delivered = queue.Queue()
+
+    def read():
+        try:
+            for line in process.stdout:
+                delivered.put(line)
+        except OSError:
+            pass
+        finally:
+            delivered.put(None)
+
+    threading.Thread(target=read, daemon=True).start()
     tail = collections.deque(maxlen=40)
     lines = 0
-    next_paint = 0.0
+    summary = None
+    painted = 0
+    width = max(shutil.get_terminal_size((80, 24)).columns - 1, 20)
+    next_tick = 0.0
     try:
-        for line in process.stdout:
-            stdout.write(line)
-            tail.append(line.rstrip('\r\n'))
-            lines += 1
+        while True:
+            try:
+                line = delivered.get(timeout=_TICK)
+            except queue.Empty:
+                line = _SILENT
             now = time.monotonic()
-            if now >= next_paint:
-                next_paint = now + 1.0
-                status = f'  {name} … running {_fmt_duration(now - started)} · {lines:,} lines captured'
-                sys.stdout.write('\r' + status[:_STATUS_WIDTH].ljust(_STATUS_WIDTH))
-                sys.stdout.flush()
+            if line is None:
+                break
+            if line is not _SILENT:
+                log.write(line)
+                text = line.rstrip('\r\n')
+                tail.append(text)
+                lines += 1
+                if text.startswith(_SUMMARY_PREFIX):
+                    summary = text[len(_SUMMARY_PREFIX):].strip()
+                elif echo:
+                    print(line, end='', flush=True)
+            if now >= next_tick:
+                next_tick = now + _TICK
+                log.flush()  # the log stays complete if the installer is killed
+                if live:
+                    count = f'{lines:,} line' + ('' if lines == 1 else 's')
+                    status = f'  {name}: running {_fmt_duration(now - started)}, {count}'[:width]
+                    _paint('\r' + status.ljust(painted))
+                    painted = len(status)
     finally:
-        process.stdout.close()
+        if painted:
+            _paint('\r' + ' ' * painted + '\r')  # first, so no later message lands on a stale status
         process.wait()
-        sys.stdout.write('\r' + ' ' * _STATUS_WIDTH + '\r')
-        sys.stdout.flush()
+    return list(tail), lines, summary
+
+
+def _completed(command, process, tail, lines, summary):
     result = subprocess.CompletedProcess(command, process.returncode)
-    result.captured_tail = list(tail)
+    result.captured_tail = tail
     result.captured_lines = lines
+    result.summary = summary
     return result
 
 
+def _streaming_run(command, *, cwd, stdout, stderr, env):
+    """Verbose mode: every line prints to the terminal as it happens and is teed
+    into the step's evidence log file."""
+    _utf8_console()
+    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
+                               env=env, encoding='utf-8', errors='replace', bufsize=1)
+    tail, lines, summary = _follow(process, stdout, name='', started=time.monotonic(),
+                                   live=False, echo=True)
+    return _completed(command, process, tail, lines, summary)
+
+
+def _capture_run(command, *, name, cwd, stdout, stderr, env):
+    """Quiet mode (default): all output goes to the step's evidence log file. A
+    terminal shows one in-place status line while the step runs; on failure the
+    last lines of the step are returned for the console."""
+    _utf8_console()
+    live = _on_terminal()
+    started = time.monotonic()
+    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
+                               env=env, encoding='utf-8', errors='replace', bufsize=1)
+    tail, lines, summary = _follow(process, stdout, name=name, started=started,
+                                   live=live, echo=False)
+    return _completed(command, process, tail, lines, summary)
+
+
 def install(steps, evidence, *, run=None, verbose=False):
+    _utf8_console()
     evidence = Path(evidence)
     evidence.mkdir(parents=True, mode=0o700)
     journal = evidence/'install.json'
@@ -162,10 +229,12 @@ def install(steps, evidence, *, run=None, verbose=False):
                 if tail:
                     print(f'--- last {min(len(tail), 30)} lines of {entry["log"]} ---', flush=True)
                     for line in tail[-30:]:
-                        print(line, flush=True)
-                    print(f'--- full log: {entry["log"]} ---', flush=True)
+                        print('  '+line, flush=True)
+                else:
+                    print(f'--- the step printed nothing; its log is {entry["log"]} ---', flush=True)
                 raise RuntimeError(name+' failed. See '+entry['log']+'. Completed steps are preserved; no sign-in or scientific job was attempted.')
-            print(f'✓ {name} done ({duration})', flush=True)
+            summary = getattr(result, 'summary', None)
+            print(f'✓ {name} done ({duration})' + (f' · {summary}' if summary else ''), flush=True)
         state['status'] = 'installed'
         return journal
     except BaseException as error:
@@ -195,7 +264,7 @@ def main(argv=None):
         return 0
     try:
         check_workspace()
-        journal = install(steps, BASE/'evidence/installation'/uuid.uuid4().hex[:12])
+        journal = install(steps, BASE/'evidence/installation'/uuid.uuid4().hex[:12], verbose=args.verbose)
     except (ValueError, OSError, RuntimeError) as error:
         print('Installation stopped: '+str(error), file=sys.stderr)
         return 1

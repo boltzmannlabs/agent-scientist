@@ -29,7 +29,9 @@ cd sci-hermes-lab\distribution
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install-sci.ps1
 ```
 
-Every build step streams its real output to the terminal as it runs, and is also written to an evidence log under the release for post-mortems. If a step fails, the installer stops there with the actual error on screen.
+The console stays quiet: each step prints one line when it finishes (with a live status line while it runs on a terminal). The complete output of every step is still written to a log under the release — `<release>/evidence/installation/<step>.log`, beside the installation record — so nothing is lost. If a step fails, the installer stops there and prints the last lines of that step's log with its path.
+
+Pass `--verbose` to stream every line to the terminal as it happens instead.
 
 `install-agsci.sh` / `install-agsci.ps1` are accepted aliases of `install-sci.sh` / `install-sci.ps1`.
 
@@ -51,6 +53,7 @@ Options:
 - `--force-stop` — also end legacy processes that ignore the graceful stop (after a 30-second grace period). Implies `--stop-running`.
 - `--allow-dependents` — continue when another program uses an interpreter installed inside the legacy home; the installer names it and refuses otherwise.
 - `--non-interactive` — skip Quick Setup (for scripts).
+- `--verbose` — stream every build line to the terminal instead of the one-line-per-step view.
 - `--surface cli|web|desktop` — the default includes the CLI and web dashboard.
 
 Windows path-length problems are handled automatically: the upstream reference clone sets `core.longpaths` itself.

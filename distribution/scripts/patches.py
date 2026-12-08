@@ -75,5 +75,7 @@ def apply(build):
         subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(source)],cwd=build,check=True)
         records.append({'patch':patch.name,'sha256':digest,'source':str(source.relative_to(ROOT))})
     manifest.write_text(json.dumps(records,indent=2)+'\n')
+    # The installer shows this one line beside the step's result; everything else stays in the log.
+    print(f'SCI_SUMMARY: {len(records)} patches applied',flush=True)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('version',choices=['baseline','candidate']);a=p.parse_args();apply(ROOT.parent/'builds'/a.version)

@@ -965,3 +965,56 @@ def test_failed_step_prints_the_tail_for_the_console(tmp_path, capsys):
 
     assert (evidence / 'boom.log').exists()  # the step log is kept as evidence
 
+
+def _installer_module(name):
+    """The installer module under test, loaded under its own name."""
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS_DIR / 'install.py')
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_live_status_line_is_drawn_only_on_a_terminal(tmp_path, capfd, monkeypatch):
+    import re
+    module = _installer_module('install_status_fixture')
+    child = [sys.executable, '-c', 'print("child noise A"); print("child noise B")']
+
+    monkeypatch.setattr(module, '_on_terminal', lambda: True)
+    module.install([('demo', child)], tmp_path / 'terminal')
+    out = capfd.readouterr().out
+    drawn = re.findall(r'  demo: running 0m 0\ds, \d+ lines?', out)
+    assert drawn, out  # one status line, redrawn in place while the step runs
+    # ... and cleared before the result takes its place
+    assert '\r' + ' ' * len(drawn[-1]) + '\r✓ demo done' in out
+    assert 'child noise' not in out
+
+    # Redirected output (SSH, transcript, scheduled task) gets no status line at all.
+    monkeypatch.setattr(module, '_on_terminal', lambda: False)
+    module.install([('demo', child)], tmp_path / 'redirected')
+    out = capfd.readouterr().out
+    assert 'running' not in out and '\r' not in out
+    assert out.count('\n') == 2  # the step's start and result lines, nothing else
+
+
+def test_step_summary_is_shown_beside_the_done_line(tmp_path, capfd):
+    module = _installer_module('install_summary_fixture')
+    child = [sys.executable, '-c', 'print("SCI_SUMMARY: 84 patches applied")']
+    module.install([('runtime-candidate', child)], tmp_path / 'ev')
+    out = capfd.readouterr().out
+    assert '✓ runtime-candidate done' in out and '· 84 patches applied' in out
+    assert 'SCI_SUMMARY' not in out  # the marker itself never reaches the console
+
+
+def test_verbose_flag_reaches_the_installer(tmp_path, monkeypatch, capsys):
+    module = _installer_module('install_verbose_fixture')
+    seen = []
+    monkeypatch.setattr(module, 'check_workspace', lambda: None)
+    monkeypatch.setattr(module, 'install',
+                        lambda steps, evidence, *, verbose=False: seen.append(verbose) or tmp_path / 'install.json')
+    assert module.main(['--verbose']) == 0
+    assert module.main([]) == 0
+    assert seen == [True, False]
+
