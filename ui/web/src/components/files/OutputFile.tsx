@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, ChevronRight, Download, Eye, FolderOpen } from 'lucide-react';
+import { Download, Eye, FolderOpen } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sci/ui/ui/components/dialog';
 import { Button } from '@sci/ui/ui/components/button';
 import { api } from '@/lib/api';
@@ -9,6 +9,8 @@ import { downloadOutputFile, outputFilesLink, type OutputFileReference, type Out
 import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
 import { FileTypeIcon } from './FileTypeIcon';
 import { useTheme, type DashboardTheme } from '@/themes';
+import type { ColorMode } from '@/themes/context';
+import { getViewerThemeTokens } from '@/lib/viewer-theme';
 
 const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
@@ -16,27 +18,23 @@ const PorteineViewer = lazy(() => import('@/components/Custom_boltz_components/p
 const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 const VIEWER_WIDTH = 'w-[75vw]';
 
-function getDialogThemeStyles(theme: DashboardTheme) {
-  const { palette, colorOverrides } = theme;
-  const foreground = palette.midground.hex;
-  const background = palette.background.hex;
-  const border =
-    colorOverrides?.border ??
-    `color-mix(in srgb, ${foreground} 16%, ${background})`;
+function getDialogThemeStyles(theme: DashboardTheme, colorMode: ColorMode) {
+  const tokens = getViewerThemeTokens(theme, colorMode);
 
   return {
     content: {
-      backgroundColor: background,
-      color: foreground,
-      borderColor: border,
+      backgroundColor: tokens.bg,
+      color: tokens.text,
+      borderColor: tokens.border,
     },
-    title: { color: colorOverrides?.primary ?? foreground },
-    description: {
-      color:
-        colorOverrides?.mutedForeground ??
-        `color-mix(in srgb, ${foreground} 68%, ${background})`,
+    title: { color: tokens.text },
+    description: { color: tokens.textMuted },
+    divider: { borderColor: tokens.border },
+    pre: {
+      backgroundColor: tokens.surfaceAlt,
+      color: tokens.text,
+      borderColor: tokens.border,
     },
-    divider: { borderColor: border },
   };
 }
 
@@ -79,7 +77,15 @@ function getPreviewKind(mime: string, file: OutputFileReference): string {
   return 'text';
 }
 
-function FilePreview({ file, scope }: { file: OutputFileReference; scope: OutputFileScope }) {
+function FilePreview({
+  file,
+  scope,
+  preStyle,
+}: {
+  file: OutputFileReference;
+  scope: OutputFileScope;
+  preStyle?: React.CSSProperties;
+}) {
   const { profile, sessionId } = scope;
   const [preview, setPreview] = useState<{ text?: string; url?: string; kind?: string; error?: string;blob?:any } | null>(null);
   useEffect(() => {
@@ -136,12 +142,11 @@ function FilePreview({ file, scope }: { file: OutputFileReference; scope: Output
   if(preview.kind === 'csv') return <Suspense fallback={<PreviewLoader label="Loading CSV viewer…" />}>
     <div className={VIEWER_WIDTH}><CsvDataViewer blob={preview.blob || ''} /></div>
   </Suspense>;
-  return <pre className={`max-h-[65vh] ${VIEWER_WIDTH} overflow-auto whitespace-pre-wrap break-words text-xs`}>{preview.text}</pre>;
+  return <pre style={preStyle} className={`max-h-[65vh] ${VIEWER_WIDTH} overflow-auto whitespace-pre-wrap break-words rounded-xl border p-4 text-xs leading-relaxed`}>{preview.text}</pre>;
 }
 
 const OUTPUT_CHIP_CLASS = 'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-[var(--boltz-border)] bg-transparent px-1.5 py-0.5 align-middle font-mono text-[11px] text-[var(--boltz-text)] transition-colors hover:border-[var(--boltz-border-strong)]';
 const OUTPUT_ACTION_CLASS = 'inline-flex items-center gap-1 rounded px-1.5 py-px text-[10.5px] font-sans font-medium text-[var(--boltz-text-secondary)] no-underline transition-colors hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-text)] cursor-pointer disabled:opacity-50';
-const VIEWER_SCROLL_BTN_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--boltz-border)] bg-[var(--boltz-surface-pill)] text-[var(--boltz-text-secondary)] transition-colors hover:border-[var(--boltz-purple)] hover:bg-[var(--boltz-purple-tint-subtle)] hover:text-[var(--boltz-text)] cursor-pointer';
 
 function OutputPreviewDialog({
   file,
@@ -160,21 +165,8 @@ function OutputPreviewDialog({
   busy: boolean;
   error: string;
 }) {
-  const { theme } = useTheme();
-  const dialogThemeStyles = getDialogThemeStyles(theme);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  function scrollPreview(deltaX: number) {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    const gridViewport = container.querySelector<HTMLElement>('.ag-body-horizontal-scroll-viewport, .ag-center-cols-viewport');
-    const target = gridViewport && gridViewport.scrollWidth > gridViewport.clientWidth ? gridViewport : container;
-    if (typeof target.scrollBy === 'function') {
-      target.scrollBy({ left: deltaX, behavior: 'smooth' });
-    } else {
-      target.scrollLeft += deltaX;
-    }
-  }
+  const { theme, colorMode } = useTheme();
+  const dialogThemeStyles = getDialogThemeStyles(theme, colorMode);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -183,18 +175,10 @@ function OutputPreviewDialog({
           <DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle>
           <DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription>
         </DialogHeader>
-        <div ref={scrollContainerRef} className="relative min-h-0 flex-1 overflow-auto rounded-xl">
-          <FilePreview file={file} scope={scope} />
+        <div className="relative min-h-0 flex-1 overflow-auto rounded-xl">
+          <FilePreview file={file} scope={scope} preStyle={dialogThemeStyles.pre} />
         </div>
-        <DialogFooter className="shrink-0 flex flex-wrap items-center gap-2 border-t border-midground/15" style={dialogThemeStyles.divider}>
-          <div className="mr-auto flex items-center gap-1.5">
-            <button type="button" className={VIEWER_SCROLL_BTN_CLASS} aria-label="Scroll left" title="Scroll left" onClick={() => scrollPreview(-300)}>
-              <ChevronLeft size={14} aria-hidden="true" />
-            </button>
-            <button type="button" className={VIEWER_SCROLL_BTN_CLASS} aria-label="Scroll right" title="Scroll right" onClick={() => scrollPreview(300)}>
-              <ChevronRight size={14} aria-hidden="true" />
-            </button>
-          </div>
+        <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
           {error && <span role="alert" className="text-destructive text-xs">{error}</span>}
           <Button type="button" onClick={onDownload} disabled={busy}>
             <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}

@@ -387,10 +387,10 @@ export default function FilesPage() {
         onChange={(event) => void uploadFiles(event.currentTarget.files)}
       />
 
-      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <div className="boltz-files-toolbar flex min-w-0 flex-wrap items-center gap-2.5">
         {canChangePath ? (
           <form
-            className="flex min-w-0 flex-1 items-center gap-2"
+            className="flex min-w-[16rem] flex-1 items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               void goToPath();
@@ -403,12 +403,12 @@ export default function FilesPage() {
               placeholder="Path"
               className="h-9 min-w-0 flex-1 font-mono"
             />
-            <Button type="submit" size="sm" outlined className="uppercase">
+            <Button type="submit" size="sm" outlined className="boltz-files-toolbar-btn shrink-0 uppercase">
               Go
             </Button>
           </form>
         ) : (
-          <div className="min-w-0 truncate font-mono text-sm text-text-secondary" title={activePath}>
+          <div className="min-w-0 flex-1 truncate font-mono text-sm text-text-secondary" title={activePath}>
             {activePath}
           </div>
         )}
@@ -426,7 +426,7 @@ export default function FilesPage() {
             placeholder="Search files by name"
             className="h-9 w-52 min-w-0"
           />
-          <Button type="submit" size="sm" outlined className="uppercase" prefix={searching ? <Spinner /> : <Search />}>
+          <Button type="submit" size="sm" outlined className="boltz-files-toolbar-btn shrink-0 uppercase" prefix={searching ? <Spinner /> : <Search />}>
             Search
           </Button>
         </form>
@@ -438,7 +438,7 @@ export default function FilesPage() {
             disabled={!canUpload}
             size="sm"
             outlined
-            className="uppercase"
+            className="boltz-files-toolbar-btn shrink-0 uppercase"
             prefix={uploading ? <Spinner /> : <Upload />}
           >
             Upload
@@ -449,7 +449,7 @@ export default function FilesPage() {
             disabled={!activePath || listing?.read_only}
             size="sm"
             outlined
-            className="uppercase"
+            className="boltz-files-toolbar-btn shrink-0 uppercase"
             prefix={<FolderPlus />}
           >
             Create

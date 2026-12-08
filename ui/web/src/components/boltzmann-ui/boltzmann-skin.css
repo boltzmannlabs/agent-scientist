@@ -2262,15 +2262,57 @@ html, body {
 }
 
 :root[data-boltz-skin="true"] span[class~="font-compressed"][class~="bg-transparent"][class~="border-midground/30"] {
-  border: 1px solid rgba(14, 165, 233, 0.30);
-  background: var(--boltz-info-bg);
-  color: var(--boltz-info);
+  border: 1px solid rgba(79, 25, 133, 0.36);
+  background: var(--boltz-purple-tint-subtle);
+  color: var(--boltz-purple-soft);
 }
 
 :root[data-boltz-skin="true"][data-color-mode="dark"] span[class~="font-compressed"][class~="bg-transparent"][class~="border-midground/30"] {
-  border-color: rgba(56, 189, 248, 0.32);
-  background: var(--boltz-info-bg);
-  color: var(--boltz-info);
+  border-color: rgba(168, 107, 245, 0.42);
+  background: rgba(79, 25, 133, 0.16);
+  color: var(--boltz-purple-soft);
+}
+
+:root[data-boltz-skin="true"] .boltz-stage-area .boltz-files-toolbar button.boltz-files-toolbar-btn,
+:root[data-boltz-skin="true"] .boltz-stage-area .boltz-files-toolbar .structure-open {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(79, 25, 133, 0.36);
+  background: var(--boltz-surface-pill);
+  color: var(--boltz-purple-soft);
+  font-family: var(--boltz-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--boltz-gloss-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+:root[data-boltz-skin="true"][data-color-mode="dark"] .boltz-stage-area .boltz-files-toolbar button.boltz-files-toolbar-btn,
+:root[data-boltz-skin="true"][data-color-mode="dark"] .boltz-stage-area .boltz-files-toolbar .structure-open {
+  border-color: rgba(168, 107, 245, 0.42);
+  background: rgba(79, 25, 133, 0.14);
+  color: var(--boltz-purple-soft);
+}
+
+:root[data-boltz-skin="true"] .boltz-stage-area .boltz-files-toolbar button.boltz-files-toolbar-btn:hover:not(:disabled),
+:root[data-boltz-skin="true"] .boltz-stage-area .boltz-files-toolbar .structure-open:hover {
+  border-color: var(--boltz-purple);
+  background: var(--boltz-purple-tint-subtle);
+  color: var(--boltz-purple-soft);
+}
+
+:root[data-boltz-skin="true"][data-color-mode="dark"] .boltz-stage-area .boltz-files-toolbar button.boltz-files-toolbar-btn:hover:not(:disabled),
+:root[data-boltz-skin="true"][data-color-mode="dark"] .boltz-stage-area .boltz-files-toolbar .structure-open:hover {
+  border-color: var(--boltz-purple-glow);
+  background: var(--boltz-purple-tint);
+  color: var(--boltz-text);
 }
 
 :root[data-boltz-skin="true"] span[class~="font-compressed"][class~="bg-success/15"] {

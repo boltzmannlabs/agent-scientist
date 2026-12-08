@@ -249,3 +249,8 @@ html[dir="rtl"] {
   direction: rtl;
 }
 
+:root[data-color-mode="dark"] .molecule-structure-svg svg {
+  filter: invert(0.92) hue-rotate(180deg);
+  border-radius: 8px;
+}
+
