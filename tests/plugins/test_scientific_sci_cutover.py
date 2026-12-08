@@ -832,3 +832,42 @@ def test_interactive_command_refusal_names_the_installed_command():
         sys.modules.pop('plugin_refusal_fixture', None)
     assert message.startswith('Open the owning profile with sci --cli')
     assert message.endswith('No configuration was changed.')
+
+
+def test_windows_dispatcher_waits_for_the_command_and_returns_its_status(tmp_path, monkeypatch, capfd):
+    # os.execv cannot replace a process on Windows: it starts the command and exits at
+    # once, so the shell prompted again before the command finished and saw exit status 0.
+    home = tmp_path / 'user/.sci'
+    release = home / 'runtime/releases' / ('d' * 32)
+    entry = release / 'distribution/distribution/scripts/launch.py'
+    entry.parent.mkdir(parents=True)
+    entry.write_text('import sys\n'
+                     'print("MANAGED", " ".join(sys.argv[1:]))\n'
+                     'sys.exit(7 if "--fail" in sys.argv else 0)\n', encoding='utf-8')
+    (release / '.sci-release.json').write_text('{"runtime":"candidate","surface":"web"}\n', encoding='utf-8')
+    (home / 'runtime/current.json').write_text(json.dumps({'release': 'd' * 32}), encoding='utf-8')
+    dispatch = home / 'bin/sci_dispatch.py'
+    dispatch.parent.mkdir(parents=True)
+    dispatch.write_bytes((SCRIPTS_DIR / 'sci_dispatch.py').read_bytes())
+    spec = importlib.util.spec_from_file_location('sci_dispatch_windows_fixture', dispatch)
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, 'sci_dispatch_windows_fixture', module)
+    spec.loader.exec_module(module)
+    # Only the dispatcher's platform switch changes here: faking os.name for the whole
+    # process would also switch pathlib and subprocess to their Windows code.
+    monkeypatch.setattr(module, '_WINDOWS', True)
+    previous = signal.getsignal(signal.SIGINT)
+    try:
+        monkeypatch.setattr(sys, 'argv', [str(dispatch), '--version'])
+        with pytest.raises(SystemExit) as finished:
+            module.main()
+        assert finished.value.code == 0
+        assert 'MANAGED --version' in capfd.readouterr().out  # printed before the return
+        monkeypatch.setattr(sys, 'argv', [str(dispatch), '--fail'])
+        with pytest.raises(SystemExit) as finished:
+            module.main()
+        assert finished.value.code == 7
+        # Ctrl+C stays with the command: the dispatcher must not ignore it for the child.
+        assert signal.getsignal(signal.SIGINT) is not signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGINT, previous)

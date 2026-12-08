@@ -56,8 +56,7 @@ def apply(build):
                  ('0029-title-search-ranking.patch','baseline'):'0029-title-search-ranking-baseline.patch',
                  ('0030-web-conversation-controls.patch','baseline'):'0030-web-conversation-controls-baseline.patch',
                  ('0012-external-credential-ownership.patch','baseline'):'0012-baseline.patch',
-                 ('0083-sci-command-branding.patch','baseline'):'0083-sci-command-branding-baseline.patch',
-                 ('0084-loopback-dashboard-owner-identity.patch','baseline'):'0084-loopback-dashboard-owner-identity-baseline.patch'}.get((patch.name,version))
+                 ('0083-sci-command-branding.patch','baseline'):'0083-sci-command-branding-baseline.patch'}.get((patch.name,version))
         if variant:source=patch.parent/'variants'/variant
         if commit == '89488a115aae2d6d5c9cbb2d8547ab4c52149112':
             updated=patch.parent/'variants/main-89488a11'/patch.name

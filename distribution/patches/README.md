@@ -137,9 +137,3 @@ web build failed before it started.
 Scientist: the parser identifies as `sci`, the header and the update command
 describe Agent Scientist instead of Hermes Agent. Baseline uses the registered
 variant (its parser differs slightly).
-
-`0084-loopback-dashboard-owner-identity.patch` stamps the owner's OS subject on the
-ungated loopback dashboard connection. Without it the dashboard could not reopen
-the owner's conversations that native Desktop or the terminal created ("Conversation
-is not available for this login"), while the terminal reopened them. Baseline uses the
-registered variant.
