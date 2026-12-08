@@ -871,3 +871,40 @@ def test_windows_dispatcher_waits_for_the_command_and_returns_its_status(tmp_pat
         assert signal.getsignal(signal.SIGINT) is not signal.SIG_IGN
     finally:
         signal.signal(signal.SIGINT, previous)
+
+
+def test_quick_setup_opens_visible_console_when_windows_run_is_detached(tmp_path, monkeypatch, capsys):
+    import types
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    spec = importlib.util.spec_from_file_location('install_sci_quicksetup_fixture',
+                                                  SCRIPTS_DIR / 'install_sci.py')
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, 'install_sci_quicksetup_fixture', module)
+    spec.loader.exec_module(module)
+    shim = tmp_path / 'sci_dispatch.py'
+    shim.write_text('#', encoding='utf-8')
+    popen_calls = []
+
+    class FakePopen:
+        def __init__(self, args, creationflags=None, **kwargs):
+            popen_calls.append((list(args), creationflags))
+
+    stub_run = types.SimpleNamespace(returncode=module.SETUP_REQUIRED)
+    monkeypatch.setattr(module.os, 'name', 'nt')
+    # pytest's own stdin/stdout report isatty() = False: the detached path triggers naturally
+    monkeypatch.setattr(module.subprocess, 'Popen', FakePopen)
+    monkeypatch.setattr(module.subprocess, 'CREATE_NEW_CONSOLE', 0x10, raising=False)
+    monkeypatch.setattr(module.subprocess, 'run',
+                        lambda *a, **k: types.SimpleNamespace(returncode=module.SETUP_REQUIRED))
+    module.offer_quick_setup(shim, non_interactive=False)
+    assert len(popen_calls) == 1
+    args, flags = popen_calls[0]
+    assert flags == 0x10  # subprocess.CREATE_NEW_CONSOLE: visible window the user can type in
+    assert args[-2:] == ['setup', '--quick']
+    assert 'new window' in capsys.readouterr().out
+
+    # A truly non-interactive run (--non-interactive flag) still skips setup entirely.
+    popen_calls.clear()
+    module.offer_quick_setup(shim, non_interactive=True)
+    assert popen_calls == []

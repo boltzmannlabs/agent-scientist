@@ -366,7 +366,23 @@ def install_sci(
 
 def offer_quick_setup(shim: Path, *, non_interactive: bool) -> None:
     retry = f'Run {PRIMARY_COMMAND} setup --quick when you are ready.'
-    if non_interactive or not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if non_interactive:
+        say(retry)
+        return
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    if not interactive and os.name == 'nt':
+        # The installer ran without a console of its own (scheduled task, SSH,
+        # hidden window): pop a visible console so Quick Setup can be completed
+        # interactively, like a double-click install would.
+        try:
+            subprocess.Popen([sys.executable, '-I', str(shim), 'setup', '--quick'],
+                             creationflags=subprocess.CREATE_NEW_CONSOLE,
+                             cwd=str(shim.parent))
+            say('Quick Setup opened in a new window — sign in to Boltzmann there.')
+        except OSError as error:
+            say(f'Could not open the Quick Setup window. {error} {retry}')
+        return
+    if not interactive:
         say(retry)
         return
     launcher = [sys.executable, '-I', str(shim), '-p', 'main']
