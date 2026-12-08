@@ -15,6 +15,7 @@ import Lifechemicals from '../assets/Vendorlogos/lifechemicals.png';
 import Mculelogo from '../assets/Vendorlogos/mculelogo.png';
 import Otava from '../assets/Vendorlogos/otava_logo.png';
 import Vitasm from '../assets/Vendorlogos/vitasmlablogo.png';
+import charcoal from '../assets/Vendorlogos/charcoal.png';
 
 import Tree from "react-d3-tree";
 import { useLocation, useNavigate } from "react-router";
@@ -26,7 +27,7 @@ import './d3tree.css';
 import styled from "@emotion/styled";
 import ArrowBackIosRoundedIcon from '@mui/icons-material/ArrowBackIosRounded';
 import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
-import { Box } from "@mui/system";
+import { backgroundColor, Box } from "@mui/system";
 // import { useSnackbar } from 'components/experimentAlerts/ExperimentAlerts';
 // import { useSubmitLoader } from "components/submitloaders/SubmitLoaders";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -107,7 +108,7 @@ const renderForeignObjectNode = ({
             (nodeDatum.reference == "False") ?
                 <>
                     <foreignObject {...foreignObjectProps}>
-                        <Card sx={{ backgroundColor: viewerTokens?.surface ?? 'whitesmoke', color: viewerTokens?.text ?? 'inherit', border: `4px solid ${nodeDatum.color}` }} raised={true}>
+                        <Card sx={{ backgroundColor: 'whitesmoke', color: 'inherit', border: `4px solid ${nodeDatum.color}` }} raised={true}>
                             {/*  Copy smiles tool tip  */}
                             <Tooltip title='copy Smiles' >
                                 <ContentCopyRoundedIcon sx={{ opacity: 0.45, color: viewerTokens?.textMuted ?? 'inherit', fontSize: '1.25rem', position: 'absolute', left: '163px', WebkitAppearance: 'none', '&:hover': { opacity: 0.9 } }}
@@ -116,7 +117,7 @@ const renderForeignObjectNode = ({
                                         handlesmilesCopysnack();
                                     }} />
                             </Tooltip>
-                            <div onClick={(nodeDatum.id == 0) ? () => { } : () => { handlenodedialog({ smile: nodeDatum.smile, building_block_path: nodeDatum.building_block_path, score: nodeDatum.sascore, pubchem_hazards: nodeDatum.pubchem_hazards }) }}>
+                            <div style={{backgroundColor:"whitesmoke"}} onClick={(nodeDatum.id == 0) ? () => { } : () => { handlenodedialog({ smile: nodeDatum.smile, building_block_path: nodeDatum.building_block_path, score: nodeDatum.sascore, pubchem_hazards: nodeDatum.pubchem_hazards }) }}>
 
                                 <ExampleCanvas
                                     onClick={(nodeDatum.id == 0) ? () => { alert('not valid') } :
@@ -345,6 +346,7 @@ export default function D3tree({
         () => getViewerThemeTokens(dashboardTheme, colorMode),
         [dashboardTheme, colorMode],
     );
+    const nodeDialogBackground = viewerTokens.isDark ? '#24232b' : '#ffffff';
     const navigate = useNavigate()
     // const { eid, template, pid, idx } = useParams();
     const location = useLocation();
@@ -986,23 +988,7 @@ export default function D3tree({
                                                 currentUser: currentUser,
                                                 viewerTokens
                                             })
-                                            // : renderForeignObjectNode2({
-                                            //     ...rd3tProps,
-                                            //     foreignObjectProps2,
-                                            //     referenceProps2,
-                                            //     handlenodedialog,
-                                            //     handleintermdialog,
-                                            //     ColorButton,
-                                            //     handlereferencedialog,
-                                            //     foreignObjectProps,
-                                            //     handleCheckbox,
-                                            //     checkboxstate,
-                                            //     setcheckboxalertdialog,
-                                            //     handlesmilesCopysnack,
-                                            //     UID,
-                                            //     getprojects,
-                                            //     setSharexpdialog,
-                                            // })
+
                                         }
                                         orientation="vertical"
                                     />
@@ -1261,9 +1247,9 @@ export default function D3tree({
 
             {/*node dialog*/}
             <Dialog open={nodedialog} maxWidth='xl' disablePortal={true}
-                    PaperProps={{ sx: { position: 'relative', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` } }}>
+                    PaperProps={{ sx: { position: 'relative', backgroundColor: nodeDialogBackground, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}`, borderRadius: 2 } }}>
                 <DialogCloseButton dark={viewerTokens.isDark} onClick={() => { setnodedialog(false); setVendorsdata([]) }} />
-                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden', backgroundColor: viewerTokens.surface, color: viewerTokens.text }}>
+                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden', backgroundColor: nodeDialogBackground, color: viewerTokens.text }}>
                     <Grid container spacing={2} sx={{ width: '700px', maxHeight: "300px", minHeight: "300px" }}>
                         <Grid item sm={6} md={6} xl={6} sx={{ width:"40%",overflowY: 'scroll', maxHeight: "300px", minHeight: "300px", display:"flex", justifyContent:"center", alignItems:"center" }}  >
                             {
@@ -1306,18 +1292,22 @@ export default function D3tree({
                                                 case 'search.emolecules.com': SRC = emol;
                                                     break;
                                                 case 'store.apolloscientific.co.uk': SRC = Apollo;
+                                                    break;
+                                                case 'www.chemimpex.com': SRC = charcoal;
                                             }
 
 
 
                                             return (
 
-                                                <Grid container rowSpacing={5} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
-                                                    <Grid item sx={{width:"40%"}} xs={6}>
-                                                        <img src={SRC} style={{ height: '15px', maxWidth: '100%' }} />
+                                                <Grid container rowSpacing={1} columnSpacing={1} sx={{ alignItems: 'center', mb: 1, p: 1, border: `1px solid ${viewerTokens.border}`, borderRadius: 1.5, backgroundColor: viewerTokens.surfaceAlt }}>
+                                                <Grid item sx={{ width: "40%" }} xs={6}>
+                                                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 34, padding: '4px 8px', borderRadius: 6, backgroundColor: '#f1f3f5' }}>
+                                                        {SRC && <img src={SRC} alt={`${Vname} logo`} style={{ height: 22, maxWidth: '100%', objectFit: 'contain' }} />}
+                                                    </div>
                                                     </Grid>
-                                                    <Grid item xs={6}sx={{width:"40%"}}>
-                                                        <Typography variant="h3" component='a' sx={{ ...iconstyle2, fontSize: '1rem' }} target="blank" href={data}>Buy Chemical</Typography>
+                                                <Grid item xs={6} sx={{ width: "40%" }}>
+                                                    <Typography variant="h3" component='a' sx={{ color: viewerTokens.primary, fontSize: '1rem', fontWeight: 600, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }} target="blank" href={data}>Buy Chemical</Typography>
                                                     </Grid>
                                                 </Grid>
                                             )
@@ -1326,11 +1316,11 @@ export default function D3tree({
                                 </div>
                                     : <div style={{ margin: '10px' }}>
                                         {nodedialogdata.length > 0 &&
-                                            <p><span style={{ fontWeight: 'bold' }}>SA score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.score?.toFixed(3)}</p>}
+                                            <p style={{ color: viewerTokens.text }}><span style={{ fontWeight: 'bold' }}>SA score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.score?.toFixed(3)}</p>}
                                         {nodedialogdata.length > 0 && nodedialogdata.scscore &&
-                                            <p><span style={{ fontWeight: 'bold' }}>SC score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.scscore[1]?.toFixed(3)}</p>}
+                                            <p style={{ color: viewerTokens.text }}><span style={{ fontWeight: 'bold' }}>SC score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.scscore[1]?.toFixed(3)}</p>}
                                         {nodedialogdata.length > 0 &&
-                                            <TableContainer className='REflist' sx={{ maxHeight: 200, overflowY: "auto", marginBottom: '10px' }}>
+                                            <TableContainer className='REflist' sx={{ maxHeight: 200, overflowY: "auto", marginBottom: '10px', border: `1px solid ${viewerTokens.border}`, borderRadius: 1, backgroundColor: viewerTokens.surfaceAlt }}>
                                                 <Table stickyHeader >
                                                     <TableHead>
                                                         <StyledTableRow >

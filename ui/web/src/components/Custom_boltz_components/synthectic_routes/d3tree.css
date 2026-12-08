@@ -38,6 +38,6 @@
 }
 
 #TREE .rd3t-link {
-    stroke: var(--boltz-border-strong, rgba(100, 116, 139, 0.55)) !important;
-    stroke-width: 1.5px;
+    stroke: var(--boltz-text, rgba(100, 116, 139, 0.55)) !important;
+    stroke-width: 3px;
 }

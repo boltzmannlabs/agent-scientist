@@ -254,3 +254,7 @@ html[dir="rtl"] {
   border-radius: 8px;
 }
 
+:root[data-color-mode="dark"] .molecule-structure-svg.example-canvas-molecule svg {
+  filter: none;
+}
+
