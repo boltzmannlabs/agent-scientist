@@ -79,7 +79,9 @@ def verify(version):
             'scientific_files_verified':count,'modified_upstream_files':sorted(changed),
             'patches':records,'reference_clean':True,'upstream_push_disabled':True,'installed_sci_launcher_unchanged':True if initial is not None else None}
     (BASE/'evidence'/f'{version}-assembly-verification.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(json.dumps(result,indent=2))
+    print(f"verify-source: {result['scientific_files_verified']} scientific files verified · "
+          f"{len(result['patches'])} patches applied · reference clean: {result['reference_clean']} · "
+          f"full report: {BASE/'evidence'/f'{version}-assembly-verification.json'}")
     return result
 
 if __name__=='__main__':

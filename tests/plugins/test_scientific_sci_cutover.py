@@ -77,7 +77,7 @@ def installer(monkeypatch):
     suite.commands = []
     suite.fail = None  # A command containing this text fails.
 
-    def fake_build(steps, evidence):
+    def fake_build(steps, evidence, **kwargs):
         evidence.mkdir(parents=True, exist_ok=True)
         journal = evidence / 'install.json'
         journal.write_text('{}', encoding='utf-8')
@@ -324,7 +324,7 @@ def test_failed_build_restores_the_legacy_home_launchers_and_services(installer,
             active.add(arguments[1])
         return True, ''
 
-    def failing_build(steps, evidence):
+    def failing_build(steps, evidence, **kwargs):
         raise RuntimeError('runtime-candidate failed (simulated)')
 
     monkeypatch.setattr(sci, 'install', failing_build)
@@ -724,7 +724,7 @@ def test_rollback_never_puts_legacy_data_under_a_running_replacement_process(ins
                         lambda home: scans.append(home) or ([] if len(scans) == 1 else [stubborn]))
     monkeypatch.setattr(replace, 'stop_runtime_processes', lambda processes, **options: list(processes))
 
-    def failing_build(steps, evidence):
+    def failing_build(steps, evidence, **kwargs):
         raise RuntimeError('runtime-candidate failed (simulated)')
 
     monkeypatch.setattr(sci, 'install', failing_build)
@@ -908,3 +908,60 @@ def test_quick_setup_opens_visible_console_when_windows_run_is_detached(tmp_path
     popen_calls.clear()
     module.offer_quick_setup(shim, non_interactive=True)
     assert popen_calls == []
+
+
+def test_install_output_is_quiet_with_full_capture(tmp_path, capfd):
+    import io
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    spec = importlib.util.spec_from_file_location('install_quiet_fixture', SCRIPTS_DIR / 'install.py')
+    module = importlib.util.module_from_spec(spec)
+    sys.modules['install_quiet_fixture'] = module
+    spec.loader.exec_module(module)
+    evidence = tmp_path / 'ev'
+    noisy = [sys.executable, '-c', 'print("child noise A"); print("child noise B")']
+    module.install([('demo', noisy)], evidence)
+    out = capfd.readouterr().out
+    assert 'Installing Agent Scientist: demo' in out
+    assert '✓ demo done' in out
+    assert 'child noise A' not in out and 'child noise B' not in out
+    log = (evidence / 'demo.log').read_text(encoding='utf-8')
+    assert 'child noise A' in log and 'child noise B' in log
+
+
+def test_failed_step_prints_the_tail_for_the_console(tmp_path, capsys):
+
+    import io
+
+    if str(SCRIPTS_DIR) not in sys.path:
+
+        sys.path.insert(0, str(SCRIPTS_DIR))
+
+    spec = importlib.util.spec_from_file_location('install_tail_fixture', SCRIPTS_DIR / 'install.py')
+
+    module = importlib.util.module_from_spec(spec)
+
+    sys.modules['install_tail_fixture'] = module
+
+    spec.loader.exec_module(module)
+
+    evidence = tmp_path / 'ev'
+
+    # boom raises SystemExit(3) without printing anything: the step log holds the
+
+    # raise line, and the console shows only the failure banner for this step.
+
+    boom = [sys.executable, '-c', 'import sys\nraise SystemExit(3)']
+
+    try:
+        module.install([('boom', boom)], evidence)
+    except RuntimeError as error:
+        assert 'boom failed' in str(error)
+    out = capsys.readouterr().out
+    assert '✗ boom failed' in out
+    assert 'failure noise' not in out
+
+    log = (evidence / 'boom.log').read_text(encoding='utf-8')
+
+    assert (evidence / 'boom.log').exists()  # the step log is kept as evidence
+

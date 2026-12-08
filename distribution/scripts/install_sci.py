@@ -200,7 +200,7 @@ def release_steps(release: Path, version: str, surface: str):
     ]
 
 
-def build_release(home: Path, surface: str) -> tuple[Path, str, Path]:
+def build_release(home: Path, surface: str, *, verbose: bool = False) -> tuple[Path, str, Path]:
     """Assemble a complete release inside the home. The release is not selected yet.
 
     The build verifies itself in an isolated scratch state (verify-source and
@@ -212,7 +212,7 @@ def build_release(home: Path, surface: str) -> tuple[Path, str, Path]:
     (release / 'distribution').mkdir(parents=True, mode=0o700)
     home.chmod(0o700)
     stage_source(release / 'distribution')
-    journal = install(release_steps(release, version, surface), release / 'evidence/installation')
+    journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
     return release, version, journal
 
 
@@ -297,6 +297,7 @@ def install_sci(
     stop_running: bool = False,
     force_stop: bool = False,
     allow_dependents: bool = False,
+    verbose: bool = False,
     unit_runner=None,
 ) -> InstallResult:
     """Install or upgrade Agent Scientist at `home` and publish every SCI command."""
@@ -335,7 +336,7 @@ def install_sci(
             atomic_write(home / OWNERSHIP_MARKER, OWNERSHIP_TEXT, exclusive=True)
         else:
             say(inspection.detail)
-        release, version, journal = build_release(home, surface)
+        release, version, journal = build_release(home, surface, verbose=verbose)
         say(f'Verified release {release.name} is ready. Selecting it and publishing the SCI commands.')
         publish_release(home, launcher_plan, release, version, surface,
                         fresh_home=inspection.kind != HomeKind.MANAGED_NEW)
@@ -464,6 +465,8 @@ def main(argv=None) -> int:
                         help='Continue although other programs use an interpreter inside the legacy home.')
     parser.add_argument('--non-interactive', '--no-setup', action='store_true',
                         help='Install without opening Quick Setup.')
+    parser.add_argument('--verbose', action='store_true',
+                        help='Stream every build line to the console instead of the quiet one-line-per-step view.')
     args = parser.parse_args(argv)
     home = managed_home()
     launcher_dirs = default_launcher_dirs(home)
@@ -487,6 +490,7 @@ def main(argv=None) -> int:
     try:
         result = install_sci(
             home, launcher_dirs, args.surface,
+            verbose=args.verbose,
             backup_dir=Path(args.backup_dir) if args.backup_dir else None,
             stop_running=args.stop_running or args.force_stop,
             force_stop=args.force_stop,

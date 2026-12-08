@@ -39,7 +39,7 @@ def main(argv=None):
     _supported=(_platform.machine()!='ARM64' or _sys.platform!='win32') and \
         (_platform.machine()!='x86_64' or _platform.system()!='Darwin') and _sys.platform!='android'
     if _supported:
-        requirements+=['faster-whisper==1.2.1','av==18.1.0']
+        requirements+=['faster-whisper==1.2.1','av==18.1.0','edge-tts==7.3.1']  # STT + TTS ship with every build
     vendor=ROOT/'science/vendor/agriformulations'
     from vendor_wheel import formulation_wheel
     wheel,wheel_sha=formulation_wheel(vendor,persistent_cache())

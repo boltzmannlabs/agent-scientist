@@ -6,7 +6,9 @@ pipeline and leaves its private log for a retry.
 """
 from pathlib import Path
 import argparse
+import collections
 import datetime
+import time
 import json
 import os
 import subprocess
@@ -62,9 +64,17 @@ def save_journal(path, data):
     temporary.replace(path)
 
 
+_STATUS_WIDTH = 96
+
+
+def _fmt_duration(seconds: float) -> str:
+    minutes, seconds = divmod(int(seconds), 60)
+    return f'{minutes}m {seconds:02d}s'
+
+
 def _streaming_run(command, *, cwd, stdout, stderr, env):
-    """Run one installation step with its output live: every line prints to the
-    terminal as it happens and is teed into the step's evidence log file."""
+    """Verbose mode: every line prints to the terminal as it happens and is
+    teed into the step's evidence log file."""
     # The installer's own stdout may be a cp1252 pipe (Windows); build output is
     # UTF-8. Reconfigure so printing can never crash the step mid-build.
     try:
@@ -83,8 +93,43 @@ def _streaming_run(command, *, cwd, stdout, stderr, env):
     return subprocess.CompletedProcess(command, process.returncode)
 
 
-def install(steps, evidence, *, run=None):
-    run = run or _streaming_run
+def _capture_run(command, *, name, cwd, stdout, stderr, env):
+    """Quiet mode (default): all output is captured into the step's evidence log
+    file, the console shows a single in-place progress line, and on failure the
+    last lines of the step are returned for the console."""
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except (AttributeError, OSError):
+        pass
+    started = time.monotonic()
+    process = subprocess.Popen(command, cwd=cwd, stdout=subprocess.PIPE, stderr=stderr,
+                               env=env, encoding='utf-8', errors='replace', bufsize=1)
+    tail = collections.deque(maxlen=40)
+    lines = 0
+    next_paint = 0.0
+    try:
+        for line in process.stdout:
+            stdout.write(line)
+            tail.append(line.rstrip('\r\n'))
+            lines += 1
+            now = time.monotonic()
+            if now >= next_paint:
+                next_paint = now + 1.0
+                status = f'  {name} … running {_fmt_duration(now - started)} · {lines:,} lines captured'
+                sys.stdout.write('\r' + status[:_STATUS_WIDTH].ljust(_STATUS_WIDTH))
+                sys.stdout.flush()
+    finally:
+        process.stdout.close()
+        process.wait()
+        sys.stdout.write('\r' + ' ' * _STATUS_WIDTH + '\r')
+        sys.stdout.flush()
+    result = subprocess.CompletedProcess(command, process.returncode)
+    result.captured_tail = list(tail)
+    result.captured_lines = lines
+    return result
+
+
+def install(steps, evidence, *, run=None, verbose=False):
     evidence = Path(evidence)
     evidence.mkdir(parents=True, mode=0o700)
     journal = evidence/'install.json'
@@ -96,14 +141,31 @@ def install(steps, evidence, *, run=None):
             entry = {'name': name, 'command': command, 'status': 'running', 'log': str(evidence/(name+'.log'))}
             state['steps'].append(entry); save_journal(journal, state)
             print('Installing Agent Scientist: '+name, flush=True)
+            step_started = time.monotonic()
             with Path(entry['log']).open('w',encoding='utf-8',errors='replace') as log:
-                result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                             env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                if run is not None:
+                    result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                 env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                elif verbose:
+                    result = _streaming_run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                            env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                else:
+                    result = _capture_run(command, name=name, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                          env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
             entry['returncode'] = result.returncode
             entry['status'] = 'passed' if result.returncode == 0 else 'failed'
             save_journal(journal, state)
+            duration = _fmt_duration(time.monotonic() - step_started)
             if result.returncode:
+                print(f'✗ {name} failed after {duration}', flush=True)
+                tail = getattr(result, 'captured_tail', None)
+                if tail:
+                    print(f'--- last {min(len(tail), 30)} lines of {entry["log"]} ---', flush=True)
+                    for line in tail[-30:]:
+                        print(line, flush=True)
+                    print(f'--- full log: {entry["log"]} ---', flush=True)
                 raise RuntimeError(name+' failed. See '+entry['log']+'. Completed steps are preserved; no sign-in or scientific job was attempted.')
+            print(f'✓ {name} done ({duration})', flush=True)
         state['status'] = 'installed'
         return journal
     except BaseException as error:
@@ -123,6 +185,7 @@ def main(argv=None):
                         help='web includes CLI; desktop includes CLI and web (default: web)')
     parser.add_argument('--test', action='store_true', help='also run the controlled scientific compatibility suite')
     parser.add_argument('--plan', action='store_true', help='print installation steps without executing or creating files')
+    parser.add_argument('--verbose', action='store_true', help='stream every step line to the console instead of the quiet one-line-per-step view')
     args = parser.parse_args(argv)
     runtime = args.runtime or json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())['selected']
     steps = plan(runtime, args.surface, test=args.test)
