@@ -2,6 +2,7 @@
 from copy import deepcopy
 from plugins.boltzmann import services
 from plugins.boltzmann.host import get_home,profile_scope
+from plugins.boltzmann.research_provider_defaults import is_managed
 from tools.mcp_tool_common import mcp_server_enabled
 from .mcp_wizard import configure_mcp
 
@@ -60,6 +61,8 @@ def selections(ui, current=None, *, target_home=None, draft_services=None):
                     chosen.append(reviewed)
                     continue
             owner=target_home if target_home and (name in current.get('mcp_servers',{}) or name in current.get('plugins',{}).get('enabled',[])) else get_home()
+            if target_home and kind=='mcp' and name=='openalex' and is_managed(name,row['config']):
+                owner=target_home
             if kind=='mcp':service=configure_mcp(ui,row,owner,current.get('mcp_servers',{}).get(name),reviewed=reviewed)
             else:
                 existing=current.get('plugins',{}).get('entries',{}).get(name,{}) if target_home and name in saved_plugins else None

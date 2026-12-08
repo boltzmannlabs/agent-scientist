@@ -28,11 +28,38 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-agsci.ps1
 The Windows script registers `~/.agentsci/bin` on the user PATH. Reopen the terminal afterward.
 On Linux and macOS the command is installed in `~/.local/bin`.
 
-The new home starts fresh. Use `/login` or `/boltzmann_login` there to configure the providers
-you need. Existing `sci`, `agent-sci`, and `sci-prototype` installations retain their
-original homes. A repeated install for the same surface verifies the existing launcher.
+New managed installations enable ToolUniverse, PubMed, ClinicalTrials.gov, Open Targets, and
+g:Profiler in the main profile. All five ship with reviewed tool allowlists and require no
+separate key or sign-in. The installer provisions the pinned ToolUniverse package in an
+isolated environment. PubMed uses the configured third-party endpoint
+`https://pubmed.caseyjhand.com/mcp` for literature requests. Open `/capabilities` →
+**MCP connections** to review, disable, or re-enable any connection. Named profiles choose
+their MCP connections during profile setup.
+
+After publishing the launcher, an interactive install opens Quick Setup if the main profile
+needs a model provider. Choose Boltzmann login and models, another provider, or the full
+Hermes wizard. A profile with a configured provider skips Quick Setup. For unattended installs,
+pass `--non-interactive` on either platform. A terminal with redirected input or output also
+skips the wizard. If you cancel or defer setup, the software stays installed. Run
+`agsci setup --quick` when ready, or use `/login` or `/boltzmann_login` in a chat.
+
+Existing `sci`, `agent-sci`, and `sci-prototype` installations retain their original homes.
+A repeated install for the same surface verifies the existing launcher.
 Build logs for each attempt are under its release directory in `evidence/installation/`.
 A later production update workflow or explicit transfer of older chats and profiles is separate.
+
+For a checkout-linked development installation, `agsci` and `bin/sci-prototype`
+use the same assembled Hermes build. The link and refresh receipts live in
+`~/.agentscientist/runtime/`. Edit the Git checkout and reopen either launcher
+to refresh SCI code. Opening the dashboard rebuilds its frontend when the
+source changes. An upstream pin change, or a revision to an already applied
+Hermes patch, still requires a fresh assembly. In the linked installation,
+`agsci` uses its `~/.agentsci` profiles. After an explicit migration, a linked
+checkout can map a retired prototype state-set name to those profiles using
+`installed_state_aliases` in the local checkout link. Other state sets retain
+their isolated profiles. Opening a terminal reuses a compatible running gateway.
+Gateway-side changes take effect the next time that gateway starts. Open
+conversations continue with their running processes.
 
 ## Install the development prototype
 
@@ -122,6 +149,11 @@ To inspect the plan without downloads or file creation:
 Add `--test` to run the controlled scientific compatibility suite after installation. Use `--runtime baseline` to install the earlier pin for upgrade qualification; UI builds also provision candidate's shared frontend tooling.
 
 ## Windows PowerShell
+
+Both PowerShell installers check that Python 3.11 or newer actually runs. If a
+broken launcher or Microsoft Store shortcut appears first on PATH, setup tries
+the remaining Python installations on PATH. If the check finds none, install
+Python with **Add Python to PATH** and reopen PowerShell or VS Code.
 
 Run the process-scoped invocation; it does not change your saved execution policy:
 

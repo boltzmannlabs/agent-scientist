@@ -2,12 +2,14 @@
 from copy import deepcopy
 import hashlib,json,re,secrets,time
 from .host import get_home,read_config,profile_scope
+from . import research_provider_defaults, tooluniverse_research
 
 DEFAULTS={
  'tooluniverse':{'command':'tooluniverse','args':[],'enabled':False,
-   'tools':{'include':['list_tools','grep_tools','get_tool_info','find_tools','execute_tool'],'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}},
+   'tools':{'include':list(tooluniverse_research.OPERATIONS),'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}},
  'pubmed':{'url':'https://pubmed.caseyjhand.com/mcp','transport':'http','enabled':False,
-   'tools':{'include':['pubmed_search_articles','pubmed_fetch_articles','pubmed_fetch_fulltext','pubmed_format_citations'],'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}}}
+   'tools':{'include':['pubmed_search_articles','pubmed_fetch_articles','pubmed_fetch_fulltext','pubmed_format_citations'],'resources':False,'prompts':False},'sampling':{'enabled':False},'elicitation':{'enabled':False}},
+ **research_provider_defaults.DEFAULTS}
 _discoveries={}
 
 def fingerprint(value):return hashlib.sha256(json.dumps(value,sort_keys=True,default=str).encode()).hexdigest()
@@ -20,7 +22,7 @@ def catalog():
         if not isinstance(raw,dict) or 'boltzmann' in name.lower():continue
         options['mcp:'+name]={'name':name,'kind':'mcp','config':deepcopy(raw),'tools':[],
            'ready':True,'reason':'Setup and explicit tool selection required.',
-           'description':'Managed scientific MCP' if name in DEFAULTS else 'Configured MCP connection',
+           'description':research_provider_defaults.DETAILS.get(name, 'Managed scientific MCP') if name in DEFAULTS else 'Configured MCP connection',
            'transport':'local' if raw.get('command') else 'remote',
            'destination':raw.get('command') or raw.get('url',''),'auth':raw.get('auth','none')}
     from tools.registry import registry
@@ -54,9 +56,23 @@ def prepare_mcp(name,config,*,approve_network,approve_local_execution):
     if not approve_network:raise ValueError('Approve the MCP connection and handshake first.')
     raw=deepcopy(config)
     if raw.get('command') and not approve_local_execution:raise ValueError('Approve running this local MCP server first.')
-    if name=='tooluniverse' and raw.get('command')=='tooluniverse':
+    if name=='tooluniverse' and tooluniverse_research.needs_managed_setup(raw):
+        from pm import ensure_environment
+        raw['command']=str(ensure_environment('science-tooluniverse',
+            [f'tooluniverse=={tooluniverse_research.VERSION}'], explicit=True, timeout=600))
+        raw['tools']={'include':list(tooluniverse_research.OPERATIONS),'resources':False,'prompts':False}
+        raw['args']=tooluniverse_research.launch_args()
+    elif name=='tooluniverse' and tooluniverse_research.is_reviewed_config(raw):
+        raw['args']=tooluniverse_research.launch_args()
+    elif name=='biomcp' and research_provider_defaults.is_managed(name,raw):
         from pm import ensure_python_tool
-        raw['command']=str(ensure_python_tool('science-tooluniverse',['tooluniverse==1.5.7'],'tooluniverse',explicit=True,timeout=600))
+        from .profiles import root_home
+        environment=research_provider_defaults.BIOMCP_ENV
+        raw['command']=str(ensure_python_tool(environment,
+            [f'biomcp-cli=={research_provider_defaults.BIOMCP_VERSION}'], 'biomcp',
+            root=root_home()/'environments'/environment, explicit=True, timeout=180))
+    elif name in research_provider_defaults.LOCAL_ADAPTERS and research_provider_defaults.is_managed(name,raw):
+        raw.update(research_provider_defaults.local_launch(name))
     raw['enabled']=True
     return raw
 
@@ -66,7 +82,16 @@ def discover(name,*,approve_network=False,approve_local_execution=False):
     if not row:raise ValueError('MCP connection not found.')
     raw=prepare_mcp(name,row['config'],approve_network=approve_network,approve_local_execution=approve_local_execution)
     from hermes_cli.mcp_config import _probe_single_server
-    tools=_probe_single_server(name,raw)
+    if research_provider_defaults.is_managed(name,raw) and raw.get('auth')=='oauth':
+        from tools.mcp_oauth import login_connect_timeout
+        tools=_probe_single_server(name,raw,connect_timeout=login_connect_timeout(raw))
+    else:
+        tools=_probe_single_server(name,raw)
+    if name=='tooluniverse' and tooluniverse_research.is_reviewed_config(raw):
+        tools=[(key,description) for key,description in tools if key in tooluniverse_research.OPERATIONS]
+    allowed=research_provider_defaults.reviewed_tools(name,raw)
+    if allowed is not None:
+        tools=[(key,description) for key,description in tools if key in allowed]
     token=secrets.token_hex(24)
     _discoveries[(str(get_home()),token)]={'name':name,'raw':raw,'fingerprint':fingerprint(row['config']),
         'tools':{key:description for key,description in tools},'until':time.monotonic()+600}

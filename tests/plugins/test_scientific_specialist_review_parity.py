@@ -20,7 +20,7 @@ class Modal:
         question = questions[0]
         if question['question'] == 'Review specialist':
             assert 'Add capabilities' not in question['choices'] and 'Use standard tools' not in question['choices']
-            assert 'Edit skills/tools' in question['choices'] and 'Add for this subagent only' in question['choices']
+            assert 'Edit skills/tools and MCPs' in question['choices'] and 'Add for this subagent only' in question['choices']
         self.questions.append(question)
         answer = next(self.answers)
         if callable(answer):

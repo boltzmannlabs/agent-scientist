@@ -14,10 +14,10 @@ if not (build/'.sci-build.json').is_file():subprocess.run([sys.executable,str(RO
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/sync_edges.py'),version],check=True)
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/patches.py'),version],check=True)
 _,env=launch.environment(version)
-env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(launch.manager_runtime(version));env['XDG_CACHE_HOME']=str(BASE/'cache')
+env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(launch.manager_runtime(version));env['XDG_CACHE_HOME']=str(launch.persistent_cache())
 out=BASE/'environments'/version
 if not launch.venv_python(out).exists():
- subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),'--group','dev','--group','test','--cache',str(BASE/'cache/python')],cwd=build,env=env,check=True)
+ subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),'--group','dev','--group','test','--cache',str(launch.persistent_cache()/'python')],cwd=build,env=env,check=True)
 # Reuse matching generations; changed extension inputs build a fresh one.
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/dependencies.py'),version],cwd=ROOT,env=env,check=True)
 subprocess.run([str(launch.interpreter(version)),'-c','from pm.client import ensure_tools_for_sync; ensure_tools_for_sync()'],cwd=build,env=env,check=True)

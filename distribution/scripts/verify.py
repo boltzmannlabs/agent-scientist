@@ -39,7 +39,7 @@ def verify(version):
     allowed=set()
     for row in records:
         patch=ROOT/row.get('source','distribution/patches/'+row['patch'])
-        allowed.update(line[6:] for line in patch.read_text().splitlines() if line.startswith('+++ b/'))
+        allowed.update(line[6:] for line in patch.read_text(encoding='utf-8').splitlines() if line.startswith('+++ b/'))
     original={name.replace('\\','/'):digest for name,digest in json.loads((build/'.sci-upstream-tree.json').read_text()).items()}
     changed=[name for name,digest in original.items() if not (build/name).is_file() or sha(build/name)!=digest]
     assert set(changed)<=allowed, 'Unexpected upstream modifications: '+str(set(changed)-allowed)
@@ -79,7 +79,10 @@ def verify(version):
             'scientific_files_verified':count,'modified_upstream_files':sorted(changed),
             'patches':records,'reference_clean':True,'upstream_push_disabled':True,'installed_sci_launcher_unchanged':True if initial is not None else None}
     (BASE/'evidence'/f'{version}-assembly-verification.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(json.dumps(result,indent=2))
+    summary=f"{result['scientific_files_verified']} scientific files verified · {len(result['patches'])} patches applied"
+    # The installer shows this one line beside the step's result; everything else stays in the log.
+    print('SCI_SUMMARY: '+summary)
+    print(f"{summary} · reference clean: {result['reference_clean']} · full report: {BASE/'evidence'/f'{version}-assembly-verification.json'}")
     return result
 
 if __name__=='__main__':

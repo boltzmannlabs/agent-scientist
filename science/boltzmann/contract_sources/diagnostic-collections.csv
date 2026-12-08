@@ -1,9 +1,5 @@
 job_name,collection_name,source_inventory_line,historical_evidence
 stability-binding-ddg,stabddg,74,product_mapping_and_operator_video_2026-09-25
-Antibody_Backbone_to_Sequence_Generation,SEQ_PRED,,sample_verified
-Antibody_Numbering,AbNumber,,sample_verified
-Backbone_Generation,BACKBONE_GENERATION,,sample_verified
-Insilico_Directed_Evolution,mlde,,sample_verified
 MegaDock,megadock_gpu,,sample_verified
 Netsolp,solubility_prediction,,sample_verified
 Vaccines,PEP_PROP,,sample_verified
@@ -11,7 +7,6 @@ Protein_Structure_Prediction,monomer_structure_prediction,,sample_verified
 QSPR_Screening,reward-based-screening,,sample_verified
 rna_property_prediction_incell_stabilty,RNA_PROP_PRED,,sample_verified
 rna_property_prediction_mean_ribosomal_load,RNA_PROP_PRED,,sample_verified
-Sequence_based_peptide_generation,TARGET_PEP_GEN,,sample_verified
 Single_Point_Energy,Single_Point_Energy,,sample_verified
 atom_mapping,atommapping,,sample_verified
 condition_recommendation,condition_recommendation,,sample_verified
@@ -46,14 +41,12 @@ Genzyme_Generation,genzyme,90,source_documented
 global_ic50,IC50,55,source_documented
 igdesign,igdesign,71,source_documented
 K_Means_Clustering,kmeansclustering,29,source_documented
-kcatnet,kcatnet,99,source_documented
 kcat_km,kcat_km,103,source_documented
 Lead_Generation_Augmented,leadopt_augmented,21,source_documented
 Lead_Generation_Reinvent,leadopt_reinvent,24,source_documented
 Ligand_MPNN,ligand_mpnn,88,source_documented
 Vina_Score_only_docking,equidock,46,live_read_2026-09-12
 Diffdock,diffdock,39,source_documented
-Motiff_Scaffolding,inference_scaffolding,101,source_documented
 Multimer_Structure_Prediction,colabfold_multimer,67,source_documented
 Novelty,novelty,34,source_documented
 Pep_Patch,pep_patch,89,source_documented
@@ -71,7 +64,6 @@ Molecule_Enumeration,rgroup_enumeration,45,source_documented
 Random_Antibody_Generation,AB_GEN,59,source_documented
 Antibody_Prediction,AB_PROP,62,source_documented
 Random_based_generation_training,custom-optimizers,2,source_documented
-Random_Controlled_Mutagenesis,Mutagenesis,95,source_documented
 Random_based_generation_nontrans,random-generator,3,source_documented
 Random_based_generation_Inference_transvaegen,transvae-generator,13,source_documented
 RC_Plot,RC_PLOT,86,source_documented
@@ -99,6 +91,5 @@ Substructure_Screening,substructure_screen,37,source_documented
 epitope_abgen,epitope_abgen,81,source_documented
 Thermal_MPNN,ThermoMPNN,75,source_documented
 tm_align,tmalign,93,source_documented
-Uncondtional_Sampling,inference_unconditional,102,source_documented
 AntiBMPNN,antibmpnn,82,source_documented
 ipsae-protein,ipsae,83,source_documented

@@ -2,15 +2,15 @@
 from dataclasses import asdict,replace
 from pathlib import Path
 import json,os,shlex
-from plugins.boltzmann.specialists import store,runs,extensions
+from plugins.boltzmann.specialists import store,extensions
 from plugins.boltzmann import profiles
 from .skill_add import Cancelled
 from .specialist_editor_state import SpecialistUI
 from .specialist_browser import browse
 from .specialist_wizard import edit, review_text
 
-USAGE=('/Create_subagent [name]\n/Update_subagent [name]\n/subagents [search text]\n/subagent run <name> <task>\n/subagent show|edit|enable|disable|delete <name>\n'
- '/subagent status [run-id] | history\n/subagent stop <run-id> | steer <run-id> <message>\n'
+USAGE=('/Create_subagent [name]\n/Update_subagent [name]\n/subagents [search text]\n/subagent run <name> <task>\n/subagent show [name]\n/subagent edit|enable|disable|delete <name>\n'
+ '/subagent status [run-id] [--json]\n/subagent history [page]\n/subagent stop <run-id> | steer <run-id> <message>\n'
  '/subagent copy <name> <profile> [new-name]\n/subagent duplicate <name> <new-name>\n'
  '/subagent export <name> <file.json> | import <file.json> [name]')
 
@@ -37,15 +37,38 @@ def _import(ui,args):
     saved=store.save(item);ui.show('Imported '+saved.name+'. Review with /Update_subagent before use.')
 
 
-def _history(ui,args,*,running_only=False):
-    rows=runs.history()
-    if running_only:rows=[row for row in rows if row['status']=='running']
-    if args:rows=[row for row in rows if row['run_id']==args[0]]
-    if not rows:ui.show('No matching specialist runs in this profile.');return
-    for row in rows[:30]:ui.show(json.dumps(row,indent=2))
+def _history(cli, ui, args, *, detail=False, running_only=False, allow_browse=True):
+    from .specialist_run_browser import browse_runs, read_runs
+    from .specialist_run_display import history_view, status_view
+    raw = detail and len(args) == 2 and args[1] == '--json'
+    usage = 'Usage: /subagent status <run-id> [--json]' if detail else 'Usage: /subagent history [page]'
+    if len(args) > (2 if raw else 1):
+        raise ValueError(usage)
+    if detail and args == ['--json']:
+        raise ValueError('Specify a run ID: /subagent status <run-id> --json')
+    rows = read_runs(cli, ui, running_only=running_only)
+    if detail and args:
+        row = next((row for row in rows if row['run_id'] == args[0]), None)
+        if row is None:
+            raise ValueError('Run not found in this profile.')
+        if raw:
+            return ui.show(json.dumps(row, indent=2, ensure_ascii=False))
+        return status_view(cli, ui, row)
+    try:
+        page = int(args[0]) if args else 1
+    except ValueError:
+        raise ValueError(usage) from None
+    if page < 1:
+        raise ValueError('Page must be at least 1.')
+    interactive = getattr(getattr(cli, '_app', None), 'is_running', False)
+    if rows and not args and interactive and allow_browse and not getattr(cli, '_agent_running', False):
+        return browse_runs(cli, ui, rows, running_only=running_only, status=detail)
+    history_view(cli, ui, rows, page, running_only=running_only, status=detail)
+    if rows and not args and interactive and (not allow_browse or getattr(cli, '_agent_running', False)):
+        ui.show('Interactive browsing is available after the current model turn finishes. This is a saved snapshot.')
 
 
-def dispatch(cli,command,ui=None):
+def dispatch(cli,command,ui=None,*,allow_browse=True):
     ui=ui or SpecialistUI(cli)
     try:
         parts=shlex.split(command);args=parts[1:]
@@ -73,7 +96,8 @@ def dispatch(cli,command,ui=None):
             if action=='catalog':subagent_package_commands.browse(cli,ui,args)
             else:subagent_package_commands.dispatch(cli,ui,args)
             return True
-        if action in {'history','status'}:_history(ui,args);return True
+        if action in {'history','status'}:
+            _history(cli,ui,args,detail=action=='status',allow_browse=allow_browse);return True
         if action in {'stop','steer'}:
             if not args or action=='steer' and len(args)<2:raise ValueError(USAGE)
             if not getattr(cli,'_session_db',None):raise ValueError('No live conversation owns that run.')
@@ -97,9 +121,14 @@ def dispatch(cli,command,ui=None):
                 from .specialist_capabilities import enable_dispatch
                 enable_dispatch()
         elif action in {'show','disable','delete'}:
-            if len(args)!=1:raise ValueError(USAGE)
+            if action=='show' and not args:
+                if not allow_browse or getattr(cli,'_agent_running',False):
+                    raise ValueError('Usage: /subagent show <name>. Browse specialists after the current turn finishes.')
+                browse(cli,ui,view_only=True)
+                return True
+            if len(args)!=1:raise ValueError('Usage: /subagent '+action+' <name>')
             item=store.load(args[0])
-            if action=='show':ui.show(review_text(item)+f'\nEnabled: {item.enabled}; needs review: {item.needs_review}')
+            if action=='show':ui.show(review_text(item, cli)+f'\nEnabled: {item.enabled}; needs review: {item.needs_review}')
             else:
                 ui.choose(action.title()+' '+item.name+'?', [action.title(),'Cancel'])
                 if action=='delete':store.delete(item.name,expected_revision=item.revision)

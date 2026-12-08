@@ -48,14 +48,14 @@ class WizardUI:
             raise Cancelled()
         return value.strip()
 
-    def choose(self, question, choices):
+    def choose(self, question, choices, **question_options):
         # The modal trims answers. Preserve each original choice as its identity
         # even when a shortened description leaves whitespace at the boundary.
         normalized = {choice.strip(): choice for choice in choices}
         if len(normalized) != len(choices):
             raise ValueError("Menu choices must be distinct after trimming whitespace.")
         while True:
-            answer = self.ask(question, choices, allow_other=False)
+            answer = self.ask(question, choices, allow_other=False, **question_options)
             if answer in normalized:
                 if answer == "Cancel":
                     raise Cancelled()

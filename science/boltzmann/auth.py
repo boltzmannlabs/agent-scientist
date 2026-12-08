@@ -17,6 +17,8 @@ def has_local_login_state():
 
 import hashlib
 import hmac
+import threading
+import time
 
 from agent.secret_scope import build_profile_secret_scope
 from .host import get_home, profile_name_for_home, home_key
@@ -26,6 +28,34 @@ from .nodeapi_helpers import validate_api_key
 
 KEY_NAME = "BOLTZMANN_API_KEY"
 AUTH_MESSAGE = "Boltzmann is locked. Run /boltzmann_login in this profile and enter a valid API key."
+
+# A successful service check is trusted for this long, so a running turn depends on the
+# verification service once per interval instead of once per request. The profile's own key and
+# receipt are still read on every call, and the service receiving a request authenticates the key
+# again, so a key withdrawn inside the interval is still refused there.
+VERIFIED_FOR_SECONDS = 60.0
+_verified = {}
+_verified_lock = threading.Lock()
+
+
+def _verified_lately(mark):
+    with _verified_lock:
+        checked = _verified.get(mark)
+        return checked is not None and time.monotonic() - checked < VERIFIED_FOR_SECONDS
+
+
+def _remember_verified(mark):
+    now = time.monotonic()
+    with _verified_lock:
+        for stale in [key for key, checked in _verified.items() if now - checked >= VERIFIED_FOR_SECONDS]:
+            del _verified[stale]
+        _verified[mark] = now
+
+
+def forget_verified(key):
+    """Drop the trusted check for the active profile's key: a service that received it refused it."""
+    with _verified_lock:
+        _verified.pop(fingerprint(key), None)
 
 
 def _profile_context():
@@ -46,7 +76,7 @@ def fingerprint(key):
 
 
 def available():
-    """Cheap discovery gate; execution independently revalidates with the service."""
+    """Cheap discovery gate; execution checks the service again whenever its last check expires."""
     key = current_key()
     if not key:
         return False
@@ -83,12 +113,15 @@ def require_authorized():
             f"unreadable, or does not match. {context} {AUTH_MESSAGE} "
             "The requested operation was not started."
         )
-    if not validate_api_key(key):
-        raise PermissionError(
-            f"A Boltzmann API key is configured and locally authorized. {context} "
-            "The service credential check did not succeed; this is NOT a missing-key diagnosis. "
-            "The check may have failed due to authorization, connectivity, or a service response error. "
-            "The requested operation was not started. This does not determine or change any existing job's outcome. "
-            "Check service connectivity and credential validity before retrying."
-        )
+    mark = fingerprint(key)
+    if not _verified_lately(mark):
+        if not validate_api_key(key):
+            raise PermissionError(
+                f"A Boltzmann API key is configured and locally authorized. {context} "
+                "Boltzmann's verification service rejected this credential on two consecutive checks. "
+                "Run /boltzmann_login to verify your key. "
+                "The requested operation was not started. This does not determine or change any existing job's outcome. "
+                "No automatic credential replacement or provider switch was attempted."
+            )
+        _remember_verified(mark)
     return key

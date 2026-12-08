@@ -114,6 +114,7 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
         return;
       }
 
+
       try {
         const text = blob instanceof Blob ? await blob.text() : String(blob);
         if (isCancelled) return;

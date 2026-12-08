@@ -68,3 +68,10 @@ Use the Python API examples in the detailed workflow.
 Check exit status and scientific payload, not just whether a command ran. Verify shapes, units, record counts and identities, numerical tolerances, and output artifacts as applicable. Report methods, versions, assumptions, and unresolved limitations. Successful local tests do not establish live-service availability or scientific validity for a new dataset.
 
 Detailed workflow: `references/upstream-workflow.md`. Upstream notices and revision are in `LICENSE.upstream.md` and `provenance.json`.
+
+For reference sequence records, verify accession and version, molecule type, format, and duplicate identifiers before comparing public data or user-provided records. Use established reference records as the evidence source.
+
+## Additional upstream references
+
+- [ToolUniverse sequence-analysis](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-sequence-analysis/SKILL.md)
+- [ToolUniverse sequence-retrieval](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-sequence-retrieval/SKILL.md)

@@ -73,7 +73,24 @@ def setup_efforts(model):
     return reasoning_efforts(model)
 
 
+# The verification pre-check never reaches the model API, so a failed check takes the agent's
+# own recovery paths instead of reading as "the gateway answered". Unreachable and slow checks
+# stay in its transient set: a turn that has delivered no answer yet parks and retries instead
+# of ending. Everything unlisted is a service-side failure.
+_VERIFICATION_REASONS={'timeout':'timeout','connection':'timeout','rate_limit':'rate_limit'}
+
+
 def classify(error,**context):
+    from plugins.boltzmann.authentication import VerificationUnavailable
+    if isinstance(error,VerificationUnavailable):
+        if not error.retryable:
+            # Retrying cannot change the answer, and nothing is known to be wrong with the key.
+            reason='ssl_cert_verification' if error.failure_kind=='tls' else 'unknown'
+        elif error.http_status in {503,529}:reason='overloaded'
+        else:reason=_VERIFICATION_REASONS.get(error.failure_kind,'server_error')
+        # The key was not judged: no other credential or provider is tried in its place.
+        return {'reason': reason, 'retryable': error.retryable,
+                'should_rotate_credential':False, 'should_fallback':False}
     status=context.get('status_code')
     if isinstance(error,PermissionError) or status in {401,403,402}:
         return {'reason':'billing' if status==402 else 'auth_permanent','retryable':False,
@@ -81,7 +98,7 @@ def classify(error,**context):
     return None
 
 register_provider(BoltzmannModels(name='boltzmann_models',aliases=('boltzmann-models',),
-    display_name='Boltzmann models',description='Boltzmann models — Qwen, DiscoveryRSI, GLM and Codex; requires Boltzmann login',
+    display_name='Boltzmann models',description='Boltzmann models — Inkling, Qwen, DiscoveryRSI, GLM and Codex; requires Boltzmann login',
     signup_url='https://app.boltzmann.co/home',base_url='https://sciagent.boltzmann.co.in/v1',
     auth_type='api_key',env_vars=('BOLTZMANN_API_KEY',),supports_streaming=False,
     supports_health_check=False,supports_model_listing=True,

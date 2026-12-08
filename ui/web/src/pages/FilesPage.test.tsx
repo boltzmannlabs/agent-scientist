@@ -7,8 +7,8 @@ import { ProfileContext } from '@/contexts/profile-context';
 import type { ManagedFilesResponse } from '@/lib/api';
 import FilesPage from './FilesPage';
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), header: { setAfterTitle: vi.fn(), setEnd: vi.fn() } }));
-vi.mock('@/lib/api', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/api')>(), api: { listFiles: mocks.list } }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), search: vi.fn(), header: { setAfterTitle: vi.fn(), setEnd: vi.fn() } }));
+vi.mock('@/lib/api', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/api')>(), api: { listFiles: mocks.list, searchFiles: mocks.search } }));
 vi.mock('@/contexts/usePageHeader', () => ({ usePageHeader: () => mocks.header }));
 vi.mock('@/plugins', () => ({ PluginSlot: () => null }));
 vi.mock('@/components/structure/StructurePreview', () => ({ OpenLocalStructure: () => null }));
@@ -54,4 +54,44 @@ it('discards stale folder reads after profile changes and keeps remote listings 
     expect(host.textContent).toContain('new-a.csv'); expect(host.textContent).not.toContain('remote.bin');
     expect(mocks.list.mock.calls.map(call => call[1].profile)).toEqual(['a', 'b', 'a']);
   } finally { await act(async () => root.unmount()); host.remove(); mocks.list.mockReset(); }
+});
+
+it('resolves a file path to its directory and highlights the file', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  mocks.list.mockResolvedValue({ ...listing('paired sequences.csv'), highlight: '/workspace/outputs/paired sequences.csv' });
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  const query = new URLSearchParams({ profile: 'lab', path: '/workspace/outputs/paired sequences.csv' });
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={['/files?' + query]}>
+      <ProfileContext.Provider value={{ profile: 'lab', currentProfile: 'default', profiles: ['lab'], setProfile: vi.fn() }}><FilesPage /></ProfileContext.Provider>
+    </MemoryRouter>));
+    expect(mocks.list).toHaveBeenCalledWith('/workspace/outputs/paired sequences.csv', { profile: 'lab', sessionId: undefined });
+    expect(host.querySelector('[data-highlighted="true"]')?.getAttribute('data-file-path')).toBe('/workspace/outputs/paired sequences.csv');
+    expect(host.textContent).toContain('paired sequences.csv');
+  } finally { await act(async () => root.unmount()); host.remove(); mocks.list.mockReset(); mocks.search.mockReset(); }
+});
+
+it('searches files by name from the current folder and shows the matches', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  mocks.list.mockResolvedValue(listing('keep.csv'));
+  mocks.search.mockResolvedValue({
+    path: '/workspace/outputs', query: 'report', entries: [
+      { path: '/workspace/outputs/notes/report.md', name: 'report.md', is_directory: false, size: 5, mtime: 1, mime_type: 'text/markdown' },
+      { path: '/workspace/outputs/reports', name: 'reports', is_directory: true, size: null, mtime: 1, mime_type: null },
+    ], truncated: false,
+  });
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={['/files']}>
+      <ProfileContext.Provider value={{ profile: 'lab', currentProfile: 'default', profiles: ['lab'], setProfile: vi.fn() }}><FilesPage /></ProfileContext.Provider>
+    </MemoryRouter>));
+    const input = host.querySelector<HTMLInputElement>('[aria-label="Search files"]')!;
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => { setValue.call(input, 'report'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { input.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(mocks.search).toHaveBeenCalledWith('report', '/workspace/outputs', { profile: 'lab', sessionId: undefined });
+    expect(host.textContent).toContain('2 results for');
+    expect(host.textContent).toContain('report.md');
+    expect(host.querySelector('[aria-label="Open reports"]')).not.toBeNull();
+  } finally { await act(async () => root.unmount()); host.remove(); mocks.list.mockReset(); mocks.search.mockReset(); }
 });

@@ -39,7 +39,7 @@ def test_profile_setup_is_separate_from_specialist_review_and_keeps_its_draft(sc
         row=questions[0];answer=next(replies)
         if row['question']=='Review specialist':
             assert 'Add capabilities' not in row['choices'] and 'Use standard tools' not in row['choices']
-            assert 'Edit skills/tools' in row['choices'] and 'Add for this subagent only' in row['choices']
+            assert 'Edit skills/tools and MCPs' in row['choices'] and 'Add for this subagent only' in row['choices']
         if row['choices']:assert answer in row['choices']
         return {'outcome':'submitted','answers':{row['qid']:answer}}
     cli=ScientistCLI.__new__(ScientistCLI)

@@ -1,0 +1,191 @@
+--- a/hermes_cli/web_routers/files.py
++++ b/hermes_cli/web_routers/files.py
+@@ -618,8 +618,14 @@
+     policy, target, display_path = _resolve_managed_path(path, request)
+     if not target.exists():
+         raise HTTPException(status_code=404, detail="Path not found")
++    highlight = None
+     if not target.is_dir():
+-        raise HTTPException(status_code=400, detail="Path is not a directory")
++        # The Files tab path box points at files too: a regular file resolves to
++        # its directory with the file highlighted instead of refusing the listing.
++        if not target.is_file() or _is_sensitive_path(target):
++            raise HTTPException(status_code=400, detail="Path is not a directory")
++        highlight = str(target)
++        policy, target, display_path = _resolve_managed_path(str(target.parent), request)
+ 
+     with _io_errors("Directory is not readable", "Could not read directory"), os.scandir(target) as scan:
+         entries = []
+@@ -636,7 +642,60 @@
+     parent = None
+     if target.parent != target and (locked_root is None or target != locked_root):
+         parent = str(target.parent)
+-    return {"path": display_path, "parent": parent, "entries": entries, **_managed_response_meta(policy)}
++    response = {"path": display_path, "parent": parent, "entries": entries, **_managed_response_meta(policy)}
++    if highlight is not None:
++        response["highlight"] = highlight
++    return response
++
++
++@router.get("/api/files/search")
++def search_managed_files(request: Request, query: str, path: Optional[str] = None,
++                         limit: int = 200, max_depth: int = 8):
++    """Bounded filename search under a managed directory, so the Files tab can
++    find files by name instead of only walking directories by hand."""
++    needle = query.strip().lower()
++    if not needle:
++        raise HTTPException(status_code=400, detail="Search query is empty")
++    policy, root, display_path = _resolve_managed_path(path, request)
++    if not root.exists():
++        raise HTTPException(status_code=404, detail="Path not found")
++    if not root.is_dir():
++        raise HTTPException(status_code=400, detail="Path is not a directory")
++    limit = max(1, min(limit, 200))
++    max_depth = max(1, min(max_depth, 16))
++
++    matched = []
++    truncated = False
++    for current, directories, names in os.walk(str(root), followlinks=False):
++        base = Path(current)
++        if len(base.relative_to(root).parts) >= max_depth:
++            directories[:] = []
++        directories[:] = [name for name in directories if not _is_sensitive_path(base / name)]
++        for name in directories:
++            if needle in name.lower():
++                matched.append((0, base / name))
++        for name in names:
++            candidate = base / name
++            if candidate.is_symlink() or _is_sensitive_path(candidate):
++                continue
++            if needle in name.lower():
++                matched.append((1, candidate))
++        if len(matched) > limit:
++            break
++    if len(matched) > limit:
++        truncated = True
++        matched = matched[:limit]
++
++    entries = []
++    for _kind, candidate in sorted(matched, key=lambda row: (row[0], str(row[1]).lower())):
++        try:
++            metadata = _managed_file_entry(policy, candidate, skip_missing=True)
++        except HTTPException:
++            continue  # an entry that failed the boundary or stat check is not a result
++        if metadata is not None:
++            entries.append(metadata)
++    return {"path": display_path, "query": needle, "entries": entries,
++            "truncated": truncated, **_managed_response_meta(policy)}
+ 
+ 
+ def _managed_readable_file(
+--- /dev/null
++++ b/tests/hermes_cli/test_web_files_search.py
+@@ -0,0 +1,108 @@
++"""Files-tab file-path resolution and bounded filename search."""
++
++import os
++
++import pytest
++from starlette.testclient import TestClient
++
++from hermes_cli import web_server
++
++
++def _client_with_app_state():
++    prev_auth_required = getattr(web_server.app.state, "auth_required", None)
++    prev_bound_host = getattr(web_server.app.state, "bound_host", None)
++    web_server.app.state.auth_required = False
++    web_server.app.state.bound_host = None
++    client = TestClient(web_server.app)
++    client.headers[web_server._SESSION_HEADER_NAME] = web_server._SESSION_TOKEN
++    return client, prev_auth_required, prev_bound_host
++
++
++@pytest.fixture
++def files_client(monkeypatch, tmp_path):
++    root = tmp_path / "data"
++    root.mkdir()
++    monkeypatch.setenv("HERMES_DASHBOARD_FILES_ROOT", str(root))
++    client, prev_auth_required, prev_bound_host = _client_with_app_state()
++    try:
++        yield client, root
++    finally:
++        close = getattr(client, "close", None)
++        if close is not None:
++            close()
++        if prev_auth_required is None:
++            delattr(web_server.app.state, "auth_required")
++        else:
++            web_server.app.state.auth_required = prev_auth_required
++        if prev_bound_host is None:
++            if hasattr(web_server.app.state, "bound_host"):
++                delattr(web_server.app.state, "bound_host")
++        else:
++            web_server.app.state.bound_host = prev_bound_host
++
++
++def test_file_path_lists_its_directory_with_highlight(files_client):
++    client, root = files_client
++    (root / "Report.md").write_text("plan", encoding="utf-8")
++    (root / "notes").mkdir()
++    response = client.get("/api/files", params={"path": str(root / "Report.md")})
++    assert response.status_code == 200
++    payload = response.json()
++    assert payload["path"] == str(root)
++    assert payload["highlight"] == str(root / "Report.md")
++    assert {entry["name"] for entry in payload["entries"]} == {"Report.md", "notes"}
++
++
++def test_directory_listing_has_no_highlight(files_client):
++    client, root = files_client
++    (root / "notes").mkdir()
++    payload = client.get("/api/files", params={"path": str(root)}).json()
++    assert "highlight" not in payload
++
++
++def test_sensitive_file_path_is_refused(files_client):
++    client, root = files_client
++    (root / ".env").write_text("SECRET=1", encoding="utf-8")
++    response = client.get("/api/files", params={"path": str(root / ".env")})
++    assert response.status_code == 400
++
++
++def test_search_finds_files_and_directories_case_insensitively(files_client):
++    client, root = files_client
++    (root / "Report.md").write_text("a", encoding="utf-8")
++    nested = root / "notes" / "deep"
++    nested.mkdir(parents=True)
++    (nested / "annual-REPORT-final.txt").write_text("b", encoding="utf-8")
++    (root / "unrelated.bin").write_text("c", encoding="utf-8")
++    payload = client.get("/api/files/search", params={"query": "report", "path": str(root)}).json()
++    assert {entry["name"] for entry in payload["entries"]} == {"Report.md", "annual-REPORT-final.txt"}
++    assert not payload["truncated"]
++    located = client.get("/api/files/search", params={"query": "notes", "path": str(root)}).json()
++    assert {entry["name"] for entry in located["entries"]} == {"notes"}
++    assert located["entries"][0]["is_directory"] is True
++
++
++@pytest.mark.skipif(os.name == "nt", reason="POSIX symlinks")
++def test_search_skips_sensitive_and_symlinked_entries(files_client):
++    client, root = files_client
++    (root / ".env.local").write_text("SECRET=1", encoding="utf-8")
++    outside = root.parent / "outside-report.txt"
++    outside.write_text("secret plan", encoding="utf-8")
++    os.symlink(outside, root / "report-link.txt")
++    payload = client.get("/api/files/search", params={"query": "report", "path": str(root)}).json()
++    assert payload["entries"] == []
++
++
++def test_search_truncates_at_the_limit(files_client):
++    client, root = files_client
++    for index in range(4):
++        (root / f"note-{index}.txt").write_text("x", encoding="utf-8")
++    payload = client.get("/api/files/search", params={"query": "note", "path": str(root), "limit": 2}).json()
++    assert len(payload["entries"]) == 2
++    assert payload["truncated"] is True
++
++
++def test_search_requires_a_query_and_a_directory(files_client):
++    client, root = files_client
++    assert client.get("/api/files/search", params={"query": "   ", "path": str(root)}).status_code == 400
++    assert client.get("/api/files/search", params={"query": "x", "path": str(root / "missing")}).status_code == 404

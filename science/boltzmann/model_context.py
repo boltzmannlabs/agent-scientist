@@ -12,6 +12,12 @@ class ModelLimits:
     source: str
 
 
+# Window of the gateway's own deployment for an alias. The public model family advertises a
+# larger window (Inkling: 1M tokens); this deployment refuses longer prompts outright, so an
+# estimate from the family would let a conversation grow past what the route accepts.
+DEPLOYMENT_WINDOWS = {'inkling': 262144, 'inkling-2-mini': 262144}
+
+
 def model_limits(model: str) -> ModelLimits | None:
     from agent.model_metadata import (
         DEFAULT_CONTEXT_LENGTHS, DEFAULT_FALLBACK_CONTEXT, _longest_key_match,
@@ -44,6 +50,9 @@ def model_limits(model: str) -> ModelLimits | None:
         return ModelLimits(configured_context, output, "configured")
     if type(context) is int and context > 0:
         return ModelLimits(context, output, "gateway metadata")
+    deployed = DEPLOYMENT_WINDOWS.get(model.strip().lower())
+    if deployed:
+        return ModelLimits(deployed, output, "deployment limit")
     if type(saved_context) is int and saved_context > 0:
         return ModelLimits(saved_context, output, "saved endpoint limit; gateway context limit unavailable")
     # Keep the previous budget when a deployment only advertises IDs, but clearly

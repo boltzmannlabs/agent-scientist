@@ -86,10 +86,8 @@ def install(root, owner, cli, ui, *, name=None, source='local package'):
     directory.mkdir(parents=True, exist_ok=True)
     with profile_scope(owner), _file_lock(directory / '.packages.lock', threading.local(), 10, 'Another package operation is running.'):
         manifest, _, _ = validate(root)
-        if manifest.get('children'):
-            from science_layer.subagent_package_hierarchy import install_hierarchy
-            return install_hierarchy(root, owner, cli, ui, name=name, source=source)
-        return _install_locked(root, owner, cli, ui, name=name, source=source)
+        from science_layer.subagent_package_hierarchy import install_hierarchy
+        return install_hierarchy(root, owner, cli, ui, name=name, source=source)
 
 
 def check_compatibility(manifest):
@@ -104,7 +102,7 @@ def check_compatibility(manifest):
 
 
 def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
-                    child_bindings=None, publish=True, expected_digest=None):
+                    child_bindings=None, publish=True, expected_digest=None, reviewed=False, checkpoint=None):
     from science_layer.specialist_private_setup import prepare_home
     from hermes_cli.config import read_user_config_raw
     manifest, files, digest = validate(root)
@@ -114,14 +112,18 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
     name = name or manifest['name']
     validate_name(name)
     name, previous, resume = selection or _existing(ui, inventory()[0], name, manifest, digest)
-    ui.show(f'Package: {manifest["id"]} {manifest["version"]}\nAuthors: {", ".join(manifest["authors"])}\n'
-            f'License: {manifest["license"]}\nDestination profile: {owner}\n'
-            f'Requested tools: {", ".join(manifest["tools"]) or "none"}\n'
-            f'Execution limits: {json.dumps(manifest["limits"])} (timeout 0 means no total deadline)\n'
-            f'Dependencies: {json.dumps(manifest["dependencies"], indent=2)}\n'
-            'Catalog membership/checksums do not establish scientific correctness. '
-            'Executable setup and service authentication need their separate approvals. Current conversation stays unchanged.')
-    if previous and previous.extension_id:
+    if not reviewed:
+        ui.show(f'Package: {manifest["id"]} {manifest["version"]}\nAuthors: {", ".join(manifest["authors"])}\n'
+                f'License: {manifest["license"]}\nDestination profile: {owner}\n'
+                f'Requested tools: {", ".join(manifest["tools"]) or "none"}\n'
+                f'Execution limits: {json.dumps(manifest["limits"])} (timeout 0 means no total deadline)\n'
+                f'Dependencies: {json.dumps(manifest["dependencies"], indent=2)}\n'
+                'Catalog membership/checksums do not establish scientific correctness. '
+                'Executable setup and service authentication need their separate approvals. Current conversation stays unchanged.')
+    else:
+        from science_layer.subagent_package_view import title
+        ui.show('Preparing ' + title(manifest))
+    if previous and previous.extension_id and previous.package_info.get('digest') != digest:
         old_manifest, _, _ = validate(extension_home(previous) / 'package', require_lock=True)
         old_tools, new_tools = set(old_manifest['tools']), set(manifest['tools'])
         old_dependencies = {d['id']: d for d in old_manifest['dependencies']}
@@ -132,7 +134,8 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                 '; tools removed=' + ', '.join(sorted(old_tools - new_tools)) +
                 '; dependencies changed=' + ', '.join(changed) +
                 f'; content {previous.package_info["digest"]} -> {digest}. All new declarations above require review.')
-    ui.choose('Prepare this package?', ['Prepare package', 'Cancel'])
+    if not reviewed:
+        ui.choose('Prepare this package?', ['Prepare package', 'Cancel'])
     if previous and previous.extension_id:
         old = extension_home(previous)
         if fingerprint(old) != previous.extension_revision:
@@ -141,10 +144,12 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                          max_iterations=manifest['limits']['max_iterations'], timeout_seconds=manifest['limits']['timeout_seconds'],
                          children=tuple(dict.fromkeys(c.name for c in (child_bindings or {}).values())))
     if resume:
-        initial = replace(initial, extension_id=previous.extension_id)
+        initial = replace(initial, extension_id=previous.extension_id, sources=previous.sources,
+                          source_documents=previous.source_documents, source_manifest=previous.source_manifest)
     item, home = prepare_home(initial)
-    ui.show(f'[Package] Private staging destination: {home}. Partial downloads, installed software or credentials '
-            'may remain here after cancellation/failure; existing specialists are published only at final save.')
+    if not reviewed:
+        ui.show(f'[Package] Private staging destination: {home}. Partial downloads, installed software or credentials '
+                'may remain here after cancellation/failure; existing specialists are published only at final save.')
     package_root = home / 'package'
     if package_root.exists():
         _, _, retained_digest = validate(package_root, require_lock=True)
@@ -172,7 +177,16 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
     handlers = {'mcp': mcp, 'plugin': plugin, 'boltzmann': boltzmann}
     dependencies = sorted(manifest['dependencies'], key=lambda dep: dep['kind'] != 'program')
     old_resolved = previous.package_info.get('resolved', {}) if resume else {}
-    credential_source = extension_home(previous) if previous and previous.extension_id else owner
+    def retain():
+        if checkpoint is not None:
+            info = {'id': manifest['id'], 'version': manifest['version'], 'digest': digest, 'source': source,
+                    'state': 'setup_required', 'resolved': dict(resolved), 'missing': list(missing)}
+            draft = replace(item, enabled=False, needs_review=True, package_info=info,
+                            extension_revision=fingerprint(home))
+            draft.package_info['definition_digest'] = definition_digest(draft)
+            checkpoint(draft)
+    retain()
+    credential_source = extension_home(previous) if resume and previous.extension_id else owner
     for dep in dependencies:
         try:
             if dep['id'] in old_resolved:
@@ -180,7 +194,14 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                 if dep['kind'] == 'program' and (not Path(result['path']).is_file() or
                         sha256(Path(result['path']).read_bytes()).hexdigest() != result['sha256']):
                     raise ValueError('Retained program is missing or changed; re-review its installation.')
-                ui.show('Reusing retained verified setup: ' + dep['id'])
+                if dep['kind'] == 'program':
+                    from science_layer.subagent_package_programs import version_satisfies
+                    if not result.get('actual_version') or not version_satisfies(result['actual_version'], dep['version']):
+                        ui.show('Recheck the saved program binding against the required version: ' + dep['id'])
+                        with capability_scope(home):
+                            result = program(dep, home, ui)
+                if result is not None:
+                    ui.show('Verified retained setup: ' + dep['id'])
             elif dep['kind'] == 'program':
                 backend = read_user_config_raw(home / 'config.yaml').get('terminal', {}).get('backend', 'local')
                 if backend != 'local':
@@ -208,6 +229,7 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                 module_files += result.get('skill_files', [])
                 for raw, actual in result.get('tools', {}).items():
                     bindings[f'tool.{dep["id"]}.{raw}'] = actual
+            retain()
         except (ValueError, OSError, RuntimeError) as exc:
             from hermes_cli.mcp_config import redact_mcp_probe_text
             message = redact_mcp_probe_text(str(exc))
@@ -259,18 +281,8 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
             private_skills.remove(skill_name)
             skills.discard(skill_name)
             missing.append('Private dependency skill unavailable: ' + skill_name)
-    from hermes_cli.tools_config import _get_platform_tools
-    import model_tools
-    from tools.delegate_tool_results import _CHILD_CONSTRUCTION_LOCK
-    owner_cfg = read_user_config_raw(owner / 'config.yaml')
-    with _CHILD_CONSTRUCTION_LOCK:
-        previous_names = list(model_tools._last_resolved_tool_names)
-        try:
-            owner_names = {t['function']['name'] for t in model_tools.get_tool_definitions(
-                sorted(_get_platform_tools(owner_cfg, 'cli', include_default_mcp_servers=False)),
-                disabled_toolsets=owner_cfg.get('agent', {}).get('disabled_toolsets', []), quiet_mode=True, skip_tool_search_assembly=True)}
-        finally:
-            model_tools._last_resolved_tool_names = previous_names
+    from science_layer.subagent_package_view import owner_tools
+    owner_names = owner_tools(owner)
     ready_private = {t['function']['name'] for t in private_definitions(item)}
     missing.extend('Private dependency tool unavailable/not authorized: ' + tool for tool in sorted(private_tools - ready_private))
     tools = set(private_tools) & ready_private
@@ -298,9 +310,12 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                    shared_tools=tuple(sorted(tools & private_tools & owner_names & DEFAULT_TOOLS)),
                    skill_files=tuple(sorted(ref for ref in set(manifest.get('skill_files', [])) | set(module_files)
                                             if ref.partition('#')[0] in skills | private_skills)))
+    reference_reviews = dict(old_resolved.get('@references', {}))
     for reference in manifest['references']:
         source_path = str(package_root / reference['path']) if 'path' in reference else reference['url']
         ui.show(f'Reference: {reference["label"]}; license/source permission: {reference["license"]}; location: {source_path}')
+        if reference_reviews.get(source_path) == 'approved':
+            continue
         choice = ui.choose('Allow this resource to be read and relevant contents sent to the selected model?', ['Approve resource', 'Skip resource', 'Cancel'])
         if choice != 'Approve resource':
             if reference.get('required'):
@@ -316,22 +331,39 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
                 item = replace(item, sources=(*item.sources, source_path), source_documents=(*item.source_documents, *docs))
             except (ValueError, OSError) as exc:
                 missing.append('Reference unavailable: ' + str(exc))
+                continue
+        reference_reviews[source_path] = 'approved'
+        resolved['@references'] = dict(reference_reviews)
+        retain()
     if sum(len(doc['text']) for doc in item.source_documents) > 40_000 or len(item.source_documents) > 20:
         from plugins.boltzmann.specialists.source_library import store_library
         item = replace(item, source_manifest=store_library(item.source_documents), source_documents=())
+    local_edits = old_resolved.get('@local_edits', {})
+    if local_edits:
+        item = replace(item, **{key: value for key, value in local_edits.items()
+                                if key in {'purpose', 'instructions', 'output'}})
+        resolved['@local_edits'] = local_edits
+    if any(dep.get('owner_workflow') for dep in manifest['dependencies']):
+        from plugins.boltzmann.auth import available
+        if not available():
+            missing.append('Main workflow needs Boltzmann authorization in the owning profile; use /boltzmann_login, then resume setup.')
     state = 'setup_required' if missing else 'ready'
     info = {'id': manifest['id'], 'version': manifest['version'], 'digest': digest, 'source': source,
             'state': state, 'resolved': resolved, 'missing': missing}
     item = replace(item, enabled=not missing, needs_review=bool(missing), package_info=info,
                    extension_revision=fingerprint(home))
     item.package_info['definition_digest'] = definition_digest(item)
-    ui.show(f'[Package] {state}: {item.name}\nSkills: {", ".join(item.skills)}\nTools: {", ".join(item.tools)}\n'
-            + ('Missing: ' + '; '.join(missing) if missing else 'Required local setup/permission checks passed; scientific correctness is not certified.'))
+    if not reviewed:
+        ui.show(f'[Package] {state}: {item.name}\n' + ('Missing: ' + '; '.join(missing) if missing else 'Local setup is ready.'))
     final = 'Save disabled; setup required' if missing else 'Save and enable for the next conversation'
-    ui.choose('Publish this reviewed local definition?' if publish else
-              'Include this reviewed definition in the hierarchy?', [final, 'Cancel'])
+    if not reviewed:
+        ui.choose('Publish this reviewed local definition?' if publish else
+                  'Include this reviewed definition in the hierarchy?', [final, 'Cancel'])
+    if checkpoint is not None:
+        checkpoint(item)
     if not publish:
-        ui.show(f'Prepared {item.name}. Hierarchy definitions are published only after the complete review.')
+        if not reviewed:
+            ui.show(f'Prepared {item.name}. Hierarchy definitions are published only after the complete review.')
         return item
     saved = save(item, expected_revision=previous.revision if previous else None)
     if saved.enabled:

@@ -36,15 +36,40 @@ def resolve_home(name):
     return get_profile_dir('main' if name=='profile:main' else name)
 
 
+def _bundled_skills_root():
+    return Path(__file__).resolve().parents[2]/'skills'
+
+
+def _skill_target(home,name,source):
+    """Preserve canonical bundled paths (sci-science/..., sci-distribution/...) so
+    Hermes skills_sync tracks one copy instead of creating flat duplicates."""
+    bundled=_bundled_skills_root().resolve()
+    resolved=Path(source).resolve()
+    if resolved.is_relative_to(bundled):
+        return Path(home)/'skills'/resolved.relative_to(bundled)
+    parts=resolved.parts
+    for marker in ('sci-science','sci-distribution'):
+        if marker in parts:
+            idx=parts.index(marker)
+            if idx>0 and parts[idx-1]=='skills':
+                return Path(home)/'skills'/Path(*parts[idx:])
+    return Path(home)/'skills'/name
+
+
 def scientific_skills(home=None):
-    root=Path(__file__).resolve().parents[2]/'skills/sci-science'
-    result={path.parent.name:path.parent for path in root.rglob('SKILL.md')}
+    root=_bundled_skills_root()/'sci-science'
+    bundled={path.parent.name:path.parent for path in sorted(root.rglob('SKILL.md'))}
+    result=dict(bundled)
     owner=Path(home).resolve() if home else get_home()
     from .host import owns_home
     if not owns_home(owner):raise PermissionError('Skill owner is outside the prototype.')
-    for path in (owner/'skills').rglob('SKILL.md'):
+    owner_skills=owner/'skills'
+    for path in sorted(owner_skills.rglob('SKILL.md')):
         if path.is_symlink() or not path.resolve().is_relative_to(owner):continue
-        result[path.parent.name]=path.parent
+        name=path.parent.name
+        # Never let a legacy flat shadow override the canonical bundled skill.
+        if name in bundled and path.parent.parent==owner_skills:continue
+        result[name]=path.parent
     return result
 
 
@@ -56,10 +81,10 @@ def install_selected_skills(home,names,*,catalog=None):
     # alone does not make nested symlinks an approved source.
     pending=[]
     for name in names:
-        target=Path(home)/'skills'/name
+        source=Path(available[name])
+        target=_skill_target(home,name,source)
         if target.is_symlink():raise ValueError('Skill destination cannot be a symbolic link.')
         if target.exists():continue
-        source=Path(available[name])
         if source.is_symlink() or not source.is_dir():raise ValueError('Skill source must be a regular directory.')
         for directory,dirs,files in os.walk(source,followlinks=False):
             for entry in [*dirs,*files]:
@@ -67,7 +92,9 @@ def install_selected_skills(home,names,*,catalog=None):
                 if resource.is_symlink() or not (resource.is_file() or resource.is_dir()):
                     raise ValueError('Skill resources cannot contain symbolic links or special files: '+str(resource))
         pending.append((source,target))
-    for source,target in pending:shutil.copytree(source,target)
+    for source,target in pending:
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copytree(source,target,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
     return sorted(set(available)-set(names))
 
 
@@ -258,7 +285,7 @@ def update(name,*,skills=None,modules=None,sources=None,reuse_key=False,new_key=
     from .services import fingerprint
     from . import profile_transactions as transaction
     from .host import home_key
-    import re,hashlib
+    import hashlib
     home=resolve_home(name)
     if not home.is_dir():raise FileNotFoundError('Profile does not exist')
     if (home/'science-profile.json').exists():raise ValueError('Restricted legacy profiles require their existing repair/migration workflow.')
@@ -340,12 +367,7 @@ def update(name,*,skills=None,modules=None,sources=None,reuse_key=False,new_key=
         replacements={}
         if source_update is not None:replacements['SOUL.md']=source_update
         if secrets:
-            text=(expected['.env'] or b'').decode()
-            for variable,value in secrets.items():
-                if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',variable) or not isinstance(value,str):raise ValueError('Invalid credential slot.')
-                lines=[line for line in text.splitlines() if not re.match(rf'^\s*(?:export\s+)?{re.escape(variable)}\s*=',line)]
-                text='\n'.join([*lines,f'{variable}={json.dumps(value)}'])+'\n'
-            replacements['.env']=text.encode()
+            replacements['.env']=transaction.credential_update(expected['.env'],secrets)
         if key:
             state_path='plugin-data/agent-plugin-boltzmann-07d90381/state.json'
             state=json.loads(expected[state_path] or b'{}')

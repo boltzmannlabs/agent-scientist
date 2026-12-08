@@ -93,7 +93,7 @@ the gateway/model changes. Public defaults and exact retired-address migration p
 custom routes and unrelated private state. Discovery uses native HTTP/cache behavior with
 the owning profile's authorization; tests include a real loopback catalog and A/B/A.
 
-First surface connection selects DiscoveryRSI/medium only when available. Reauthentication
+First surface connection selects Inkling only when available (the gateway's Inkling route has no reasoning-effort control). Reauthentication
 preserves later choices; explicit quick setup retains its picker. Leading system messages
 are normalized on the wire copy. Reasoning visibility remains a display setting, distinct
 from supported effort. JSON inference has no implicit read deadline or automatic retry.

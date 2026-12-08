@@ -1,0 +1,21 @@
+--- a/pm/package.py
++++ b/pm/package.py
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+ 
+ import os
++import shutil
+ import subprocess
+ from pathlib import Path, PurePosixPath
+ from typing import TYPE_CHECKING, Optional
+@@ -379,4 +380,10 @@
+ 
+     def run(self, cmd, **kwargs) -> subprocess.CompletedProcess:
+         kwargs.setdefault("env", self.env)
++        if os.name == "nt" and cmd and not Path(cmd[0]).is_file():
++            # CreateProcess searches the caller's PATH, not the child env's, so a
++            # staged pnpm.exe/npm.cmd named bare would not be found on Windows.
++            found = shutil.which(str(cmd[0]), path=str(self.env.get("PATH", "")))
++            if found:
++                cmd = [found, *cmd[1:]]
+         return subprocess.run(cmd, **kwargs)  # noqa: PLW1510 -- forwarding wrapper: callers pass subprocess kwargs via **kwargs (check may arrive through it); an explicit check=False would raise TypeError

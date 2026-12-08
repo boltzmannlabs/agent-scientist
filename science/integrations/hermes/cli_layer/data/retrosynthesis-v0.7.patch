@@ -1,0 +1,211 @@
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,5 +1,5 @@
+ [build-system]
+-requires = ["setuptools>=70"]
++requires = ["setuptools>=70,<82"]
+ build-backend = "setuptools.build_meta"
+ 
+ [project]
+@@ -7,7 +7,7 @@
+ version = "0.7.0"
+ description = "Literature-supported general route proposals with explicit stereochemical control plans"
+ requires-python = ">=3.11"
+-dependencies = ["rdkit>=2024.3", "jsonschema>=4.19.2", "mcp==2.0.0"]
++dependencies = []
+ 
+ [project.optional-dependencies]
+ test = ["coverage>=7", "pytest>=8"]
+--- a/retro_specialists/portable_acceptance.py
++++ b/retro_specialists/portable_acceptance.py
+@@ -27,16 +27,16 @@
+ 
+ 
+ def _reviewed_home(name):
+-    from sci_constants import get_sci_home
+-    from agent.specialist_policy import current_policy
+-    from agent.specialist_store import load
+-    from agent.specialist_extensions import extension_home, fingerprint
+-    from sci_cli.subagent_package_install import definition_digest
+-    from sci_cli.subagent_package_io import tree, verify, digest
+-    import sci_yaml
++    from hermes_constants import get_hermes_home
++    from plugins.boltzmann.specialists.policy import current_policy
++    from plugins.boltzmann.specialists.store import load
++    from plugins.boltzmann.specialists.extensions import extension_home, fingerprint
++    from science_layer.subagent_package_install import definition_digest
++    from science_layer.subagent_package_io import tree, verify, digest
++    import hermes_yaml as sci_yaml
+     if current_policy() is not None:
+         raise ValueError('Portable acceptance is available only to Main')
+-    owner = Path(get_sci_home()).resolve()
++    owner = Path(get_hermes_home()).resolve()
+     item = load(name, home=owner)
+     info = item.package_info
+     if (not item.enabled or item.needs_review or info.get('state') != 'ready'
+@@ -68,8 +68,8 @@
+     """Resolve the current owner's named package and pinned plugin state."""
+     if not isinstance(name, str) or not re.fullmatch('[a-z0-9][a-z0-9_-]{0,63}', name):
+         raise ValueError('Invalid saved specialist name')
+-    from sci_cli.plugins_state import _plugin_data_namespace
+-    from sci_cli.plugins_manifest import parse_manifest_file
++    from hermes_cli.plugins_state import _plugin_data_namespace
++    from hermes_cli.plugins_manifest import parse_manifest_file
+     owner, home, manifest = _reviewed_home(name)
+     dependencies = [d for d in manifest['dependencies'] if d.get('id') == 'retrosynthesis-support']
+     if len(dependencies) != 1:
+@@ -93,7 +93,7 @@
+     plugin_manifest = parse_manifest_file(plugin / 'plugin.yaml', plugin, 'user', '')
+     if plugin_manifest is None or plugin_manifest.name != _PLUGIN or plugin_manifest.key != _PLUGIN:
+         raise ValueError('Installed support plugin manifest identity mismatch')
+-    state = _contained(owner, home / 'plugin-data' / _plugin_data_namespace(_PLUGIN, plugin_manifest.skill_namespace))
++    state = _contained(owner, home / 'plugin-data' / _plugin_data_namespace(_PLUGIN, plugin_manifest.data_namespace))
+     _contained(owner, state / 'receipts')
+     return state
+ 
+--- a/retro_specialists/owner_workflow.py
++++ b/retro_specialists/owner_workflow.py
+@@ -20,10 +20,10 @@
+ 
+ 
+ def installation_paths():
+-    import sci_constants
++    import hermes_constants
+     from pm.environments import store_root
+-    source = Path(sci_constants.__file__).resolve().parent
+-    return source, Path(sci_constants.get_sci_home()).resolve(), Path(store_root(source)).resolve()
++    source = Path(hermes_constants.__file__).resolve().parent
++    return source, Path(hermes_constants.get_hermes_home()).resolve(), Path(store_root(source)).resolve()
+ 
+ 
+ def portable_configuration(name, python):
+@@ -41,12 +41,14 @@
+     if _file(runner, 2_000_000) != expected:
+         raise ValueError('Owner workflow runner differs from the reviewed child dependency')
+     state.mkdir(mode=0o700, parents=True, exist_ok=True)
++    import sys
++    host_python = str(Path(sys.executable).absolute())
+     paths = {'source_path': str(source), 'sci_home': str(owner), 'runtime_dir': str(runtime)}
+     template = {
+-        'native': {**paths, 'managed_python': str(python), 'specialist_name': name,
++        'native': {**paths, 'managed_python': host_python, 'specialist_name': name,
+                    'state_dir': str(state)},
+         'pipeline': {'requested_count': 1, 'max_depth': 3, 'max_total_reactions': 3,
+                      'selection_limit': 3, 'max_intermediate_expansions': 0, 'until_search_finishes': True},
+     }
+     return {'pipeline_runner_file': str(runner), 'pipeline_runner_sha256': hashlib.sha256(expected).hexdigest(),
+-            'portable_template': template, 'portable_science': {**paths, 'server_python': str(python)}}
++            'portable_template': template, 'portable_science': {**paths, 'server_python': host_python}}
+--- a/retro_specialists/science.py
++++ b/retro_specialists/science.py
+@@ -153,14 +153,15 @@
+         from mcp import ClientSession, StdioServerParameters
+         from mcp.client.stdio import stdio_client
+         c = self.config
+-        environment = {"HOME": str(c["sci_home"]), "SCI_HOME": str(c["sci_home"]),
+-            "SCI_RUNTIME_DIR": str(c["runtime_dir"]), "TMPDIR": str(c["runtime_dir"]),
++        environment = {"HOME": str(c["sci_home"]), "HERMES_HOME": str(c["sci_home"]),
++            "HERMES_RUNTIME_DIR": str(c["runtime_dir"]), "TMPDIR": str(c["runtime_dir"]),
+             "PATH": str(c["server_python"].parent) + os.pathsep + os.defpath,
+             "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "PYTHONNOUSERSITE": "1",
+             "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+         self.stack = AsyncExitStack()
+         try:
+-            error_log = self.stack.enter_context(open(os.devnull, "w"))
++            error_log = self.stack.enter_context(os.fdopen(os.open(self.folder / "mcp-server.log",
++                os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600), "w"))
+             params = StdioServerParameters(command=str(c["server_python"]),
+                 args=["-m", "plugins.boltzmann.boltzmann_mcp_server"],
+                 cwd=str(c["source_path"]), env=environment)
+--- a/retro_specialists/native_pipeline.py
++++ b/retro_specialists/native_pipeline.py
+@@ -8,9 +8,9 @@
+ from datetime import datetime, timezone
+ import asyncio
+ import json
++import re
+ import math
+ import os
+-import re
+ from pathlib import Path
+ import signal
+ import sys
+@@ -198,7 +198,7 @@
+         # consuming stdin, otherwise the re-executed helper sees an empty request.
+         helper=str(Path(__file__).resolve())
+         code=('import sys, runpy; sys.path.insert(0, '+repr(str(self.config.source_path))+'); '
+-              'import sci_bootstrap; sys.argv = ['+repr(helper)+', "--native-helper"]; '
++              'import hermes_bootstrap; sys.argv = ['+repr(helper)+', "--native-helper"]; '
+               'runpy.run_path('+repr(helper)+', run_name="__main__")')
+         return [str(self.config.managed_python),'-I','-c',code]
+ 
+@@ -284,8 +284,8 @@
+              'receipt_dir':str(folder.resolve()),'timeout_seconds':cfg.timeout_seconds}
+         payload=json.dumps(job,allow_nan=False).encode()
+         if len(payload)>2_000_000:raise ValueError('Native helper input exceeds limit')
+-        environment={**os.environ,'SCI_HOME':str(cfg.sci_home),'SCI_RUNTIME_DIR':str(cfg.runtime_dir),
+-            'TMPDIR':str(cfg.runtime_dir),'SCI_CODEX_EVENT_STALE_TIMEOUT_SECONDS':'180','SCI_STREAM_STALE_TIMEOUT':'300'}
++        environment={key: value for key, value in os.environ.items() if key in {'PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA'}}
++        environment.update(HOME=str(cfg.sci_home),HERMES_HOME=str(cfg.sci_home),HERMES_RUNTIME_DIR=str(cfg.runtime_dir),TMPDIR=str(cfg.runtime_dir),PYTHONDONTWRITEBYTECODE='1')
+         started=time.monotonic();out=b'';err=b''
+         result={'status':'failed','model':cfg.model,'provider':cfg.provider,'specialist':cfg.specialist_name,'usage':None,'cost':None}
+         try:
+@@ -327,7 +327,7 @@
+     if not isinstance(result,dict) or not isinstance(records,list):
+         raise ValueError('Invalid native dispatch/run records')
+     matches=[row for row in records if row.get('run_id')==result.get('run_id')
+-             and row.get('goal')==goal]
++             and (row.get('goal')==goal or re.sub(r'^\[SCI specialist [a-f0-9]{32}\] ', '', row.get('goal',''))==goal)]
+     if len(matches)!=1:
+         raise ValueError('Native dispatch requires one exact authoritative run')
+     record=matches[0]
+@@ -421,45 +421,10 @@
+ 
+ 
+ def _native_helper():
+-    """Managed-interpreter entry: no molecular-library imports or shell commands."""
+-    from contextlib import redirect_stdout,redirect_stderr
+-    raw=sys.stdin.buffer.read(2_000_001)
+-    if len(raw)>2_000_000:raise ValueError('Native helper request exceeds limit')
+-    request=json.loads(raw)
+-    if request.get('role') != 'route-proposer':
+-        raise ValueError('Only route-proposer is an active native specialist')
+-    sys.path.insert(0,request['source_path'])
+-    folder=Path(request['receipt_dir'])
+-    with (folder/'native-runtime.log').open('w') as log,redirect_stdout(log),redirect_stderr(log):
+-        from sci_constants import get_sci_home
+-        if get_sci_home().resolve()!=Path(request['sci_home']).resolve():raise ValueError('Native profile mismatch')
+-        from run_agent import AIAgent
+-        from tools.delegate_tool import delegate_task
+-        from agent.specialist_runs import history
+-        from agent.specialist_store import validate_name
+-        specialist_name=request.get('specialist_name','route-proposer')
+-        validate_name(specialist_name)
+-        before={row['run_id'] for row in history()}
+-        parent=AIAgent(model=request['model'],provider=request['provider'],
+-            reasoning_config={'enabled':True,'effort':'low'},enabled_toolsets=['delegation','retrosynthesis_specialists'],
+-            platform='cli',quiet_mode=True,skip_context_files=True,skip_memory=True,
+-            skip_background_review=True,max_iterations=2,max_tokens=4096,
+-            run_budget_seconds=request['timeout_seconds'])
+-        try:
+-            definition=parent._specialist_snapshot.get(specialist_name)
+-            if definition is None:raise ValueError('Installed saved specialist is unavailable')
+-            _save(folder/'saved-instructions.json',{'role':definition.name,'revision':definition.revision,'instructions':definition.instructions})
+-            dispatched=json.loads(delegate_task(tasks=[{'specialist':specialist_name,
+-                'goal':request['goal'],'delivery':'intermediate'}],parent_agent=parent,
+-                credentials_cfg={'model':request['model'],'provider':request['provider'],'fallback_providers':[]}))
+-            _save(folder/'native-dispatch.json',dispatched)
+-            records=[r for r in history() if r['run_id'] not in before and r.get('goal')==request['goal']]
+-            _save(folder/'native-runs.json',records)
+-            rows=dispatched.get('results',[])
+-            if len(rows)!=1:raise ValueError('Native dispatch did not return exactly one specialist')
+-            result=_authoritative_result(rows[0],records,request['goal'],specialist_name)
+-        finally:parent.close()
+-    sys.stdout.write(json.dumps(result,allow_nan=False,default=str))
++    """Use the SCI distribution's explicit Hermes adapter, never old host aliases."""
++    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++    from science_layer.retrosynthesis_native import run_helper
++    run_helper()
+ 
+ 
+ if __name__=='__main__':

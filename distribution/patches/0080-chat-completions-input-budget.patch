@@ -1,0 +1,69 @@
+--- a/agent/turn_preflight.py
++++ b/agent/turn_preflight.py
+@@ -66,6 +66,7 @@
+     over-reports; a lock/transient skip refunds the attempt and leaves the progress
+     blocker unarmed. A forced provider-overflow preflight that any gate blocks fails
+     closed (llama.cpp may silently truncate)."""
++    from agent.context_compressor import ContextCompressor
+     from agent.conversation_loop import (
+         _COMPRESSION_TIMEOUT_FINAL_RESPONSE, _HANDOFF_SKIP_FINAL_RESPONSE,
+         _compression_deferred_result, _maybe_grow_local_window, _provider_overflow_exhausted_result,
+@@ -81,6 +82,18 @@
+             agent, v.messages, v.conversation_history, v.api_call_count, request_pressure_tokens,
+             max_compression_attempts,
+         )
++
++    # Chat completions carry the full request. An over-budget estimate must
++    # not spend a provider call to calibrate token usage, including after a
++    # model switch or a compaction that cleared the previous usage anchor.
++    input_budget = None
++    if isinstance(compressor, ContextCompressor) and (
++        getattr(agent, "api_mode", None) == "chat_completions"
++        or compressor.context_length < compressor._MIN_TRIGGER_TOKENS
++    ):
++        reserved_output = compressor.max_tokens or 0
++        input_budget = max(0, compressor.context_length - reserved_output)
++    over_input_budget = input_budget is not None and request_pressure_tokens > input_budget
+ 
+     _eligible = (
+         agent.compression_enabled
+@@ -98,7 +111,7 @@
+         _eligible
+         and not _review_fork_first_request_pending(agent)
+         and (not v._preflight_compression_blocked or provider_overflow_preflight)
+-        and (not defer_preflight(request_pressure_tokens) or provider_overflow_preflight)
++        and (over_input_budget or provider_overflow_preflight or not defer_preflight(request_pressure_tokens))
+         and not _compression_cooldown
+         and compressor.should_compress(request_pressure_tokens)
+     ):
+@@ -223,20 +236,16 @@
+         # Any other gate blocking the forced preflight (e.g. uncompressible one-
+         # message request) must fail closed: the request is proven not to fit.
+         return _done("return", _exhausted_result())
+-    from agent.context_compressor import ContextCompressor
+-    if isinstance(compressor, ContextCompressor) and compressor.context_length < compressor._MIN_TRIGGER_TOKENS:
+-        # Protected input and disabled compaction cannot consume the output reservation.
+-        budget = max(0, compressor.context_length - (compressor.max_tokens or 0))
+-        if request_pressure_tokens > budget:
+-            v.api_call_count = _refund_api_call(agent, v.api_call_count)
+-            v.final_response = (
+-                f"The request is estimated at {request_pressure_tokens:,} input tokens, but this model has "
+-                f"an input budget of {budget:,} after reserving {compressor.max_tokens or 0:,} output tokens "
+-                f"within its {compressor.context_length:,}-token window. The provider call was not sent. "
+-                "Reduce the input or output reservation, run /compress, or select a larger model."
+-            )
+-            v.failed, v._turn_exit_reason = True, "context_budget_exceeded"
+-            return _done("break")
++    if over_input_budget:
++        v.api_call_count = _refund_api_call(agent, v.api_call_count)
++        v.final_response = (
++            f"The request is estimated at {request_pressure_tokens:,} input tokens, but this model has "
++            f"an input budget of {input_budget:,} after reserving {reserved_output:,} output tokens "
++            f"within its {compressor.context_length:,}-token window. The provider call was not sent. "
++            "Shorten the input or choose a model with a larger context window."
++        )
++        v.failed, v._turn_exit_reason = True, "context_budget_exceeded"
++        return _done("break")
+     return _done("fallthrough")
+ 
+ 

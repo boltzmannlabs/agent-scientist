@@ -57,3 +57,21 @@ def test_native_summary_calls_use_each_authorized_gateway_alias(science_home,mon
         assert summary and 'sample identifiers' in summary
         assert seen[-1]['model']==alias and seen[-1]['stream'] is False
     assert history==before and len(seen)==4
+
+
+def test_inkling_uses_its_deployment_window_not_the_model_family_estimate(science_home,monkeypatch):
+    from agent import model_metadata
+    from plugins.boltzmann.model_gateway import DEFAULT_MODEL
+    monkeypatch.setattr(onboarding,'authenticate_api_key',lambda key:AuthenticationResult(True,'verified'))
+    onboarding.login(token='fixture-key')
+    monkeypatch.setattr(model_metadata,'fetch_endpoint_model_metadata',lambda *args,**kw:{})
+    # The gateway lists ids only, so the window comes from the alias's own deployment.
+    limits=model_context.model_limits(DEFAULT_MODEL)
+    assert DEFAULT_MODEL=='inkling' and limits.context==262144 and limits.source=='deployment limit'
+    assert limits.context<model_metadata.DEFAULT_CONTEXT_LENGTHS['inkling']
+    assert model_context.context_note('inkling',262144)=='deployment limit'
+    # An explicit per-model setting in config.yaml still wins over the deployment value.
+    from plugins.boltzmann.host import update_config
+    update_config(lambda c:c.setdefault('model_overrides',{}).setdefault('boltzmann_models',{}).update(
+        {'inkling':{'context_window':200000}}))
+    assert model_context.model_limits('inkling').context==200000

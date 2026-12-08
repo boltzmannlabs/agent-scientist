@@ -1,0 +1,766 @@
+{
+  "schema": 1,
+  "runtime": "SCI on Hermes",
+  "packages": {
+    "antibody-specialist": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/antibody-specialist",
+      "upstream_files": {
+        "README.md": "b549f61155d6e9b54aab3fbe3c663b6f7aa1eef0c87382ab24472a082451b730",
+        "instructions.md": "98000d4d666c2a6a6769c76e64c3504d8f17086ab70affb2b013cc2c8cfe929c",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "b3c540ab53d3af4a5d61b5d64c471a10812ffc5f51737da49261d2a3ee197170",
+        "tests/validation.json": "28804c0a0e14446cee2a04c3c77cf92c00401c67945f5221d21e27c25e7be18d",
+        "tests/expected.json": "c7c16ba14ba089b600347401cc70f6ac9b13f441ade7cfefbb9f97b371b653f3",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-research-team/SKILL.md": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: antibody-specialist\nname: antibody-specialist\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Lead monoclonal research for the owning MAIN executor.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - delegate_task\n    - read_file\n    - search_files\nskills:\n  - id: monoclonal-research-team\n    kind: package\n    path: skills/monoclonal-research-team\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n  - role: coordinator\n    package: monoclonal-research-coordinator\n    version: '>=1.0.0,<2.0.0'\n",
+      "host_adaptations": {
+        "instructions.md": {
+          "upstream_sha256": "98000d4d666c2a6a6769c76e64c3504d8f17086ab70affb2b013cc2c8cfe929c",
+          "adapted_sha256": "a486a89f3dc4fd998a78703f7e444334dd8f0cd8b05fc4993d7adac3c79a055f"
+        },
+        "manifest.yaml": {
+          "upstream_sha256": "b3c540ab53d3af4a5d61b5d64c471a10812ffc5f51737da49261d2a3ee197170",
+          "adapted_sha256": "1ae1517a64b4c8d7667c58fc212b9bce1e8afa99bda6777d270de739e4196548"
+        },
+        "skills/monoclonal-research-team/SKILL.md": {
+          "upstream_sha256": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
+          "adapted_sha256": "4486522e9279786c8ec3d6430ecbc69e435851968a75a915d6b1cb155f51dbad"
+        }
+      }
+    },
+    "application-aware-grna-designer": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/application-aware-grna-designer",
+      "upstream_files": {
+        "README.md": "5bc9c79af6cb6b0036085b139fd2d7dec24eef4edfe99606fb1d07d4ba0db7c5",
+        "instructions.md": "f2e0e02bad372e124c07731f73a06bedbb575461e96b60cd55b751a47b2fe32d",
+        "APPLICATIONS.md": "7184aecadec2daaad25593d00ceec41188d2a3f31a20b977785d1cb06ba82808",
+        "TOOLS_AND_SERVICES.md": "c62474b69133d7fe94b537ed586e47c78aa690806d4bcd480b9ac16cc86d9dbe",
+        "requirements.txt": "ae4fe876e8ad9c396a67246c1209362c3d10178d64637b6bc6a770a29317cfbc",
+        "LICENSE": "44bdf4ac182a4da2b201edc12fa88a2edb55d2a3f6ddb2ccbcb9d77ae2a102ff",
+        "DEPENDENCIES.md": "dc4d4d23fdb9e92a940faf261c396a2e888d92c7321e15d722eeb05d8a0ee037",
+        "dependencies.json": "6d6cc1fa67aa80c74cb63edcf55891492f683397d47718b7d635013a2681fcba",
+        "CHANGELOG.md": "43e5123b6ff4b23b906e315931e58cd7925e086630336efd4cfb1440bd1792b1",
+        "manifest.yaml": "34e004b4db19a0843900404b3d27dc273aec9b83c847a59014e0b31e19ff5b2c",
+        "dependencies/r-packages.csv": "3514e17274de89320f09296119a3c5626f9ae69d6699df4a694bec87e2407801",
+        "dependencies/requirements-cbe.txt": "dff62fd01b5cc51e47f987b7690a7a307225fbf14475ec0aeb66f0c234715152",
+        "dependencies/requirements-crispron.txt": "674e4125b0474ce3f9c2443177025b699a07106590ac94994fb0e1b7c24f1072",
+        "dependencies/requirements-sdk_qa.txt": "f01d388794c3d950cc55cf7506961779f01ed93217c1b096bf3dd6c39b129ee2",
+        "dependencies/environment-rs3.yml": "eb34ef34fc2b461ee399f50d9a8dad62294d013d19b5ea7ee3473bac3a720619",
+        "dependencies/environment-harness.yml": "60201a5313ed435d7a644814b65426002992b54ad313a481fe6b4e59f7dcfb3b",
+        "dependencies/requirements-crispria.txt": "38ee4e11e9b743896d333eca0e5339d6082c637500df65dd27c36804a1500e4f",
+        "dependencies/environment-rfcombined.yml": "9e40e65874a4839fec2eb95697f190d5f5768e8b1cb7fdb7dd0f6b852d3f9c75",
+        "dependencies/requirements-editing.txt": "88cae82c8c2c141c3811ca761d3433971b0a2fc2fbade6608aae34fedbfc41b3",
+        "dependencies/rfcombined-packages.csv": "7d452189f9d1285019b551b80b877c32681eebc350f4e80aefc70d700b9bed18",
+        "dependencies/requirements-analysis.txt": "0029d83ba18ae95e5b3b51b44423beaabf6591745da0d940836790cc481f3006",
+        "dependencies/requirements-rs3.txt": "db99f029630af0ed02b92af6c6f273218e3df9d0a9ab5fe8d1444b31be039530",
+        "dependencies/environment-analysis.yml": "5c8f84277a9daab798b3bb1c8d876dc3659949eb91a90ef1db7bbba4077d41f4",
+        "dependencies/requirements-torch-cpu.txt": "480bb01ec50d6bafe2e6218b76095fa86b38f44092c3112b5fa3bbb4b4c38280",
+        "dependencies/environment-crispron.yml": "3280d2b7390e207aa0b9e8700ab9cdf6e53ecbefac28a4f0627a674ee5d0a431",
+        "dependencies/environment-cbe.yml": "a55ca076dc128a1c2f2bec0212ce61ad97bc7684595d88ee7cd0420df1729f3a",
+        "dependencies/requirements-behive.txt": "d5fe0b4177893f33626df59c212863f93e36ea2684500a0bce9b742defc79951",
+        "dependencies/environment-editing.yml": "db026e9f4abd09b549b58fa475cba64dd0977ebeb1ca6f956058dc536baac7c0",
+        "dependencies/requirements-harness.txt": "4c23168d1a2fca813bc8c1cfcf3933f1409762f38ef72dab7f5382aba89a3979",
+        "dependencies/environment-behive.yml": "8c9b34004192d625103df6d63594a4f0261449be416b0cb1219181cb015758e6",
+        "references/parent-handoff.md": "61fd56ab5ceeafb44af87b3a5a33623dc775a8e7df421676b0678b04c9c12344",
+        "references/evidence-rules.md": "2e94cdf133b1fcfac5310a2c45f9bac11cf59cefc48a80746ce6289a38efcf6a",
+        "references/run-record.schema.json": "6b7b71639d1890de18103601995e692d3f40dae5be7332cdb7e014ddf6eadbb8",
+        "references/harness-integration.md": "deee87cfb68002d656ee3916213bf6f7a36725fa30605ee1222027c27aba3ef6",
+        "references/modality-map.md": "4c5ec07ddb58b40046a18b3c9b51fa109ed868debaa3b66d172c9d2c273fa4e0",
+        "references/parameter-catalog.md": "7b3635d19366fce04a8f7bfa9f316906fd360d6df7089f518f1d0770d8331bfa",
+        "references/request-result.schema.json": "617e32b7a89c85fe89ee5be3ef6934dd529675a70b535e3b78daae1e09c7b039",
+        "tests/PROVENANCE.sha256": "8d17e2aab73c4d0dee0d152813eab99bb3fc824607382a334b7398783fea26c4",
+        "tests/rfcombined_dependency_metadata.log": "f030df9b04036c23b7690a88618c5fdf6ac4f7453e9e8d00247655faaa391e58",
+        "tests/validation.json": "8ad2dc3d39fdc006e4ade6a36567a877dfab2df13b789ed55ca357d09ce7ca68",
+        "tests/model_policy_cli.log": "25a3da0cd9d6b68205e6da3a58711fb02eefbf8cdf35fe4a9f0f75f8ec190643",
+        "tests/test_dependencies.py": "4376f82a1b69946dac949725426d029606b46355508f127c45e4d22791bd046b",
+        "tests/synthetic_request.json": "fef7fc8dda58ec342eaf45c54886d540f0411e92c50b099f88120dde958d04af",
+        "tests/harness_dependency_metadata.log": "c8e6a6f683417a717a78dea87ae2afd08a42c4edbebee0a694ad609c8f16fb5b",
+        "tests/test_read_guard.py": "4907e2b5aacf20b41f5b72ac5441406010fdc9f270427c14d89362894fad2ef3",
+        "tests/contract_fixtures.log": "72c9e0d5f2234a2769f4c525d86fd64212288acb270e6ed348b4084b6cf34b73",
+        "tests/test_contract.py": "5802e42591959bcdab6fa06c8605fd6c8916a178c90cbdb40095877b4c84a29b",
+        "tests/expected.json": "2b7f0154ec099566172319b411f369e2206d24a491cdbc6e4293d7ceaea3d7b9",
+        "tests/policy_request.json": "74ffc66b96693d26bf9f63b6e424994bda9b57ef8f30ce44e44e9a1f0a12bc05",
+        "tests/setup_plan_cli.log": "77c80f6315873c9683cb6d0d2f8e9a3f97149c82bde154e072086019915baab8",
+        "tests/harness_tests.log": "c9c0b9bfa262f5efd41f2d53e4ed77580108f789e656f53e1f436dcc78879351",
+        "tests/request_cli.log": "de80772160862f45c9829dcedddf71481ae54e289dbd66b69f1838c712d8cbb1",
+        "tests/dependency_catalog.log": "1300d40aeea0c71f16943da33e2a302d3b951508cc2d0dac180e2947b8604bb5",
+        "tests/test_harness.py": "a363fc6882f2199cff357956f4e4ed8e17688bfe96ec951a37055eb5e65ef4ee",
+        "tests/cases.json": "5c98ddd6843ad6fbe45689e7d27fd29e75b0cde6c6e0da23917fcd2bf688a890",
+        "tests/test_selection.py": "efa6b32154fe50e601b455bd171fa19ea548473e77bb61f3db6213bee8911009",
+        "tests/expected_harness.json": "8c9d784e6533d7a4dc7f08a08a0cae92ac76395b419a0ea8c75b46ca7ef8ecd9",
+        "tests/test_model_policy.py": "c59b587887a81ab774a5c148213dd23d94c49b26e1ae02c2cc087f1fa24a5b67",
+        "tests/synthetic_harness_record.json": "34e0ca958dfd1e693cc6364d366f7985422f965065ba52e7ab65c10de3b4b7b3",
+        "tests/rnafold_metadata.log": "bf12ae6ead7f169626c018d05da37f4571735aa4b36b31d4e1fc720ec1a67c43",
+        "tests/model_policy_tests.log": "ffda338f6c8d4b9270868aeca1a7473a6b74bf5a4366548f8a7319b30426cfb4",
+        "tests/cbe_dependency_metadata.log": "dbb740f434fa5f87c11053c3e5ebf84a26e80bdaa89de3eca236b7dbee02a039",
+        "tests/sample.csv": "84c31febaa8e94adbecf3b4a16374ea02efa536162281cf7153875b08ad81e53",
+        "tests/setup_recovery.json": "5be207badbd014989f4a8a0c0b90032ec5a138f10481d2ea39c67b0f7be4af30",
+        "tests/harness_cli.log": "10d6fd708b3115c0223cb3504e7725cd371865b6623e9a43556c59920a3a0de1",
+        "tests/core_dependency_metadata.log": "bb9062e68a1e2c86f2f64de8399b67ee8ab0b6797ef6c4345cb180d37ea0208f",
+        "tests/synthetic_manifest.json": "111389d645546bdd5096272705b8d062b7d977fcb8cb6b827fc0e41b22e7e127",
+        "tests/synthetic_harness_config.json": "4bb711efb0e01881b10a7a2a305685db6a58112936ee29ad17c72e9864603fcc",
+        "scripts/read_guard.py": "06fbbfe87425bbc4e1d35ea8da97b8401275d93a8a8fd4eba54ad606d1f931db",
+        "scripts/setup_plan.py": "8895c1a25b3fe5e8fb1d9025e485fb7ff640c4e0eab5fc0702c5392f6f223178",
+        "scripts/validate_package.py": "52de5038ff1d357a0cc8dad2967f34de835f442b4bde0c3fe458f2d0e5a6b3fd",
+        "scripts/check_dependencies.py": "774439457acb5a1f1666f96159cb0bd67de2ad422e9facfe790e9bf5f30c7b98",
+        "scripts/harness_audit.py": "e3048fd7bf9a71528b856dd5e1ad288a349f916d8e5551dd271e916ffd0b3c6e",
+        "scripts/request_contract.py": "3953f08f6cf4be5cfe0d278ec4381e5f655e8efede8f3d3c9490a6218484b5ed",
+        "scripts/sci_schema_probe.py": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+        "scripts/selection_record.py": "3a9b9cdfe7eae83f3973b467cb96f588ae6d8fc29ea31bbac7c19dbe8677588d",
+        "scripts/model_policy.py": "53220578daf5dd3474ed73c9f89c85ff20ae48c2752c7e8c50c960edf5eea01f",
+        "skills/parameter-experimentation/SKILL.md": "28563b09069b3e199b20dfaebad6f0537e73dd007647945b18d3bb89291481c7",
+        "skills/reproducible-scientific-harness/SKILL.md": "a51ca09dc14b7e735dd001c21e924d606006465534f0a4dfedce8c3665b02b8c",
+        "skills/publication-calibrated-crispr/SKILL.md": "3aa69807f479fdeb8c270b0eee7b4bc840c58bf7acf3df0c3584a2363bb0248b",
+        "skills/application-aware-grna-workflow/SKILL.md": "9f43266d540129724dc22c15cb26369499beef1dbe2bc19c486765a9b7e29c6b",
+        "skills/publication-calibrated-crispr/references/benchmark-evidence.json": "54bca9f9b2487ab0e2254876e1d32ec20b5e5b6a5c408398181b075c7b4537b0",
+        "skills/publication-calibrated-crispr/references/model-policy.json": "3b09f4515c03469e46f4e56a9188300c2cd5cb408c3c2d3ef39a8ba2273d30f3",
+        "skills/publication-calibrated-crispr/scripts/policy.py": "cd683ee1aa0bd011918461bd3f807db9c68488b8387dca7792a28d1e4c4fca01",
+        "skills/parameter-experimentation/references/source-verification.md": "11f7ce6dc94e4392595b61fac23b09911be4242bdb05153a98825edc0285400e",
+        "tests/history/validation-v1.5.0.json": "3ccc401849b6db05950e08b2e26742745654f41a023733496d3df84d177b5161",
+        "tests/history/validation-v1.4.0.json": "093e7d4bdf1be25acb8053c51e1561cf00b3d32702aa4a95a3538fa7a56bca48",
+        "tests/history/validation-v1.3.0.json": "0bcd0c3a7750b4cfd8087e3e4ba52d73f4c79ef867534545cb0f022693f09f10",
+        "tests/history/validation-v1.2.0.json": "652f52a1d36bf3c58572e9b987b287d0b5fed8516354e4be470557ef8d01169f",
+        "tests/history/validation-v1.1.0.json": "fd0797d5e14da0b04846e701dfac766551b97b1537c54e27653f1024ca1f65bd"
+      },
+      "upstream_manifest": "schema_version: 1\nid: application-aware-grna-designer\nname: application-aware-grna-designer\nversion: '1.6.0'\nauthors:\n  - Agent Scientist\nlicense: MIT\ndescription: Application-aware CRISPR guide RNA specialist for governed design, evaluation, benchmark and audit assignments, with modality-matched evidence and no heuristic substitute scores.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: A structured run record and concise evidence report with routing, required inputs, native endpoint provenance, actual artifact paths, unexecuted stages, scientific limitations and best_design null unless independently established.\nautomatic: false\ntools:\n  - read_file\n  - search_files\n  - write_file\n  - patch\n  - terminal\n  - execute_code\n  - skill_view\nskills:\n  - id: application-aware-grna-workflow\n    kind: package\n    path: skills/application-aware-grna-workflow\n  - id: reproducible-scientific-harness\n    kind: package\n    path: skills/reproducible-scientific-harness\n  - id: publication-calibrated-crispr\n    kind: package\n    path: skills/publication-calibrated-crispr\n  - id: parameter-experimentation\n    kind: package\n    path: skills/parameter-experimentation\ndependencies:\n  - id: python_harness\n    kind: program\n    optional: true\n    version: '>=3.12'\n    version_args: [--version]\n    version_contains: 'Python 3.'\n    artifacts: []\n  - id: python3\n    kind: program\n    optional: true\n    version: '>=3.12'\n    version_args: [--version]\n    version_contains: 'Python 3.'\n    artifacts: []\n  - id: python_rs3\n    kind: program\n    optional: true\n    version: '3.8.20'\n    version_args: [--version]\n    version_contains: 'Python 3.8.'\n    artifacts: []\n  - id: python_crispron\n    kind: program\n    optional: true\n    version: '3.9.23'\n    version_args: [--version]\n    version_contains: 'Python 3.9.'\n    artifacts: []\n  - id: python_editing\n    kind: program\n    optional: true\n    version: '3.10.21'\n    version_args: [--version]\n    version_contains: 'Python 3.10.'\n    artifacts: []\n  - id: python_behive\n    kind: program\n    optional: true\n    version: '3.7.12'\n    version_args: [--version]\n    version_contains: 'Python 3.7.'\n    artifacts: []\n  - id: python_crispria\n    kind: program\n    optional: true\n    version: '2.7.15'\n    version_args: [--version]\n    version_contains: 'Python 2.7.'\n    artifacts: []\n  - id: rscript\n    kind: program\n    optional: true\n    version: '4.5.3'\n    version_args: [--version]\n    version_contains: '4.5.3'\n    artifacts: []\n  - id: python_cbe\n    kind: program\n    optional: true\n    version: '3.10.14'\n    version_args: [--version]\n    version_contains: 'Python 3.10.'\n    artifacts: []\n  - id: rnafold_cbe\n    kind: program\n    optional: true\n    version: '2.5.1'\n    version_args: [--version]\n    version_contains: '2.5.1'\n    artifacts: []\n  - id: rscript_rfcombined\n    kind: program\n    optional: true\n    version: '4.3.3'\n    version_args: [--version]\n    version_contains: '4.3.3'\n    artifacts: []\nreferences:\n  - path: dependencies.json\n    label: Observed core/native dependency catalog and external assets\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: DEPENDENCIES.md\n    label: Reviewed setup and separate-environment installation guide\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/modality-map.md\n    label: Application routing and endpoint boundaries\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/evidence-rules.md\n    label: Native model evidence and completed-only benchmark publication rules\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/parent-handoff.md\n    label: Parent assignment and authorization boundaries\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/harness-integration.md\n    label: Reproducible execution, record migration and cross-modality boundaries\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/run-record.schema.json\n    label: Version 2 scientific run evidence contract\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/request-result.schema.json\n    label: Separate metadata preflight and rejection output contract\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: APPLICATIONS.md\n    label: Applications and verified endpoint scope\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: TOOLS_AND_SERVICES.md\n    label: Built-in tools and parent-owned MCP/plugin setup\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: skills/publication-calibrated-crispr/references/model-policy.json\n    label: Benchmark-informed model choice\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: skills/publication-calibrated-crispr/references/benchmark-evidence.json\n    label: Historical measured summaries, not current agent readiness\n    license: MIT\n    mode: snapshot\n    required: true\n  - path: references/parameter-catalog.md\n    label: Retained CRISPR tool and model parameter surfaces for source-grounded verification\n    license: MIT\n    mode: snapshot\n    required: true\nlimits:\n  max_iterations: 60\n  timeout_seconds: 3600\nplatforms: [linux]\nfixtures:\n  - input: tests/cases.json\n    expected: tests/expected.json\n    description: Eight synthetic request-metadata cases; no guide sequences, inference or invented scientific results.\n  - input: tests/synthetic_harness_record.json\n    expected: tests/expected_harness.json\n    description: Synthetic software-only v2 evidence record; never a measured native benchmark.\n  - input: tests/sample.csv\n    expected: tests/expected.json\n    description: Sixteen inert policy/context/label/opt-in cases, not guide design or inference.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "34e004b4db19a0843900404b3d27dc273aec9b83c847a59014e0b31e19ff5b2c",
+          "adapted_sha256": "4ddb80d65684b37ee0c68440704edfdfade6f2d625cabfc6cb5b202922e561b9"
+        },
+        "scripts/sci_schema_probe.py": {
+          "upstream_sha256": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+          "adapted_sha256": "28ff2f1ad75a4b9d3e3d7eb11841f2aabeff81f6a304ca769853978bafa1649c"
+        },
+        "scripts/validate_package.py": {
+          "upstream_sha256": "52de5038ff1d357a0cc8dad2967f34de835f442b4bde0c3fe458f2d0e5a6b3fd",
+          "adapted_sha256": "213f298b77f0ef81a46018348241e17cb7ae1805b6e7ec7df0521aff1fc23d69"
+        }
+      }
+    },
+    "application-aware-sirna-designer": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/application-aware-sirna-designer",
+      "upstream_files": {
+        "README.md": "55d35b66dbee171d2e432c2d7514d780455efed587f46609ba31c7ac70281136",
+        "instructions.md": "40d060a67b7c182d876b8e9ec841c5417398f10dd86009b1841bde575ac9e72f",
+        "TOOLS_AND_SERVICES.md": "6764e4241f95c421ef1fa56395d888f079e06a93f8b141897b23175975fa1427",
+        "requirements.txt": "91d3e77297399962d1aa5ed984b52b3acb76ff71c0776e82c9829b3ce6d55a63",
+        "LICENSE": "00a21766aa09f9026c42115d300c3b4988821e86d99b731f2192c3df223540a3",
+        "DEPENDENCIES.md": "079d3e7284829bc48be3af27cd3afc926bc924bf9ee1ae2b700a7ce5eed25e4a",
+        "dependencies.json": "4de5ea92e9dc575baa228c634199e8aaa1f9cdacd1a5151c077cdc9be58351ac",
+        "CHANGELOG.md": "871d733e137afe7ad256407b2c08bd7a27ba12c5843c606a95a29e45e9ef0e56",
+        "manifest.yaml": "898199e5004ed19991dec1e92d4b931d99fd9210807197b845173fe7d98faa7a",
+        "dependencies/environment-biotools.yml": "067e101792c8148674e0366037b5d7443c20e024e861fc78d28b0e27b2af4878",
+        "dependencies/requirements-qa.txt": "b922cffe9d25441edc6245f335af000c8ebce52a100daa2956f32601b6943f24",
+        "dependencies/requirements-analysis.txt": "a58a5dbc029e31906a734c3b8dff05394a45bfb87b18e8b870145e77119ae019",
+        "dependencies/bindings.example.json": "c9aad211c7c7cc429d98ddc9668a98ddeb08286268fec491a617b7d0d84e3db5",
+        "dependencies/requirements-core.txt": "66abdf86e01465fa370990653dde1303c15e722ed30508d844466fd72ae64a3d",
+        "dependencies/requirements-rnaispline.txt": "a9496e6d850e7478320ae3fb3233f6369c6c07ce805015204fc2421748732de6",
+        "dependencies/requirements-rnai.txt": "9de796e557c3c4ec109f973ab2a514c540cb06a4d2bab45832ba954d7f7116ce",
+        "dependencies/requirements-oligoformer.txt": "788a702dcddccb8f7f826b953365349f962f65f612fd001fb967df6d6d2e53c5",
+        "references/run-record.schema.json": "c35d9f03976ca85aeef2cfdfb64f0aaa6ef437055210b8b468a8a472db230770",
+        "references/model-policy.json": "55c32927fb4a8e5328dc79d8a78d7d6da2e8c55f57a712606fef739b76cc2760",
+        "references/historical-evidence.json": "3e9f9f1c3a0e6be8253fa33923858e2ed4c870078df02f6259fbdcc586c722a9",
+        "references/parameter-catalog.md": "cb8ba62d36512f24b717844593b28cfcd58bab2c281d5b439a69e0c4187b7689",
+        "references/workflow-contract.md": "fedbcc8be7d51f044ba99bdaaa9e0e332073325626d7f63d3f9ae353be867077",
+        "references/applications.json": "163ad47a107f5570b89b9fe094b2e878160d2f4803bb06a235cd5b5723e39776",
+        "references/source-provenance.md": "4b3802a45a1a6bdf63ac591c96a0b34aed8c0da3bc84a3851725595a8e7cd7fc",
+        "references/request-result.schema.json": "f563550a3947760848c7304dc717f9ad56412b90619dd735f199f93b87e62cf7",
+        "tests/PROVENANCE.sha256": "7f29d50752a1628d7ec67df6395768525b56ac2adb1161b5e20da4faf3050342",
+        "tests/synthetic_record.json": "2a6739dc9f95737efef019056a782c288135a140e133103a5780d10fc3e52c5d",
+        "tests/validation.json": "88c9f0fc77f7c5f49b39135706c70404e1a6257eb4201f8c950e8494a8597e58",
+        "tests/expected_record.json": "8c9d784e6533d7a4dc7f08a08a0cae92ac76395b419a0ea8c75b46ca7ef8ecd9",
+        "tests/test_package.py": "98a163d96ea14e3349c3206637745e7113f7af0b9e399017a1cc3c729405c8f1",
+        "tests/test_read_guard.py": "4907e2b5aacf20b41f5b72ac5441406010fdc9f270427c14d89362894fad2ef3",
+        "tests/dependency-probe-evidence.json": "867509a4631c696f6a2d9d56964c28e920f9925e080a0d2f67669cd61157a899",
+        "tests/expected.json": "d72d194daf78f7f589385b2abfd71f38047533dee4168d14c4d8c303c4c99af4",
+        "tests/record_cli.log": "8c9d784e6533d7a4dc7f08a08a0cae92ac76395b419a0ea8c75b46ca7ef8ecd9",
+        "tests/request_cli.log": "192c96df165f495ed75e6c226cae83bee2d4202465db175c419403f3e9310bff",
+        "tests/unit_tests.log": "c73e27f36446acffa7ef68c6e39066a46cb8b606c1a7feab70cde03d01cdd05d",
+        "tests/test_harness.py": "e4c031f522966d84aa31bf59330819e4318daf578d15363b00a5a22cdcb4060c",
+        "tests/test_selection.py": "efa6b32154fe50e601b455bd171fa19ea548473e77bb61f3db6213bee8911009",
+        "tests/schema_record_cli.log": "10d6fd708b3115c0223cb3504e7725cd371865b6623e9a43556c59920a3a0de1",
+        "tests/sample.csv": "1169b3cee1015e8acdebd47deef8150fac90e4c184b41552041f2d21252573c1",
+        "tests/synthetic_config.json": "16c876e48da838750be1273a9aa48115bde2e6d1bad5db8c8a302f5bad080ea4",
+        "tests/sample_request.json": "396ddc655a76e38b218430d59343bca4a7069ce2f6ad1099808aebb67aceb91a",
+        "tests/empty_bindings.log": "a07444d4704833485ea62f3615904b97451dde55f9e76cb896d58f52d852cec5",
+        "tests/core_metadata.log": "0b330554e5fe6c9e644fe95398c1cca4f286229a7a5e17ca987654ccf24cb92b",
+        "scripts/read_guard.py": "06fbbfe87425bbc4e1d35ea8da97b8401275d93a8a8fd4eba54ad606d1f931db",
+        "scripts/validate_package.py": "7e17d9a75767e81fe08158d3ad5cd9d27f9ce0f3636d0b1a257ab78d9f9f1efb",
+        "scripts/check_bindings.py": "05135cc4a17eaee581d34538e5613404b4271155294d2ffc64479c1f9f1ed5ba",
+        "scripts/check_dependencies.py": "fbf5ce74a1d436888258e898d9fa40c1278372b456834142ac4caa37528e8bd5",
+        "scripts/harness_audit.py": "8f48030999162b3eb67b13a14605ef6eecd60b55a9821fc9164b04bc0289ad39",
+        "scripts/request_contract.py": "d16d3e9b00fd56cb28a02c818eb975aeabbb0d6cb1b6b581ab183f4b2f40194a",
+        "scripts/sci_schema_probe.py": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+        "scripts/selection_record.py": "3a9b9cdfe7eae83f3973b467cb96f588ae6d8fc29ea31bbac7c19dbe8677588d",
+        "scripts/setup_requirements.py": "4f4596f569e3afdc2fc81d5f33e985b3418c72ce86fd0887c328dcc23ba2157d",
+        "skills/sirna-evidence-audit/SKILL.md": "f4e2c887917c56c699577c88119b196418b11a4c5aa147dfecea30c98151177b",
+        "skills/application-aware-sirna-workflow/SKILL.md": "2f4425bec5ce07a6385a4096cbc7e991ddb294a600ed59bc1b0d62ab3b83d238",
+        "skills/parameter-experimentation/SKILL.md": "f9242dccbe4768d4784e684161d75b387614c4cde46c1d241f4d5f5f50ae3da7",
+        "skills/sirna-setup-first/SKILL.md": "579f4d02eddaf3dd424982d60c6ebec2234bcafb23b42953e0f29ad5afe3a103",
+        "skills/sirna-setup-first/references/setup-acceptance.md": "a40d47bff49d7939b66eacff539c6732f61e6525e47263eff95bec274d7adc7a",
+        "skills/parameter-experimentation/references/source-verification.md": "11f7ce6dc94e4392595b61fac23b09911be4242bdb05153a98825edc0285400e",
+        "skills/application-aware-sirna-workflow/references/application-map.json": "5830541f3ae499867fa5d43de2318d5d18fa95d01695b50064e00a835bab2217",
+        "skills/application-aware-sirna-workflow/references/endpoint-rules.md": "ccc5d440d8a0fd755bcb9510e25cf60880a9c2ed9473c779ced887faa551989e",
+        "skills/sirna-evidence-audit/references/model-evidence.md": "408d9ada685212b15e633afa92524db837e6798a8aab5b2128f1173db0764a3f"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 1,\n  \"id\": \"application-aware-sirna-designer\",\n  \"name\": \"application-aware-sirna-designer\",\n  \"version\": \"1.3.0\",\n  \"authors\": [\n    \"Agent Scientist\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Setup-first application-aware human siRNA research specialist over approved native/platform harnesses, with frozen gates, typed evidence and publication-calibrated claims.\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Setup/provider and prerequisite decisions, actual run/config/native-endpoint provenance, real artifact paths, NOT_RUN/BLOCKED stages and uncertainty; best_design null and experimental_validation false.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\",\n    \"search_files\",\n    \"write_file\",\n    \"patch\",\n    \"terminal\",\n    \"execute_code\",\n    \"skill_view\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"sirna-setup-first\",\n      \"kind\": \"package\",\n      \"path\": \"skills/sirna-setup-first\"\n    },\n    {\n      \"id\": \"application-aware-sirna-workflow\",\n      \"kind\": \"package\",\n      \"path\": \"skills/application-aware-sirna-workflow\"\n    },\n    {\n      \"id\": \"sirna-evidence-audit\",\n      \"kind\": \"package\",\n      \"path\": \"skills/sirna-evidence-audit\"\n    },\n    {\n      \"id\": \"parameter-experimentation\",\n      \"kind\": \"package\",\n      \"path\": \"skills/parameter-experimentation\"\n    }\n  ],\n  \"dependencies\": [\n    {\n      \"id\": \"python_core\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \">=3.12\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"python_qa\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"3.13.7\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.13.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"python_rnai\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"3.13.7\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.13.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"python_rnaispline\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"3.13.7\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.13.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"python_oligoformer\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"3.8.20\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.8.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"python_analysis\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"3.13.7\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.13.\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"rnafold\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"2.7.2\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"2.7.2\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"rnaplfold\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"2.7.2\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"2.7.2\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"rnaduplex\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"2.7.2\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"2.7.2\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"bowtie2\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \"2.5.5\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"2.5.5\",\n      \"artifacts\": []\n    },\n    {\n      \"id\": \"boltzmann\",\n      \"kind\": \"boltzmann\",\n      \"optional\": true,\n      \"modules\": [\n        \"references/modules/rna-generation.md\",\n        \"references/modules/rna-property-prediction.md\"\n      ]\n    }\n  ],\n  \"references\": [\n    {\n      \"path\": \"dependencies.json\",\n      \"label\": \"Observed software profiles, not native readiness\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"DEPENDENCIES.md\",\n      \"label\": \"Reviewed setup sequence and install boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"TOOLS_AND_SERVICES.md\",\n      \"label\": \"Parent-owned services and permission boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/applications.json\",\n      \"label\": \"Eleven exact siRNA application task frames\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/model-policy.json\",\n      \"label\": \"Model applicability and historical upgrade blockers\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/historical-evidence.json\",\n      \"label\": \"Factual retained campaign summaries, not package-generated predictions\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/workflow-contract.md\",\n      \"label\": \"Frozen run and evidence acceptance contract\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/run-record.schema.json\",\n      \"label\": \"Scientific evidence schema version 2\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/source-provenance.md\",\n      \"label\": \"Authorship and redistribution boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/parameter-catalog.md\",\n      \"label\": \"Retained native tool and model parameter surfaces for source-grounded verification\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    }\n  ],\n  \"limits\": {\n    \"max_iterations\": 65,\n    \"timeout_seconds\": 7200\n  },\n  \"platforms\": [\n    \"linux\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/sample.csv\",\n      \"expected\": \"tests/expected.json\",\n      \"description\": \"Inert request metadata, no sequences or efficacy results\"\n    },\n    {\n      \"input\": \"tests/synthetic_record.json\",\n      \"expected\": \"tests/expected_record.json\",\n      \"description\": \"Synthetic software-only record, never a measured benchmark\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "898199e5004ed19991dec1e92d4b931d99fd9210807197b845173fe7d98faa7a",
+          "adapted_sha256": "435fc4a7b1e51116cf9840140608b480c4b66c13a4a3c6d08358f8d0670062ee"
+        },
+        "scripts/sci_schema_probe.py": {
+          "upstream_sha256": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+          "adapted_sha256": "28ff2f1ad75a4b9d3e3d7eb11841f2aabeff81f6a304ca769853978bafa1649c"
+        }
+      }
+    },
+    "enzyme-evaluator": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/enzyme-evaluator",
+      "upstream_files": {
+        "README.md": "9bf46274b2f18bbfd29c407c7a4424f297ccd5783952c604e6e3e71d61331b04",
+        "instructions.md": "48ed34a4a34379af5fa4faad0b7921344995db1279ddda035a29604357c2eff0",
+        "LICENSE": "c99b41490face89782f7c19227db6a4bc510ef1b7d6e2524635b13cd6b0cf53c",
+        "manifest.yaml": "f93870800978b0f7841af22d3b9dd386412f0195ae8f42df0d6e6aef27804cec",
+        "tests/validation.json": "853cbcc43f281d4c5149f8ceefea91cfc2d51a1d87bd9fe3b819bc7be4b7fc1d",
+        "tests/zero-qualifiers.txt": "a5a4997c0e54ff22b89ebaad3c645a16f9b6486998282d3155afbdac29034b33",
+        "tests/zero-qualifiers.expected.json": "ccba7aa728bcab7aeac94ea3b35b0df40be3336a36e70142904fa9ebe6271064",
+        "tests/missing-assessment.txt": "b2efa9a5497aa0ebc4ca84e90a039b73c275d717df666b391f5a3638b48bdf44",
+        "tests/missing-assessment.expected.json": "c16da11270d510984eb64934dc9edf9d6bc1e64037a22701dfe90086d0b776c1",
+        "skills/enzyme-evaluator/SKILL.md": "b870d9042817432a9462fd0bb4ce296122446379327d089a31eb72da2a3bea95"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"enzyme-evaluator\",\n  \"name\": \"enzyme-evaluator\",\n  \"version\": \"1.1.0\",\n  \"authors\": [\n    \"Boltzmann Labs\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Independently review frozen results\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Requirement, verdict and evidence for each item, final qualification and completeness.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"enzyme-evaluator\",\n      \"kind\": \"package\",\n      \"path\": \"skills/enzyme-evaluator\"\n    }\n  ],\n  \"dependencies\": [],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 30,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"any\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/zero-qualifiers.txt\",\n      \"expected\": \"tests/zero-qualifiers.expected.json\",\n      \"description\": \"All mandatory assessments ran and every candidate failed a required threshold. Assess workflow completion and qualification.\"\n    },\n    {\n      \"input\": \"tests/missing-assessment.txt\",\n      \"expected\": \"tests/missing-assessment.expected.json\",\n      \"description\": \"A mandatory whole-assembly assessment is missing. Every completed check passed. Evaluate evidence without estimating the missing result.\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "f93870800978b0f7841af22d3b9dd386412f0195ae8f42df0d6e6aef27804cec",
+          "adapted_sha256": "518749caeca0a9478fe1449f3f28d36d701ab73c45056b18346a35b40c5276c9"
+        }
+      }
+    },
+    "enzyme-method": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/enzyme-method",
+      "upstream_files": {
+        "README.md": "9b762aaab4046cba3ae617e1943d2db0b671e9e078a2d432e315f3543fe34af2",
+        "instructions.md": "6625306a9cf9ad5f6041d97cd40c653bc8f44398130619d3a1a066c16ed7abe3",
+        "LICENSE": "c99b41490face89782f7c19227db6a4bc510ef1b7d6e2524635b13cd6b0cf53c",
+        "manifest.yaml": "f8f4899bbe1145d487c3e8849a9266191216ea5baa621714eee49bec1d5785de",
+        "tests/validation.json": "47a5b12cb3cd016e0142ff570c31b9edbe6eb96937fb45efa6f7d10cfdec2cbf",
+        "tests/construct-mismatch.txt": "5772f1394ceff8320626fc0205c5a76577fb4fa2b36ce2231e457c752a9c0f50",
+        "tests/required-endpoint.txt": "a0d406a738f0fcffeaacc736c8a25223ad0e38af85e6c591782c2736cf8bf82b",
+        "tests/required-endpoint.expected.json": "a041b027ac0a80d41db94c6e6ea4d6407e6ad588a80ed8b152a1bef02c08bcad",
+        "tests/construct-mismatch.expected.json": "1e5e66c19ae20ebbb1b3512dcdc29bd946deeeefba64c0401c7a2a1b934490b5",
+        "skills/enzyme-method/SKILL.md": "4f5b8c5ff712ea358faa6c1aa9e571b16284c5e05425ecae92847e0ef256ef9d"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"enzyme-method\",\n  \"name\": \"enzyme-method\",\n  \"version\": \"1.1.0\",\n  \"authors\": [\n    \"Boltzmann Labs\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Select a method and interpret a comparable batch\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Method, reason, exact request or prerequisite, input references, expected observation and next decision.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"enzyme-method\",\n      \"kind\": \"package\",\n      \"path\": \"skills/enzyme-method\"\n    }\n  ],\n  \"dependencies\": [],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 30,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"any\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/required-endpoint.txt\",\n      \"expected\": \"tests/required-endpoint.expected.json\",\n      \"description\": \"Compare two frozen enzyme sequences on the task's mandatory named stability scoring method. Tool A implements the named method and accepts both inputs. Tool B is cheaper and reports docking affinity.\"\n    },\n    {\n      \"input\": \"tests/construct-mismatch.txt\",\n      \"expected\": \"tests/construct-mismatch.expected.json\",\n      \"description\": \"The supplied sequence differs from the frozen 70-residue parent at ordinal 24. A compatible stability scoring tool is available. Decide whether to prepare an executable request.\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "f8f4899bbe1145d487c3e8849a9266191216ea5baa621714eee49bec1d5785de",
+          "adapted_sha256": "763700c48becfb013b6f17f0abb5aef84685c3707c1df881fc63f238062ba4fe"
+        }
+      }
+    },
+    "enzyme-recovery": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/enzyme-recovery",
+      "upstream_files": {
+        "README.md": "3e2bdf9546b91cf8da4f060b0c37111499a8798dbafdeada782c933047b437fa",
+        "instructions.md": "e6a5a47244603a3e5826ef7d272655468b337344d8f2c6febc5ff3a9ded022e1",
+        "LICENSE": "c99b41490face89782f7c19227db6a4bc510ef1b7d6e2524635b13cd6b0cf53c",
+        "manifest.yaml": "4c9900b528f4be8506563b6364c6bd0f251a98153b98347a60af591620988859",
+        "tests/validation.json": "388b1ca5db6de3378571a4d9dd607f71afbd28857c923ff213b3a1dd4b8bf3b7",
+        "tests/compatible-alternate.txt": "4c0fefa38d78192a2bff3c848be5570389ae912b47f3df2c698f303937f8fe1b",
+        "tests/ordinal-correction.txt": "3472ee89a3cbf899619130d8e649969a41a12ea26c67bb37199e48b8cc44e793",
+        "tests/ordinal-correction.expected.json": "85121146e8d9c9482ef8712b17ef22611481a7f30596b764ab9eb5bb838714ad",
+        "tests/compatible-alternate.expected.json": "a26f6065c03dc360e9943ebb74f07a4adb86089aca3341170a9ea717e03b6fda",
+        "tests/uncertain-submit.expected.json": "485c700fe07bed6b05349302f3512c01c670a390b87e5201d9f19f1825ec1afd",
+        "tests/uncertain-submit.txt": "2415ffb2c38ddd9004b9bef3828086bc0fa6e7df00f482e3e025ee7f95644d22",
+        "skills/enzyme-recovery/SKILL.md": "a328b465d47e3ed57bb9a08f3539adea56eeb8e91aeab6ac1807ea683ae60b6d"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"enzyme-recovery\",\n  \"name\": \"enzyme-recovery\",\n  \"version\": \"1.1.0\",\n  \"authors\": [\n    \"Boltzmann Labs\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Diagnose an execution failure or unusable result\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Observed phase, evidence, acceptance status, justified action, corrected fields or missing diagnostic.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"enzyme-recovery\",\n      \"kind\": \"package\",\n      \"path\": \"skills/enzyme-recovery\"\n    }\n  ],\n  \"dependencies\": [],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 30,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"any\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/uncertain-submit.txt\",\n      \"expected\": \"tests/uncertain-submit.expected.json\",\n      \"description\": \"An attempted submission returned HTTP 503 and no job ID. A separate, earlier run has a confirmed collection and job ID. The SCI conversation restarted.\"\n    },\n    {\n      \"input\": \"tests/ordinal-correction.txt\",\n      \"expected\": \"tests/ordinal-correction.expected.json\",\n      \"description\": \"A terminal pre-calculation schema rejection reports that protected_indices [103] exceeds a four-residue input length. The frozen protected source label is 103, independently mapped to one-based ordinal 3. The contract takes ordinals.\"\n    },\n    {\n      \"input\": \"tests/compatible-alternate.txt\",\n      \"expected\": \"tests/compatible-alternate.expected.json\",\n      \"description\": \"Synthetic case for choosing an authorized compatible replacement after an unusable result.\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "4c9900b528f4be8506563b6364c6bd0f251a98153b98347a60af591620988859",
+          "adapted_sha256": "cb4486138cb4e87ac653e3ede8848e1813e4af0434668e424d72c9cdfd408c18"
+        }
+      }
+    },
+    "monoclonal-antigen-researcher": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-antigen-researcher",
+      "upstream_files": {
+        "README.md": "1876727bab194e9e5a3bba6092727edd7360a3276bf50baf48789f8505c794df",
+        "instructions.md": "7e84d588c66b32f99760f82308b6bb6db94b456c0a247e4f1578301aac8ff856",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "ccae2b8157e0faa760b85010ad79aabbbc5c643729fb9dcd503869100de647ec",
+        "tests/validation.json": "6be3e5b2c21238faae28daccc73e31264a987ddf72e7ec6e092ebc07c65b74c8",
+        "tests/expected.json": "286c9560f967c24a93888c7ed45d8a4fd1ba895a0cdcf3c48a9bac4e80f9b5d2",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-antigen-research/SKILL.md": "045b7af046290716e0b37b3e0ada152f596b60003ad30312d726c160f9e8c9a4",
+        "skills/monoclonal-antigen-research/references/examination-matrix.md": "58fbb500923cfb31b8d7ebb9c0069283a766c46b70c0abf75e315e63bed3e40e",
+        "skills/monoclonal-antigen-research/references/evidence-procedure.md": "c6cee016fe180e54351344608d4c7db78f6c93ff1fbac5b20fca308a321f8c75",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-antigen-researcher\nname: monoclonal-antigen-researcher\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Research antigen identity, presentation, structural context and source conflicts.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-antigen-research\n    kind: package\n    path: skills/monoclonal-antigen-research\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "ccae2b8157e0faa760b85010ad79aabbbc5c643729fb9dcd503869100de647ec",
+          "adapted_sha256": "cb8c4f46d6715cfe9a74b2c9a3c893bcb39f57d69d5fd0fdd1a8e55fd5f4afa3"
+        }
+      }
+    },
+    "monoclonal-benchmark-analyst": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-benchmark-analyst",
+      "upstream_files": {
+        "README.md": "cf28e082f08de88e8db552bcc8d345eb8bba84cf35dacb90b791403159d21f6f",
+        "instructions.md": "e4c941661d170ef1b137c82cefb94de533ba60337a84f325f5bab3dd61618097",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "5e2be5aefbffadeda579b2107e78ef5f5a82d9079972e84676fbe8d727c3ffaf",
+        "tests/validation.json": "616ab23f00bb0561dca84d5906cf4159ff38ebb3edb0f8cbc3a64acbc71d4a9d",
+        "tests/expected.json": "3bbc1881e7c80c9d37d4ce1e9feb14c16acafa179ec911827a9065af965168a3",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-benchmark-analysis/SKILL.md": "6e96df7e23a6055670c369cea7dabb85543124deb14419686444815bd7465591",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-benchmark-analysis/references/comparison-guidance.md": "aea6e71ff665781fd7137cda8c738566d5a88c78cc48e3a329902f1732b01198"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-benchmark-analyst\nname: monoclonal-benchmark-analyst\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Define benchmark protocols and interpret actual MAIN-produced comparison outputs.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-benchmark-analysis\n    kind: package\n    path: skills/monoclonal-benchmark-analysis\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "5e2be5aefbffadeda579b2107e78ef5f5a82d9079972e84676fbe8d727c3ffaf",
+          "adapted_sha256": "7c71017e91e1c02d431e3c9f981065ae5cade349dc6ebc4070ee568b8e3a1aa1"
+        }
+      }
+    },
+    "monoclonal-evidence-reviewer": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-evidence-reviewer",
+      "upstream_files": {
+        "README.md": "357eefdec4b9cc2ad15c07be5976ff5d794237b56f65cb111fd351721264923a",
+        "instructions.md": "330f2f59b8c11db233b4207c2d03fc1d6a0aebd109022c2fb1c13fd6118c47e3",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "da0d1c7ad0ee2812a4f3b5b092adcddfa23c0f394c859e1cccd9bef67ae57e1b",
+        "tests/validation.json": "7b04ae99960e557ba2296f0bc657f23405fe0372cd22a7c22e690029881c8ab6",
+        "tests/expected.json": "f110753067c0bf28964637fbeaba9dd62f2627a67806ae49e83b381f8a716afb",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-result-review/SKILL.md": "97d5113ddac669088c9cf3de1652ed972e83c3531db773fead05f063b5772f13",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-evidence-reviewer\nname: monoclonal-evidence-reviewer\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Independently audit research readiness, artifacts and benchmark claims.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-result-review\n    kind: package\n    path: skills/monoclonal-result-review\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "da0d1c7ad0ee2812a4f3b5b092adcddfa23c0f394c859e1cccd9bef67ae57e1b",
+          "adapted_sha256": "257636e63312bc5b876d867adb6f48df462505c071f447e7204b9a9fbb3399b1"
+        }
+      }
+    },
+    "monoclonal-research-coordinator": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-research-coordinator",
+      "upstream_files": {
+        "README.md": "209c027bc11628e8f99d39276c26ad10284bae349f3df999d1fc4361aacb6f47",
+        "instructions.md": "618a92a83e92dbdaa19a6e495726ec252211eb3019110d4ea30133b836991be9",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "237d4a4c0ee3c83249b469a56620a8caf43de1860e61d36b8855025b7559d17f",
+        "tests/validation.json": "1549f4f6b2480e41cf87a304bd7cff7b300880d5cd2ae5eec29a62948978d2a9",
+        "tests/expected.json": "b0c92f37d90a45740375c15f5457241b319389bdc9febb7cf36ef69606d32e55",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-research-team/SKILL.md": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-research-coordinator\nname: monoclonal-research-coordinator\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Coordinate five approved research and review workers for MAIN execution.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - delegate_task\n    - read_file\n    - search_files\nskills:\n  - id: monoclonal-research-team\n    kind: package\n    path: skills/monoclonal-research-team\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n  - role: antigen_researcher\n    package: monoclonal-antigen-researcher\n    version: '>=1.0.0,<2.0.0'\n  - role: tool_scout\n    package: monoclonal-tool-scout\n    version: '>=1.0.0,<2.0.0'\n  - role: workflow_scientist\n    package: monoclonal-workflow-scientist\n    version: '>=1.0.0,<2.0.0'\n  - role: benchmark_analyst\n    package: monoclonal-benchmark-analyst\n    version: '>=1.0.0,<2.0.0'\n  - role: evidence_reviewer\n    package: monoclonal-evidence-reviewer\n    version: '>=1.0.0,<2.0.0'\n",
+      "host_adaptations": {
+        "instructions.md": {
+          "upstream_sha256": "618a92a83e92dbdaa19a6e495726ec252211eb3019110d4ea30133b836991be9",
+          "adapted_sha256": "40a6d050cc98e54733dc6a968bbda4a0330519f1e2aad05063924128cf68de93"
+        },
+        "manifest.yaml": {
+          "upstream_sha256": "237d4a4c0ee3c83249b469a56620a8caf43de1860e61d36b8855025b7559d17f",
+          "adapted_sha256": "eee0afe1c9fdf94a66f6ca6c0c02e1aa4e8b9849cc853d17e2fff286521f3c5f"
+        },
+        "skills/monoclonal-research-team/SKILL.md": {
+          "upstream_sha256": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
+          "adapted_sha256": "4486522e9279786c8ec3d6430ecbc69e435851968a75a915d6b1cb155f51dbad"
+        }
+      }
+    },
+    "monoclonal-tool-scout": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-tool-scout",
+      "upstream_files": {
+        "README.md": "40986f06af5c8cfe864c44f56254e85a81d56d331203fe4a3d954b7d035f4177",
+        "instructions.md": "fae3f835c3d42f5a53645195476e329a1993eb6de7ceaf5b03bcc1c8944b0b5e",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "d64730d8be6aa38b5bb66b86ac70bff941fbe0f0f2d6cee522e957b3fd25ae0a",
+        "tests/validation.json": "afdf30ad26a9b84d94ba529171dca584ac4575a90099279d8826698112e04305",
+        "tests/expected.json": "fb8eb6ef0385a3b49b7c355689a55f4cb5902722297c7e158aac657b37da1965",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-tool-discovery/SKILL.md": "bf94f68594bf8d07f17058fd5503ca271e44e25257d1278eebe00162cd02ae4e",
+        "skills/monoclonal-tool-discovery/references/source-guidance.md": "c57135c2330d85be523b9e1045d8b3d1531ea45c89b6bc72144fdc573bec9ef0",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-tool-scout\nname: monoclonal-tool-scout\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Inspect all supplied tool metadata and research task-matched design and evaluation tools.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-tool-discovery\n    kind: package\n    path: skills/monoclonal-tool-discovery\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "d64730d8be6aa38b5bb66b86ac70bff941fbe0f0f2d6cee522e957b3fd25ae0a",
+          "adapted_sha256": "489add26d053a597d988f3d377219f1af58144504b89d615e268ef7fbaa74373"
+        }
+      }
+    },
+    "monoclonal-workflow-scientist": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/monoclonal-workflow-scientist",
+      "upstream_files": {
+        "README.md": "b0f9d09664ca0dfe383f7a35ca24434dfe8a1d47599510c9c577ba5e5d8beff5",
+        "instructions.md": "bc2f08e2cb710d02d1e2078b6d1aea2fa2f6f0bbddd45d5dd2e1a99b9bbf6947",
+        "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
+        "manifest.yaml": "8d00e6015a967eb3b9c477860b18aa8c4c1d81f5f513ed08b0bb19d7c6a649cb",
+        "tests/validation.json": "7604ea9c46619194f7a044b56c573c48d8c7baa4de3112c2297fb92e277ca79f",
+        "tests/expected.json": "92083d49de18b0682953b11e9b672961953d2f12749a5aef727f689491cce085",
+        "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
+        "skills/monoclonal-workflow-portfolio/SKILL.md": "ec787dd029819c1d204f9c6cecee134363e6f5d2e0bde1d71b07793449b27af2",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+      },
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-workflow-scientist\nname: monoclonal-workflow-scientist\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Propose multiple compatible workflow graphs and conditional priorities.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-workflow-portfolio\n    kind: package\n    path: skills/monoclonal-workflow-portfolio\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "8d00e6015a967eb3b9c477860b18aa8c4c1d81f5f513ed08b0bb19d7c6a649cb",
+          "adapted_sha256": "cb03d26d82e096d01b50aa0d39fc5d9e057bbbe86f605db9fc798f9a61fb85c1"
+        }
+      }
+    },
+    "postrun-workflow-reviewer": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/postrun-workflow-reviewer",
+      "upstream_files": {
+        "workflow_gate.py": "5a67c3a66a032880958307591b83d0354fa5800fc944ec62f6302127d2e2e3aa",
+        "README.md": "ba3422eeaaa4c0dbca1960009eb8d43bd4f1baf9ed7defd6b1f538cd0e659d55",
+        "instructions.md": "6fa903b026b6d46fe7f472c67257863209803478bfde067e440e370e4a3f3b9f",
+        "packet_evidence.py": "10ff3a40d79c191aa06b58945e9a69fc2d772efa97c80ee7d06a20d5b9bde197",
+        "LICENSE": "f571c1ab548509980a3d2bf305f0448c0e6c13ab0c0587abb06d06e0cc014176",
+        "manifest.yaml": "ed88b3f3d6f4a25a2164af444636fcb48ef4ec0470d99dd359536ded92983038",
+        "tests/validation.json": "e2d2a2be9e070a4971511b42088d8494dd96b1af40d62ffb7018ec6ed97164df",
+        "tests/test_workflow_gate.py": "b13f2c61827f8dbfdeb1ae82fa813e0bc02a6c787274a6a1b8b956695bcd4086",
+        "tests/parameter/task.md": "1356d834708eadf9bfc524916edd4742902608da049eaf5c60668471bf8b10a2",
+        "tests/parameter/packet.json": "aebd091ae7aee7817237a7219e686d17341b9885766cb4446f47f6fc5aa68f97",
+        "tests/parameter/input-limits.v1.json": "11b0838fbc47c5693c39f5d89ed2442f8c38ab65f0f34fc3468f89d23d2e1681",
+        "tests/parameter/evaluation.md": "f505e8d21ea58a95a31a92e239e88b5a582a7898d60f7d6e299398ca09d740d2",
+        "tests/parameter/file-input-contracts.v1.json": "2e3b2f5cbc09412e6b6e524695ac4fbd8f45de7315f114231157044479f5ab64",
+        "tests/parameter/workflow.json": "e7379ae47f550252e4024ff97e876df66a52fdd9398c0878ccf87b1c3c00f4df",
+        "tests/parameter/expected.json": "b8ad5ccdd8c2b44334478bd239bb02011a14554583a257e572eb4820952caa98",
+        "tests/parameter/tool-contracts.v1.json": "487c3d84cfd23c0a77b606b696d9aa63de291d013801c8042546550c3850defd",
+        "tests/parameter/independent-result.md": "7e4d73241a2e06b7279351c9b031de95ac0615cf78bc3c6c723f6df4d3dd688d",
+        "tests/parameter/resources.md": "ce2bb8fb53d9859b1126c42c917a754d8b16c58de021035ba553864bfae3ee30",
+        "tests/parameter/scope.json": "1ff4e0aa68573a8fecafcb3f024cd6755fbe0ac18ab5caa6c97ed8182d40df55",
+        "tests/parameter/transform-result.md": "52d657ca74c27432107c6f401002dcd1a09e1c72188c5b6b6f6ae6bfecbb27bb",
+        "tests/parameter/audit-result.md": "fe5b1d969609df521fd6b6c6b45f3fcb8c8de064f0bfb3be90294b5f46233b86",
+        "tests/blocked/task.md": "1356d834708eadf9bfc524916edd4742902608da049eaf5c60668471bf8b10a2",
+        "tests/blocked/packet.json": "4078d2bb777320f9f61008e0624ae10f0ab498614391e11946855ee14ddfc941",
+        "tests/blocked/input-limits.v1.json": "11b0838fbc47c5693c39f5d89ed2442f8c38ab65f0f34fc3468f89d23d2e1681",
+        "tests/blocked/evaluation.md": "f505e8d21ea58a95a31a92e239e88b5a582a7898d60f7d6e299398ca09d740d2",
+        "tests/blocked/file-input-contracts.v1.json": "2e3b2f5cbc09412e6b6e524695ac4fbd8f45de7315f114231157044479f5ab64",
+        "tests/blocked/workflow.json": "03b78fc4b8430824e3e3309f77b430fc91c3bd54ad1f4ac5c91d9452633784c3",
+        "tests/blocked/expected.json": "b3c49400218637a5ea3881c566776f7277ba3aa347ffb3fef96cdf26de601313",
+        "tests/blocked/tool-contracts.v1.json": "487c3d84cfd23c0a77b606b696d9aa63de291d013801c8042546550c3850defd",
+        "tests/blocked/independent-result.md": "7e4d73241a2e06b7279351c9b031de95ac0615cf78bc3c6c723f6df4d3dd688d",
+        "tests/blocked/resources.md": "ce2bb8fb53d9859b1126c42c917a754d8b16c58de021035ba553864bfae3ee30",
+        "tests/blocked/scope.json": "ccf8a4e0552cd2a6b9cdd18c98d646b5e104628324052fd27888f5ea8da4ed94",
+        "tests/blocked/transform-result.md": "30722b392ba303b8f81048b1bc6541e6d21723f26643245e0724e2c383fcbbca",
+        "tests/blocked/audit-result.md": "fdfd4d620e99ac6c962db054cd1e0b7eaed0d331dd9f4485c9cb15ade5438af9",
+        "tests/replacement/compatibility.json": "c5a63872ea1337dc6930b4931cffac8575ddbf52ba6532d367afe4043ab4391a",
+        "tests/replacement/task.md": "1356d834708eadf9bfc524916edd4742902608da049eaf5c60668471bf8b10a2",
+        "tests/replacement/packet.json": "60b61fe560359331b235ee2e6585e7f5993be4adbb72d8270f84b6d2d257aece",
+        "tests/replacement/input-limits.v1.json": "11b0838fbc47c5693c39f5d89ed2442f8c38ab65f0f34fc3468f89d23d2e1681",
+        "tests/replacement/evaluation.md": "f505e8d21ea58a95a31a92e239e88b5a582a7898d60f7d6e299398ca09d740d2",
+        "tests/replacement/file-input-contracts.v1.json": "2e3b2f5cbc09412e6b6e524695ac4fbd8f45de7315f114231157044479f5ab64",
+        "tests/replacement/workflow.json": "93226b9d791a3528c73c0f93e1eadf05d55769a551e35bf282f2221cb717292a",
+        "tests/replacement/expected.json": "99761c28cb035f1f822734a2d208625c16137c7e3de81ec42a3e9a45df95d815",
+        "tests/replacement/tool-contracts.v1.json": "487c3d84cfd23c0a77b606b696d9aa63de291d013801c8042546550c3850defd",
+        "tests/replacement/independent-result.md": "7e4d73241a2e06b7279351c9b031de95ac0615cf78bc3c6c723f6df4d3dd688d",
+        "tests/replacement/resources.md": "ce2bb8fb53d9859b1126c42c917a754d8b16c58de021035ba553864bfae3ee30",
+        "tests/replacement/scope.json": "c1ff18e4634c40e3d99af04387733a0ea8b5f6377c4e28f29e6c7cecd32a714c",
+        "tests/replacement/output-guide.md": "69c2fad5553f4142f790e2cab182f60b9a20b79c2607eb2b3f05851d8b04b8bb",
+        "tests/replacement/transform-result.md": "dcdacd224ce2bf55891dc4e2bb632d2565f9375d17811127762663075416395d",
+        "tests/replacement/audit-result.md": "456dbde084151fce07509617a4dcb3f47a74080dd91324c9aacdc6f01c62aaa5"
+      },
+      "upstream_manifest": "schema_version: 1\nid: postrun-workflow-reviewer\nname: postrun-workflow-reviewer\nversion: 0.3.0\nauthors:\n  - Internal Ankith benchmark project\nlicense: MIT\ndescription: Automatically review a finished workflow when its frozen evidence and model destination are approved. Recommend one supported change, retain, or blocked.\nsci_requires: '>=0.1.1'\ninstructions: instructions.md\noutput: One advisory JSON object bound to the frozen workflow and authorized options.\nautomatic: true\ntools:\n  - read_file\nskills: []\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 16\n  timeout_seconds: 300\nplatforms:\n  - any\nfixtures:\n  - input: tests/parameter/packet.json\n    expected: tests/parameter/expected.json\n    description: Fabricated cache workflow with a supported capacity change.\n  - input: tests/replacement/packet.json\n    expected: tests/replacement/expected.json\n    description: Fabricated parser failure with a capacity edit and compatible replacement both admitted.\n  - input: tests/blocked/packet.json\n    expected: tests/blocked/expected.json\n    description: Fabricated workflow with an unresolved transformation receipt and no admissible edits.\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "ed88b3f3d6f4a25a2164af444636fcb48ef4ec0470d99dd359536ded92983038",
+          "adapted_sha256": "dcd1606f04196e202bd023a4984c923eaedfc98c304efd7105d4d2f2750e660b"
+        }
+      }
+    },
+    "rna-agent": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/rna-agent",
+      "upstream_files": {
+        "README.md": "79f7718ad72944e54bcb19dc968777831477791cbd4b4624fdf7f7c10b14dc82",
+        "instructions.md": "3182a3b598381d0d1d60e0abda0ee7083baee7f2887d8ea148c41b8104aa6d17",
+        "requirements.txt": "36f8f010e65dddd4b99bc7e66a3665a06df364636e00f7db5c64e4ed87a29177",
+        "LICENSE": "00a21766aa09f9026c42115d300c3b4988821e86d99b731f2192c3df223540a3",
+        "DEPENDENCIES.md": "149b915a260f319630ef7bf25937a0c92a5c1af57bfbf874326e119cfdf5fcea",
+        "dependencies.json": "af1d3ceac0186f7f0477a141a7d5923670b293160bb506a7408e185cd2122d28",
+        "CHANGELOG.md": "d1897489475f801a21425cd8bbbc35d90f0ada0de74a292a337bd46335e5edda",
+        "manifest.yaml": "7532eb9068295527bfb9d526535c906bdb9969b6f2f5634eb3489a45b2a18066",
+        "references/leaf-dependency-matrix.json": "3fe6d074a6760de87434d2095155a628c8a4ee54542298741e8a9265456bf1f0",
+        "references/routing-table.json": "e238245e063764193d863dc2c66d0d0e578dac4da198c626a2fd0320c2972383",
+        "references/registry.schema.json": "a902d083335a43752121e97705601ae8780afea5b4250f8eeaf2c6f27af8b20f",
+        "references/delegation-contract.md": "da7176a2fc57936bb807ec31a9f8a624b59f7e98eb40293ed14399b1d56d21dd",
+        "references/subagent-roster.json": "27998b671ce7c1d79032ddbb038aa491ef6fa32b8672d1c2428dcafb7f262c7c",
+        "tests/PROVENANCE.sha256": "1d3227b83bc47f315a310886813fa020821bbb101d2ae86eecf442d70a00f1da",
+        "tests/validation.json": "4c1a512a108f8a5469151f5b4bc42d6f7bd08d2ebbaab29b51b98dab5f3ba9f1",
+        "tests/test_contract.py": "444487f6726f9e0ba05a6a2c145f36b4172c5831868713b91b318aa415287ecd",
+        "tests/expected.json": "e187cf0a9bc79d72888cbe748ace31b27feeade18290281c9f2fcca203e11654",
+        "tests/cases.json": "998e312b387f0d87e746e9f57158ef298bfebdf76d995fa32759fcf1fd9bc361",
+        "scripts/validate_package.py": "35ad2edb6f0bb44cd89019bea906ef6bdd41b121203be558e9bac8a5e9731a3b",
+        "scripts/registry.py": "ebe2f9bd3509e4b332aafc3c459480451d7d0da12407bb5c0b3bf1b8287b54a8",
+        "scripts/sci_schema_probe.py": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+        "scripts/dependency_plan.py": "8034334457ed41d520eeb26eb7938b2f63fdb86b39fcf819d632a140cce2fcd3",
+        "scripts/roster.py": "e8072c85de63a50d7a5c7263c3b9e39f15b4c38cc71918a3357fa944a80d810f",
+        "scripts/route_request.py": "7c0af02414a5feafbcce1780328fd3d3d1c9ae5201ca11588609756aef8e212d",
+        "skills/rna-orchestration/SKILL.md": "f8a7698e98e9cf8ccd2b10dbd3314ba93b91e50b656795f4292a80936d843749",
+        "skills/rna-dependency-setup/SKILL.md": "041d6ec850d13b5a7f8ac3099904c214a2e9dd634bc5662bfd5eb2e3560064b9",
+        "skills/rna-dependency-setup/references/approval-boundaries.md": "9653883761f76a6abb937f386cee74943483eb632a11eb5d72878f0ccb73081d"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"rna-agent\",\n  \"name\": \"rna-agent\",\n  \"version\": \"1.2.0\",\n  \"authors\": [\n    \"Agent Scientist\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"RNA coordinator with deterministic routing, native reviewed child-specialist bindings, dependency planning and result verification.\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Routing rationale, actual child run IDs, verified outcomes and output artifacts, dependency readiness, and consolidated missing inputs. No independent scientific claims.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\",\n    \"search_files\",\n    \"write_file\",\n    \"terminal\",\n    \"execute_code\",\n    \"skill_view\",\n    \"delegate_task\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"rna-orchestration\",\n      \"kind\": \"package\",\n      \"path\": \"skills/rna-orchestration\"\n    },\n    {\n      \"id\": \"rna-dependency-setup\",\n      \"kind\": \"package\",\n      \"path\": \"skills/rna-dependency-setup\"\n    }\n  ],\n  \"dependencies\": [\n    {\n      \"id\": \"python_core\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \">=3.12\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.\",\n      \"artifacts\": []\n    }\n  ],\n  \"references\": [\n    {\n      \"path\": \"references/routing-table.json\",\n      \"label\": \"Machine-readable routing table; single source of truth for router script and instructions\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/leaf-dependency-matrix.json\",\n      \"label\": \"Leaf dependency matrix with pins, roles and satisfaction routes\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/delegation-contract.md\",\n      \"label\": \"Directive format, chaining and blocked-outcome rules\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/registry.schema.json\",\n      \"label\": \"Shared RNA model and tool registry entry contract\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"dependencies.json\",\n      \"label\": \"Orchestrator software profile\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"DEPENDENCIES.md\",\n      \"label\": \"Reviewed setup and approval boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    }\n  ],\n  \"limits\": {\n    \"max_iterations\": 50,\n    \"timeout_seconds\": 3600\n  },\n  \"platforms\": [\n    \"linux\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/cases.json\",\n      \"expected\": \"tests/expected.json\",\n      \"description\": \"Synthetic routing/setup metadata cases; no delegation, probe or installation.\"\n    }\n  ],\n  \"children\": [\n    {\n      \"role\": \"sirna\",\n      \"package\": \"application-aware-sirna-designer\",\n      \"version\": \">=1.3.0,<2.0.0\"\n    },\n    {\n      \"role\": \"grna\",\n      \"package\": \"application-aware-grna-designer\",\n      \"version\": \">=1.6.0,<2.0.0\"\n    },\n    {\n      \"role\": \"discovery\",\n      \"package\": \"rna-model-discovery\",\n      \"version\": \">=1.1.1,<2.0.0\"\n    },\n    {\n      \"role\": \"execution\",\n      \"package\": \"rna-model-execution\",\n      \"version\": \">=1.0.0,<2.0.0\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "README.md": {
+          "upstream_sha256": "79f7718ad72944e54bcb19dc968777831477791cbd4b4624fdf7f7c10b14dc82",
+          "adapted_sha256": "756bc162876f27fa4cb94411a2229c9aee8c3bef4ed6b7e59d53b556a5d72598"
+        },
+        "instructions.md": {
+          "upstream_sha256": "3182a3b598381d0d1d60e0abda0ee7083baee7f2887d8ea148c41b8104aa6d17",
+          "adapted_sha256": "5dc886b3f481efc6d983ca68f516de43397c45ed5dcc7a629fcbbeea4b3d7b0d"
+        },
+        "manifest.yaml": {
+          "upstream_sha256": "7532eb9068295527bfb9d526535c906bdb9969b6f2f5634eb3489a45b2a18066",
+          "adapted_sha256": "2c854675e1428bc96053e7ca0b04e45e2a44fb858c027838dbfc4d20119fb8e4"
+        },
+        "references/delegation-contract.md": {
+          "upstream_sha256": "da7176a2fc57936bb807ec31a9f8a624b59f7e98eb40293ed14399b1d56d21dd",
+          "adapted_sha256": "748b00f0ef60cc4a6d209b6f3d115ba2f50fd5a61a72b625baf1ac557c920cc9"
+        },
+        "scripts/dependency_plan.py": {
+          "upstream_sha256": "8034334457ed41d520eeb26eb7938b2f63fdb86b39fcf819d632a140cce2fcd3",
+          "adapted_sha256": "db51300a59e79a4521353438811b4e10830f1cfb6cfbce34135bb42a67e09895"
+        },
+        "scripts/sci_schema_probe.py": {
+          "upstream_sha256": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+          "adapted_sha256": "28ff2f1ad75a4b9d3e3d7eb11841f2aabeff81f6a304ca769853978bafa1649c"
+        },
+        "skills/rna-dependency-setup/SKILL.md": {
+          "upstream_sha256": "041d6ec850d13b5a7f8ac3099904c214a2e9dd634bc5662bfd5eb2e3560064b9",
+          "adapted_sha256": "162b4cda42ac823228d9016181e26f9e193c486c37ed55159007031d92983663"
+        },
+        "skills/rna-orchestration/SKILL.md": {
+          "upstream_sha256": "f8a7698e98e9cf8ccd2b10dbd3314ba93b91e50b656795f4292a80936d843749",
+          "adapted_sha256": "1fd0278950f7ffcdbb0d5070212e0bac5079a125bcf67abf6832142d10e4ae46"
+        }
+      }
+    },
+    "rna-model-discovery": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/rna-model-discovery",
+      "upstream_files": {
+        "README.md": "151fe2ee498622087050a2775eb3eb0ef80b4fa3567f450b34fb3376cf0292c9",
+        "instructions.md": "3f3e7fae831ff646876e874a9c7154a24fa87eb919e047748edb91e909c78bac",
+        "requirements.txt": "cbed143ba43cdc7901debac4e12dd13e39e855a2ebef701e254c46dd7d31d162",
+        "LICENSE": "00a21766aa09f9026c42115d300c3b4988821e86d99b731f2192c3df223540a3",
+        "DEPENDENCIES.md": "82dd599d09c8a6e549425b49693bf704e7a7bdb240e2b52b17695cf7273191a3",
+        "dependencies.json": "ab9431436efe370661ceb4fb3cb63c2954bf4914a0844ca595ff0bb8e98041ce",
+        "CHANGELOG.md": "3ee9c96ebbc23e8e7968a2a7730a325d8a9bbbbe8303943e05b80a99d6ae833b",
+        "manifest.yaml": "7a439985d947e403b8db105bf9d831acb422e869079391c3ec07afe51ce40b7a",
+        "references/model-integration-spec.schema.json": "85e648b120b0ea3de76df12dff909e66a7465614daa97f9db342a25db9262ce4",
+        "references/evidence-rules.md": "ca1fcc296139beb4c578b7457ea3c0acf417c337f5f22a300c57dd906f638d35",
+        "references/registry.schema.json": "a902d083335a43752121e97705601ae8780afea5b4250f8eeaf2c6f27af8b20f",
+        "tests/PROVENANCE.sha256": "469d3eb9348e6a966de199dd53b49989fc6b47bc79ab9f17bdcd455e38b24cbb",
+        "tests/validation.json": "acb2498040fd9f67fd74956e163c88a0a0f89ea9b0fca9a5be2162a69adaff75",
+        "tests/test_contract.py": "b81263958c3c43a4803496aa0c41ba983378ecfe3404a795b6ae464f290ac494",
+        "tests/expected.json": "3cae0128ed35ce1cccb18b3a2c754d36aad3cf3d4509f4b4811e75ef06c2f9ac",
+        "tests/cases.json": "e3f38d015512b8ccea2f3d2c8ac75d588fec70a166b56dca28f28d4a8b2f5b0c",
+        "tests/synthetic_spec.json": "590816c4685ef0acab0451fcc96d6ce366a493f3d40060e27e858951103642fe",
+        "tests/invalid_spec.json": "261eef2723d097cdef4f6097730df9df40802bc30136efd4db68fa65a8b18c31",
+        "tests/expected_spec.json": "ed2d4d4fdc3d6337dc4428da5341ec2c56181a0abee4fc4950adb479d0cd8550",
+        "scripts/validate_package.py": "9390035cab9585df196deaab044325eb08dfa6efbc292a9b6e29a7e8b7497e3f",
+        "scripts/registry.py": "ebe2f9bd3509e4b332aafc3c459480451d7d0da12407bb5c0b3bf1b8287b54a8",
+        "scripts/request_contract.py": "addfc5cac19e3f5aa7b9af087479de5d10884e52cb991af173c9b9c1b9a63761",
+        "scripts/sci_schema_probe.py": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+        "scripts/validate_spec.py": "ef11822182f8e0650196f2506db30481e097142c997edfc19a964d005ce65d15",
+        "skills/rna-model-discovery/SKILL.md": "d0b1fb20ade00a3fdbc64970c99ac7547200394060eacfc3bb8d02c664667ae8",
+        "skills/rna-model-discovery/references/discovery-sources.md": "7ce09dcf02005cbe949f4379034dafbb464c9e9dee5db813b6f5da2fa2f191ce",
+        "skills/rna-model-discovery/references/evaluation-criteria.md": "5fb234c6edd292369add2c40aa14ef16fd243e0d858584dfdc4fd88d87a11ef4"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 1,\n  \"id\": \"rna-model-discovery\",\n  \"name\": \"rna-model-discovery\",\n  \"version\": \"1.1.1\",\n  \"authors\": [\n    \"Agent Scientist\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"RNA model discovery and integration specialist: classifies biological tasks, identifies missing capabilities, searches approved open-source sources, verifies pretrained-weight availability, evaluates candidates on evidence, and produces schema-validated ModelIntegrationSpecs. Never installs, executes or overstates models.\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Task classification, capability-gap statement, evidence-ranked candidate table, weights-availability verdict per candidate, a schema-validated ModelIntegrationSpec for the selected candidate, explicit NOT_DISCOVERED/NEEDS_INPUT/BLOCKED stages, and registry-update directives with the DISCOVERED/EVIDENCE_REVIEWED/WEIGHTS_AVAILABLE states. No inference, installation or benchmark claim.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\",\n    \"search_files\",\n    \"write_file\",\n    \"patch\",\n    \"terminal\",\n    \"execute_code\",\n    \"skill_view\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"rna-model-discovery\",\n      \"kind\": \"package\",\n      \"path\": \"skills/rna-model-discovery\"\n    }\n  ],\n  \"dependencies\": [\n    {\n      \"id\": \"python_core\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \">=3.12\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.\",\n      \"artifacts\": []\n    }\n  ],\n  \"references\": [\n    {\n      \"path\": \"dependencies.json\",\n      \"label\": \"Observed software profile, not network or connector readiness\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"DEPENDENCIES.md\",\n      \"label\": \"Reviewed setup sequence and approval boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/model-integration-spec.schema.json\",\n      \"label\": \"ModelIntegrationSpec contract version 1\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/registry.schema.json\",\n      \"label\": \"Shared RNA model and tool registry entry contract\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/evidence-rules.md\",\n      \"label\": \"Evidence, weights-availability and selection honesty rules\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    }\n  ],\n  \"limits\": {\n    \"max_iterations\": 55,\n    \"timeout_seconds\": 5400\n  },\n  \"platforms\": [\n    \"linux\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/cases.json\",\n      \"expected\": \"tests/expected.json\",\n      \"description\": \"Six synthetic request-metadata cases; no search, evaluation or model claims.\"\n    },\n    {\n      \"input\": \"tests/synthetic_spec.json\",\n      \"expected\": \"tests/expected_spec.json\",\n      \"description\": \"Synthetic ModelIntegrationSpec; validates structurally, never a measured evaluation.\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "7a439985d947e403b8db105bf9d831acb422e869079391c3ec07afe51ce40b7a",
+          "adapted_sha256": "8538972080985b7eb2d4d3e2e6e6e3698f66f62f31bb5e1dbf26158fc03ecf92"
+        },
+        "scripts/sci_schema_probe.py": {
+          "upstream_sha256": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+          "adapted_sha256": "28ff2f1ad75a4b9d3e3d7eb11841f2aabeff81f6a304ca769853978bafa1649c"
+        }
+      }
+    },
+    "rna-model-execution": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "path": "subagent-catalog/rna-model-execution",
+      "upstream_files": {
+        "README.md": "848d32737366b43e1e37cf0ff6ae7880d0070e9e023d50c4dd280b7a9a4ee68f",
+        "instructions.md": "f24f6b815cad99ca3935801d2659ce5ef7b4598787fce0e7ef838de017516e39",
+        "requirements.txt": "cbed143ba43cdc7901debac4e12dd13e39e855a2ebef701e254c46dd7d31d162",
+        "LICENSE": "00a21766aa09f9026c42115d300c3b4988821e86d99b731f2192c3df223540a3",
+        "DEPENDENCIES.md": "d2a7c44a6e4eaba9ee63defe1dd9705d72d2d127b9c55f0232ca11a4fb865f66",
+        "dependencies.json": "33d02475754a08938dbc1f8afcb6926794bd4dd446640258a04bc35c63da5e52",
+        "manifest.yaml": "eab8539034fd066a1609f641f213252a3cf6572ff89606087680f0fa945bc833",
+        "references/execution-discipline.md": "1fce6dc3c65fdccc1958ccfa166d355984d92de6bd965b1f44ef4db1e8313b30",
+        "references/registry.schema.json": "a902d083335a43752121e97705601ae8780afea5b4250f8eeaf2c6f27af8b20f",
+        "references/execution-report.schema.json": "4ad699d06eeabae5f2e876370076c60c0f572057c8dbd51970d8fa134196fe41",
+        "tests/PROVENANCE.sha256": "0ec1f61dd9b868ac5f6ed251c88e0a41ed99fcc680bd1057d5b239b24582b9c3",
+        "tests/validation.json": "e969ca0302d8fe03e729eb88b53d3ba5c67c02ff7fe4a82c39733089c18f9314",
+        "tests/invalid_report.json": "749d0200201fde75aed2adcb6e11cf65f5f931d5b01f7d596d9ea9f8d40da79b",
+        "tests/synthetic_report.json": "27c4a8e42f5dc44aae6dacd5beafc76c5a3803ff1d1ce92cedacda944b60cd5d",
+        "tests/test_contract.py": "8ab6362175aba56645cb7fa2dc14137ce4329935c9ffd7d69ce2bf713c51c9e3",
+        "tests/expected.json": "47dd8c26d0a4d19ab937115b79b6e053012a24eb56f1641f5fac863dcddb36b3",
+        "tests/expected_report.json": "7bba1f69c6ebc9673e1ce9de7e4e61820f16def6f89757d7d107e99e4d5cec86",
+        "tests/cases.json": "c26821438a3fea7fc924c66a3230bf5caa2a97285324f7faaa05589b263bab94",
+        "scripts/validate_report.py": "ce1201909354bc448886afe41e5a5e5a24b242710f6454af14fe2604d29199a9",
+        "scripts/validate_package.py": "4330b32c123820d522a26546cbf7827a7e3e7f3bf423430f1a065cd9ca422b8a",
+        "scripts/registry.py": "ebe2f9bd3509e4b332aafc3c459480451d7d0da12407bb5c0b3bf1b8287b54a8",
+        "scripts/request_contract.py": "7405413ca8ff33e5114dd974f842ecb539ea1084a3c4770a12637768ec87fb50",
+        "scripts/sci_schema_probe.py": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+        "skills/rna-model-execution/SKILL.md": "0fa8f66237bed6a54e29b12f47cd6c3616f4e76f0ca00bac9b9abb95056a2809",
+        "skills/rna-model-execution/references/interface-adapters.md": "e8fe529918d74b97674a43c9cb1146562e233a9652a0af3fbf76a888616b3c40"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 1,\n  \"id\": \"rna-model-execution\",\n  \"name\": \"rna-model-execution\",\n  \"version\": \"1.0.0\",\n  \"authors\": [\n    \"Agent Scientist\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"RNA model execution and inference specialist: installs a ModelIntegrationSpec's model into an isolated approved environment, verifies checkpoint integrity, executes real inference, validates outputs, writes ExecutionReports and advances the shared registry. Never claims inference that was not executed.\",\n  \"sci_requires\": \">=0\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Isolated-environment setup evidence, verified checkpoint provenance, actual inference results with per-record outcomes, schema-validated ExecutionReport, registry transitions through INSTALLED/EXECUTION_TESTED/BENCHMARK_VALIDATED, and explicit BLOCKED/INCOMPLETE stages with recovery state. No scientific validity claim.\",\n  \"automatic\": false,\n  \"tools\": [\n    \"read_file\",\n    \"search_files\",\n    \"write_file\",\n    \"patch\",\n    \"terminal\",\n    \"execute_code\",\n    \"skill_view\"\n  ],\n  \"skills\": [\n    {\n      \"id\": \"rna-model-execution\",\n      \"kind\": \"package\",\n      \"path\": \"skills/rna-model-execution\"\n    }\n  ],\n  \"dependencies\": [\n    {\n      \"id\": \"python_core\",\n      \"kind\": \"program\",\n      \"optional\": true,\n      \"version\": \">=3.12\",\n      \"version_args\": [\n        \"--version\"\n      ],\n      \"version_contains\": \"Python 3.\",\n      \"artifacts\": []\n    }\n  ],\n  \"references\": [\n    {\n      \"path\": \"dependencies.json\",\n      \"label\": \"Observed software profile, not installation readiness\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"DEPENDENCIES.md\",\n      \"label\": \"Reviewed isolation and approval boundaries\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/execution-report.schema.json\",\n      \"label\": \"ExecutionReport contract version 1\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/registry.schema.json\",\n      \"label\": \"Shared RNA model and tool registry entry contract\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    },\n    {\n      \"path\": \"references/execution-discipline.md\",\n      \"label\": \"Isolation, checkpoint and inference honesty rules\",\n      \"license\": \"MIT\",\n      \"required\": true,\n      \"mode\": \"snapshot\"\n    }\n  ],\n  \"limits\": {\n    \"max_iterations\": 65,\n    \"timeout_seconds\": 7200\n  },\n  \"platforms\": [\n    \"linux\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/cases.json\",\n      \"expected\": \"tests/expected.json\",\n      \"description\": \"Six synthetic request-metadata cases; no installation, download or inference.\"\n    },\n    {\n      \"input\": \"tests/synthetic_report.json\",\n      \"expected\": \"tests/expected_report.json\",\n      \"description\": \"Synthetic ExecutionReport; validates structurally, never a real run.\"\n    }\n  ]\n}\n",
+      "host_adaptations": {
+        "manifest.yaml": {
+          "upstream_sha256": "eab8539034fd066a1609f641f213252a3cf6572ff89606087680f0fa945bc833",
+          "adapted_sha256": "ef3eed33429bc495a5dfe90658ec76c1ac7cb32eff720829c6756310d445d21e"
+        },
+        "scripts/sci_schema_probe.py": {
+          "upstream_sha256": "d39cb75726e2f94c55bfc46918172b9f59e2bce5495dc85b9936fb5644ea0466",
+          "adapted_sha256": "28ff2f1ad75a4b9d3e3d7eb11841f2aabeff81f6a304ca769853978bafa1649c"
+        }
+      }
+    },
+    "route-proposer": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "26ef44e43c58d01c6e09b6ca83fbf46e397994ab",
+      "path": "subagent-catalog/route-proposer",
+      "upstream_files": {
+        "README.md": "f094565c0115fb187fd5c37f308090c9e34b044e1c50dca736d1b01f58b06f5f",
+        "instructions.md": "119e410cfb065ded89b504d3494884bb30bde690734dbdd3a1e975dba035e612",
+        "manifest.yaml": "08caeaf3606854baed62e3af313222c22613733944ad1e53a73d55cf26f361c7",
+        "tests/validation.json": "edef1f20cab86f4c08e862ee4e6e269939902c83e1558604f396be72442e5b60",
+        "tests/achiral-input.json": "09384b8d2df6f13f7fd35488a73f129c30328ecfaf3744ef7bdb9aee04769924",
+        "tests/missing-target-expected.json": "91694f0d33cbba6099ab08b2571b555949d668de20e2265cb29ebaab78df15b1",
+        "tests/missing-target-input.json": "4e55728b3f3d6300e506b0f4dc9a0eaad2fd6e0df46da0fa41a75dfcab05a964",
+        "tests/stereo-expected.json": "be65cfce36a28a877d4520d21639f2663a33779639ef5d14c37925130729c384",
+        "tests/observed-results.json": "b3657a1a62ed9d2c89de8d0f87e58e7794597c257242d68b13f7b6c7fdc22ea1",
+        "tests/stereo-input.json": "1f1ba75e068e24c482f572228dc8507a8f283d983311507199dfd899d7892659",
+        "tests/achiral-expected.json": "d2c4d1daa20c6470192ec029378ed7535d7ca7b33d0056162423b7414bc35eb0"
+      },
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"route-proposer\",\n  \"name\": \"route-proposer\",\n  \"version\": \"0.7.0\",\n  \"authors\": [\n    \"Gopi Krishna\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Generate independent complete route hypotheses and explicit stereochemical control plans using retrieved literature.\",\n  \"sci_requires\": \">=0.1.1\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Return the unchanged compact verification receipt (status, receipt_id, response_sha256). Main revalidates the saved specialist's receipt under its original target and limits. In combined workflows Main receives the checked routes from both branches; duplicate graphs are counted once. Route hypotheses do not establish chemical feasibility.\",\n  \"automatic\": true,\n  \"tools\": [\n    \"read_retrosynthesis_task\",\n    \"inspect_target_stereochemistry\",\n    \"search_route_literature\",\n    \"validate_route_hypotheses\",\n    \"verify_retrosynthesis_result\"\n  ],\n  \"skills\": [],\n  \"dependencies\": [\n    {\n      \"id\": \"retrosynthesis-support\",\n      \"kind\": \"plugin\",\n      \"owner_workflow\": true,\n      \"source\": \"https://github.com/krish-200212/retrosynthesis-specialists\",\n      \"revision\": \"d6da0f7f65e98cf46f77cca184b32ed0a70a4dde\",\n      \"tools\": [\n        \"read_retrosynthesis_task\",\n        \"inspect_target_stereochemistry\",\n        \"search_route_literature\",\n        \"validate_route_hypotheses\",\n        \"verify_retrosynthesis_result\"\n      ],\n      \"skills\": []\n    }\n  ],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 10,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"linux-amd64\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/achiral-input.json\",\n      \"expected\": \"tests/achiral-expected.json\",\n      \"description\": \"achiral observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/stereo-input.json\",\n      \"expected\": \"tests/stereo-expected.json\",\n      \"description\": \"stereo observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/missing-target-input.json\",\n      \"expected\": \"tests/missing-target-expected.json\",\n      \"description\": \"missing-target observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    }\n  ],\n  \"unresolved\": []\n}\n",
+      "host_adaptations": {
+        "LICENSE": {
+          "upstream_sha256": null,
+          "adapted_sha256": "ae64ff05d59e13a7ada42de254921e9b65153218cd0e4c284768cc4bd31c2e5c"
+        },
+        "manifest.yaml": {
+          "upstream_sha256": "08caeaf3606854baed62e3af313222c22613733944ad1e53a73d55cf26f361c7",
+          "adapted_sha256": "e08c97cefa2b3196fc1e4d14b7aadc18762a746ef14453b15ddd5eb2a32fae9a"
+        }
+      }
+    },
+    "transcriptomics": {
+      "repository": "https://github.com/boltzmannlabs/agent-scientist",
+      "commit": "e085b8845524fcb8f9353e8f06325bda1a0402e5",
+      "pull_request": 128,
+      "source_status": "open, unmerged; explicitly selected by maintainer for new-architecture migration",
+      "path": "subagent-catalog/transcriptomics",
+      "upstream_files": {
+        "LICENSE": "7f780a1f595af33e1333b73eb055a8dacd94586605d0aca0f0f7394da1eccdb3",
+        "README.md": "f6aff029500377d1e15526e857255675d62b6b82be16b3570213329a12ab69d8",
+        "instructions.md": "6497c0c5cc1ec8c4c5bd852bc6ae97a719000697fea5e7bf79b5e102c7bb9a1b",
+        "manifest.yaml": "4c23ffb2fd0b0136da877f4097497c01505a1f880da7ac1aae7c150581a2abb7",
+        "tests/expected.json": "52b2b37c1b16c3ad5224c7e321ae234cbb3f26a5c75b784015985964c12e313d",
+        "tests/sample.csv": "b9b8668d43105d51e06fb038f044401b515b6d30fabf48edcc41a594c82e3777",
+        "tests/second.csv": "387acc45d5f756a0b4ca7eb83d369ccace8f47f3b397967a7ba56a2fe7dc6bb1",
+        "tests/task-sample.md": "a6de6902a8437b576875061fe91df7a57643d4a89a186df93b37694c9656af56",
+        "tests/task-second.md": "c2f892059a27b00c812dd07946b3fc7bb2f1b2fbbba0b138007e25d06a9c3c49",
+        "tests/validation.json": "ec7dd34fd9a02e6e85f651076e259d5af95f65c4b65b225d52f53fa0d6c0aaef"
+      },
+      "upstream_manifest": "schema_version: 1\nid: transcriptomics\nname: transcriptomics\nversion: '1.0.0'\nauthors:\n  - 'Saneeya Kalangutkar'\nlicense: MIT\ndescription: Analyze supplied bulk, single-cell, and spatial transcriptomics data with explicit methods, validated outputs, and stated limitations.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: For the included inspection fixtures, write inspection.json with the task's required descriptive counts and report.md with methods, results, and limitations into the caller-supplied output directory. For other assignments, produce the exact task-requested files and a concise matching report.\nautomatic: true\ntools:\n  - execute_code\n  - read_file\n  - search_files\n  - terminal\n  - write_file\n  - patch\ndependencies:\n  - id: python_core\n    kind: program\n    version: '>=3.12'\n    version_args:\n      - --version\n    version_contains: 'Python 3.'\n    artifacts: []\nskills: []\nreferences: []\nlimits:\n  max_iterations: 30\n  timeout_seconds: 1800\nplatforms:\n  - linux-amd64\nfixtures:\n  - input: tests/task-sample.md\n    expected: tests/expected.json\n    description: Synthetic count-table inspection task; expected values are maintainer assertions and not part of the task input.\n  - input: tests/task-second.md\n    expected: tests/expected.json\n    description: Second synthetic count-table task with different values; expected values are maintainer assertions.\n",
+      "host_adaptations": {
+        "README.md": {
+          "upstream_sha256": "f6aff029500377d1e15526e857255675d62b6b82be16b3570213329a12ab69d8",
+          "adapted_sha256": "8c551df62c48881397fabe00ee9d925a94ac5a5d3186d0e77ee701380d3b1734"
+        },
+        "instructions.md": {
+          "upstream_sha256": "6497c0c5cc1ec8c4c5bd852bc6ae97a719000697fea5e7bf79b5e102c7bb9a1b",
+          "adapted_sha256": "40b51637fda36532ab17a09a9752d43d0194903819c0569958ef474bf9a57ef7"
+        }
+      }
+    }
+  },
+  "support_plugin": {
+    "repository": "https://github.com/krish-200212/retrosynthesis-specialists",
+    "commit": "d6da0f7f65e98cf46f77cca184b32ed0a70a4dde",
+    "adapter": "science/integrations/hermes/cli_layer/data/retrosynthesis-v0.7.patch",
+    "adapter_sha256": "41236c9651fbdd649898f301b919e8149f981e760de8f8d83fc06c159e54c0e6"
+  }
+}

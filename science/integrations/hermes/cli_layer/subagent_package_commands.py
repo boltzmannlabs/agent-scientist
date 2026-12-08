@@ -5,7 +5,7 @@ from science_layer.subagent_package_io import open_package
 
 USAGE = ('/subagent package install <path|catalog:id> [--profile main|name] [--name local-name]\n'
          '/subagent package update <local-name> [path|catalog:id]\n'
-         '/subagent package updates\n/subagent catalog [search text]')
+         '/subagent package resume <local-name>\n/subagent package updates\n/subagent catalog [search text]')
 
 
 def _destination(ui, name):
@@ -36,46 +36,113 @@ def _install(cli, ui, args, *, local_name=None):
     owner = _destination(ui, options.profile)
     from science_layer.subagent_package_install import install
     if options.source.startswith('catalog:'):
-        from science_layer.subagent_package_catalog import package
-        with package(options.source[8:]) as root:
-            return install(root, owner, cli, ui, name=options.name, source=options.source)
+        from science_layer.subagent_package_catalog import install as install_catalog
+        return install_catalog(options.source[8:], owner, cli, ui, name=options.name)
     with open_package(options.source) as root:
         return install(root, owner, cli, ui, name=options.name, source=str(Path(options.source).expanduser().absolute()))
 
 
 def browse(cli, ui, args):
     from science_layer.subagent_package_catalog import catalog
-    query = ' '.join(args).casefold()
-    rows = {key: row for key, row in catalog().items() if query in (key + ' ' + row['manifest']['description']).casefold()}
-    page = 0
+    from science_layer.subagent_package_graph import resolve_graph
+    from science_layer.subagent_package_view import entrypoints, title, overview
+    from science_layer.subagent_package_pending import inventory
+    from plugins.boltzmann.host import get_home
+    query, page, show_all = ' '.join(args).casefold(), 0, False
     while True:
-        labels = {f'{key} {row["manifest"]["version"]} — {row["manifest"]["description"][:90]}': key
-                  for key, row in list(rows.items())[page * 6:page * 6 + 6]}
-        actions = [*labels, 'Search', 'Done']
-        if (page + 1) * 6 < len(rows):
+        rows = catalog()
+        visible = rows if show_all else entrypoints(rows)
+        matches = {key: row for key, row in visible.items() if query in
+                   (title(row['manifest']) + ' ' + key + ' ' + row['manifest']['description']).casefold()}
+        labels = {}
+        for key, row in list(matches.items())[page * 6:page * 6 + 6]:
+            count = len(resolve_graph(rows, [key]))
+            label = f"{title(row['manifest'])} — " + (f'Team · {count} agents' if count > 1 else 'Single agent')
+            labels[label if label not in labels else label + ' (' + key + ')'] = key
+        pending = {'Complete setup: ' + data['name']: data['name'] for data in inventory(get_home())}
+        actions = [*pending, *labels, 'Search', 'Entry points only' if show_all else 'Show all packages', 'Done']
+        if (page + 1) * 6 < len(matches):
             actions.append('Next page')
         if page:
             actions.append('Previous page')
-        choice = ui.choose(f'Release catalog: {len(rows)} packages; page {page + 1}. Nothing is installed by viewing.', actions)
+        choice = ui.choose(f'Subagent catalog: {len(matches)} entries; page {page + 1}. Choose a specialist or team.', actions)
         if choice == 'Done':
             return
+        if choice in pending:
+            return resume(cli, ui, [pending[choice]])
         if choice == 'Search':
-            return browse(cli, ui, [ui.ask('Search package name or purpose:')])
-        if choice in labels:
-            return _install(cli, ui, ['catalog:' + labels[choice]])
-        page += 1 if choice == 'Next page' else -1
+            query, page = (ui.ask('Search package name or purpose:') or '').casefold(), 0
+        elif choice in {'Show all packages', 'Entry points only'}:
+            show_all, page = not show_all, 0
+        elif choice in labels:
+            key = labels[choice]
+            while True:
+                action = ui.choose(title(rows[key]['manifest']), ['View team' if rows[key]['manifest'].get('children') else 'View details', 'Install', 'Back', 'Cancel'])
+                if action == 'Install':
+                    return _install(cli, ui, ['catalog:' + key])
+                if action in {'Back', 'Cancel'}:
+                    break
+                ui.show(overview(rows, key))
+        else:
+            page += 1 if choice == 'Next page' else -1
+
+
+def resume(cli, ui, args):
+    if len(args) != 1:
+        raise ValueError(USAGE)
+    from plugins.boltzmann.host import get_home
+    from plugins.boltzmann.specialists.store import load
+    from science_layer.subagent_package_pending import read
+    from science_layer.subagent_package_install import install
+    owner = get_home()
+    progress = read(owner, args[0])
+    if progress:
+        root = Path(progress['sources']) / progress['root_id']
+        source = str(root)
+    else:
+        item = load(args[0])
+        from science_layer.subagent_package_view import team_roots
+        roots = team_roots(item)
+        if roots:
+            name = roots[0] if len(roots) == 1 else ui.choose('Complete setup for which owning team?', [*roots, 'Cancel'])
+            return resume(cli, ui, [name])
+        from science_layer.subagent_package_graph import installed_problem
+        if item.enabled and item.package_info.get('state') == 'ready' and not installed_problem(item):
+            ui.show('This team is already ready. Use /new to load saved changes.')
+            return item
+        from science_layer.subagent_package_view import installed_rows
+        from science_layer.subagent_package_pending import begin
+        root_id, rows = installed_rows(item, owner)
+        progress = begin(owner, item.name, root_id, rows, item.package_info.get('source', 'installed package'))
+        root = Path(progress['sources']) / root_id
+        source = str(root)
+    return install(root, owner, cli, ui, name=args[0], source=source)
+
+
+def view_installed(ui, item):
+    from science_layer.subagent_package_view import overview, installed_rows
+    root_id, rows = installed_rows(item)
+    ui.show(overview(rows, root_id))
 
 
 def dispatch(cli, ui, args):
     if not args:
-        action = ui.choose('Install or manage catalog specialists', ['Catalog', 'Install', 'Updates', 'Cancel']).lower()
-        args = [action, ui.ask('Package folder/ZIP path or catalog:id:')] if action == 'install' else [action]
+        action = ui.choose('Install or manage catalog specialists', ['Catalog', 'Install', 'Complete setup', 'Updates', 'Cancel']).lower()
+        if action == 'complete setup':
+            from science_layer.subagent_package_pending import inventory
+            from plugins.boltzmann.host import get_home
+            names = [data['name'] for data in inventory(get_home())]
+            if not names:
+                ui.show('No unfinished package setup in this profile.'); return
+            args = ['resume', ui.choose('Complete setup for which team?', [*names, 'Cancel'])]
+        else:
+            args = [action, ui.ask('Package folder/ZIP path or catalog:id:')] if action == 'install' else [action]
     action, rest = args[0].lower(), args[1:]
     from science_layer.subagent_package_catalog import updates
-    handlers = {'install': _install, 'catalog': browse, 'update': _update,
+    handlers = {'install': _install, 'catalog': browse, 'update': _update, 'resume': resume,
                 'updates': lambda c, u, a: updates(u) if not a else _usage()}
     if action in {'export', 'seal', 'validate'}:
-        raise ValueError('Contributor preparation is documented in subagent-catalog/README.md; '
+        raise ValueError('Contributor preparation is documented in science/subagent-catalog/README.md; '
                          'prepare the package files and test evidence, then open a PR to dev. '
                          'These preparation slash commands are not provided.\n' + USAGE)
     return handlers.get(action, lambda c, u, a: _usage())(cli, ui, rest)

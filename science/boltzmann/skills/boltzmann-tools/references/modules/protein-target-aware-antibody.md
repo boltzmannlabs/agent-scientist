@@ -633,3 +633,373 @@ For mode-dependent fields, include the fields required by the selected schema br
 Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## AbFlow
+
+AbFlow generates antibody CDR amino acid sequences and matching structures within a supplied antibody-antigen complex. Use an IMGT-numbered complex PDB with explicit heavy, light and antigen chain identifiers. The selected released model controls paratope-centric design, multi-CDR design or structure prediction. Outputs include generated complexes, references and a design-region summary.
+
+Exact job name: `abflow_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded storage key of an IMGT-numbered antibody-antigen complex PDB. It must contain the heavy, light and antigen chains named below and a usable antibody-antigen interface. |
+| `heavy_chain` | string | yes | value | One ASCII letter or digit naming an existing heavy chain; must differ from light_chain and every antigen_chains entry. |
+| `light_chain` | string | yes | value | One ASCII letter or digit naming an existing light chain; must differ from heavy_chain and every antigen_chains entry. |
+| `antigen_chains` | array | yes | value | Nonempty list of distinct one-character ASCII letter/digit chain IDs present in the PDB. IDs must differ from both antibody chains. |
+| `surf_file` | string | no / mode-dependent | file | Optional uploaded storage key of a trusted AbFlow-compatible surface pickle (dictionary key 0000; nonempty residue-indexed arrays shaped [points,3] with finite coordinates). Omit to let the wrapper compute the epitope surface using MSMS. The connector does not deserialize local pickle uploads; use only an authorized existing platform reference if this field is needed. |
+| `model` | string | no / mode-dependent | value | Released model/checkpoint selection. |
+| `num_samples` | integer | no / mode-dependent | value | Independently generated samples requested. |
+| `batch_size` | integer | no / mode-dependent | value | Maximum prepared examples processed in one native inference batch. |
+| `num_workers` | integer | no / mode-dependent | value | Native data-loader worker processes; zero loads in the main process. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded storage key of an IMGT-numbered antibody-antigen complex PDB. It must contain the heavy, light and antigen chains named below and a usable antibody-antigen interface.",
+      "x-input-kind": "file"
+    },
+    "heavy_chain": {
+      "type": "string",
+      "description": "One ASCII letter or digit naming an existing heavy chain; must differ from light_chain and every antigen_chains entry.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$"
+    },
+    "light_chain": {
+      "type": "string",
+      "description": "One ASCII letter or digit naming an existing light chain; must differ from heavy_chain and every antigen_chains entry.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$"
+    },
+    "antigen_chains": {
+      "type": "array",
+      "description": "Nonempty list of distinct one-character ASCII letter/digit chain IDs present in the PDB. IDs must differ from both antibody chains.",
+      "x-input-kind": "value",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9]$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "surf_file": {
+      "type": "string",
+      "description": "Optional uploaded storage key of a trusted AbFlow-compatible surface pickle (dictionary key 0000; nonempty residue-indexed arrays shaped [points,3] with finite coordinates). Omit to let the wrapper compute the epitope surface using MSMS. The connector does not deserialize local pickle uploads; use only an authorized existing platform reference if this field is needed.",
+      "x-input-kind": "file"
+    },
+    "model": {
+      "type": "string",
+      "description": "Released model/checkpoint selection.",
+      "x-input-kind": "value",
+      "enum": [
+        "paratope_centric_design",
+        "multi_cdr_design",
+        "structure_prediction"
+      ],
+      "default": "paratope_centric_design"
+    },
+    "num_samples": {
+      "type": "integer",
+      "description": "Independently generated samples requested.",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Maximum prepared examples processed in one native inference batch.",
+      "x-input-kind": "value",
+      "default": 32,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "num_workers": {
+      "type": "integer",
+      "description": "Native data-loader worker processes; zero loads in the main process.",
+      "x-input-kind": "value",
+      "default": 4,
+      "minimum": 0,
+      "maximum": 16
+    }
+  },
+  "required": [
+    "input_path",
+    "heavy_chain",
+    "light_chain",
+    "antigen_chains"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "abflow_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>",
+    "heavy_chain": "<user value; see heavy_chain schema>",
+    "light_chain": "<user value; see light_chain schema>",
+    "antigen_chains": "<user value; see antigen_chains schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "IMGT-numbered antibody-antigen PDB with explicit heavy, light and antigen chains."
+  },
+  "surf_file": {
+    "formats": [
+      "pkl"
+    ],
+    "notes": "Optional trusted AbFlow surface pickle. Local pickle uploads are rejected by the connector safe-file policy; omit to let the wrapper compute the surface, or use only a trusted existing platform storage reference."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_samples": {
+      "minimum": 1,
+      "maximum": 100
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "num_workers": {
+      "minimum": 0,
+      "maximum": 16
+    }
+  }
+}
+```
+
+### Execution notices
+
+- The chain identifiers must be pairwise distinct and present in the uploaded PDB.
+- The optional surf_file is a trusted serialized pickle; omit it by default so the wrapper computes the surface.
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## DiffAb
+
+DiffAb uses diffusion models to generate or refine antibody CDR sequences and structures within an antibody-antigen complex. Choose a released configuration for single or multiple CDR design, optimization, fixed-backbone design, or structure prediction. The complex supplies framework and antigen context; outputs include generated PDBs, references and selected-CDR metadata.
+
+Exact job name: `diffab_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded antibody-antigen complex PDB. By default DiffAb detects and Chothia-renumbers antibody chains; with no_renumber=true, provide a correctly Chothia-numbered input. |
+| `heavy` | string | no / mode-dependent | value | Optional explicit heavy-chain ID: one ASCII letter or digit present in the PDB. |
+| `light` | string | no / mode-dependent | value | Optional explicit light-chain ID: one ASCII letter or digit present in the PDB; must differ from heavy when both are supplied. |
+| `config` | string | no / mode-dependent | value | Released sampling configuration/checkpoint. |
+| `num_samples` | integer | no / mode-dependent | value | Generated samples for each selected native design variant. |
+| `batch_size` | integer | no / mode-dependent | value | Maximum samples evaluated together per native inference batch. |
+| `seed` | integer | no / mode-dependent | value | Optional random seed overriding the selected YAML seed. |
+| `no_renumber` | boolean | no / mode-dependent | value | Skip native ANARCI/Chothia renumbering; input must already be correctly numbered. |
+| `cdrs` | array | no / mode-dependent | value | Optional distinct CDR regions; omitted uses the selected configuration YAML list. |
+| `optimize_steps` | array | no / mode-dependent | value | Optional distinct native optimization steps for abopt_singlecdr; each value is 1–100. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "description": "Uploaded antibody-antigen complex PDB. By default DiffAb detects and Chothia-renumbers antibody chains; with no_renumber=true, provide a correctly Chothia-numbered input.",
+      "x-input-kind": "file"
+    },
+    "heavy": {
+      "type": "string",
+      "description": "Optional explicit heavy-chain ID: one ASCII letter or digit present in the PDB.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$"
+    },
+    "light": {
+      "type": "string",
+      "description": "Optional explicit light-chain ID: one ASCII letter or digit present in the PDB; must differ from heavy when both are supplied.",
+      "x-input-kind": "value",
+      "pattern": "^[A-Za-z0-9]$"
+    },
+    "config": {
+      "type": "string",
+      "description": "Released sampling configuration/checkpoint.",
+      "x-input-kind": "value",
+      "enum": [
+        "codesign_single",
+        "codesign_multicdrs",
+        "abopt_singlecdr",
+        "fixbb",
+        "strpred"
+      ],
+      "default": "codesign_single"
+    },
+    "num_samples": {
+      "type": "integer",
+      "description": "Generated samples for each selected native design variant.",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "batch_size": {
+      "type": "integer",
+      "description": "Maximum samples evaluated together per native inference batch.",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "type": "integer",
+      "description": "Optional random seed overriding the selected YAML seed.",
+      "x-input-kind": "value",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "no_renumber": {
+      "type": "boolean",
+      "description": "Skip native ANARCI/Chothia renumbering; input must already be correctly numbered.",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "cdrs": {
+      "type": "array",
+      "description": "Optional distinct CDR regions; omitted uses the selected configuration YAML list.",
+      "x-input-kind": "value",
+      "items": {
+        "type": "string",
+        "enum": [
+          "H_CDR1",
+          "H_CDR2",
+          "H_CDR3",
+          "L_CDR1",
+          "L_CDR2",
+          "L_CDR3"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true
+    },
+    "optimize_steps": {
+      "type": "array",
+      "description": "Optional distinct native optimization steps for abopt_singlecdr; each value is 1–100.",
+      "x-input-kind": "value",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "diffab_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Antibody-antigen complex PDB; if no_renumber=true, it must already be correctly Chothia-numbered."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_samples": {
+      "minimum": 1,
+      "maximum": 500
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  }
+}
+```
+
+### Execution notices
+
+- When no_renumber=true, supply at least one explicit antibody chain (heavy or light); if both are supplied they must differ. optimize_steps is intended for abopt_singlecdr.
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.

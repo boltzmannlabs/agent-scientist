@@ -1,5 +1,7 @@
 # ToolUniverse Literature Search Reference
 
+SCI’s reviewed ToolUniverse connection exposes individual lookup operations. Use their live schemas. Examples that mention ToolUniverse search and dispatch apply to legacy profile configurations.
+
 ## Backend selection
 
 | Need | Preferred capability | Why |

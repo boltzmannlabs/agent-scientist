@@ -1,7 +1,7 @@
-schema_version: 1
+schema_version: 2
 id: table-reviewer
 name: table-reviewer
-version: 1.0.0
+version: "1.0.0"
 authors:
   - Boltzmann Labs
 license: MIT
@@ -20,7 +20,7 @@ dependencies: []
 references: []
 limits:
   max_iterations: 20
-  timeout_seconds: 300
+  timeout_seconds: 0
 platforms:
   - any
 fixtures:

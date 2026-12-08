@@ -73,6 +73,15 @@ def _request(home, base_url, kwargs):
     return kwargs, streaming
 
 
+def _forget_refused_key(home, kwargs, error):
+    """The gateway refusing a key is newer evidence than its trusted verification check."""
+    if getattr(error, "status_code", None) in {401, 403}:
+        from .auth import forget_verified
+
+        with owner_scope(home):
+            forget_verified(kwargs["extra_headers"]["Authorization"].removeprefix("Bearer "))
+
+
 def _chunks(response):
     from agent.acp_openai_bridge import completion_to_stream_chunks
 
@@ -120,7 +129,11 @@ class BoltzmannClient:
 
     def _create(self, **kwargs):
         kwargs, stream = _request(self._home, self._sdk.base_url, kwargs)
-        response = self._sdk.chat.completions.create(**kwargs)
+        try:
+            response = self._sdk.chat.completions.create(**kwargs)
+        except Exception as error:
+            _forget_refused_key(self._home, kwargs, error)
+            raise
         _remove_echoed_usage(response)
         remember_response(
             self._home,
@@ -186,7 +199,11 @@ class AsyncBoltzmannClient:
         kwargs, stream = await asyncio.to_thread(
             _request, self._home, self._sdk.base_url, kwargs
         )
-        response = await self._sdk.chat.completions.create(**kwargs)
+        try:
+            response = await self._sdk.chat.completions.create(**kwargs)
+        except Exception as error:
+            _forget_refused_key(self._home, kwargs, error)
+            raise
         _remove_echoed_usage(response)
         remember_response(
             self._home,

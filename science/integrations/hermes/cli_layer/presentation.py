@@ -70,13 +70,14 @@ class PresentationMixin(ActivityLayoutMixin, ResponsePresentationMixin, UsagePre
         replay(self)
 
     def _exit_resume_commands(self, title):
-        from plugins.boltzmann.host import state_root
+        from plugins.boltzmann.host import managed_command, state_root
 
         root = state_root()
-        if root.name != '.agentsci':
+        cmd = managed_command(root)
+        if cmd is None:
             return None
         home = get_home()
-        prefix = ['agsci']
+        prefix = [cmd]
         if home.parent == root / 'profiles':
             profile = 'profile:main' if home.name == 'main' else home.name
             prefix.extend(('-p', profile))

@@ -1,0 +1,151 @@
+"""Update a managed Agent Scientist installation from its source repository.
+
+`sci update` pulls the latest source into ~/.sci/cache/source and re-runs the
+installer from that pulled source: a new release is built beside the running
+one and selected atomically; conversations, profiles and logins are kept and
+the running process switches on its next launch.
+"""
+from pathlib import Path
+import argparse
+import json
+import subprocess
+import sys
+
+HOME = Path.home() / '.sci'
+SOURCE = HOME / 'cache' / 'source'
+RECORD = HOME / 'update-source.json'
+DEFAULT_URL = 'https://github.com/boltzmannlabs/sci_test.git'
+DEFAULT_BRANCH = 'main'
+
+
+def record():
+    try:
+        data = json.loads(RECORD.read_text(encoding='utf-8'))
+        if isinstance(data, dict) and data.get('url'):
+            return data
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def save_record(url, branch):
+    RECORD.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    RECORD.write_text(json.dumps({'url': url, 'branch': branch}, indent=2) + '\n', encoding='utf-8')
+    try:
+        RECORD.chmod(0o600)
+    except OSError:
+        pass
+
+
+def git(source, *args, check=True):
+    done = subprocess.run(['git', '-C', str(source), *args], text=True,
+                          capture_output=True)
+    if check and done.returncode:
+        detail = (done.stderr or done.stdout).strip()
+        raise RuntimeError(detail.splitlines()[-1] if detail else f'git {args[0]} failed')
+    return done
+
+
+def head(source):
+    return git(source, 'rev-parse', '--short', 'HEAD').stdout.strip()
+
+
+def ensure_source(url, branch):
+    """Clone once, then fast-forward. The cache clone is ours: a diverged or
+    changed remote is re-fetched and reset rather than merged."""
+    fresh = False
+    if (SOURCE / '.git').is_dir():
+        current = git(SOURCE, 'remote', 'get-url', 'origin').stdout.strip()
+        if current.rstrip('/') != url.rstrip('/'):
+            git(SOURCE, 'remote', 'set-url', 'origin', url)
+    else:
+        SOURCE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        print(f'Cloning {url} ...', flush=True)
+        subprocess.run(['git', 'clone', '--depth', '1', '--branch', branch,
+                        '--single-branch', url, str(SOURCE)], check=True)
+        fresh = True
+    if not fresh:
+        done = git(SOURCE, 'pull', '--ff-only', origin_branch(url), branch, check=False)
+        if done.returncode:
+            print('Fast-forward not possible; resetting the update cache to origin.', flush=True)
+            git(SOURCE, 'fetch', '--depth', '1', 'origin', branch)
+            git(SOURCE, 'reset', '--hard', f'FETCH_HEAD')
+    return head(SOURCE)
+
+
+def origin_branch(url):
+    return DEFAULT_BRANCH
+
+
+def install(non_interactive):
+    installer = SOURCE / 'distribution' / 'scripts' / 'install_sci.py'
+    if not installer.is_file():
+        raise RuntimeError('the pulled source has no installer; repository layout changed')
+    print('Building and installing the new release (existing data is kept) ...', flush=True)
+    argv = [sys.executable, str(installer), '--non-interactive']
+    if not non_interactive:
+        argv = [sys.executable, str(installer), '--non-interactive']
+    done = subprocess.run(argv)
+    return done.returncode
+
+
+def status():
+    recorded = record()
+    if not recorded:
+        print('No source repository recorded yet. Run `sci update` once and it will ask for the repository URL.')
+        return 0
+    print(f'Source: {recorded["url"]} (branch {recorded.get("branch", DEFAULT_BRANCH)})')
+    if (SOURCE / '.git').is_dir():
+        print(f'Update cache: {SOURCE} at {head(SOURCE)}')
+    else:
+        print('Update cache: not fetched yet.')
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--url', default=None, help='Source repository (recorded after the first run).')
+    parser.add_argument('--branch', default=None)
+    parser.add_argument('--status', action='store_true', help='Show the recorded source and cache state.')
+    parser.add_argument('--pull-only', action='store_true', help='Fetch the source without installing.')
+    parser.add_argument('--yes', action='store_true', help='Never prompt (non-interactive).')
+    args = parser.parse_args(argv)
+
+    if not (HOME / 'install-stamp-home').exists() and not (HOME / '.sci-install').exists() \
+            and not (HOME / 'runtime' / 'current.json').exists():
+        print(f'{HOME} is not a managed Agent Scientist installation; nothing to update.')
+        return 1
+    if (HOME / 'runtime' / 'checkout.json').exists():
+        print('This installation runs a development checkout (runtime/checkout.json): '
+              'update it with git pull in the checkout; sci update does not apply.')
+        return 1
+    if args.status:
+        return status()
+
+    recorded = record()
+    url = args.url or (recorded or {}).get('url') or DEFAULT_URL
+    branch = args.branch or (recorded or {}).get('branch') or DEFAULT_BRANCH
+    if not args.url and not recorded:
+        if not args.yes and sys.stdin.isatty():
+            answer = input(f'Source repository [{url}]: ').strip()
+            url = answer or url
+        save_record(url, branch)
+    elif args.url:
+        save_record(url, branch)
+
+    print(f'Updating from {url} (branch {branch}) ...', flush=True)
+    commit = ensure_source(url, branch)
+    print(f'Source at {commit}.', flush=True)
+    if args.pull_only:
+        print('Source fetched. Run `sci update` again without --pull-only to install it.')
+        return 0
+    code = install(non_interactive=args.yes)
+    if code:
+        print('The update did not complete; the previous release is still selected.', flush=True)
+        return code
+    print('\nUpdate installed. Restart Agent Scientist (or reopen the dashboard) to switch to it.', flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

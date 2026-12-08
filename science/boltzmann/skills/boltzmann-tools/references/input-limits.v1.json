@@ -2,35 +2,10 @@
   "schema": "boltzmann-input-limits.v1",
   "policy": "Only source-backed hard limits are encoded. Defaults and recommendations are not hard limits.",
   "tools": {
-    "Motiff_Scaffolding": {
-      "fields": {
-        "samples_per_target": {
-          "minimum": 1
-        }
-      }
-    },
-    "Uncondtional_Sampling": {
-      "fields": {
-        "samples_per_length": {
-          "minimum": 1
-        }
-      }
-    },
     "Ligand_MPNN": {
       "fields": {
         "num_sequences": {
           "minimum": 1
-        }
-      }
-    },
-    "Random_Controlled_Mutagenesis": {
-      "fields": {
-        "n_samples": {
-          "minimum": 1
-        },
-        "mutaions_per_epoch": {
-          "minimum": 1,
-          "maximum": 109
         }
       }
     },
@@ -44,10 +19,17 @@
     "ligand_pharmacophore": {
       "source": "contract_sources/legacy-v1/boltchem_tools.md: Tool 9 Input Contract",
       "fields": {
-        "percentage": {"minimum": 0, "maximum": 1}
+        "percentage": {
+          "minimum": 0,
+          "maximum": 1
+        }
       },
       "relations": [
-        {"left": "min_features", "operator": "<=", "right": "max_features"}
+        {
+          "left": "min_features",
+          "operator": "<=",
+          "right": "max_features"
+        }
       ],
       "notes": "Observed feature counts, conformer settings and suggested sample sizes are not established service limits; no maximum or minimum batch size is invented."
     },
@@ -92,14 +74,6 @@
         "no_of_samples": {
           "minimum": 10,
           "maximum": 100
-        }
-      }
-    },
-    "Sequence_based_peptide_generation": {
-      "fields": {
-        "seq_length": {
-          "minimum": 11,
-          "maximum": 50
         }
       }
     },
@@ -461,6 +435,148 @@
           "right": "max_length"
         }
       ]
+    },
+    "anarci_agent": {
+      "fields": {
+        "ncpu": {
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "mol1_agent": {
+      "fields": {
+        "cycle": {
+          "minimum": 1
+        },
+        "step": {
+          "minimum": 1
+        },
+        "sample": {
+          "minimum": 1
+        }
+      }
+    },
+    "opendde_agent": {
+      "fields": {
+        "cycle": {
+          "minimum": 1
+        },
+        "step": {
+          "minimum": 1
+        },
+        "sample": {
+          "minimum": 1
+        },
+        "attention_chunk_size": {
+          "minimum": 1
+        }
+      }
+    },
+    "pathfold_agent": {
+      "fields": {
+        "batch_size": {
+          "minimum": 1
+        },
+        "num_batches": {
+          "minimum": 1
+        },
+        "noise_scale": {
+          "minimum": 0
+        },
+        "stop_similarity": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max_steps": {
+          "minimum": 1
+        },
+        "max_progress_per_step": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "prev_contact_threshold": {
+          "minimum": 0
+        },
+        "selection_contact_threshold": {
+          "minimum": 0
+        }
+      }
+    },
+    "protenix_v1_agent": {
+      "fields": {
+        "cycle": {
+          "minimum": 1
+        },
+        "step": {
+          "minimum": 1
+        },
+        "sample": {
+          "minimum": 1
+        }
+      }
+    },
+    "abflow_agent": {
+      "fields": {
+        "num_samples": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "num_workers": {
+          "minimum": 0,
+          "maximum": 16
+        }
+      }
+    },
+    "diffab_agent": {
+      "fields": {
+        "num_samples": {
+          "minimum": 1,
+          "maximum": 500
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "bindcraft2_agent": {
+      "fields": {
+        "number_of_final_designs": {
+          "minimum": 1
+        },
+        "max_trajectories": {
+          "minimum": 1
+        },
+        "campaign_seed": {
+          "minimum": 0
+        },
+        "binder_lengths": {
+          "min_items": 1
+        }
+      }
+    },
+    "rfd4_proteina_agent": {
+      "fields": {
+        "num_replicates": {
+          "minimum": 1
+        },
+        "batch_size": {
+          "minimum": 1
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
     }
   }
 }

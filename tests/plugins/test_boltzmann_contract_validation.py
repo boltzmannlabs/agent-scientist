@@ -76,6 +76,105 @@ def test_netsolp_submission_blocks_fasta_references_even_with_partial_approval(m
             assert len(sent) == before
 
 
+def test_retired_product_jobs_are_absent_and_cannot_upload_or_submit(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import Mock
+
+    from plugins.boltzmann import preflight, tools
+    from plugins.boltzmann.contracts import ContractStore
+
+    retired = {
+        "Antibody_Backbone_to_Sequence_Generation", "Antibody_Numbering",
+        "Backbone_Generation", "Insilico_Directed_Evolution", "kcatnet",
+        "Motiff_Scaffolding", "Random_Controlled_Mutagenesis",
+        "Sequence_based_peptide_generation", "Uncondtional_Sampling",
+    }
+    store = ContractStore()
+    assert retired.isdisjoint(store.tools)
+    assert retired.isdisjoint(store.files)
+    assert retired.isdisjoint(store.limits)
+    assert all(entry.get("job_name") not in retired for entry in store.catalog["unavailable_entries"])
+    for retained in ("Boltz2", "Evobind", "Structure_based_peptide_generation", "CDR_Generator"):
+        assert store.tool(retained)["job_name"] == retained
+    assert store.tool("Random_Antibody_Generation")["job_name"] == "Random_Antibody_Generation"
+    assert store.diagnostic_collection("Random_Antibody_Generation") == "AB_GEN"
+
+    upload, submit = Mock(), Mock()
+    monkeypatch.setattr(tools, "require_authorized", lambda: None)
+    monkeypatch.setattr(tools, "submit_request", submit)
+    for job in sorted(retired):
+        rejected_upload = preflight.validated_upload(
+            str(tmp_path / "input.csv"), job, "input_path", {}, True, upload,
+        )
+        assert rejected_upload["status"] == "not_started"
+        result = json.loads(tools.handle_boltzmann_submit(
+            job_name=job, experiment_data={"fixture": True}, allow_partial_validation=True,
+        ))
+        assert result["removed_tool"] and result["submitted"] is False
+    upload.assert_not_called()
+    submit.assert_not_called()
+
+
+def test_imported_numbering_and_structure_jobs_are_present_in_the_catalog():
+    from plugins.boltzmann.catalog import catalog_rows
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    jobs = {
+        "mol1_agent": "Mol-1",
+        "opendde_agent": "OpenDDE",
+        "pathfold_agent": "PathFold",
+        "protenix_v1_agent": "Protenix v1",
+        "anarci_agent": "ANARCI",
+    }
+    cards = catalog_rows(store.root / "tool-contracts.v1.json")
+    active = {row["name"] for row in cards if row["status"] == "active"}
+    for job, name in jobs.items():
+        contract = store.tool(job)
+        assert contract["submission"]["wire_job_name"] == job
+        assert contract["display_name"] == name and name in active
+        assert store.file_fields(job) and job in store.limits
+
+
+def test_submission_checks_every_uploaded_reference_in_a_file_array(monkeypatch):
+    from plugins.boltzmann import preflight
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    job = "pathfold_agent"
+    payload = {
+        "af2_embedding": "fixtures/embedding.npz",
+        "folded_pdb": "fixtures/reference.pdb",
+        "initial_structures": ["fixtures/frame-a.pdb", "fixtures/frame-b.pdb", "fixtures/frame-c.pdb"],
+    }
+    receipts = {}
+    for field, value in payload.items():
+        for reference in value if isinstance(value, list) else [value]:
+            receipts[preflight._receipt_key(job, field, reference)] = (
+                {"authorization": "fixture-auth", "contract": preflight._contract_digest(store, job, field),
+                 "context": {}, "validation": {"warnings": []}},
+                reference,
+            )
+    monkeypatch.setattr(preflight, "current_key", lambda: "fixture-key")
+    monkeypatch.setattr(preflight, "fingerprint", lambda key: "fixture-auth")
+    monkeypatch.setattr(preflight.ReceiptStore, "find", lambda self, key: receipts.get(key, (None, None)))
+
+    report = preflight.preflight_submission(job, payload)
+    assert not report.errors and not report.warnings
+    assert report.upload_receipt_ids == [
+        payload["af2_embedding"], payload["folded_pdb"], *payload["initial_structures"],
+    ]
+    missing_frame = {**payload, "initial_structures": payload["initial_structures"][:2]}
+    assert preflight.preflight_submission(job, missing_frame).errors
+
+    result = preflight.preflight_submission(job, {
+        **payload, "initial_structures": ["fixtures/frame-a.pdb", "/local/frame-b.pdb", "unknown/frame.pdb"],
+    })
+    assert any("initial_structures[1]" in error for error in result.errors)
+    assert any("initial_structures[2]" in warning for warning in result.warnings)
+    assert preflight.decision(result, True)["status"] == "not_started"
+
+
 def test_diagnostic_collection_resolution_requires_exact_documented_mapping():
     import csv
 
@@ -84,7 +183,7 @@ def test_diagnostic_collection_resolution_requires_exact_documented_mapping():
     from plugins.boltzmann.contracts import ContractStore
 
     store = ContractStore()
-    assert store.diagnostic_collection("Random_Antibody_Generation") == "AB_GEN"
+    assert store.diagnostic_collection("Butina_Clustering") == "butinaclustering"
     evidence = store.root.parents[2] / "contract_sources/diagnostic-collections.csv"
     with evidence.open() as source:
         for row in csv.DictReader(source):
@@ -319,6 +418,8 @@ def test_current_small_molecule_ui_wire_contracts_reject_stale_payloads():
 
 
 def test_unreconciled_entries_are_visible_without_granting_execution():
+    import pytest
+
     from plugins.boltzmann.contracts import ContractStore
     from plugins.boltzmann.catalog import catalog_rows
 
@@ -326,7 +427,9 @@ def test_unreconciled_entries_are_visible_without_granting_execution():
     pending = store.catalog["unavailable_entries"]
     rows = catalog_rows(store.root / "tool-contracts.v1.json")
     for entry in pending:
-        assert any(row["name"] == entry["display_name"] and row["status"] != "active" for row in rows)
+        assert entry["status"] != "active"
+        assert [row["status"] for row in rows if row["name"] == entry["display_name"]] == [entry["status"]]
         assert entry["availability_reason"]
         if entry.get("job_name"):
-            assert store.validate_payload(entry["job_name"], {}).errors
+            with pytest.raises(ValueError, match="Unknown Boltzmann job name|explicitly unavailable"):
+                store.tool(entry["job_name"])

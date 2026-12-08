@@ -1,0 +1,55 @@
+--- a/plugins/model-providers/nvidia/__init__.py
++++ b/plugins/model-providers/nvidia/__init__.py
+@@ -2,8 +2,12 @@
+ 
+ from typing import Any
+ 
++from agent.reasoning_effort import KIMI_K3_EFFORTS, clamp_effort, requested_effort
+ from providers import register_provider
+ from providers.base import ProviderProfile
++
++
++_KIMI_K31_PRO = "moonshotai/kimi-k3.1-pro"
+ 
+ 
+ class NvidiaProviderProfile(ProviderProfile):
+@@ -23,11 +27,38 @@
+             for msg in messages
+         ]
+ 
++    @staticmethod
++    def supported_reasoning_efforts(model: str | None) -> tuple[str, ...] | None:
++        return KIMI_K3_EFFORTS if model == _KIMI_K31_PRO else None
++
++    def default_reasoning_config(self, model: str | None = None) -> dict | None:
++        if model == _KIMI_K31_PRO:
++            return {"enabled": True, "effort": "low"}
++        return None
++
++    def build_api_kwargs_extras(
++        self, *, reasoning_config: dict | None = None, model: str | None = None, **context: Any
++    ) -> tuple[dict[str, Any], dict[str, Any]]:
++        supported = self.supported_reasoning_efforts(model)
++        if supported is None:
++            return {}, {}
++        effort = clamp_effort(requested_effort(reasoning_config), supported)
++        return {}, {"seed": 0, **({"reasoning_effort": effort} if effort in supported else {})}
++
+ 
+ nvidia = NvidiaProviderProfile(
+     name="nvidia", aliases=("nvidia-nim", "nim", "build-nvidia", "nemotron"), env_vars=("NVIDIA_API_KEY",), display_name="NVIDIA NIM",
+     description="NVIDIA NIM — accelerated inference", signup_url="https://build.nvidia.com/",
+-    fallback_models=("nvidia/llama-3.1-nemotron-70b-instruct", "nvidia/llama-3.3-70b-instruct"),
++    fallback_models=("nvidia/llama-3.1-nemotron-70b-instruct", "nvidia/llama-3.3-70b-instruct", _KIMI_K31_PRO),
++    setup_reasoning_efforts=NvidiaProviderProfile.supported_reasoning_efforts,
++    model_capabilities={
++        _KIMI_K31_PRO: {
++            "context_window": 1_048_576,
++            "supports_vision": True,
++            "supports_tools": True,
++            "supports_reasoning": True,
++        },
++    },
+     base_url="https://integrate.api.nvidia.com/v1", default_max_tokens=16384,
+ )
+ 

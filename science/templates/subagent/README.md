@@ -1,17 +1,17 @@
-# Specialist contribution template
+# Specialist contribution starter
 
-Copy this folder to `subagent-catalog/<your-package-id>` in a separate contribution
-checkout based on `origin/dev`. The included table-reviewer is an editable example,
-not a claim that your new specialist is tested. Rename its identity and skill as needed.
+Copy this directory to `science/subagent-catalog/<your-package-id>` on a contribution
+branch based on dev. Replace identity, purpose, instructions, output, capabilities,
+fixtures and license/provenance. Include complete supporting skill resources.
 
-Follow `subagent-catalog/README.md` and the complete package guide. Replace purpose,
-instructions, output contract, tool/skill/dependency declarations and fixtures. Keep
-all required supporting files. Add license/provenance, permissions, data transfers,
-service charges, platform/backend requirements and known limitations here.
+Use [the contribution guide](../../subagent-catalog/README.md) and
+[package specification](../../../docs/SUBAGENT_PACKAGES.md). For a coordinator use
+[the hierarchy example](../subagent-hierarchy.md).
 
-After real local testing fill `tests/validation.json` local evidence and open a PR
-**to dev**. Leave integrated status pending until the merged dev revision is tested.
-Do not include generated catalog snapshots/checksums or local SCI state. Do not copy
-API keys, authorization receipts, conversations, private datasets or installed software.
+Test the installed package in a fresh profile, inspect actual outputs, and fill the
+local checks in `tests/validation.json`. The starter is not evidence that your package
+works. After merge to dev, test that build and inform maintainers in the existing PR;
+no evidence-only follow-up PR or integrated JSON receipt is required.
 
-For a lead with child packages, follow the [hierarchy example](../subagent-hierarchy.md).
+Never include keys, authorization receipts, chats, private profile data or installed
+environments. Release snapshots and integrity locks are maintainer work.

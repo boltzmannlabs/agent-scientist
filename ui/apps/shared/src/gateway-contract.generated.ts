@@ -3532,6 +3532,8 @@ export interface SessionOwnershipResult {
   lease_id: string
   movable: boolean
   session_id: string
+  /** Surface holding the chat: 'cli' (terminal), 'desktop' or 'web'. Absent when unknown. */
+  owner_surface?: string
   transfer_kind?: SessionTransferKind
   control_token?: string
   supports_wait?: boolean

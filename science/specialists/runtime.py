@@ -94,7 +94,7 @@ def child_started(parent_session_id='',child_session_id='',child_goal='',child_s
             return
         row={'run_id':child_subagent_id,'specialist':plan['item'].name,'session_id':child_session_id,
             'parent_session_id':parent_session_id,'revision':plan['item'].revision,'status':'running',
-            'started_at':time.time(),'_policy':plan['policy']}
+            'started_at':time.time(),'goal':child_goal,'_policy':plan['policy']}
         if plan['policy'].assignment:row['assignment_id']=plan['policy'].assignment.id
         _children[(home_key(),child_session_id)]=row
         plan['row']=row
@@ -155,9 +155,12 @@ def guard(tool_name,args=None,session_id='',**kwargs):
     return {'action':'block','message':reason} if reason else None
 
 
-def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,parent_agent=None,**kwargs):
+def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,output_schema=None,parent_agent=None,**kwargs):
     if parent_agent is None:return json.dumps({'error':'A live parent conversation is required.'})
     from ..host import read_config
+    from tools.delegation_output_schema import coerce_output_schema
+    output_schema, schema_error = coerce_output_schema(output_schema)
+    if schema_error:raise ValueError('Invalid specialist output_schema: '+schema_error)
     if delivery not in {None,'final','intermediate'}:raise ValueError('delivery must be final or intermediate.')
     from .snapshots import capture
     from .extensions import extension_home,fingerprint,private_definitions
@@ -254,6 +257,7 @@ def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,parent_ag
     from .skills import instructions
     context='Unavailable selected tools: '+', '.join(sorted(policy.unavailable_tools))+'. Report a blocker only if this assignment needs them. Do not substitute another provider.\nPurpose: '+item.purpose+'\nInstructions: '+item.instructions+'\nExpected output: '+item.output+'\n'+reference_context(item)+'\n'+instructions(item)
     if policy.assignment:context+='\n\n'+policy.assignment.context()
+    context+='\nWhen execute_code writes outputs, print one JSON object with files_modified as exact absolute output paths alongside findings. Verified outputs can be handed to dependent workers without rerunning completed code.'
     if artifact_paths:
         context+='\n\nVerified dependent artifacts (read only these exact unchanged files):\n'+'\n'.join(artifact_paths)
     try:
@@ -262,7 +266,7 @@ def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,parent_ag
         from .execution import factory
         with child_factory(factory(policy,snapshot,item.max_iterations)):
             response=delegate_task(goal=f'[SCI specialist {token}] {task}',context=context,
-                max_iterations=item.max_iterations,background=False,parent_agent=CapabilityParent(parent_agent,policy.tools,policy.private_toolsets,
+                max_iterations=item.max_iterations,background=False,output_schema=output_schema,parent_agent=CapabilityParent(parent_agent,policy.tools,policy.private_toolsets,
                     enabled=policy.owner_toolsets,disabled=policy.owner_disabled_toolsets))
         result=json.loads(response)
         row=plan.get('row')
@@ -339,6 +343,7 @@ def register(ctx):
                             {'type':'object'},{'type':'array','items':{'type':'object'}}]}},
                         'max_submissions':{'type':'object','additionalProperties':{'type':'integer','minimum':1}},
                         'resume':{'type':'string'}},'additionalProperties':False},
+                'output_schema':{'type':'object','description':'Optional reviewed JSON Schema for the child result; validated through native delegation.'},
                 'artifacts':{'type':'array','items':{'type':'string'},'description':'Exact frozen input or recorded output paths for a dependent child. For an audit, include the preceding result.report_artifacts; mentioning paths in task text does not authorize them.'},
                 'delivery':{'type':'string','enum':['final','intermediate'],'description':'Use intermediate for an internal review; final returns the original report to the user.'}},'required':['specialist','task']}},
         handler=lambda args,**kw:run(**args,**kw),execution_timeout=0)

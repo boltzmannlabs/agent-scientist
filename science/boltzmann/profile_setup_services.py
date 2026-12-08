@@ -193,8 +193,9 @@ def setup_mcp(cli, ui, home, name, raw, scratch, *, selected=None):
     ui.choose("Approve handshake and tool discovery? No business tools or research data.", ["Check connection", "Cancel"])
     ui.show(f"[Connection] Testing {name}; the configured connection/OAuth timeout applies.")
     from tools.mcp_oauth import force_interactive_oauth, login_connect_timeout
+    from science_layer.oauth_terminal import oauth_terminal
     timeout = login_connect_timeout(config) if config.get("auth") == "oauth" or config.get("oauth") else None
-    with profile_scope(scratch, secrets=secrets), force_interactive_oauth(), progress(ui, name + " discovery"):
+    with profile_scope(scratch, secrets=secrets), force_interactive_oauth(), oauth_terminal(cli), progress(ui, name + " discovery"):
         try:
             found = dict(_probe_single_server(name, config, connect_timeout=timeout,
                                              cancel_event=getattr(cli, "_science_cancel", None)))

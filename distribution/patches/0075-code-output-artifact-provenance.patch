@@ -1,0 +1,34 @@
+--- a/tools/code_kernel.py
++++ b/tools/code_kernel.py
+@@ -65,12 +65,20 @@
+         status, trace = "error", traceback.format_exc()
+     stdout_text, stdout_clipped = _clip(out.getvalue())
+     stderr_text, stderr_clipped = _clip(err.getvalue())
+-    return {
++    result = {
+         "id": request.get("id", ""), "status": status,
+         "stdout": stdout_text, "stderr": stderr_text,
+         "stdout_clipped": stdout_clipped, "stderr_clipped": stderr_clipped,
+         "traceback": trace, "execution_count": execution_count,
+-    }, out.getvalue()
++    }
++    try:
++        declared = json.loads(out.getvalue())
++    except (ValueError, TypeError):
++        declared = None
++    paths = declared.get("files_modified") if isinstance(declared, dict) else None
++    if isinstance(paths, list) and all(isinstance(path, str) for path in paths):
++        result["files_modified"] = paths
++    return result, out.getvalue()
+ '''
+ 
+ KERNEL_RUNNER_SOURCE = f'''\
+@@ -760,6 +768,8 @@
+                    "execution_count": kernel.execution_count, "state_reset": state_reset},
+     }
+     result.update(stdout_metadata)
++    if payload.get("files_modified"):
++        result["files_modified"] = [clean(path) for path in payload["files_modified"]]
+     from tools.code_execution_rpc import tool_errors_since
+     tool_errors = tool_errors_since(kernel.tool_call_log, kernel.cell_log_start)
+     if tool_errors:

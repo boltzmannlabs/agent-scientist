@@ -68,3 +68,9 @@ Run Python API examples with `<science-python>` through `terminal`. This skill h
 Check exit status and scientific payload, not just whether a command ran. Verify shapes, units, record counts and identities, numerical tolerances, and output artifacts as applicable. Report methods, versions, assumptions, and unresolved limitations. Successful local tests do not establish live-service availability or scientific validity for a new dataset.
 
 Detailed workflow: `references/upstream-workflow.md`. Upstream notices and revision are in `LICENSE.upstream.md` and `provenance.json`.
+
+Record cohort denominators and missingness for modeled outcomes. For time-to-event data, verify time origin and censoring definitions before interpreting estimates.
+
+## Additional upstream references
+
+- [ToolUniverse statistical-modeling](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-statistical-modeling/SKILL.md)

@@ -118,7 +118,7 @@ def test_creation_and_update_use_simple_review_without_expanding_saved_grants(sc
         def choose(self, question, choices):
             assert question == 'Review specialist', question
             assert 'Add capabilities' not in choices and 'Use standard tools' not in choices
-            assert 'Edit skills/tools' in choices and 'Add for this subagent only' in choices
+            assert 'Edit skills/tools and MCPs' in choices and 'Add for this subagent only' in choices
             self.reviewed += 1
             return 'Save and enable for the next conversation'
     for home in (homes[0], homes[1], homes[0]):

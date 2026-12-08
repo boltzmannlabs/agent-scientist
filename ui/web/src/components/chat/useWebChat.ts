@@ -10,7 +10,7 @@ import type { PromptQueueItem, PromptQueueResult, PromptQueueUpdate, PromptSubmi
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
 const secretMethods = new Set(['sudo', 'secret', 'vault.unlock_prompt', 'vault.code', 'vault.save_login']);
-const WEB_SLASH_SUGGESTIONS = new Set(['/side', '/compact', '/goal', '/plan']);
+const WEB_SLASH_SUGGESTIONS = new Set(['/side', '/compact', '/goal', '/plan', '/explain_video']);
 export const chatStorageKey = (profile: string) => `sci-web-chat:${profile || 'default'}`;
 export function readChatSession(profile: string): string {
   try { return sessionStorage.getItem(chatStorageKey(profile)) || ''; } catch { return ''; }
@@ -255,7 +255,18 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     const params = { session_id: runtime.current, profile };
     try {
       let prompt = text;
-      if (looksLikeSlashCommand(text)) {
+      if (/^\/explain_video(?:\s|$)/i.test(text)) {
+        if (queued) throw new Error('Start the video review after the current response.');
+        const review = await gw.request<{ seed: string | null; message: string }>(
+          'plugin.boltzmann.video.review', { ...params, direction: text.slice('/explain_video'.length).trim() }, 720_000);
+        if (!alive.current) return false;
+        if (!review.seed) {
+          locked.current = false;
+          dispatch({ type: 'complete', text: review.message });
+          return true;
+        }
+        prompt = review.seed;
+      } else if (looksLikeSlashCommand(text)) {
         if (queued) throw new Error('Slash commands cannot be queued. Send the command after the current response.');
         let response: SlashExecResult;
         try { response = await gw.request<SlashExecResult>('slash.exec', { ...params, command: text }); }

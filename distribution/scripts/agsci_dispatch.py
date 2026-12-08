@@ -9,6 +9,17 @@ import sys
 
 def main():
     home = Path(__file__).absolute().parent.parent
+    linked = home.parent / '.agentscientist/runtime/checkout.json'
+    if linked.exists():
+        if any(path.is_symlink() for path in (linked, linked.parent, linked.parent.parent)):
+            raise ValueError('The checkout link cannot use symbolic links.')
+        checkout = Path(json.loads(linked.read_text(encoding='utf-8'))['checkout'])
+        entry = checkout / 'distribution/scripts/launch.py'
+        if not checkout.is_absolute() or checkout.resolve() != checkout or not entry.is_file():
+            raise ValueError('The linked Agent Scientist checkout is unavailable.')
+        os.execv(sys.executable, [sys.executable, '-E', '-s', str(entry),
+                                 '--linked-agsci', *sys.argv[1:]])
+
     pointer = home / 'runtime/current.json'
     if any(path.is_symlink() for path in (home, pointer.parent, pointer)):
         raise ValueError('The managed home or release pointer is a symbolic link.')
@@ -22,7 +33,7 @@ def main():
         path.is_symlink() for path in (entry, *entry.parents, marker)
     ):
         raise ValueError('The selected Agent Scientist release is incomplete.')
-    os.execv(sys.executable, [sys.executable, "-I", str(entry), *sys.argv[1:]])
+    os.execv(sys.executable, [sys.executable, '-E', '-s', str(entry), *sys.argv[1:]])
 
 
 if __name__ == '__main__':

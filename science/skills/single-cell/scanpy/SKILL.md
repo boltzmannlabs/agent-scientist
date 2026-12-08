@@ -88,3 +88,10 @@ Choose an actual helper from the list below; the placeholder is not a command to
 Check exit status and scientific payload, not just whether a command ran. Verify shapes, units, record counts and identities, numerical tolerances, and output artifacts as applicable. Report methods, versions, assumptions, and unresolved limitations. Successful local tests do not establish live-service availability or scientific validity for a new dataset.
 
 Detailed workflow: `references/upstream-workflow.md`. Upstream notices and revision are in `LICENSE.upstream.md` and `provenance.json`.
+
+For batch integration, record the raw count layer and compare unintegrated and integrated views. Evaluate preservation of known biology alongside batch mixing. Record the model and dependency versions when an approved scvi-tools environment is used.
+
+## Additional upstream references
+
+- [ToolUniverse single-cell](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-single-cell/SKILL.md)
+- [ToolUniverse scvi-tools](https://github.com/mims-harvard/ToolUniverse/blob/9b8381515637f7e6724fd698442adf0571b604f9/skills/tooluniverse-scvi-tools/SKILL.md)

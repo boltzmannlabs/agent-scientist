@@ -81,8 +81,7 @@ the collection from the selected entry's `diagnostics` in
 are not mappings. Missing or conflicting mappings stop this diagnostic lookup,
 not ordinary status polling, and do not establish that a job failed.
 
-For example, `Random_Antibody_Generation` resolves to `AB_GEN`, not to a
-collection named after the job. These are documented mappings, not a claim of
+For example, `Butina_Clustering` resolves to `butinaclustering`. These are documented mappings, not a claim of
 current service availability. Never test alternative collections to find a job.
 Resolve the ID from the immediate submit response or the current conversation's
 workflow record; do not invent it or reuse a historical sample ID.

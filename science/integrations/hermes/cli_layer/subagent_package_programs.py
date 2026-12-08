@@ -3,6 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 import shutil
 import subprocess
+import re
 import tarfile
 
 from science_layer.subagent_package_io import MAX_BYTES, MAX_FILES, relative, open_package
@@ -95,6 +96,13 @@ def prepare(dep, home, ui):
     return verify_program(command, dep, home, ui)
 
 
+def version_satisfies(version, requirement):
+    from packaging.specifiers import SpecifierSet
+    value = requirement.strip()
+    specifier = value if value.startswith(('<', '>', '=', '!', '~')) else '==' + value
+    return SpecifierSet(specifier).contains(version, prereleases=True)
+
+
 def verify_program(command, dep, home, ui):
     from tools.environments.local import served_profile_child_env
     # Child environment construction uses the owning scoped secret/terminal bridge.
@@ -103,6 +111,10 @@ def verify_program(command, dep, home, ui):
     text = result.stdout + result.stderr
     if result.returncode or dep['version_contains'] not in text:
         raise ValueError('Program version check failed or did not match the declared version. No scientific job ran.')
+    match = re.search(r'(?<![A-Za-z0-9_.])(\d+(?:\.\d+)+(?:a\d+|b\d+|rc\d+)?)', text[text.index(dep['version_contains']):])
+    actual = match[1] if match else ''
+    if not actual or not version_satisfies(actual, dep['version']):
+        raise ValueError(f"Program reports {actual or 'no readable version'}; this package requires {dep['version']}. Select a matching approved executable.")
     path = Path(command[0])
-    return {'path': str(path), 'version': dep['version'], 'sha256': sha256(path.read_bytes()).hexdigest(),
+    return {'path': str(path), 'version': dep['version'], 'actual_version': actual, 'sha256': sha256(path.read_bytes()).hexdigest(),
             'verification': 'version check passed; scientific execution not tested'}

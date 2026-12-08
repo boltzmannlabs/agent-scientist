@@ -412,9 +412,24 @@ def authenticate_api_key(token: str | None = None):
     return authenticate(_resolve_token(token), endpoint=_AUTH_CHECK_URL)
 
 
+# Boltzmann's auth has rejected valid keys for short windows before recovering on its own (the
+# reason for _AUTH_RETRY_ATTEMPTS below). A running turn must not end on one such answer, so the
+# execution gate confirms a rejection once. Login and profile setup keep their single check.
+_REJECT_CONFIRM_SECONDS = 2.0
+
+
 def validate_api_key(token: str | None = None) -> bool:
-    """Boolean admission check for callers which do not display account details."""
-    return authenticate_api_key(token).authenticated
+    """Execution gate: False only for a key the service rejected twice in a row.
+
+    A check that establishes nothing raises ``VerificationUnavailable``; that is not a verdict."""
+    from .authentication import VerificationUnavailable
+    result = authenticate_api_key(token)
+    if result.failure_kind == 'rejected':
+        time.sleep(_REJECT_CONFIRM_SECONDS)
+        result = authenticate_api_key(token)
+    if not result.authenticated and result.failure_kind not in {'rejected', 'missing_key'}:
+        raise VerificationUnavailable(result)
+    return result.authenticated
 
 
 # ───────────────────────────────────────────────

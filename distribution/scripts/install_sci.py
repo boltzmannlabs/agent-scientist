@@ -1,0 +1,542 @@
+"""Install or upgrade the managed Agent Scientist runtime (~/.sci) and its commands.
+
+The mode is selected by a fail-closed inspection of the home directory:
+
+* Legacy old-SCI ~/.sci: it is moved aside once, never deleted, together with
+  its launchers and gateway service. A fresh installation is then built and
+  published. Any failure restores the legacy installation as it was.
+* Existing Agent Scientist ~/.sci: upgraded in place. Chats, profiles, logins,
+  memories and files are not touched. A new runtime release is added under
+  runtime/releases and selected through runtime/current.json; the previous
+  release stays available for rollback.
+* Unknown or ambiguous ~/.sci: nothing is modified.
+"""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import uuid
+
+from install import install, plan as build_plan
+from install_layout import (
+    CURRENT_POINTER_REL,
+    DISPATCH_REL,
+    MANAGED_COMMANDS,
+    OWNERSHIP_MARKER,
+    OWNERSHIP_TEXT,
+    PRIMARY_COMMAND,
+    RELEASE_MARKER,
+    RELEASES_REL,
+    atomic_write,
+    checked_path,
+    command_filename,
+    launcher_dirs as default_launcher_dirs,
+    managed_home,
+    plan_launchers,
+    restore_file,
+    snapshot_file,
+    validate_launcher_dirs,
+)
+import legacy_replace
+from legacy_replace import (
+    PROCESS_DETECTION,
+    HomeInspection,
+    HomeKind,
+    LegacyArchive,
+    ProcessKind,
+    UnitController,
+    describe_processes,
+    inspect_home,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+SETUP_REQUIRED = 3  # science_layer.install_status
+SOURCE_DIRS = ('bin', 'distribution', 'science', 'tests', 'ui')
+SOURCE_FILES = (
+    'README.md',
+    'LICENSE',
+    'pyproject.toml',
+    'install-prototype.sh',
+    'install-prototype.ps1',
+    'install-sci.sh',
+    'install-sci.ps1',
+    'install-agsci.sh',
+    'install-agsci.ps1',
+)
+IGNORE = shutil.ignore_patterns(
+    '.git', '.venv', '__pycache__', '*.pyc', 'node_modules',
+    'native', 'native-baseline', '.pytest_cache', '.DS_Store',
+)
+ACTION_BY_KIND = {
+    HomeKind.EMPTY: 'fresh_install',
+    HomeKind.LEGACY_OLD_SCI: 'archive_legacy_and_install_fresh',
+    HomeKind.MANAGED_NEW: 'upgrade_in_place_keeping_all_user_data',
+    HomeKind.UNKNOWN_AMBIGUOUS: 'refuse_nothing_is_modified',
+}
+
+
+class Interrupted(RuntimeError):
+    """The installer received SIGTERM or SIGHUP: unwind so a legacy home is restored."""
+
+
+def say(message: str) -> None:
+    try:
+        print(message, flush=True)
+    except OSError:
+        # The terminal may already be gone; the installation must still unwind cleanly.
+        pass
+
+
+def terminate_descendants(*, timeout: float = 10.0) -> None:
+    """Stop build helpers that outlive an interrupted installation (Linux)."""
+    if not os.path.isdir('/proc'):
+        return
+    parents: dict[int, int] = {}
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f'/proc/{entry}/status', encoding='utf-8') as stream:
+                parents[int(entry)] = int(next(line.split()[1] for line in stream if line.startswith('PPid:')))
+        except (OSError, StopIteration, ValueError, IndexError):
+            continue
+    family = {os.getpid()}
+    while True:
+        children = {pid for pid, parent in parents.items() if parent in family} - family
+        if not children:
+            break
+        family |= children
+    targets = family - {os.getpid()}
+
+    def alive() -> list[int]:
+        remaining = []
+        for pid in targets:
+            try:
+                os.kill(pid, 0)
+                remaining.append(pid)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                remaining.append(pid)
+        return remaining
+
+    for pid in targets:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    deadline = time.monotonic() + timeout
+    while alive() and time.monotonic() < deadline:
+        time.sleep(0.2)
+    for pid in alive():
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+_finishing = 0  # > 0 while a step must not be cut in half
+_stop_signals: list[int] = []
+
+
+def _on_terminate(signum, _frame):
+    if _finishing:
+        # Half a backup or half a restore would lose data, so the step completes.
+        say(f'Received signal {signum}. This step finishes first; the installation stops afterwards.')
+        _stop_signals.append(signum)
+        return
+    raise Interrupted(f'the installer received signal {signum}')
+
+
+@contextmanager
+def finishing_step():
+    """Defer stop signals until the step is complete."""
+    global _finishing
+    _finishing += 1
+    try:
+        yield
+    finally:
+        _finishing -= 1
+
+
+def stage_source(destination: Path) -> None:
+    for name in SOURCE_DIRS:
+        shutil.copytree(ROOT / name, destination / name, ignore=IGNORE)
+    for name in SOURCE_FILES:
+        source = ROOT / name
+        if source.is_file():
+            shutil.copy2(source, destination / name)
+    # Patches are applied with git apply against LF sources: a Windows clone may
+    # hold them as CRLF, so they land normalized no matter how it checked them out.
+    for patch in sorted((destination / 'distribution' / 'patches').rglob('*.patch')):
+        data = patch.read_bytes()
+        if b'\r' in data:
+            patch.write_bytes(data.replace(b'\r\n', b'\n'))
+
+
+def release_steps(release: Path, version: str, surface: str):
+    destination = release / 'distribution'
+    return [
+        (
+            name,
+            [
+                str(destination / Path(arg).relative_to(ROOT))
+                if arg.startswith(str(ROOT) + os.sep)
+                else arg
+                for arg in argv
+            ],
+        )
+        for name, argv in build_plan(version, surface)
+    ]
+
+
+def build_release(home: Path, surface: str, *, verbose: bool = False) -> tuple[Path, str, Path]:
+    """Assemble a complete release inside the home. The release is not selected yet.
+
+    The build verifies itself in an isolated scratch state (verify-source and
+    verify-cli), so it never opens the user's conversations.
+    """
+    lock = json.loads((ROOT / 'distribution/upstream.lock.yaml').read_text(encoding='utf-8'))
+    version = lock['selected']
+    release = checked_path(checked_path(home / RELEASES_REL) / uuid.uuid4().hex)
+    (release / 'distribution').mkdir(parents=True, mode=0o700)
+    home.chmod(0o700)
+    stage_source(release / 'distribution')
+    journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
+    return release, version, journal
+
+
+def publish_release(
+    home: Path,
+    launcher_plan,
+    release: Path,
+    version: str,
+    surface: str,
+    *,
+    fresh_home: bool,
+) -> None:
+    """Select the verified release and point every SCI command at it."""
+    pointer = checked_path(home / CURRENT_POINTER_REL)
+    shim = checked_path(home / DISPATCH_REL)
+    entry = release / 'distribution/distribution/scripts/launch.py'
+    atomic_write(release / RELEASE_MARKER, json.dumps({'runtime': version, 'surface': surface}) + '\n')
+
+    def provision_mcp(command):
+        say('Setting up ToolUniverse, PubMed, ClinicalTrials.gov, Open Targets, and g:Profiler.')
+        subprocess.run(command, check=True)
+
+    if fresh_home:
+        # First run inside the new home: creates its configuration, skills and workspace.
+        subprocess.run([sys.executable, str(entry), '--help'], check=True, stdout=subprocess.DEVNULL)
+        provision_mcp([sys.executable, str(entry), '-p', 'main', '--run-module', 'plugins.boltzmann.default_mcps'])
+
+    shim.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    atomic_write(shim, (ROOT / 'distribution/scripts' / DISPATCH_REL.name).read_text(encoding='utf-8'))
+    previous_pointer = snapshot_file(pointer)
+    written: list[tuple[Path, dict | None]] = []
+    try:
+        atomic_write(pointer, json.dumps({'release': release.name, 'surface': surface}) + '\n')
+        for change in launcher_plan.changes:
+            written.append((change.path, snapshot_file(change.path)))
+            atomic_write(change.path, change.contents, 0o755)
+        if not fresh_home:
+            # An upgrade keeps the live home untouched until the new release is
+            # the selected one. Only then does the new code prepare its MCPs.
+            provision_mcp([sys.executable, '-I', str(shim), '-p', 'main', '--run-module',
+                           'plugins.boltzmann.default_mcps'])
+    except BaseException:
+        for path, snapshot in reversed(written):
+            try:
+                restore_file(path, snapshot)
+            except OSError:
+                pass
+        try:
+            restore_file(pointer, previous_pointer)
+        except OSError:
+            pass
+        raise
+
+
+@dataclass(frozen=True)
+class InstallResult:
+    home: Path
+    shim: Path
+    release: Path
+    backup_dir: Path | None
+    inspection: HomeInspection
+    launcher_plan: object
+    warnings: tuple[str, ...]
+
+
+def _repair_marker(home: Path) -> None:
+    marker = home / OWNERSHIP_MARKER
+    if marker.exists() or marker.is_symlink():
+        if marker.is_symlink() or not marker.is_file() \
+                or marker.read_text(encoding='utf-8') != OWNERSHIP_TEXT:
+            raise ValueError(f'{home} belongs to another installation. Its marker {marker} was not written here.')
+        return
+    atomic_write(marker, OWNERSHIP_TEXT)
+
+
+def install_sci(
+    home: Path,
+    launcher_dirs: tuple[Path, ...],
+    surface: str,
+    *,
+    backup_dir: Path | None = None,
+    stop_running: bool = False,
+    force_stop: bool = False,
+    allow_dependents: bool = False,
+    verbose: bool = False,
+    unit_runner=None,
+) -> InstallResult:
+    """Install or upgrade Agent Scientist at `home` and publish every SCI command."""
+    home = Path(home)
+    launcher_dirs = tuple(Path(directory) for directory in launcher_dirs)
+    stop_running = stop_running or force_stop  # --force-stop implies --stop-running
+    checked_path(home)
+    validate_launcher_dirs(launcher_dirs)
+    launcher_plan = plan_launchers(launcher_dirs, home / DISPATCH_REL)
+    warnings = list(launcher_plan.warnings)
+
+    # Every refusal happens here, before anything is moved or written.
+    inspection = inspect_home(home, launcher_dirs)
+    if inspection.kind == HomeKind.UNKNOWN_AMBIGUOUS:
+        raise ValueError(inspection.detail)
+    if inspection.kind == HomeKind.MANAGED_NEW:
+        _repair_marker(home)
+
+    archive = None
+    if inspection.kind == HomeKind.LEGACY_OLD_SCI:
+        say(f'Legacy SCI installation found at {home}. It is archived before the fresh installation.')
+        archive = LegacyArchive(
+            home, launcher_dirs, launcher_plan, backup_dir=backup_dir, stop_running=stop_running,
+            force_stop=force_stop, allow_dependents=allow_dependents,
+            units=UnitController(unit_runner) if unit_runner is not None else UnitController(),
+            reporter=say,
+        )
+        archive.begin()
+
+    release = None
+    selected = False
+    try:
+        if archive is not None or inspection.kind == HomeKind.EMPTY:
+            home.mkdir(parents=True, exist_ok=True, mode=0o700)
+            home.chmod(0o700)
+            atomic_write(home / OWNERSHIP_MARKER, OWNERSHIP_TEXT, exclusive=True)
+        else:
+            say(inspection.detail)
+        release, version, journal = build_release(home, surface, verbose=verbose)
+        say(f'Verified release {release.name} is ready. Selecting it and publishing the SCI commands.')
+        publish_release(home, launcher_plan, release, version, surface,
+                        fresh_home=inspection.kind != HomeKind.MANAGED_NEW)
+        selected = True
+    except BaseException:
+        terminate_descendants()
+        if release is not None and not selected:
+            # This release was never selected, so nothing depends on it.
+            try:
+                legacy_replace.remove_tree(release)
+            except OSError:
+                pass
+        if archive is not None:
+            with finishing_step():
+                problems = archive.rollback()
+            if problems:
+                say('The legacy installation needs manual attention (see above).')
+        raise
+
+    backup = None
+    if archive is not None:
+        with finishing_step():
+            outcome = archive.commit()
+        backup = Path(outcome['backup_dir'])
+        warnings.extend(outcome['warnings'])
+    return InstallResult(home, home / DISPATCH_REL, release, backup, inspection, launcher_plan, tuple(warnings))
+
+
+def offer_quick_setup(shim: Path, *, non_interactive: bool) -> None:
+    retry = f'Run {PRIMARY_COMMAND} setup --quick when you are ready.'
+    if non_interactive:
+        say(retry)
+        return
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
+    if not interactive and os.name == 'nt':
+        # The installer ran without a console of its own (scheduled task, SSH,
+        # hidden window): pop a visible console so Quick Setup can be completed
+        # interactively, like a double-click install would.
+        try:
+            subprocess.Popen([sys.executable, '-I', str(shim), 'setup', '--quick'],
+                             creationflags=subprocess.CREATE_NEW_CONSOLE,
+                             cwd=str(shim.parent))
+            say('Quick Setup opened in a new window — sign in to Boltzmann there.')
+        except OSError as error:
+            say(f'Could not open the Quick Setup window. {error} {retry}')
+        return
+    if not interactive:
+        say(retry)
+        return
+    launcher = [sys.executable, '-I', str(shim), '-p', 'main']
+    try:
+        status = subprocess.run(
+            [*launcher, '--run-module', 'science_layer.install_status'], check=False,
+        ).returncode
+        if status == 0:
+            return
+        if status != SETUP_REQUIRED:
+            say(f'Could not check model setup (exit {status}). {retry}')
+            return
+        result = subprocess.run([*launcher, 'setup', '--quick'], check=False)
+        if result.returncode:
+            say(f'Quick Setup ended with exit {result.returncode}. {retry}')
+    except KeyboardInterrupt:
+        say(f'\nQuick Setup interrupted. {retry}')
+    except OSError as error:
+        say(f'Could not open Quick Setup. {error} {retry}')
+
+
+def describe_plan(home: Path, launcher_dirs: tuple[Path, ...], surface: str, backup_dir: str | None) -> dict:
+    """Everything the installation would do, without writing anything."""
+    inspection = inspect_home(home, launcher_dirs)
+    plan = {
+        'home': str(home),
+        'runtime': str(home / RELEASES_REL),
+        'launcher_dirs': [str(directory) for directory in launcher_dirs],
+        'commands': [command_filename(name) for name, _ in MANAGED_COMMANDS],
+        'launcher_interpreter': sys.executable,
+        'surface': surface,
+        'action': ACTION_BY_KIND[inspection.kind],
+        'inspection': inspection.to_dict(),
+        'process_detection': PROCESS_DETECTION,
+    }
+    try:
+        validate_launcher_dirs(launcher_dirs)
+        launchers = plan_launchers(launcher_dirs, home / DISPATCH_REL)
+    except ValueError as error:
+        plan['launcher_error'] = str(error)
+        launchers = None
+    if launchers is not None:
+        plan['launcher_changes'] = [
+            {'path': str(change.path), 'action': change.action, 'detail': change.detail}
+            for change in launchers.changes
+        ]
+        plan['launcher_warnings'] = list(launchers.warnings)
+    if inspection.kind == HomeKind.LEGACY_OLD_SCI:
+        processes = legacy_replace.find_processes_using_home(home)
+        destination = Path(backup_dir).expanduser().absolute() if backup_dir \
+            else home.parent / '.sci.legacy-<timestamp>'
+        plan['legacy'] = {
+            'processes': {
+                kind: [{'pid': p['pid'], 'command': p['cmdline'][:120]}
+                       for p in processes if p['kind'] == kind]
+                for kind in (ProcessKind.RUNTIME, ProcessKind.DEPENDENT, ProcessKind.OTHER)
+            },
+            'services': [unit.name + (' (system-wide)' if unit.system else '') for unit in legacy_replace.legacy_units()],
+            'backup_dir': str(destination),
+            'backup_by_instant_rename': legacy_replace.same_filesystem(home, destination.parent),
+        }
+    return plan
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--surface', choices=('cli', 'web', 'desktop'), default='web')
+    parser.add_argument('--plan', action='store_true', help='Show what would happen without writing anything.')
+    parser.add_argument('--backup-dir', default=None,
+                        help='Where the legacy ~/.sci is archived. Default: ~/.sci.legacy-<timestamp> '
+                             '(instant rename). Use a directory on another filesystem when disk space is tight.')
+    parser.add_argument('--stop-running', action='store_true',
+                        help='Stop legacy SCI processes gracefully and leave unrelated programs running.')
+    parser.add_argument('--force-stop', action='store_true',
+                        help='Also stop legacy SCI processes that ignore the graceful request (after 30 seconds). '
+                             'Implies --stop-running.')
+    parser.add_argument('--allow-dependents', action='store_true',
+                        help='Continue although other programs use an interpreter inside the legacy home.')
+    parser.add_argument('--non-interactive', '--no-setup', action='store_true',
+                        help='Install without opening Quick Setup.')
+    parser.add_argument('--verbose', action='store_true',
+                        help='Stream every build line to the console instead of the quiet one-line-per-step view.')
+    args = parser.parse_args(argv)
+    home = managed_home()
+    launcher_dirs = default_launcher_dirs(home)
+
+    if args.plan:
+        print(json.dumps(describe_plan(home, launcher_dirs, args.surface, args.backup_dir), indent=2))
+        return 0
+    if sys.version_info < (3, 11):
+        parser.error('Python 3.11 or newer is required.')
+    if not shutil.which('git'):
+        parser.error('Git is required to install the pinned Hermes runtime.')
+
+    # Heavy downloads persist across releases: a rerun must not repeat gigabytes.
+    persistent = Path.home() / '.sci' / 'cache'
+    os.environ.setdefault('npm_config_store_dir', str(persistent / 'pnpm-store'))
+    os.environ.setdefault('UV_CACHE_DIR', str(persistent / 'uv'))
+    for name in ('SIGTERM', 'SIGHUP'):
+        number = getattr(signal, name, None)
+        if number is not None:
+            signal.signal(number, _on_terminate)
+    try:
+        result = install_sci(
+            home, launcher_dirs, args.surface,
+            verbose=args.verbose,
+            backup_dir=Path(args.backup_dir) if args.backup_dir else None,
+            stop_running=args.stop_running or args.force_stop,
+            force_stop=args.force_stop,
+            allow_dependents=args.allow_dependents,
+        )
+    except Interrupted as error:
+        say(f'\nAgent Scientist installation stopped. {error}')
+        return 1
+    except KeyboardInterrupt:
+        say('\nAgent Scientist installation stopped. Interrupted.')
+        return 130
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        say(f'\nAgent Scientist installation stopped. {error}')
+        return 1
+
+    primary = launcher_dirs[0] / command_filename(PRIMARY_COMMAND)
+    say(f'\nAgent Scientist is installed. Launch with {primary}.')
+    say('Commands: ' + ', '.join(command for command, _ in MANAGED_COMMANDS))
+    for change in result.launcher_plan.changes:
+        if change.action in ('retarget', 'rewrite'):
+            say(f'  {change.path}: now starts this runtime ({change.detail})')
+    say(f'Home: {result.home}')
+    say(f'Release: {result.release.name} ({args.surface})')
+    if result.backup_dir is not None:
+        say(f'Legacy SCI archived at: {result.backup_dir}')
+        say('To restore it: move its dot-sci directory back to ~/.sci and copy local-bin back to ~/.local/bin.')
+    say(f'Installation record: {result.release / "evidence/installation/install.json"}')
+    path_entries = os.environ.get('PATH', '').split(os.pathsep)
+    if str(launcher_dirs[0]) not in path_entries:
+        say(f'Note: add {launcher_dirs[0]} to your PATH to use the {PRIMARY_COMMAND} command.')
+    for warning in result.warnings:
+        say(f'Warning: {warning}')
+    try:
+        origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'],
+                                         text=True, stderr=subprocess.DEVNULL).strip()
+        atomic_write(Path.home() / '.sci' / 'update-source.json',
+                     json.dumps({'url': origin, 'branch': 'main'}, indent=2) + '\n')
+    except (OSError, subprocess.CalledProcessError):
+        pass  # a checkout without an origin simply records nothing
+    if _stop_signals:
+        say('A stop signal was received during the final backup step. The installation is complete; '
+            'Quick Setup was skipped.')
+        return 0
+    offer_quick_setup(result.shim, non_interactive=args.non_interactive)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

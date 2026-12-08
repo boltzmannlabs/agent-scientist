@@ -1,7 +1,7 @@
 ---
 name: scientific-writing
-description: Draft scientific manuscripts with traceable evidence.
-version: 2.1+sci.1
+description: Draft evidence-grounded scientific manuscripts and export Markdown, LaTeX, and PDF in a preprint or conference format.
+version: 2.1+sci.2
 author: K-Dense Inc.; Sci adaptation for Agent Scientist
 license: MIT
 platforms:
@@ -27,6 +27,10 @@ metadata:
 # Scientific Writing Skill
 
 Draft scientific manuscripts with traceable evidence. This package adapts K-Dense's workflow and helpers to the Agent Scientist runtime.
+
+If asked for a paper, preprint, or manuscript, produce a full manuscript in the workspace and deliver the artifact paths. Use the active conversation's relevant study details, user-supplied sources, and the actual outputs of completed experiments. Read result files and analysis records before reporting their findings. An explicit request for an abstract or an outline can be answered at that scope.
+
+For full-paper requests, read `references/manuscript_export.md`. Default to Markdown, LaTeX, and PDF and use the general preprint layout when no venue is named. Match the official kit and edition for AAAI or NeurIPS. Confirm what is missing rather than inventing research to fill a section. If the renderer or requested style is unavailable, save the completed Markdown and identify the specific missing dependency or style.
 
 ## When to Use
 
@@ -61,6 +65,7 @@ Choose an actual helper from the list below; the placeholder is not a command to
 - `scripts/check_references.py` — CLI
 - `scripts/lint_manuscript.py` — CLI
 - `scripts/scaffold_manuscript.py` — CLI
+- `scripts/export_manuscript.py` — CLI for reviewed Markdown, LaTeX, and PDF
 - `scripts/select_reporting_guidelines.py` — CLI
 - `scripts/validate_authorship.py` — CLI
 - `scripts/validate_manifest.py` — CLI

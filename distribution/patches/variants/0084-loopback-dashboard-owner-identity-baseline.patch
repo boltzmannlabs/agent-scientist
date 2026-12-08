@@ -1,0 +1,15 @@
+--- a/hermes_cli/web_server_chat.py
++++ b/hermes_cli/web_server_chat.py
+@@ -358,6 +358,12 @@
+         return "no_credential", "none"
+     if hmac.compare_digest(token.encode(), _SESSION_TOKEN.encode()):
+         track(ws, generation_of(token))
++        # The loopback session token is the dashboard's own credential for the person at
++        # this machine: the owner. Stamping the owner's subject lets the dashboard reopen
++        # the owner's conversations started from native Desktop or the terminal, exactly as
++        # the gated Webapp already treats its loopback token as the owner's sign-in.
++        from gateway.owner_identity import host_owner_subject
++        ws._hermes_auth_identity = {"user_id": host_owner_subject(), "provider": "local"}
+         return None, "token"
+     return "token_mismatch", "token"
+ 

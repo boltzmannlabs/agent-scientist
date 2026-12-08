@@ -1,0 +1,18 @@
+--- a/tui_gateway/session_handoff.py
++++ b/tui_gateway/session_handoff.py
+@@ -116,6 +116,7 @@
+     lease = session.get("active_session_lease")
+     owner = {"status": "elsewhere", "session_id": session.get("session_key") or "",
+              "lease_id": getattr(lease, "lease_id", ""), "movable": lease is not None,
++            "owner_surface": str(lease.get("surface") or "") if lease else "",
+              "transfer_kind": "take_control",
+              "supports_wait": True,
+              "control_token": session.setdefault("web_control_token", uuid.uuid4().hex)}
+@@ -194,6 +195,7 @@
+     result = {"status": "elsewhere", "lease_id": entry["lease_id"],
+             "movable": entry.get("surface") == "web" and bool((entry.get("metadata") or {}).get("chat_control_home")),
+             "session_id": params["session_id"],
++            "owner_surface": str(entry.get("surface") or ""),
+             "supports_wait": (entry.get("metadata") or {}).get("chat_handoff_version", 0) >= 2}
+     if entry["pid"] == os.getpid():
+         from . import server

@@ -1,0 +1,106 @@
+"""A video handoff freezes only reviewed evidence in the owning profile."""
+import json
+from types import SimpleNamespace
+
+from plugins.boltzmann.host import profile_scope
+from science_layer import explain_video
+
+
+class UI:
+    def __init__(self, *answers): self.answers=iter(answers); self.messages=[]
+    def choose(self, title, choices):
+        answer=next(self.answers)
+        return answer(title,choices) if callable(answer) else answer
+    def ask(self, *_args):return next(self.answers)
+    def show(self, message):self.messages.append(message)
+
+
+def test_reviewed_range_and_profile_round_trip_preserve_history(science_home, monkeypatch):
+    rows=[{'id':1,'role':'user','content':'Unrelated old research'},
+          {'id':2,'role':'assistant','content':'Unrelated finding'},
+          {'id':3,'role':'user','content':'Generate candidate antibodies'},
+          {'id':4,'role':'tool','tool_name':'boltzmann_status','content':'{"job_id":"fixture-job","output":"/tmp/fixture.pdb"}'},
+          {'id':5,'role':'user','content':'Predict their solubility'},
+          {'id':6,'role':'assistant','content':'Prediction results need verification against the output file.'}]
+    monkeypatch.setattr(explain_video,'saved_history',lambda cli:rows)
+    homes=[science_home/'a',science_home/'b']
+    for h in homes:h.mkdir()
+    original=json.dumps(rows)
+    for h in [homes[0],homes[1],homes[0]]:
+        with profile_scope(h):
+            cli=SimpleNamespace(session_id='same-id',_agent_running=False,_pending_agent_seed=None)
+            ui=UI(lambda _,c:c[0], '120 seconds','Generate video')
+            path=explain_video.run(cli,ui=ui)
+            assert path.is_relative_to(h/'outputs/research-videos')
+            bundle=json.loads(path.read_text())
+            assert [r['message_id'] for r in bundle['evidence']]==[3,4,5,6]
+            assert bundle['target_seconds']==120 and bundle['session_id']=='same-id'
+            assert str(path) in cli._pending_agent_seed and 'Do not rerun scientific jobs' in cli._pending_agent_seed
+            assert any('Generate candidate antibodies' in m for m in ui.messages)
+    assert json.dumps(rows)==original
+    assert not (science_home/'outputs').exists()
+
+
+def test_cancellation_queues_nothing_and_manual_boundary_is_respected(science_home,monkeypatch):
+    from science_layer.skill_add import Cancelled
+    rows=[{'id':1,'role':'user','content':'First workflow'}, {'id':2,'role':'user','content':'Second workflow'}]
+    monkeypatch.setattr(explain_video,'saved_history',lambda cli:rows)
+    cli=SimpleNamespace(session_id='fixture',_agent_running=False,_pending_agent_seed=None)
+    class CancelUI(UI):
+        def choose(self,*args):raise Cancelled()
+    assert explain_video.run(cli,ui=CancelUI()) is None
+    assert cli._pending_agent_seed is None and not (science_home/'outputs').exists()
+    ui=UI(lambda _,c:c[1],lambda _,c:c[1], '60 seconds','Generate video')
+    original=explain_video.run
+    monkeypatch.setattr(explain_video, 'run', lambda instance, command: original(instance, command, ui=ui))
+    from science_layer.cli import ScientistCLI
+    from cli import HermesCLI
+    native=ScientistCLI.__new__(ScientistCLI)
+    native.__dict__.update(cli.__dict__)
+    cli=native
+    seed=HermesCLI._tui_run_slash_input(cli, '/explain_video')
+    assert seed and 'evidence.json' in seed and cli._pending_agent_seed is None
+    path=next((science_home/'outputs/research-videos').glob('*/evidence.json'))
+    assert [r['message_id'] for r in json.loads(path.read_text())['evidence']]==[2]
+    assert 'protocol_version 2' in seed and 'illustration_3d' in seed
+
+
+def test_viewer_reviews_own_session_before_receiving_generation_seed(science_home, monkeypatch):
+    from gateway import session_detached, session_plugin_rpc, session_server_requests
+    from tui_gateway.command_discovery import command_catalog
+
+    assert '/explain_video' in dict(command_catalog()['pairs'])
+    live = SimpleNamespace(event_stream=object(), route='fixture-route')
+    rows = [{'role': 'user', 'id': 1, 'content': 'Explain this numerical result'}]
+
+    def history(session_id):
+        assert session_id == 'fixture'
+        return [], rows
+
+    runner = SimpleNamespace(_is_session_running=lambda key: False)
+    authority = SimpleNamespace(sessions={'fixture': live}, runner=runner,
+                                db=SimpleNamespace(get_resume_conversations=history))
+    ref = SimpleNamespace(session_id='fixture')
+    monkeypatch.setattr(session_detached, 'running_key', lambda *_args: 'fixture-route')
+    monkeypatch.setattr(session_plugin_rpc, 'plugin_rpc_invocation',
+                        lambda: (SimpleNamespace(authority=authority), ref, None))
+    confirm = False
+
+    def answer(stream, session_id, method, payload, **_):
+        assert stream is live.event_stream and session_id == 'fixture' and method == 'clarify'
+        question = payload['questions'][0]
+        if 'Generate video' in question['choices']:
+            assert 'Explain this numerical result' in question['question']
+            value = 'Generate video' if confirm else 'Cancel'
+        else:
+            value = question['choices'][0]
+        return {'answers': {'video': value}, 'outcome': 'submitted'}
+
+    monkeypatch.setattr(session_server_requests, 'ask_viewer_result', answer)
+    assert explain_video.review_from_viewer({}, session_id='fixture')['seed'] is None
+    assert not (science_home / 'outputs').exists()
+    confirm = True
+    result = explain_video.review_from_viewer({'direction': 'Focus on the result'}, session_id='fixture')
+    bundle = next((science_home / 'outputs/research-videos').glob('*/evidence.json'))
+    assert str(bundle) in result['seed']
+    assert json.loads(bundle.read_text())['request'] == 'Focus on the result'

@@ -18,18 +18,41 @@ def prototype_root():
 
 def state_root():
     release = prototype_root()
-    home = Path.home() / '.agentsci'
-    marker = release / '.agsci-release.json'
-    if release.parent == home / 'runtime/releases' and marker.is_file() and not marker.is_symlink():
-        return home
+    if os.environ.get('AGSCI_LINKED_CHECKOUT') == str(release / 'distribution'):
+        for home_name, link_rel, marker_name in (
+            ('.sci', Path('.sci/runtime/checkout.json'), '.sci-install'),
+            ('.agentsci', Path('.agentscientist/runtime/checkout.json'), '.agsci-install'),
+        ):
+            home = Path.home() / home_name
+            link = Path.home() / link_rel
+            ownership = home / marker_name
+            if (link.is_file() and ownership.is_file()
+                    and not any(path.is_symlink() for path in (link, link.parent, link.parent.parent, home, ownership))
+                    and ownership.read_text(encoding='utf-8') == 'Agent Scientist managed installation\n'
+                    and json.loads(link.read_text(encoding='utf-8')).get('checkout') == str(release / 'distribution')):
+                return home
+    for home_name, marker_name in (('.sci', '.sci-release.json'), ('.agentsci', '.agsci-release.json')):
+        home = Path.home() / home_name
+        marker = release / marker_name
+        if release.parent == home / 'runtime/releases' and marker.is_file() and not marker.is_symlink():
+            return home
     return release / 'data'
+
+
+def managed_command(root=None):
+    root = state_root() if root is None else root
+    if root.name == '.sci':
+        return 'sci'
+    if root.name == '.agentsci':
+        return 'agsci'
+    return None
 
 
 def owns_home(home):
     root = state_root()
     home = Path(home).resolve()
     return home.is_relative_to(root) and not (
-        root.name == '.agentsci' and home.is_relative_to(root / 'runtime')
+        root.name in {'.sci', '.agentsci'} and home.is_relative_to(root / 'runtime')
     )
 
 

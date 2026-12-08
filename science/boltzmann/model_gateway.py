@@ -7,11 +7,15 @@ from .model_endpoints import PUBLIC_BASE_URL, PROVIDER_NAMES, migrate_endpoints
 PROVIDER='boltzmann_models'
 DEFAULT_BASE_URL=PUBLIC_BASE_URL
 LOGIN_REQUIRED='You are not authorized to use Boltzmann models in this profile. Run /boltzmann_login.'
-DEFAULT_MODEL='discoveryrsi'
+# The model a new conversation starts with. Its gateway route has no reasoning control: the
+# gateway runs Inkling at its lowest effort and strips reasoning from replies.
+DEFAULT_MODEL='inkling'
 DEFAULT_EFFORT='medium'
+# Gateway aliases whose route takes a chosen reasoning effort.
+REASONING_MODELS=('discoveryrsi',)
 
 def reasoning_efforts(model):
-    return ('low','medium','high') if model==DEFAULT_MODEL else ()
+    return ('low','medium','high') if model in REASONING_MODELS else ()
 
 def save_login_default():
     from .auth import available,current_key
@@ -20,12 +24,13 @@ def save_login_default():
         if not available():raise PermissionError(LOGIN_REQUIRED)
         key,base=current_key(),endpoint()
         if DEFAULT_MODEL not in (catalog_models() or []):
-            return 'Model default unchanged: DiscoveryRSI is unavailable in the gateway catalog. Choose a model under Models.'
+            return f'Model default unchanged: {DEFAULT_MODEL} is unavailable in the gateway catalog. Choose a model under Models.'
         def change(config):
             if not available() or current_key()!=key or endpoint()!=base:
                 raise ValueError('Boltzmann login changed while selecting its default.')
             config['model']={'provider':PROVIDER,'default':DEFAULT_MODEL,'base_url':base,'api_mode':'chat_completions'}
-            config.setdefault('agent',{})['reasoning_effort']=DEFAULT_EFFORT
+            if reasoning_efforts(DEFAULT_MODEL):
+                config.setdefault('agent',{})['reasoning_effort']=DEFAULT_EFFORT
             catalog=config.get('model_catalog') or {}
             if 'excluded_providers' in catalog:
                 catalog['excluded_providers']=[p for p in catalog['excluded_providers'] if p not in PROVIDER_NAMES]
@@ -33,7 +38,8 @@ def save_login_default():
                 entry=(config.get('providers') or {}).get(name)
                 if isinstance(entry,dict) and entry.get('enabled') is False:entry['enabled']=True
         update_config(change)
-    return 'New-conversation default: boltzmann_models / discoveryrsi · medium effort.'
+    effort=f' · {DEFAULT_EFFORT} effort.' if reasoning_efforts(DEFAULT_MODEL) else '.'
+    return f'New-conversation default: {PROVIDER} / {DEFAULT_MODEL}{effort}'
 
 def owner_home():
     from .specialists.policy import current_policy
@@ -94,6 +100,7 @@ def credentials(*,strict=False):
 
 def setup_model(current_model=''):
     from .auth import available, require_authorized
+    from .authentication import VerificationUnavailable
     from .host import update_config
     from .onboarding import finish_login, verify_and_save
     from hermes_cli.auth_model_picker import note_model_choice_saved
@@ -111,7 +118,7 @@ def setup_model(current_model=''):
         except (KeyboardInterrupt, EOFError):
             print('Boltzmann sign-in cancelled.')
             return False
-        except PermissionError as error:
+        except (PermissionError, VerificationUnavailable) as error:
             print(error)
             return False
 

@@ -10,6 +10,7 @@ import threading
 import time
 
 from .auth import current_key, require_authorized
+from .authentication import VerificationUnavailable
 from .job_store import JobStore, STOP_MONITOR, new_owner
 from .nodeapi_helpers import fetch_status
 from .receipt_store import ReceiptStore, ReceiptStorageError
@@ -135,6 +136,9 @@ def check(store, row):
         result = {"status": "unknown", "authorization_required": True,
                   "error": safe_detail(str(exc), current_key()) + " The remote job is unchanged; "
                   "monitoring will recheck this profile's authorization with backoff."}
+    except VerificationUnavailable as exc:
+        # Not an authorization problem: the check said nothing about the key, so no status was read.
+        result = {"status": "unknown", "error": f"{exc} The remote job is unchanged; monitoring will retry."}
     except Exception as exc:
         result = {"status": "unknown", "error": f"Status check failed ({type(exc).__name__}); monitoring will retry."}
     latest = store.get(row["id"])

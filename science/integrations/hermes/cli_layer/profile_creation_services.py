@@ -2,24 +2,31 @@
 from copy import deepcopy
 import re
 
-from plugins.boltzmann import services
+from plugins.boltzmann import services, tooluniverse_research
+from plugins.boltzmann.research_provider_defaults import DETAILS, needs_biomcp_setup
 from plugins.boltzmann.profile_setup_services import setup_boltzmann, setup_mcp, progress
 from .skill_add import Cancelled
 from .skill_add_status import WizardInputTimeout
 
 
 def _default(ui, name, config):
-    if name == 'tooluniverse' and config.get('command') == 'tooluniverse':
-        ui.show('ToolUniverse: install pinned tooluniverse==1.5.7 into a managed, isolated environment. '
+    if name == 'tooluniverse' and tooluniverse_research.needs_managed_setup(config):
+        ui.show(f'ToolUniverse: prepare pinned tooluniverse=={tooluniverse_research.VERSION} in a managed, isolated environment. '
                 'This downloads executable third-party code. Approved downloads remain after cancellation. '
-                'Installation does not approve running it. execute_tool dispatches into its internal catalog; '
-                'choose discovery operations alone if you do not want dispatcher access.')
+                'Review the individual research operations before saving access.')
         ui.choose('Approve managed ToolUniverse installation?', ['Install dependencies', 'Cancel'])
         with progress(ui, 'ToolUniverse installation'):
+            return services.prepare_mcp(name, config, approve_network=True, approve_local_execution=True)
+    if needs_biomcp_setup(name, config):
+        ui.show(DETAILS[name])
+        ui.choose('Approve managed BioMCP installation?', ['Install dependencies', 'Cancel'])
+        with progress(ui, 'BioMCP installation'):
             return services.prepare_mcp(name, config, approve_network=True, approve_local_execution=True)
     if name == 'pubmed':
         ui.show('PubMed uses the public third-party MCP at https://pubmed.caseyjhand.com/mcp. '
                 'It is not an NCBI-operated endpoint; no local server dependency is needed.')
+    elif name in DETAILS:
+        ui.show(DETAILS[name])
     return config
 
 
@@ -50,7 +57,7 @@ def choose(cli, ui, home, config, scratch):
             if row['kind'] != kind:
                 continue
             origin = 'default setup' if kind == 'mcp' and row['name'] not in config.get('mcp_servers', {}) else 'source available'
-            description = ('MCP: explicit tool selection after approved discovery' if kind == 'mcp'
+            description = ('MCP: ' + DETAILS.get(row['name'], 'explicit tool selection after approved discovery') if kind == 'mcp'
                            else 'Plugin-wide access: ' + row['description'])
             labels[key] = description + f' [{origin}]'
         selected.extend(ui.many(title, labels))
@@ -63,7 +70,8 @@ def choose(cli, ui, home, config, scratch):
                 if row['kind'] == 'mcp':
                     if prepared_config is None:
                         raw = deepcopy(row['config'])
-                        if row['name'] not in config.get('mcp_servers', {}):
+                        if (row['name'] not in config.get('mcp_servers', {}) or
+                            row['name'] == 'tooluniverse' and tooluniverse_research.needs_managed_setup(raw)):
                             raw = _default(ui, row['name'], raw)
                         prepared_config = raw
                     prepared = setup_mcp(cli, ui, home, row['name'], prepared_config, scratch)

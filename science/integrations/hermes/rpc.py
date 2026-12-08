@@ -25,6 +25,8 @@ def register(ctx):
     ctx.register_rpc('catalog.get',catalog)
     ctx.register_rpc('account.get',account)
     ctx.register_rpc('login',sign_in)
+    from science_layer.explain_video import review_from_viewer
+    ctx.register_rpc('video.review', review_from_viewer)
     from plugins.boltzmann.gateway_activation import workflow_status
     ctx.register_rpc('workflow.get',lambda params,**kwargs:workflow_status())
     ctx.register_rpc('capabilities.get',lambda params,**kwargs:{'text':capability_overview(str(params.get('query','')))})
