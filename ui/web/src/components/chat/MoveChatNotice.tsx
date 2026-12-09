@@ -26,7 +26,7 @@ export function MoveChatNotice({ movable, moving, error, takeControl = false, wa
   function cancelStop() { setConfirmStop(false); stopTrigger.current?.focus(); }
   // A chat held by the terminal or the desktop app has no transfer path here, so it is
   // only named for the reader. A verdict that offers any transfer keeps the original wording.
-  const transferable = moving || waiting || movable || takeControl || supportsWait;
+  const transferable = moving || waiting || movable;
   const holder = !transferable ? HOLDER_LABELS[ownerSurface ?? ''] : undefined;
   const title = moving ? (waiting ? 'Waiting for this chat to finish' : takeControl ? 'Opening this chat here' : 'Stopping and moving this chat')
     : holder ? `This chat is open in ${holder}` : 'This chat is open elsewhere';

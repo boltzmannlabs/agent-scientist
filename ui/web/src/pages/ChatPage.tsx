@@ -199,7 +199,7 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
           <ChatConnectionBanner
             loading={false}
             loadingText="Connecting to your workspace…"
-            disconnectedText="Waiting for the backend. Reconnecting automatically…"
+            disconnectedText={chat.reconnecting ? "Waiting for the backend. Reconnecting automatically…" : "Chat is not connected."}
             reconnectLabel="Reconnect"
             onReconnect={() => void chat.reconnect()}
           />

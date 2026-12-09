@@ -366,6 +366,58 @@ it('shows the terminal-holder notice on a 4090 race when session.resume reports 
   expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
 });
 
+it('stops reconnecting and displays the error without Waiting for the backend on a permanent session.ownership error', async () => {
+  vi.useFakeTimers();
+  sessionStorage.setItem('sci-web-chat:a', 'missing-chat');
+  configureGateway = gw => {
+    const base = gw.request.getMockImplementation()!;
+    gw.request.mockImplementation(async (method, params) => {
+      if (method === 'session.ownership') {
+        throw new JsonRpcGatewayError('Session not found', { code: 4004 });
+      }
+      return base(method, params);
+    });
+  };
+  await render(); const gw = instances[0];
+  expect(surface().textContent).toContain('Session not found');
+  expect(surface().textContent).not.toContain('Waiting for the backend');
+  expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
+  const connectCount = gw.connect.mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+  expect(gw.connect).toHaveBeenCalledTimes(connectCount);
+});
+
+it.each(['move-fails', 'resume-4090'] as const)('shows MoveChatNotice without reconnecting when movable session.move fails or resume still returns 4090 (%s)', async scenario => {
+  vi.useFakeTimers();
+  sessionStorage.setItem('sci-web-chat:a', 'busy-movable-chat');
+  const movableOwner = { status: 'elsewhere', session_id: 'busy-movable-chat', lease_id: 'other-lease', movable: true, supports_wait: true };
+  configureGateway = gw => {
+    const base = gw.request.getMockImplementation()!;
+    gw.request.mockImplementation(async (method, params) => {
+      if (method === 'session.ownership') {
+        return scenario === 'move-fails'
+          ? movableOwner
+          : { status: 'available', session_id: 'busy-movable-chat', lease_id: '', movable: false };
+      }
+      if (method === 'session.move') {
+        if (scenario === 'move-fails') throw new JsonRpcGatewayError('Move failed', { code: 4090 });
+        return { status: 'transferred' };
+      }
+      if (method === 'session.resume') {
+        throw new JsonRpcGatewayError('Chat is open elsewhere', { code: 4090, data: { ownership: movableOwner } });
+      }
+      return base(method, params);
+    });
+  };
+  await render(); const gw = instances[0];
+  expect(surface().textContent).toContain('This chat is open elsewhere');
+  expect(surface().textContent).not.toContain('Waiting for the backend');
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
+  const connectCount = gw.connect.mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+  expect(gw.connect).toHaveBeenCalledTimes(connectCount);
+});
+
 it('keeps a reclaimed chat accessible from this window and reconnects on next send', async () => {
   await render(); const gw = instances[0];
   await fill('Keep my question'); await click('Send message');

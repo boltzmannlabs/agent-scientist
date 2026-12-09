@@ -9,6 +9,11 @@ import type { SessionOwnershipResult, SessionMoveResult } from '@sci/shared';
 import type { PromptQueueItem, PromptQueueResult, PromptQueueUpdate, PromptSubmitResult } from '@sci/shared';
 
 const messageOf = (error: unknown) => error instanceof Error ? error.message : String(error);
+const PERMANENT_CLIENT_ERROR_CODES = new Set([4001, 4004, 4040]);
+function isPermanentClientError(error: unknown): boolean {
+  if (!(error instanceof JsonRpcGatewayError)) return false;
+  return (error.code !== undefined && PERMANENT_CLIENT_ERROR_CODES.has(error.code)) || /\bnot (?:found|available)\b/i.test(error.message);
+}
 const secretMethods = new Set(['sudo', 'secret', 'vault.unlock_prompt', 'vault.code', 'vault.save_login']);
 const WEB_SLASH_SUGGESTIONS = new Set(['/side', '/compact', '/goal', '/plan', '/explain_video']);
 export const chatStorageKey = (profile: string) => `sci-web-chat:${profile || 'default'}`;
@@ -23,6 +28,7 @@ interface WebChatOptions { profile: string; resume: string; cwd: string; storage
 export function useWebChat({ profile, resume, cwd, storageKey = profile, parentSessionId }: WebChatOptions) {
   const [state, dispatch] = useReducer(chatReducer, emptyChat);
   const [online, setOnline] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const onlineRef = useRef(false);
   const markOnline = (value: boolean) => { onlineRef.current = value; setOnline(value); };
   const [loading, setLoading] = useState(true);
@@ -107,7 +113,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       gw.onState(connection => {
         if (cancelled || releasing.current) return;
         if (connection === 'closed' || connection === 'error') {
-          markOnline(false); setLoading(false);
+          markOnline(false); setLoading(false); setReconnecting(true);
           if (!retryNeeded) dispatch({ type: 'notice', text: 'Connection lost. Waiting for the backend and reconnecting automatically. Work may still be running; your message will not be resent.' });
           retryNeeded = true;
           setRequests([]);
@@ -126,35 +132,61 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       }),
     ];
     async function connectOnce() {
-      setLoading(true); markOnline(false); setOwnership(null); hydrating = true; queueRevision.current = -1;
+      setLoading(true); markOnline(false); setReconnecting(false); setOwnership(null); hydrating = true; queueRevision.current = -1;
       reclaimedSession.current = false;
       buffered.splice(0);
+      function stopForOwnership(nextOwner: SessionOwnershipResult) {
+        runtime.current = ''; setSessionId(''); buffered.splice(0);
+        setOwnership(nextOwner); hydrating = false; retryNeeded = false; retryAttempt = 0; setReconnecting(false);
+      }
       try {
         await gw.connect();
         if (cancelled) { gw.close(); return; }
         const resuming = Boolean(stored.current);
         let autoClaimed = false;
+        let owner: SessionOwnershipResult | null = null;
         if (resuming) {
-          const owner = await gw.request<SessionOwnershipResult>('session.ownership', { profile, session_id: stored.current });
-          if (cancelled) return;
-          stored.current = owner.session_id || stored.current;
-          if (owner.status === 'elsewhere') {
-            if (owner.movable) {
-              await gw.request<SessionMoveResult>('session.move', {
-                session_id: stored.current,
-                profile,
-                owner_lease_id: owner.lease_id,
-                confirm: true,
-                ...(owner.control_token ? { owner_control_token: owner.control_token } : {}),
-                stop_running: false,
-              }).catch(() => {});
-              autoClaimed = true;
-            } else {
-              // Non-movable holder (e.g. terminal CLI or desktop app): show the holder
-              // notice and stop instead of attempting session.resume or auto-reconnecting.
-              runtime.current = ''; setSessionId(''); buffered.splice(0);
-              setOwnership(owner); hydrating = false; retryNeeded = false; retryAttempt = 0;
+          try {
+            owner = await gw.request<SessionOwnershipResult>('session.ownership', { profile, session_id: stored.current });
+          } catch (ownershipError) {
+            if (ownershipError instanceof JsonRpcGatewayError && ownershipError.code === -32601) {
+              owner = null;
+            } else if (isPermanentClientError(ownershipError)) {
+              if (!cancelled) {
+                runtime.current = ''; setSessionId(''); buffered.splice(0);
+                hydrating = false; retryNeeded = false; retryAttempt = 0; setReconnecting(false);
+                dispatch({ type: 'error', text: messageOf(ownershipError) });
+              }
               return;
+            } else {
+              throw ownershipError;
+            }
+          }
+          if (cancelled) return;
+          if (owner) {
+            stored.current = owner.session_id || stored.current;
+            if (owner.status === 'elsewhere') {
+              if (owner.movable) {
+                try {
+                  await gw.request<SessionMoveResult>('session.move', {
+                    session_id: stored.current,
+                    profile,
+                    owner_lease_id: owner.lease_id,
+                    confirm: true,
+                    ...(owner.control_token ? { owner_control_token: owner.control_token } : {}),
+                    stop_running: false,
+                  });
+                  autoClaimed = true;
+                } catch {
+                  if (!cancelled) stopForOwnership(owner);
+                  return;
+                }
+              } else {
+                // Non-movable holder (e.g. terminal CLI or desktop app): show the holder
+                // notice and stop instead of attempting session.resume or auto-reconnecting.
+                stopForOwnership(owner);
+                return;
+              }
             }
           }
         }
@@ -171,21 +203,37 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
         } catch (resumeError) {
           const details = resumeError instanceof JsonRpcGatewayError ? resumeError.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
           if (resuming && details?.ownership?.status === 'elsewhere') {
-            if (details.ownership.movable) {
-              await gw.request<SessionMoveResult>('session.move', {
-                session_id: stored.current,
-                profile,
-                owner_lease_id: details.ownership.lease_id,
-                confirm: true,
-                ...(details.ownership.control_token ? { owner_control_token: details.ownership.control_token } : {}),
-                stop_running: false,
-              }).catch(() => {});
-              result = await gw.request<SessionResumeResult>(method, { ...resumeParams, auto_continue: false });
+            if (details.ownership.movable && !autoClaimed) {
+              try {
+                await gw.request<SessionMoveResult>('session.move', {
+                  session_id: stored.current,
+                  profile,
+                  owner_lease_id: details.ownership.lease_id,
+                  confirm: true,
+                  ...(details.ownership.control_token ? { owner_control_token: details.ownership.control_token } : {}),
+                  stop_running: false,
+                });
+              } catch {
+                if (!cancelled) stopForOwnership(details.ownership);
+                return;
+              }
+              try {
+                result = await gw.request<SessionResumeResult>(method, { ...resumeParams, auto_continue: false });
+              } catch (retryError) {
+                const retryDetails = retryError instanceof JsonRpcGatewayError ? retryError.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
+                if (retryError instanceof JsonRpcGatewayError && (retryError.code === 4090 || retryDetails?.ownership?.status === 'elsewhere')) {
+                  if (!cancelled) stopForOwnership(retryDetails?.ownership ?? details.ownership);
+                  return;
+                }
+                throw retryError;
+              }
             } else {
-              runtime.current = ''; setSessionId(''); buffered.splice(0);
-              setOwnership(details.ownership); hydrating = false; retryNeeded = false; retryAttempt = 0;
+              stopForOwnership(details.ownership);
               return;
             }
+          } else if (resuming && resumeError instanceof JsonRpcGatewayError && resumeError.code === 4090 && owner) {
+            stopForOwnership(details?.ownership ?? owner);
+            return;
           } else {
             throw resumeError;
           }
@@ -228,10 +276,10 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
         // Full completion events still settle a turn that finished during hydration.
         buffered.splice(0).filter(ev => !ev.replayed && !['message.delta', 'message.interim'].includes(ev.type)).forEach(event);
         if (gw.connectionState === 'closed' || gw.connectionState === 'error') throw new Error('Connection closed while restoring the conversation.');
-        retryNeeded = false; retryAttempt = 0; markOnline(true);
+        retryNeeded = false; retryAttempt = 0; setReconnecting(false); markOnline(true);
       } catch (error) {
         if (!cancelled) {
-          retryNeeded = true;
+          retryNeeded = true; setReconnecting(true);
           dispatch({ type: 'error', text: `Waiting for the backend; reconnecting automatically. ${messageOf(error)}` });
         }
       } finally { if (!cancelled) setLoading(false); }
@@ -430,7 +478,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     });
     if (response.settled) setConnection(null);
   }
-  return { connection, answerConnection, ownership, queuedMessages, changeQueued, setPrefill, state, online, loading, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
+  return { connection, answerConnection, ownership, queuedMessages, changeQueued, setPrefill, state, online, reconnecting, loading, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
     releasing.current = false; return reconnect.current();
   } };
 }
