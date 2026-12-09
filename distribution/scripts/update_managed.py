@@ -50,6 +50,21 @@ def head(source):
     return git(source, 'rev-parse', '--short', 'HEAD').stdout.strip()
 
 
+def installed_commit():
+    """The full commit the selected release was built from, per its install stamp."""
+    try:
+        pointer = json.loads((HOME / 'runtime' / 'current.json').read_text(encoding='utf-8'))
+        name = pointer.get('release')
+        if not (isinstance(name, str) and name and Path(name).name == name):
+            return None
+        stamp = json.loads((HOME / 'runtime' / 'releases' / name / 'builds' / 'candidate'
+                            / 'install-stamp.json').read_text(encoding='utf-8'))
+        commit = stamp.get('commit')
+        return commit if isinstance(commit, str) and commit else None
+    except (OSError, ValueError):
+        return None
+
+
 def ensure_source(url, branch):
     """Clone once, then track the branch tip. The cache clone is ours: every
     later run fetches the branch and resets to it, never merges."""
@@ -101,6 +116,8 @@ def main(argv=None):
     parser.add_argument('--branch', default=None)
     parser.add_argument('--status', action='store_true', help='Show the recorded source and cache state.')
     parser.add_argument('--pull-only', action='store_true', help='Fetch the source without installing.')
+    parser.add_argument('--force', action='store_true',
+                        help='Rebuild even when the pulled source matches the running release.')
     parser.add_argument('--yes', action='store_true', help='Never prompt (non-interactive).')
     args = parser.parse_args(argv)
 
@@ -132,6 +149,11 @@ def main(argv=None):
     if args.pull_only:
         print('Source fetched. Run `sci update` again without --pull-only to install it.')
         return 0
+    if not args.force:
+        running = installed_commit()
+        if running and (running == commit or running.startswith(commit)):
+            print(f'Already on {commit}; nothing to update.', flush=True)
+            return 0
     code = install(non_interactive=args.yes)
     if code:
         # The installer removed its unfinished release, so nothing is half-installed;
