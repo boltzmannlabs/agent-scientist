@@ -3,7 +3,11 @@ import { Link } from "react-router";
 import { Coins } from "lucide-react";
 import { ProfileContext } from "@/contexts/profile-context";
 import { fetchJSON } from "@/lib/api";
-import { BOLTZ_CREDITS_EVENT } from "@/lib/boltzmann-usage-footer";
+import {
+  BOLTZ_AUTH_UPDATED_EVENT,
+  BOLTZ_CREDITS_EVENT,
+  type BoltzmannAuthUpdatedDetail,
+} from "@/lib/boltzmann-usage-footer";
 import { cn } from "@/lib/utils";
 
 interface SidebarCreditAccount {
@@ -28,12 +32,10 @@ export function SidebarCreditsCard({
   const [liveCredits, setLiveCredits] = useState<string | null>(
     () => liveCreditsCache.get(scopeProfile) ?? null,
   );
-  const [loaded, setLoaded] = useState(() => accountCache.has(scopeProfile));
 
   useEffect(() => {
     setAccount(accountCache.get(scopeProfile) ?? null);
     setLiveCredits(liveCreditsCache.get(scopeProfile) ?? null);
-    setLoaded(accountCache.has(scopeProfile));
 
     let active = true;
     const scope = encodeURIComponent(scopeProfile);
@@ -44,12 +46,8 @@ export function SidebarCreditsCard({
         if (!active) return;
         accountCache.set(scopeProfile, res);
         setAccount(res);
-        setLoaded(true);
       })
-      .catch(() => {
-        if (!active) return;
-        setLoaded(true);
-      });
+      .catch(() => {});
 
     const onCreditsEvent = (event: Event) => {
       const detail = (event as CustomEvent<{ available?: string }>).detail;
@@ -58,12 +56,29 @@ export function SidebarCreditsCard({
         setLiveCredits(detail.available);
       }
     };
+    const onAuthUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<BoltzmannAuthUpdatedDetail>).detail;
+      if (!detail || (detail.profile && detail.profile !== scopeProfile)) return;
+      const next: SidebarCreditAccount = {
+        authorized: detail.authorized,
+        verified: detail.verified,
+        credits: detail.credits,
+      };
+      accountCache.set(scopeProfile, next);
+      setAccount(next);
+    };
     window.addEventListener(BOLTZ_CREDITS_EVENT, onCreditsEvent);
+    window.addEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
     return () => {
       active = false;
       window.removeEventListener(BOLTZ_CREDITS_EVENT, onCreditsEvent);
+      window.removeEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
     };
   }, [scopeProfile]);
+
+  const isConnected = Boolean(
+    liveCredits || (account?.authorized && account?.verified !== false),
+  );
 
   const displayValue =
     liveCredits ??
@@ -72,15 +87,9 @@ export function SidebarCreditsCard({
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })
-      : account?.authorized
+      : isConnected
         ? "Ready"
-        : loaded
-          ? "Connect"
-          : "—");
-
-  const isConnected = Boolean(
-    liveCredits || account?.authorized || account?.verified,
-  );
+        : "-");
 
   return (
     <Link

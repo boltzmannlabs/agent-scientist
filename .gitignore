@@ -5,6 +5,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+ui/sci_cli/web_dist/
 !science/integrations/hermes/dashboard/dist/
 !science/integrations/hermes/dashboard/dist/index.js
 .env

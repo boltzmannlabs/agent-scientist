@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { Check } from "lucide-react";
 import { useProfileScope } from "@/contexts/useProfileScope";
 import { H2 } from "@sci/ui/ui/components/typography/h2";
 import { Card, CardContent } from "@sci/ui/ui/components/card";
@@ -188,14 +189,14 @@ export default function ProfileBuilderPage() {
   const canContinue = step === "Project" ? validName : step === "Tools" ? readyToSave : true;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-4 pb-12">
+    <div className="mx-auto w-full max-w-4xl space-y-5 px-2 py-2 sm:p-4 pb-12">
       <Toast toast={toast} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <H2>{created ? "Science profile created" : "Create science profile"}</H2>
-          <p className="mt-1 text-sm text-muted-foreground">The browser follows the native CLI profile workflow. No research job runs during setup.</p>
+          <p className="mt-1 text-sm text-[var(--boltz-text-secondary)]">The browser follows the native CLI profile workflow. No research job runs during setup.</p>
         </div>
-        {!created && <Button ghost type="button" onClick={() => navigate("/profiles")}>Cancel</Button>}
+        {!created && <Button outlined size="sm" type="button" onClick={() => navigate("/profiles")}>Cancel</Button>}
       </div>
 
       {created ? (
@@ -207,80 +208,109 @@ export default function ProfileBuilderPage() {
       ) : loading ? <p role="status" className="py-12 text-center text-sm text-muted-foreground">Loading available science skills and prepared services…</p> : loadError ? (
         <Card><CardContent className="space-y-3 p-5"><p role="alert" className="text-sm text-destructive">Could not load the CLI profile setup choices: {loadError}</p><Button type="button" outlined onClick={() => window.location.reload()}>Retry</Button></CardContent></Card>
       ) : options && <>
-        <nav aria-label="Profile creation steps" className="grid grid-cols-5 gap-2">
-          {STEPS.map((item, index) => <button key={item} type="button" onClick={() => index <= stepIndex && setStep(item)} disabled={index > stepIndex}
-            className={cn("rounded border px-2 py-2 text-xs sm:text-sm", item === step ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground", index > stepIndex && "opacity-50")}>
-            {index + 1}. {item}
-          </button>)}
+        <nav aria-label="Profile creation steps" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {STEPS.map((item, index) => {
+            const isCurrent = item === step;
+            const isCompleted = index < stepIndex;
+            return (
+              <button key={item} type="button" onClick={() => index <= stepIndex && setStep(item)} disabled={index > stepIndex}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed",
+                  isCurrent
+                    ? "border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] text-[var(--boltz-text)] shadow-sm"
+                    : isCompleted
+                      ? "border-[var(--boltz-purple)]/35 bg-[var(--boltz-surface-alt)] text-[var(--boltz-text)] hover:border-[var(--boltz-purple)]"
+                      : "border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] text-[var(--boltz-text-secondary)]",
+                  index > stepIndex && "opacity-45",
+                )}>
+                {isCompleted && <Check className="h-3.5 w-3.5 text-[var(--boltz-purple-soft)] shrink-0" aria-hidden="true" />}
+                <span className="truncate">{index + 1}. {item}</span>
+              </button>
+            );
+          })}
         </nav>
 
-        <Card><CardContent className="space-y-5 p-5 md:p-6">
+        <Card className="border-[var(--boltz-border-strong)]"><CardContent className="space-y-5 p-5 md:p-6">
           {step === "Project" && <div className="space-y-5">
-            <div className="space-y-1.5"><Label htmlFor="science-profile-name">Science profile name</Label><Input id="science-profile-name" autoFocus placeholder="antibody-project" value={name} onChange={event => setName(event.target.value)} />
+            <div className="space-y-2"><Label htmlFor="science-profile-name">Science profile name</Label><Input id="science-profile-name" autoFocus placeholder="antibody-project" value={name} onChange={event => setName(event.target.value)} />
               {name && !validName && <p className="text-xs text-destructive">Use lowercase letters, digits, hyphens, or underscores; do not use main/default.</p>}
               <p className="text-xs text-muted-foreground">A new profile starts with separate history, skills, tools, and project workspace. Existing profiles are never overwritten.</p>
             </div>
-            <div className="border-t border-border pt-4"><p className="text-sm font-medium">Scientific persona</p><p className="mt-1 text-sm text-muted-foreground">{options.persona}</p></div>
-            <p className="text-sm text-muted-foreground">LLM credentials are shared through the existing Sci login. You do not need to sign in again for this profile.</p>
+            <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-4 space-y-1.5">
+              <p className="text-sm font-semibold text-foreground">Scientific persona</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">{options.persona}</p>
+            </div>
+            <p className="text-xs text-muted-foreground">LLM credentials are shared through the existing Sci login. You do not need to sign in again for this profile.</p>
           </div>}
 
           {step === "Science skills" && <div className="space-y-4">
-            <div><h3 className="font-medium">Choose scientific skills</h3><p className="text-sm text-muted-foreground">Only installed science-related skill instructions are offered. Selected skills are copied into this profile; nothing is executed during selection.</p></div>
+            <div><h3 className="text-base font-semibold">Choose scientific skills</h3><p className="mt-0.5 text-sm text-muted-foreground">Only installed science-related skill instructions are offered. Selected skills are copied into this profile; nothing is executed during selection.</p></div>
             <Input aria-label="Filter science skills" placeholder="Filter by skill or description…" value={skillFilter} onChange={event => setSkillFilter(event.target.value)} />
-            {filteredSkills.length ? <div className="max-h-[55vh] space-y-1 overflow-y-auto rounded border border-border p-2">
-              {filteredSkills.map(skill => <label key={skill.name} className="flex cursor-pointer items-start gap-3 rounded px-2 py-2 hover:bg-muted/40">
-                <Checkbox checked={selectedSkills.includes(skill.name)} onCheckedChange={() => toggleSkill(skill.name)} />
-                <span className="min-w-0 flex-1"><span className="font-medium">{skill.name}</span><span className="ml-2 text-xs text-muted-foreground">{skill.origin}</span><span className="block text-xs text-muted-foreground">{skill.description}</span></span>
-              </label>)}
-            </div> : <p className="rounded border border-border p-4 text-sm text-muted-foreground">No science skills are available in this installation. You can still create the profile.</p>}
+            {filteredSkills.length ? <div className="max-h-[50vh] space-y-1.5 overflow-y-auto rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-2.5">
+              {filteredSkills.map(skill => {
+                const isSelected = selectedSkills.includes(skill.name);
+                return (
+                  <label key={skill.name} className={cn("flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors", isSelected ? "border-[var(--boltz-purple)]/45 bg-[var(--boltz-purple-tint-subtle)]" : "border-transparent hover:bg-[var(--boltz-surface-pill)]")}>
+                    <Checkbox className="mt-[2px]" checked={isSelected} onCheckedChange={() => toggleSkill(skill.name)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2 leading-5">
+                        <span className="font-medium text-foreground">{skill.name}</span>
+                        <Badge tone="outline" className="text-[10px]">{skill.origin}</Badge>
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground leading-relaxed">{skill.description}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div> : <p className="rounded-xl border border-[var(--boltz-border)] p-4 text-sm text-muted-foreground">No science skills are available in this installation. You can still create the profile.</p>}
             <p className="text-xs text-muted-foreground">{selectedSkills.length} selected. Setup still applies to software prerequisites; skills do not install research software.</p>
           </div>}
 
           {step === "Tools" && <div className="space-y-4">
-            <div><h3 className="font-medium">Choose services and tools</h3><p className="text-sm text-muted-foreground">MCP tools require an approved handshake and explicit per-tool selection. Plugins grant their complete listed permission scope.</p></div>
+            <div><h3 className="text-base font-semibold">Choose services and tools</h3><p className="mt-0.5 text-sm text-muted-foreground">MCP tools require an approved handshake and explicit per-tool selection. Plugins grant their complete listed permission scope.</p></div>
             <Input aria-label="Filter services" placeholder="Filter services…" value={serviceFilter} onChange={event => setServiceFilter(event.target.value)} />
             <div className="space-y-3">
               {filteredServices.map(service => {
                 const draft = serviceDrafts[service.key] || emptyServiceDraft;
                 const canSelect = service.ready || service.name === "boltzmann";
-                return <section key={service.key} className="rounded border border-border p-4">
+                return <section key={service.key} className={cn("rounded-xl border p-4 transition-colors", draft.selected ? "border-[var(--boltz-purple)]/45 bg-[var(--boltz-purple-tint-subtle)]" : "border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)]")}>
                   <div className="flex items-start gap-3">
-                    <Checkbox checked={draft.selected} disabled={!canSelect} onCheckedChange={value => toggleService(service, Boolean(value))} />
+                    <Checkbox className="mt-[3px]" checked={draft.selected} disabled={!canSelect} onCheckedChange={value => toggleService(service, Boolean(value))} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><h4 className="font-medium">{service.name}</h4><Badge tone="secondary">{service.kind === "mcp" ? "MCP" : "Plugin"}</Badge>{service.transport && <Badge tone="secondary">{service.transport === "local" ? "Runs locally" : "Remote service"}</Badge>}</div>
+                      <div className="flex flex-wrap items-center gap-2 leading-5"><h4 className="font-semibold text-foreground">{service.name}</h4><Badge tone="secondary">{service.kind === "mcp" ? "MCP" : "Plugin"}</Badge>{service.transport && <Badge tone="outline">{service.transport === "local" ? "Runs locally" : "Remote service"}</Badge>}</div>
                       <p className="mt-1 text-sm text-muted-foreground">{service.description}</p>
                       {service.destination && <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{service.destination}</p>}
-                      {service.reason && <p className={cn("mt-2 text-xs", service.name === "boltzmann" ? "text-muted-foreground" : "text-amber-300")}>{service.reason}</p>}
+                      {service.reason && <p className={cn("mt-2 text-xs", service.name === "boltzmann" ? "text-muted-foreground" : "text-warning")}>{service.reason}</p>}
                       {!service.ready && service.name !== "boltzmann" && <p className="mt-1 text-xs text-muted-foreground">Set this connection up on the MCP/Plugins page, then refresh this wizard.</p>}
                     </div>
                   </div>
-                  {draft.selected && service.kind === "mcp" && <div className="ml-7 mt-4 space-y-3">
+                  {draft.selected && service.kind === "mcp" && <div className="ml-7 mt-4 space-y-3 border-t border-[var(--boltz-border)] pt-3">
                     <Button type="button" outlined disabled={draft.discovering} onClick={() => setPendingDiscovery(service)}>{draft.discovering ? "Connecting and discovering…" : draft.discoveryToken ? "Rediscover tools" : "Connect and discover tools"}</Button>
-                    {draft.discoveryToken && <p role="status" className="text-xs text-emerald-300">Connection verified. No business tools were called. Select the tools this profile may access:</p>}
-                    {draft.discoveredTools.map(tool => <label key={tool.name} className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-muted/40">
-                      <Checkbox checked={draft.selectedTools.includes(tool.name)} onCheckedChange={() => toggleTool(service, tool.name)} />
-                      <span className="min-w-0"><span className="font-medium">{tool.name}</span><span className="block text-xs text-muted-foreground">{tool.description}</span></span>
+                    {draft.discoveryToken && <p role="status" className="text-xs text-success">Connection verified. No business tools were called. Select the tools this profile may access:</p>}
+                    {draft.discoveredTools.map(tool => <label key={tool.name} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 hover:bg-[var(--boltz-surface-pill)]">
+                      <Checkbox className="mt-[2px]" checked={draft.selectedTools.includes(tool.name)} onCheckedChange={() => toggleTool(service, tool.name)} />
+                      <span className="min-w-0"><span className="font-medium leading-5">{tool.name}</span><span className="block text-xs text-muted-foreground">{tool.description}</span></span>
                     </label>)}
                     {draft.discoveryToken && !draft.discoveredTools.length && <p className="text-xs text-destructive">No tools were returned. This service cannot be added with an empty allowlist.</p>}
                   </div>}
-                  {draft.selected && service.kind === "plugin" && <div className="ml-7 mt-4 space-y-3">
+                  {draft.selected && service.kind === "plugin" && <div className="ml-7 mt-4 space-y-3 border-t border-[var(--boltz-border)] pt-3">
                     {service.name === "boltzmann" ? <>
                       <p className="text-sm text-muted-foreground">Boltzmann requires an authorized API key. Its submit, status, upload, download, and tool-log helper operations are included together; this is plugin-wide access.</p>
                       {!service.credential_ready && <div className="space-y-1.5"><Label htmlFor="profile-boltzmann-key">Boltzmann API key</Label><Input id="profile-boltzmann-key" type="password" autoComplete="new-password" value={boltzmannKey} onChange={event => setBoltzmannKey(event.target.value)} placeholder="Enter key (masked)" /></div>}
                       {service.credential_ready && <div className="space-y-1.5"><Label htmlFor="profile-boltzmann-key">Use another key (optional)</Label><Input id="profile-boltzmann-key" type="password" autoComplete="new-password" value={boltzmannKey} onChange={event => setBoltzmannKey(event.target.value)} placeholder="Leave blank to use the saved key" /></div>}
-                      <label className="flex items-start gap-2 text-xs"><Checkbox checked={draft.approveScope} onCheckedChange={value => updateService(service.key, { approveScope: Boolean(value) })} /><span>I approve the complete Boltzmann plugin scope for this profile. Its tools are available together; access is not isolated per scientific operation.</span></label>
-                      <label className="flex items-start gap-2 text-xs"><Checkbox checked={approveBoltzmannValidation} onCheckedChange={value => setApproveBoltzmannValidation(Boolean(value))} /><span>Approve read-only API-key validation with Boltzmann before profile creation. No scientific job will be submitted.</span></label>
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs"><Checkbox className="mt-[2px]" checked={draft.approveScope} onCheckedChange={value => updateService(service.key, { approveScope: Boolean(value) })} /><span className="leading-relaxed">I approve the complete Boltzmann plugin scope for this profile. Its tools are available together; access is not isolated per scientific operation.</span></label>
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs"><Checkbox className="mt-[2px]" checked={approveBoltzmannValidation} onCheckedChange={value => setApproveBoltzmannValidation(Boolean(value))} /><span className="leading-relaxed">Approve read-only API-key validation with Boltzmann before profile creation. No scientific job will be submitted.</span></label>
                     </> : <>
-                      <p className="text-sm text-amber-200">Plugin access is granted at plugin level. The profile cannot isolate these tools one by one.</p>
+                      <p className="text-sm text-warning">Plugin access is granted at plugin level. The profile cannot isolate these tools one by one.</p>
                       <ul className="list-disc pl-5 text-xs text-muted-foreground">{(service.capabilities || []).map(capability => <li key={capability}>{capability}</li>)}</ul>
-                      <label className="flex items-start gap-2 text-xs"><Checkbox checked={draft.approveScope} onCheckedChange={value => updateService(service.key, { approveScope: Boolean(value) })} /><span>I approve the complete permission scope above for this profile.</span></label>
+                      <label className="flex cursor-pointer items-start gap-2.5 text-xs"><Checkbox className="mt-[2px]" checked={draft.approveScope} onCheckedChange={value => updateService(service.key, { approveScope: Boolean(value) })} /><span className="leading-relaxed">I approve the complete permission scope above for this profile.</span></label>
                     </>}
                   </div>}
                 </section>;
               })}
               {!filteredServices.length && <p className="rounded border border-border p-4 text-sm text-muted-foreground">No prepared integrations are available. Add/configure an MCP server or plugin first; this wizard will not invent a connector.</p>}
             </div>
-            {selectedServices.length > 0 && incompleteServices.length > 0 && <div role="status" className="rounded border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">
+            {selectedServices.length > 0 && incompleteServices.length > 0 && <div role="status" className="rounded border border-warning bg-amber-400/5 p-3 text-sm text-warning">
               <p className="font-medium">Complete these access steps before continuing:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5">{incompleteServices.map(issue => <li key={issue}>{issue}</li>)}</ul>
             </div>}
@@ -288,24 +318,24 @@ export default function ProfileBuilderPage() {
           </div>}
 
           {step === "Sources" && <div className="space-y-4">
-            <div><h3 className="font-medium">Add project sources (optional)</h3><p className="text-sm text-muted-foreground">Provide local file/folder paths or public HTTPS URLs. Adding a source does not read, download, index, or upload it.</p></div>
+            <div><h3 className="text-base font-semibold">Add project sources (optional)</h3><p className="mt-0.5 text-sm text-muted-foreground">Provide local file/folder paths or public HTTPS URLs. Adding a source does not read, download, index, or upload it.</p></div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Source type">
               {([ ["path", "Local path"], ["url", "HTTPS URL"] ] as const).map(([value, label]) => <Button key={value} type="button" size="sm" outlined={sourceKind !== value} onClick={() => { setSourceKind(value); if (value === "url") setSourceAccess("reference"); }}>{label}</Button>)}
             </div>
             <div className="grid gap-3 md:grid-cols-[1fr_260px_auto]">
               <div className="space-y-1.5"><Label htmlFor="profile-source-location">{sourceKind === "path" ? "Path on the Sci host" : "Public HTTPS URL"}</Label><Input id="profile-source-location" value={sourceLocation} onChange={event => setSourceLocation(event.target.value)} placeholder={sourceKind === "path" ? "/data/project/reference.pdb" : "https://www.rcsb.org/…"} /></div>
-              <div className="space-y-1.5"><Label htmlFor="profile-source-access">Access for this profile</Label><select id="profile-source-access" className="h-10 w-full rounded border border-border bg-background px-3 text-sm" value={sourceAccess} onChange={event => setSourceAccess(event.target.value as SourceAccess)}>
+              <div className="space-y-1.5"><Label htmlFor="profile-source-access">Access for this profile</Label><select id="profile-source-access" className="h-9 w-full rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3 text-sm text-[var(--boltz-text)]" value={sourceAccess} onChange={event => setSourceAccess(event.target.value as SourceAccess)}>
                 <option value="reference">Reference only</option>{sourceKind === "path" && <><option value="read-local">Allow local reading/processing</option><option value="model">Allow relevant contents to selected model</option></>}
               </select></div>
               <div className="flex items-end"><Button type="button" outlined onClick={addSource} disabled={!sourceLocation.trim()}>Add source</Button></div>
             </div>
-            {sources.length > 0 ? <div className="space-y-2">{sources.map((source, index) => <div key={`${source.location}-${index}`} className="flex flex-wrap items-center gap-3 rounded border border-border px-3 py-2 text-sm"><span className="min-w-0 flex-1 break-all font-mono text-xs">{source.location}</span><Badge tone="secondary">{source.access}</Badge><Button type="button" size="sm" ghost onClick={() => setSources(items => items.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></div>)}</div> : <p className="rounded border border-dashed border-border p-4 text-sm text-muted-foreground">No project sources added.</p>}
+            {sources.length > 0 ? <div className="space-y-2">{sources.map((source, index) => <div key={`${source.location}-${index}`} className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5 text-sm"><span className="min-w-0 flex-1 break-all font-mono text-xs">{source.location}</span><Badge tone="secondary">{source.access}</Badge><Button type="button" size="sm" ghost onClick={() => setSources(items => items.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></div>)}</div> : <p className="rounded-xl border border-dashed border-[var(--boltz-border)] p-4 text-sm text-muted-foreground">No project sources added.</p>}
             <p className="text-xs text-muted-foreground">Reference-only content is not read. Local-reading access permits local processing only. Model access allows relevant contents to the selected model, not arbitrary external services. Original files are never modified.</p>
           </div>}
 
           {step === "Review" && <div className="space-y-5">
-            <div><h3 className="font-medium">Review science profile</h3><p className="text-sm text-muted-foreground">The profile is published only after you create it. Nothing in the current conversation is changed.</p></div>
-            <dl className="grid gap-3 rounded border border-border p-4 text-sm md:grid-cols-[150px_1fr]">
+            <div><h3 className="text-base font-semibold">Review science profile</h3><p className="mt-0.5 text-sm text-muted-foreground">The profile is published only after you create it. Nothing in the current conversation is changed.</p></div>
+            <dl className="grid gap-3 rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-4 text-sm md:grid-cols-[150px_1fr]">
               <dt className="text-muted-foreground">Name</dt><dd>{name}</dd>
               <dt className="text-muted-foreground">Science skills</dt><dd>{selectedSkills.length ? selectedSkills.join(", ") : "None"}</dd>
               <dt className="text-muted-foreground">Services/tools</dt><dd>{selectedServices.length ? selectedServices.map(service => {
@@ -316,9 +346,9 @@ export default function ProfileBuilderPage() {
               <dt className="text-muted-foreground">Environment</dt><dd>{options.environment.backend}{options.environment.backend === "docker" && options.environment.docker_image ? ` · ${options.environment.docker_image}` : ""}</dd>
               <dt className="text-muted-foreground">Persona/login</dt><dd>Scientific persona supplied automatically · shared LLM login reused</dd>
             </dl>
-            {options.environment.backend === "local" && <p className="rounded border border-amber-400/30 bg-amber-400/5 p-3 text-xs text-amber-100">Local execution uses the host's existing software and a separate workspace. This is profile separation, not OS-level filesystem isolation. No software is installed.</p>}
-            {options.environment.backend === "docker" && <label className="flex items-start gap-2 rounded border border-border p-3 text-sm"><Checkbox checked={approveImageDownload} onCheckedChange={value => setApproveImageDownload(Boolean(value))} /><span>Approve downloading the configured Docker image if it is missing. Downloaded layers may remain if creation is cancelled.</span></label>}
-            {!readyToSave && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-amber-100">
+            {options.environment.backend === "local" && <p className="rounded border border-warning bg-amber-400/5 p-3 text-xs text-warning">Local execution uses the host's existing software and a separate workspace. This is profile separation, not OS-level filesystem isolation. No software is installed.</p>}
+            {options.environment.backend === "docker" && <label className="flex cursor-pointer items-start gap-2.5 rounded border border-border p-3 text-sm"><Checkbox className="mt-[2px]" checked={approveImageDownload} onCheckedChange={value => setApproveImageDownload(Boolean(value))} /><span className="leading-relaxed">Approve downloading the configured Docker image if it is missing. Downloaded layers may remain if creation is cancelled.</span></label>}
+            {!readyToSave && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded border border-warning bg-amber-400/5 p-3 text-sm text-warning">
               <div><p className="font-medium">Profile setup is incomplete:</p><ul className="mt-1 list-disc pl-5">{incompleteServices.map(issue => <li key={issue}>{issue}</li>)}</ul></div>
               <Button type="button" outlined onClick={() => setStep("Tools")}>Return to Tools</Button>
             </div>}
@@ -333,11 +363,11 @@ export default function ProfileBuilderPage() {
       </>}
 
       {pendingDiscovery && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setPendingDiscovery(null); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="profile-discovery-title" className="w-full max-w-lg space-y-4 border border-border bg-card p-5 shadow-2xl">
-          <h3 id="profile-discovery-title" className="font-medium">Review MCP connection</h3>
+        <section role="dialog" aria-modal="true" aria-labelledby="profile-discovery-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-[var(--boltz-border-strong)] bg-[var(--boltz-surface)] p-5 shadow-2xl">
+          <h3 id="profile-discovery-title" className="text-base font-semibold">Review MCP connection</h3>
           <p className="text-sm">Sci will connect to <strong>{pendingDiscovery.name}</strong> at:</p>
-          <p className="break-all rounded border border-border bg-background p-3 font-mono text-xs">{pendingDiscovery.destination}</p>
-          {pendingDiscovery.transport === "local" && <p className="text-sm text-amber-200">This starts a local MCP process. It may execute installed software or a package runner. Approve only if you trust this configured command.</p>}
+          <p className="break-all rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-3 font-mono text-xs">{pendingDiscovery.destination}</p>
+          {pendingDiscovery.transport === "local" && <p className="text-sm text-warning">This starts a local MCP process. It may execute installed software or a package runner. Approve only if you trust this configured command.</p>}
           <p className="text-sm text-muted-foreground">The check performs an MCP handshake and lists tool metadata only. It does not call business tools or send research data. Existing connection credentials are used; secrets are not shown.</p>
           <div className="flex justify-end gap-2"><Button type="button" ghost onClick={() => setPendingDiscovery(null)}>Cancel</Button><Button type="button" onClick={() => void discover(pendingDiscovery)}>Approve and discover</Button></div>
         </section>

@@ -3,10 +3,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { BUILTIN_THEMES, boltzmannLightTheme, defaultTheme } from "./presets";
 import {
   FONT_CHOICES,
@@ -475,12 +478,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return valid;
   });
 
-  // Resolve a theme name to a full DashboardTheme, honoring dark/light colorMode
-  // for the Boltzmann skin themes so inline :root tokens match the active mode.
-  const resolveTheme = useCallback(
-    (name: string): DashboardTheme => {
+  const transitionTimerRef = useRef<number | null>(null);
+
+  const resolveThemeForMode = useCallback(
+    (name: string, mode: ColorMode): DashboardTheme => {
       if (BOLTZ_SKIN_THEMES.has(name)) {
-        const base = colorMode === "light" ? boltzmannLightTheme : defaultTheme;
+        const base = mode === "light" ? boltzmannLightTheme : defaultTheme;
         if (name === "default-large") {
           return {
             ...base,
@@ -497,17 +500,74 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return (
         BUILTIN_THEMES[name] ??
         userThemeDefs[name] ??
-        (colorMode === "light" ? boltzmannLightTheme : defaultTheme)
+        (mode === "light" ? boltzmannLightTheme : defaultTheme)
       );
     },
-    [userThemeDefs, colorMode],
+    [userThemeDefs],
   );
+
+  const resolveTheme = useCallback(
+    (name: string): DashboardTheme => resolveThemeForMode(name, colorMode),
+    [resolveThemeForMode, colorMode],
+  );
+
+  const runThemeTransition = useCallback(
+    (nextTheme: string, nextMode: ColorMode, updateState: () => void) => {
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (typeof document === "undefined" || reducedMotion) {
+        updateState();
+        return;
+      }
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => unknown;
+      };
+      if (typeof doc.startViewTransition === "function") {
+        try {
+          doc.startViewTransition(() => {
+            flushSync(updateState);
+            applyTheme(resolveThemeForMode(nextTheme, nextMode));
+            applyColorMode(nextMode, nextTheme);
+          });
+          return;
+        } catch {
+          updateState();
+          return;
+        }
+      }
+      const root = document.documentElement;
+      root.classList.add("boltz-theme-transitioning");
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      updateState();
+      applyTheme(resolveThemeForMode(nextTheme, nextMode));
+      applyColorMode(nextMode, nextTheme);
+      transitionTimerRef.current = window.setTimeout(() => {
+        root.classList.remove("boltz-theme-transitioning");
+        transitionTimerRef.current = null;
+      }, 360);
+    },
+    [resolveThemeForMode],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+      if (typeof document !== "undefined") {
+        document.documentElement.classList.remove("boltz-theme-transitioning");
+      }
+    };
+  }, []);
 
   // Apply the active theme (and re-assert the font override at its tail)
   // whenever the theme, the resolver, OR the font override changes. Folding
   // font into the same effect means clearing the override re-runs applyTheme,
   // which restores the theme's own font; setting it re-asserts the override.
-  useEffect(() => {
+  useLayoutEffect(() => {
     _ACTIVE_FONT_OVERRIDE = fontId;
     applyTheme(resolveTheme(themeName));
     applyColorMode(colorMode, themeName);
@@ -584,13 +644,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setColorMode = useCallback((mode: ColorMode) => {
-    setColorModeState(mode);
+    if (mode !== colorMode) {
+      runThemeTransition(themeName, mode, () => setColorModeState(mode));
+    } else {
+      setColorModeState(mode);
+    }
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
       } catch { /* ignore */ }
     }
-  }, []);
+  }, [colorMode, runThemeTransition, themeName]);
 
   const setTheme = useCallback(
     (name: string) => {
@@ -601,18 +665,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         ...Object.keys(userThemeDefs),
       ]);
       const next = knownNames.has(name) ? name : "default";
-      setThemeName(next);
-      if (next === "boltzmann-light" || next === "nous-blue") {
-        setColorMode("light");
-      } else if (next === "default" || next === "default-large") {
-        setColorMode("dark");
-      }
+      const nextMode: ColorMode =
+        next === "boltzmann-light" || next === "nous-blue"
+          ? "light"
+          : next === "default" || next === "default-large"
+            ? "dark"
+            : colorMode;
+      runThemeTransition(next, nextMode, () => {
+        setThemeName(next);
+        if (nextMode !== colorMode) setColorModeState(nextMode);
+      });
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STORAGE_KEY, next);
+        if (nextMode !== colorMode) {
+          try {
+            window.localStorage.setItem(COLOR_MODE_STORAGE_KEY, nextMode);
+          } catch { /* ignore */ }
+        }
       }
       api.setTheme(next).catch(() => {});
     },
-    [availableThemes, setColorMode, userThemeDefs],
+    [availableThemes, colorMode, runThemeTransition, userThemeDefs],
   );
 
   const setFont = useCallback((id: string) => {

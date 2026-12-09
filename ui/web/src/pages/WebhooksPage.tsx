@@ -463,17 +463,17 @@ export default function WebhooksPage() {
       {!enabled && (
         <Card className="border-warning/50">
           <CardContent className="flex flex-col gap-4 py-6 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <Webhook className="h-5 w-5 shrink-0 text-warning" />
-              <div className="flex flex-col gap-1">
-                <span className="font-medium">Webhook receiver disabled</span>
-                <span className="text-muted-foreground">
-                  Webhooks are their own gateway platform. Enable them here to
-                  accept incoming HTTP events; chat channels are only needed
-                  when a subscription delivers to Telegram, Discord, Slack, or
-                  another channel.
-                </span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2 font-medium">
+                <Webhook className="h-4 w-4 shrink-0 text-warning" />
+                <span>Webhook receiver disabled</span>
               </div>
+              <span className="text-muted-foreground">
+                Webhooks are their own gateway platform. Enable them here to
+                accept incoming HTTP events; chat channels are only needed
+                when a subscription delivers to Telegram, Discord, Slack, or
+                another channel.
+              </span>
             </div>
             <Button
               size="sm"
@@ -500,8 +500,8 @@ export default function WebhooksPage() {
       {restartNeeded && (
         <Card className="border-warning/50">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2 text-sm">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <div className="flex items-center gap-2 text-sm">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
               <span>
                 {restartError ??
                   "Webhooks are enabled, but the gateway still needs a restart before the receiver can come online."}

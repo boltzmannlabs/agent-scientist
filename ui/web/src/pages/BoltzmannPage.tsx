@@ -4,6 +4,7 @@ import { fetchJSON } from '@/lib/api';
 import { useProfileScope } from '@/contexts/useProfileScope';
 import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
 import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
+import { BOLTZ_AUTH_UPDATED_EVENT, type BoltzmannAuthUpdatedDetail } from '@/lib/boltzmann-usage-footer';
 import './boltzmann.css';
 
 interface Account { authorized: boolean; verified: boolean; message: string; email?: string; credits?: number | null; frozen_credits?: number | null }
@@ -138,7 +139,7 @@ function BoltzmannWorkspace({ profile }: { profile: string }) {
         if (!alive.current) return;
         setReceipt(result.message); setConnected(result.ok); setAlreadyConnected(!!result.already_connected);
         if (result.ok && result.already_connected) { setPanel(null); return; }
-        if (result.ok) { setPanel(null); setAccount(null); const value = await fetchJSON<Account>(`/api/plugins/boltzmann/status?${scope}&verify=true`); if (alive.current) setAccount(value); }
+        if (result.ok) { setPanel(null); setAccount(null); const value = await fetchJSON<Account>(`/api/plugins/boltzmann/status?${scope}&verify=true`); if (alive.current) { setAccount(value); window.dispatchEvent(new CustomEvent<BoltzmannAuthUpdatedDetail>(BOLTZ_AUTH_UPDATED_EVENT, { detail: { profile: profile || 'default', ...value } })); if (value.authorized) window.dispatchEvent(new Event('boltz:play-b-intro')); } }
       }); }}>
         <label htmlFor="boltz-key">Boltzmann API key</label>
         <div className="boltz-key-row">

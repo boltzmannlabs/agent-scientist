@@ -616,63 +616,61 @@ export default function SkillsPage() {
                     return (
                       <Card key={ts.name} className="relative rounded-none">
                         <CardContent className="py-4">
-                          <div className="flex items-start gap-3">
-                            <TsIcon className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="font-medium text-sm">
-                                  {labelText}
-                                </span>
-                                <Badge
-                                  tone={ts.enabled ? "success" : "outline"}
-                                  className="text-xs"
-                                >
-                                  {ts.enabled
-                                    ? t.common.active
-                                    : t.common.inactive}
-                                </Badge>
-                              </div>
-                              <p className="text-xs text-text-secondary mb-2">
-                                {ts.description}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <TsIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                              <span className="font-medium text-sm">
+                                {labelText}
+                              </span>
+                              <Badge
+                                tone={ts.enabled ? "success" : "outline"}
+                                className="text-xs"
+                              >
+                                {ts.enabled
+                                  ? t.common.active
+                                  : t.common.inactive}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-text-secondary mb-2">
+                              {ts.description}
+                            </p>
+                            {ts.enabled && !ts.configured && (
+                              <p className="text-xs text-amber-300 mb-2">
+                                {t.skills.setupNeeded}
                               </p>
-                              {ts.enabled && !ts.configured && (
-                                <p className="text-xs text-amber-300 mb-2">
-                                  {t.skills.setupNeeded}
-                                </p>
-                              )}
-                              {ts.tools.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
-                                  {ts.tools.map((tool) => (
-                                    <Badge
-                                      key={tool}
-                                      tone="secondary"
-                                      className="text-xs font-mono"
-                                    >
-                                      {tool}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                              {ts.tools.length === 0 && (
-                                <span className="text-xs text-text-tertiary">
-                                  {ts.enabled
-                                    ? t.skills.toolsetLabel.replace(
-                                        "{name}",
-                                        ts.name,
-                                      )
-                                    : t.skills.disabledForCli}
-                                </span>
-                              )}
-                              <div className="mt-3">
-                                <Button
-                                  size="sm"
-                                  outlined
-                                  onClick={() => setConfigToolset(ts)}
-                                  prefix={<Wrench />}
-                                >
-                                  Configure
-                                </Button>
+                            )}
+                            {ts.tools.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {ts.tools.map((tool) => (
+                                  <Badge
+                                    key={tool}
+                                    tone="secondary"
+                                    className="text-xs font-mono"
+                                  >
+                                    {tool}
+                                  </Badge>
+                                ))}
                               </div>
+                            )}
+                            {ts.tools.length === 0 && (
+                              <span className="text-xs text-text-tertiary">
+                                {ts.enabled
+                                  ? t.skills.toolsetLabel.replace(
+                                      "{name}",
+                                      ts.name,
+                                    )
+                                  : t.skills.disabledForCli}
+                              </span>
+                            )}
+                            <div className="mt-3">
+                              <Button
+                                size="sm"
+                                outlined
+                                onClick={() => setConfigToolset(ts)}
+                                prefix={<Wrench />}
+                              >
+                                Configure
+                              </Button>
                             </div>
                           </div>
                         </CardContent>
@@ -1159,8 +1157,11 @@ function HubBrowser({
           />
           {results.length === 0 ? (
             <Card className="rounded-none">
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                No matching skills found in the hub.
+              <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
+                <span>No matching skills found in the hub.</span>
+                <Button outlined size="sm" type="button" onClick={() => { setQuery(""); setSearched(false); setResults([]); }}>
+                  Back to featured skills
+                </Button>
               </CardContent>
             </Card>
           ) : (

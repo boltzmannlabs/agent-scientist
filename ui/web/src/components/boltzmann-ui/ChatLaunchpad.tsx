@@ -13,6 +13,10 @@ import {
   User,
 } from "lucide-react";
 import { api, fetchJSON, type ManagedFileEntry, type SessionInfo } from "@/lib/api";
+import {
+  BOLTZ_AUTH_UPDATED_EVENT,
+  type BoltzmannAuthUpdatedDetail,
+} from "@/lib/boltzmann-usage-footer";
 import { timeAgo, cn } from "@/lib/utils";
 import { BrandEntranceContext } from "../brand-entrance-context";
 import AnimatedB from "./AnimatedB";
@@ -145,8 +149,23 @@ export function ChatLaunchpadBento({
       })
       .catch(() => {});
 
+    const onAuthUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<BoltzmannAuthUpdatedDetail>).detail;
+      if (!detail || (detail.profile && detail.profile !== scopeProfile)) return;
+      setAccount({
+        authorized: detail.authorized,
+        verified: detail.verified ?? false,
+        message: detail.message ?? "",
+        email: detail.email,
+        credits: detail.credits,
+        frozen_credits: detail.frozen_credits,
+      });
+    };
+    window.addEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
+
     return () => {
       active = false;
+      window.removeEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
     };
   }, [profile]);
 

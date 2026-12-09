@@ -6,6 +6,17 @@ const CREDIT_LINE_RE =
   /^Input credits:\s*.+?\s*·\s*Output credits:\s*.+?\s*·\s*Total credits:\s*.+?\s*Available Credits:\s*(.+)$/i;
 
 export const BOLTZ_CREDITS_EVENT = "boltz:credits-updated";
+export const BOLTZ_AUTH_UPDATED_EVENT = "boltz:auth-updated";
+
+export interface BoltzmannAuthUpdatedDetail {
+  profile: string;
+  authorized: boolean;
+  verified?: boolean;
+  email?: string;
+  credits?: number | null;
+  frozen_credits?: number | null;
+  message?: string;
+}
 
 export interface ParsedBoltzmannUsageFooter {
   text: string;

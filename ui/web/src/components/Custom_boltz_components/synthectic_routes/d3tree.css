@@ -1,37 +1,43 @@
 
 .REflist::-webkit-scrollbar {
-    width: 5px; 
+    width: 5px;
 }
 
 .REflist::-webkit-scrollbar-track {
-    background: #f1f1f1; 
+    background: var(--color-secondary, #f1f1f1);
     border-radius: 5px;
 }
 .REflist::-webkit-scrollbar:horizontal {
     height: 5px;
 }
 .REflist::-webkit-scrollbar-thumb {
-    background: #323259; 
+    background: var(--color-primary, #4F1985);
     border-radius: 5px;
 }
 
 .REflist::-webkit-scrollbar-thumb:hover {
-    background: #323259;
+    background: var(--boltz-purple-bright, #6b21a8);
 }
+
 .retro_Allpath_main::-webkit-scrollbar {
-    width: 5px; 
+    width: 5px;
 }
 
 .retro_Allpath_main::-webkit-scrollbar-track {
-    background: #f1f1f1; 
+    background: var(--color-secondary, #f1f1f1);
     border-radius: 5px;
 }
 
 .retro_Allpath_main::-webkit-scrollbar-thumb {
-    background: #323259; 
+    background: var(--color-primary, #4F1985);
     border-radius: 5px;
 }
 
 .retro_Allpath_main::-webkit-scrollbar-thumb:hover {
-    background: #323259;
+    background: var(--boltz-purple-bright, #6b21a8);
+}
+
+#TREE .rd3t-link {
+    stroke: var(--boltz-text, rgba(100, 116, 139, 0.55)) !important;
+    stroke-width: 3px;
 }

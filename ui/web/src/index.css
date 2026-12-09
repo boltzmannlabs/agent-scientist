@@ -114,8 +114,8 @@ code, kbd, pre, samp, .font-mono, .font-mono-ui {
   --spacing: calc(0.25rem * var(--theme-spacing-mul, 1));
   --font-sans: var(--theme-font-sans);
   --font-mono: var(--theme-font-mono);
-  --text-xs: 0.875rem;
-  --text-sm: 0.9375rem;
+  --text-xs: 0.9375rem;
+  --text-sm: 1rem;
 }
 
 #root {
@@ -247,5 +247,14 @@ code { font-size: 0.875rem; }
    default LTR layout is untouched. */
 html[dir="rtl"] {
   direction: rtl;
+}
+
+:root[data-color-mode="dark"] .molecule-structure-svg svg {
+  filter: invert(0.92) hue-rotate(180deg);
+  border-radius: 8px;
+}
+
+:root[data-color-mode="dark"] .molecule-structure-svg.example-canvas-molecule svg {
+  filter: none;
 }
 

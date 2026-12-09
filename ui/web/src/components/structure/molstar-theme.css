@@ -1,0 +1,229 @@
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard { border:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-outside .msp-layout-top { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-outside .msp-layout-bottom { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-outside .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-outside .msp-layout-left { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-landscape .msp-layout-top { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-landscape .msp-layout-bottom { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-landscape .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-landscape .msp-layout-left { border-right:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-portrait .msp-layout-top { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-portrait .msp-layout-bottom { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-portrait .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-portrait .msp-layout-left { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+@media(orientation:landscape),(min-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-top { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape),(min-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-bottom { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape),(min-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape),(min-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-left { border-right:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait)and (max-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-top { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait)and (max-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-bottom { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait)and (max-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait)and (max-width:1000px) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-standard-reactive .msp-layout-left { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-top { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-bottom { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:landscape) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-left { border-right:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-top { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-bottom { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-right { border-left:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%);border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+@media(orientation:portrait) { :root[data-color-mode="dark"] .msp-plugin .msp-layout-expanded .msp-layout-left { border-top:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); } }
+:root[data-color-mode="dark"] .msp-plugin ::-webkit-scrollbar-track { background-color:#16191f; }
+:root[data-color-mode="dark"] .msp-plugin ::-webkit-scrollbar-thumb { background-color:#41485b;border:solid 1px transparent; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text], :root[data-color-mode="dark"] .msp-plugin .msp-btn { background:#0c0d11;border:none;box-shadow:none;background-image:none; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control::-moz-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select::-moz-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button::-moz-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]::-moz-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-btn::-moz-placeholder { color:#637ca0;opacity:1; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control:-ms-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select:-ms-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button:-ms-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]:-ms-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-btn:-ms-input-placeholder { color:#637ca0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control::-webkit-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select::-webkit-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button::-webkit-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]::-webkit-input-placeholder, :root[data-color-mode="dark"] .msp-plugin .msp-btn::-webkit-input-placeholder { color:#637ca0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control:hover, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select:hover, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button:hover, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn:hover { color:#51a2fb;background-color:#16191f;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control:active, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select:active, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button:active, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn:active, :root[data-color-mode="dark"] .msp-plugin .msp-form-control:focus, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select:focus, :root[data-color-mode="dark"] .msp-plugin .msp-control-row button:focus, :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[type=text]:focus, :root[data-color-mode="dark"] .msp-plugin .msp-btn:focus { color:#ccd4e0;background-color:#0c0d11;border:none;outline:none; }
+:root[data-color-mode="dark"] .msp-plugin .msp-form-control[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-control-row select[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-control-row button[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[disabled][type=text], :root[data-color-mode="dark"] .msp-plugin [disabled].msp-btn, :root[data-color-mode="dark"] .msp-plugin .msp-form-control[readonly], :root[data-color-mode="dark"] .msp-plugin .msp-control-row select[readonly], :root[data-color-mode="dark"] .msp-plugin .msp-control-row button[readonly], :root[data-color-mode="dark"] .msp-plugin .msp-control-row input[readonly][type=text], :root[data-color-mode="dark"] .msp-plugin [readonly].msp-btn, :root[data-color-mode="dark"] .msp-plugin fieldset[disabled] .msp-plugin .msp-form-control, :root[data-color-mode="dark"] .msp-plugin fieldset[disabled] .msp-plugin .msp-control-row select, :root[data-color-mode="dark"] .msp-plugin fieldset[disabled] .msp-plugin .msp-control-row button, :root[data-color-mode="dark"] .msp-plugin fieldset[disabled] .msp-plugin .msp-control-row input[type=text], :root[data-color-mode="dark"] .msp-plugin fieldset[disabled] .msp-plugin .msp-btn { background:#111318;opacity:.35; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-control-row button[disabled] { background:#111318;opacity:.35; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-icon:hover { color:#51a2fb;background-color:#16191f;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-icon[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-btn-icon[disabled]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn-icon[disabled]:active { color:#637ca0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-icon-small:hover { color:#51a2fb;background-color:#16191f;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-icon-small[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-btn-icon-small[disabled]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn-icon-small[disabled]:active { color:#637ca0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link, :root[data-color-mode="dark"] .msp-plugin .msp-btn-link:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-link:focus { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link:hover { color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-on { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-off, :root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-off:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-off:focus { color:#637ca0!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-on:hover { color:#51a2fb!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-link-toggle-off:hover { color:#2363a9!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-action, :root[data-color-mode="dark"] .msp-plugin .msp-btn-action:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-action:focus { color:#ccd4e0;background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-action:hover { color:#51a2fb;background:#060709; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-action[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-btn-action[disabled]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn-action[disabled]:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-action[disabled]:focus { color:#c9d1de; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on:focus { color:#68befd;background:#0d0e12; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on:hover { color:#51a2fb;background:#07080b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on[disabled]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on[disabled]:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on[disabled]:focus { color:#63bcfd; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off:focus { color:#ccd4e0;background:#090a0c; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off:hover { color:#51a2fb;background:#030405; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off[disabled], :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off[disabled]:hover, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off[disabled]:active, :root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-off[disabled]:focus { color:#c9d1de; }
+:root[data-color-mode="dark"] .msp-plugin .msp-btn-commit-on:hover { color:#0393fc; }
+:root[data-color-mode="dark"] .msp-plugin .msp-select-toggle:after { border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #51A2FB;opacity:0; }
+:root[data-color-mode="dark"] .msp-plugin select.msp-form-control, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select, :root[data-color-mode="dark"] .msp-plugin select.msp-btn { background:none;background-color:#0c0d11;background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAUCAMAAACzvE1FAAAADFBMVEUzMzMzMzMzMzMzMzMKAG/3AAAAA3RSTlMAf4C/aSLHAAAAPElEQVR42q3NMQ4AIAgEQTn//2cLdRKppSGzBYwzVXvznNWs8C58CiussPJj8h6NwgorrKRdTvuV9v16Afn0AYFOB7aYAAAAAElFTkSuQmCC); }
+:root[data-color-mode="dark"] .msp-plugin select.msp-form-control:-moz-focusring, :root[data-color-mode="dark"] .msp-plugin .msp-control-row select:-moz-focusring, :root[data-color-mode="dark"] .msp-plugin select.msp-btn:-moz-focusring { color:transparent; }
+:root[data-color-mode="dark"] .msp-plugin .msp-default-bg { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-no-hover-outline:hover { color:#51a2fb;background-color:inherit;border:none;outline:none!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row>span.msp-control-row-label, :root[data-color-mode="dark"] .msp-plugin .msp-control-row>button.msp-control-button-label { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row>button.msp-control-button-label { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row .msp-control-current { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row>div { background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-row>.msp-flex-row, :root[data-color-mode="dark"] .msp-plugin .msp-control-row>.msp-state-image-row { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toggle-button>div>button:hover { border-color:#16191f!important;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toggle-color-picker button { border:10px solid rgb(4.593495935%,5.1339072214%,6.4849354376%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toggle-color-picker button:hover { border-color:#16191f!important;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toggle-color-picker .msp-color-picker { background:#111318;border-top:1px solid #111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-offset { border-left:2px solid rgb(84.0243902439%,44.4835007174%,9.5050215208%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-group-header { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-group-header>button, :root[data-color-mode="dark"] .msp-plugin .msp-control-group-header div { background:#111318!important;color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-group-header>span { background:#111318;color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-current { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-group-footer { background:#1c1f27; }
+:root[data-color-mode="dark"] .msp-plugin .msp-row-text { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-row-text>div { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help:hover span { background:linear-gradient(#111318,#111318cc); }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-text { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-text>div { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-text>p { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-image-preview { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-copy-image-wrapper div { background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-control-text-area-wrapper textarea, :root[data-color-mode="dark"] .msp-plugin .msp-text-area-wrapper textarea { border:none;background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-row { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-row>span { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-help-row>div { background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-log { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-log { color:#bcc7d6; }
+:root[data-color-mode="dark"] .msp-plugin .msp-log li { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-log li:not(:last-child) { border-bottom:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-log .msp-log-entry { background:#14171c; }
+:root[data-color-mode="dark"] .msp-plugin .msp-log .msp-log-timestamp { color:#8d9fb9; }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-rail { background-color:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-track { background-color:tint(#ccd4e0,60%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-handle { background-color:#ccd4e0;border:4px solid rgb(12.0569105691%,13.4753706361%,17.0215208034%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-handle:hover { background-color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-dot-active { border-color:tint(#ccd4e0,50%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-slider-base-disabled { background:#111318;opacity:.35; }
+:root[data-color-mode="dark"] .msp-plugin .msp-markdown table { border:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-markdown th, :root[data-color-mode="dark"] .msp-plugin .msp-markdown td { border:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-description { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-description:not(:first-child) { border-top:1px solid rgb(12.0569105691%,13.4753706361%,17.0215208034%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-no-webgl { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-combined-color-button { border:4px solid rgb(4.593495935%,5.1339072214%,6.4849354376%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-combined-color-button:hover { border-color:#16191f!important;border:none;outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-combined-color-swatch .msp-btn:hover, :root[data-color-mode="dark"] .msp-plugin .msp-combined-color-swatch .msp-control-row button:hover, :root[data-color-mode="dark"] .msp-plugin .msp-control-row .msp-combined-color-swatch button:hover { outline:1px solid rgb(21.1788617886%,23.6704925873%,29.8995695839%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-action-select option:first-child { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-simple-help-section { background:#111318;color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-left-panel-controls-buttons { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-left-panel-controls-button-data-dirty { background:#d67118; }
+:root[data-color-mode="dark"] .msp-plugin .msp-shape-filled { fill:#ccd4e0;stroke:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-shape-empty { fill:none;stroke:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-25-lower-contrast-text { color:#7d91b0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-section-header { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-current-header { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-flex-row, :root[data-color-mode="dark"] .msp-plugin .msp-state-image-row { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-flex-row>button.msp-control-button-label, :root[data-color-mode="dark"] .msp-plugin .msp-state-image-row>button.msp-control-button-label { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-state-list>li>button:first-child { border-left:10px solid rgb(16.6178861789%,18.5729316117%,23.4605451937%)!important; }
+:root[data-color-mode="dark"] .msp-plugin .msp-tree-row .msp-btn-tree-label>small { color:#8d9fb9; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-top-left-controls .msp-traj-controls { background-color:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-top-left-controls .msp-traj-controls>span { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-top-left-controls .msp-state-snapshot-viewport-controls>button { background-color:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-top-left-controls .msp-animation-viewport-controls .msp-animation-viewport-controls-select { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-selection-viewport-controls-actions { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-selection-viewport-controls select.msp-form-control, :root[data-color-mode="dark"] .msp-plugin .msp-selection-viewport-controls select.msp-btn, :root[data-color-mode="dark"] .msp-plugin .msp-selection-viewport-controls .msp-control-row select, :root[data-color-mode="dark"] .msp-plugin .msp-control-row .msp-selection-viewport-controls select { background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Root { border-left-color:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Group { border-left-color:#d67118; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Data { border-left-color:#6d8082; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Object { border-left-color:#25a25a; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Representation3D { border-left-color:#258cd1; }
+:root[data-color-mode="dark"] .msp-plugin .msp-type-class-Behavior { border-left-color:#804399; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-cyan { color:#6d8082; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-cyan { background:#6d8082; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-cyan { border-bottom:1px solid rgb(42.6877828054%,50.3619909502%,50.8416289593%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-cyan:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-cyan:focus { border-bottom:1px solid rgb(42.6877828054%,50.3619909502%,50.8416289593%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-red { color:#bf2718; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-red { background:#bf2718; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-red { border-bottom:1px solid rgb(74.8992747784%,15.3639538007%,9.2183722804%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-red:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-red:focus { border-bottom:1px solid rgb(74.8992747784%,15.3639538007%,9.2183722804%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-gray { color:#22303d; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-gray { background:#22303d; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-gray { border-bottom:1px solid rgb(13.2688691915%,18.6274509804%,23.9860327693%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-gray:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-gray:focus { border-bottom:1px solid rgb(13.2688691915%,18.6274509804%,23.9860327693%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-green { color:#25a25a; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-green { background:#25a25a; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-green { border-bottom:1px solid rgb(14.3592156863%,63.68%,35.2737254902%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-green:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-green:focus { border-bottom:1px solid rgb(14.3592156863%,63.68%,35.2737254902%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-purple { color:#804399; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-purple { background:#804399; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-purple { border-bottom:1px solid rgb(50.1763885471%,26.3516285175%,59.9228812864%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-purple:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-purple:focus { border-bottom:1px solid rgb(50.1763885471%,26.3516285175%,59.9228812864%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-blue { color:#258cd1; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-blue { background:#258cd1; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-blue { border-bottom:1px solid rgb(14.5015998031%,54.7838214784%,81.7729100008%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-blue:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-blue:focus { border-bottom:1px solid rgb(14.5015998031%,54.7838214784%,81.7729100008%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-color-orange { color:#d67118; }
+:root[data-color-mode="dark"] .msp-plugin .msp-accent-bg-orange { background:#d67118; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-orange { border-bottom:1px solid rgb(84.0243902439%,44.4835007174%,9.5050215208%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-orange:active, :root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand-orange:focus { border-bottom:1px solid rgb(84.0243902439%,44.4835007174%,9.5050215208%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-drag-drop-overlay { border:12px dashed #ccd4e0;background:#0000005c; }
+:root[data-color-mode="dark"] .msp-plugin .msp-overlay-tasks .msp-task-state>div { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-overlay-tasks .msp-task-state>div>div { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-background-tasks .msp-task-state>div { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-background-tasks .msp-task-state>div>div { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-controls-buttons .msp-btn-link-toggle-off { color:#637ca0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-controls-buttons .msp-btn-link:hover { color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-semi-transparent-background { background:#111318;opacity:.5; }
+:root[data-color-mode="dark"] .msp-plugin .msp-hover-box-wrapper .msp-hover-box-body { background-color:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-viewport-controls-panel { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-highlight-info { color:#51a2fb;background:#111318;opacity:90%; }
+:root[data-color-mode="dark"] .msp-plugin .msp-highlight-info-hr { border:none;background-color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-highlight-info-additional { color:#056ee1; }
+:root[data-color-mode="dark"] .msp-plugin .msp-snapshot-description-wrapper { background:#11131880; }
+:root[data-color-mode="dark"] .msp-plugin .msp-snapshot-description-wrapper a { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-select { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-select>select { background-color:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-wrapper-non-empty { background:#0c0d11; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-chain-label { color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-wrapper .msp-sequence-label { color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-wrapper .msp-sequence-number { color:#51a2fb; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-wrapper .msp-sequence-present { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-sequence-wrapper .msp-sequence-missing { color:#4b5e7b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-right, :root[data-color-mode="dark"] .msp-plugin .msp-layout-left { background:#1f222b; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-update-wrapper>.msp-transform-header>button, :root[data-color-mode="dark"] .msp-plugin .msp-transform-update-wrapper-collapsed>.msp-transform-header>button { background:#16191f; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-wrapper>.msp-transform-header>button { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header>button:hover { color:#9cacc3; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-header-brand svg { fill:#ccd4e0;stroke:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-default-params { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-default-params:hover { background:#000; }
+:root[data-color-mode="dark"] .msp-plugin .msp-transform-refresh { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry { color:#ccd4e0;background:#1f222b;border:1px solid rgb(19.1056910569%,21.3534194165%,26.9727403156%); }
+:root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-title { background:#111318; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a { color:#68befd; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:hover { color:#0393fc; }
+:root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:active, :root[data-color-mode="dark"] .msp-plugin .msp-toast-container .msp-toast-entry .msp-toast-message a:focus { color:#68befd;outline:none; }
+:root[data-color-mode="dark"] .msp-plugin .msp-plugin-content { color:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin .msp-svg-text { fill:#ccd4e0; }
+:root[data-color-mode="dark"] .msp-plugin { background:#111318; }
+.msp-plugin {
+  font-family: var(--boltz-font-sans, inherit);
+}
+.msp-plugin .msp-layout-standard {
+  border-color: var(--color-border, rgba(15, 23, 42, 0.14));
+  border-radius: 12px;
+  overflow: hidden;
+}
+:root[data-color-mode="dark"] .msp-plugin .msp-layout-standard {
+  border-color: var(--color-border, rgba(255, 255, 255, 0.12));
+}
+:root[data-color-mode="dark"] .msp-plugin ::-webkit-scrollbar-track {
+  background-color: var(--color-card, #111217);
+}
+:root[data-color-mode="dark"] .msp-plugin ::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+:root[data-color-mode="light"] .msp-plugin ::-webkit-scrollbar-track {
+  background-color: var(--color-secondary, #f3f4f6);
+}
+:root[data-color-mode="light"] .msp-plugin ::-webkit-scrollbar-thumb {
+  background-color: rgba(15, 23, 42, 0.22);
+}

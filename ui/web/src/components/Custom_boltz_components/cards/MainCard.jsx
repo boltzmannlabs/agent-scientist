@@ -38,7 +38,10 @@ const MainCard = forwardRef(
                 ref={ref}
                 {...others}
                 sx={{
-                    border: 'none',
+                    border: border ? '1px solid var(--color-border, transparent)' : 'none',
+                    backgroundColor: 'var(--color-card, transparent)',
+                    color: 'var(--color-foreground, inherit)',
+                    backgroundImage: 'none',
                     minHeight:'70vh',
                 
                     ':hover': {

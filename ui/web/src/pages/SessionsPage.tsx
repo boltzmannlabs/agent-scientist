@@ -527,19 +527,15 @@ export default function SessionsPage() {
         loading={sessionDelete.isDeleting}
       />
 
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !isSearching ? (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           <FlaskConical className="h-8 w-8 mb-3 opacity-40" />
           <p className="text-sm font-medium">
-            {search ? t.sessions.noMatch : t.sessions.noSessions} <button  onClick={clearSearch} style={{textDecoration: 'underline',cursor: 'pointer'}} className="text-primary hover:underline">
-              clear
-            </button>
+            {t.sessions.noSessions}
           </p>
-          {!search && (
-            <p className="text-xs mt-1 text-text-tertiary">
-              {t.sessions.startConversation}
-            </p>
-          )}
+          <p className="text-xs mt-1 text-text-tertiary">
+            {t.sessions.startConversation}
+          </p>
         </div>
       ) : (
         <div
@@ -606,7 +602,16 @@ export default function SessionsPage() {
             </div>
 
             <div className="boltz-sess-sidebar-list">
-              {sidebarCollapsed
+              {filtered.length === 0 ? (
+                !sidebarCollapsed && (
+                  <div className="flex flex-col items-center gap-2 px-3 py-8 text-center text-muted-foreground">
+                    <p className="text-xs font-medium">{t.sessions.noMatch}</p>
+                    <Button outlined size="xs" type="button" onClick={clearSearch}>
+                      Clear search
+                    </Button>
+                  </div>
+                )
+              ) : sidebarCollapsed
                 ? filtered.map((s) => {
                     const label =
                       (s.title && s.title !== "Untitled"
@@ -714,6 +719,14 @@ export default function SessionsPage() {
                 workspace={readStoredWorkspace(activeSession.profile || currentProfile)}
                 onNew={() => navigate("/chat")}
               />
+            ) : isSearching ? (
+              <div className="boltz-sess-chat-empty">
+                <FlaskConical className="h-7 w-7 opacity-40" />
+                <p className="text-sm font-medium text-foreground">{t.sessions.noMatch}</p>
+                <Button outlined size="sm" type="button" onClick={clearSearch}>
+                  Back to all chats
+                </Button>
+              </div>
             ) : (
               <div className="boltz-sess-chat-empty">
                 <FlaskConical className="h-7 w-7 opacity-40" />

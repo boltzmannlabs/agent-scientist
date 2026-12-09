@@ -1,10 +1,9 @@
 import { useMemo, type ReactNode } from "react";
-import { Link } from 'react-router';
 import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import { StructureLink } from '@/components/structure/StructurePreview';
 import { structureSourceFromLink } from '@/lib/structure-source';
 import { OutviewFile, OutputFile } from '@/components/files/OutputFile';
-import { outputFileReference, outputFilesLink, type OutputFileScope } from '@/lib/output-files';
+import { outputFileReference, type OutputFileScope } from '@/lib/output-files';
 import { useProfileScope } from '@/contexts/useProfileScope';
 
 /**
@@ -20,22 +19,22 @@ export function Markdown({
   content,
   highlightTerms,
   streaming,
+  fileScope,
 }: {
   content: string;
   highlightTerms?: string[];
   streaming?: boolean;
+  fileScope?: OutputFileScope;
 }) {
   const { profile, currentProfile } = useProfileScope();
   const search = typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
-  const scope: OutputFileScope = {
+  const scope: OutputFileScope = fileScope ?? {
     profile: profile || currentProfile,
     sessionId: search.get('session_id') || search.get('resume') || undefined,
   };
   const blocks = useMemo(() => parseBlocks(content), [content]);
   const caret = streaming ? <StreamingCaret /> : null;
 
-
-  console.log(content, blocks, caret, scope, highlightTerms);
   return (
     <div className="text-sm text-foreground leading-relaxed space-y-2">
       {blocks.map((block, i) => (
@@ -377,15 +376,10 @@ function InlineContent({
             );
           case "code":
             {
-              const isAbsoluteFilePath = /^(?:\/|[a-z]:[\\/]|file:|sandbox:)/i.test(node.content) && /\.[^/\\]+$/.test(node.content);
+              const isAbsoluteFilePath = /^(?:\/|[a-z]:[\\/]|file:|sandbox:)/i.test(node.content) && /\.[^/\\]+$/.test(node.content) && !/[\\/]cache[\\/]spillover[\\/]/i.test(node.content);
               const outputFile = isAbsoluteFilePath ? outputFileReference(node.content) : null;
               if (outputFile) {
-                return (
-                  <span key={i} className="inline-flex items-center gap-2">
-                    <OutviewFile file={outputFile} scope={scope} Opens={false} />
-                    <Link to={outputFilesLink(outputFile, scope)} className="text-[11px] text-[var(--boltz-text-secondary)] underline">Show in Files</Link>
-                  </span>
-                );
+                return <OutviewFile key={i} file={outputFile} scope={scope} Opens={false} showInFiles />;
               }
             }
             return (
@@ -416,6 +410,12 @@ function InlineContent({
             // (javascript:, data:, vbscript:) are dropped to plain text so a
             // crafted link in agent/message content can't execute on click.
             const href = node.href.trim();
+            const linkedFile = /^(?:\/|[a-z]:[\\/]|file:|sandbox:)/i.test(href)
+              ? outputFileReference(href, typeof window === 'undefined' ? undefined : window.location.origin, false)
+              : null;
+            if (linkedFile) {
+              return <OutviewFile key={i} file={linkedFile} scope={scope} Opens={false} showInFiles />;
+            }
             if (!/^(https?:|mailto:)/i.test(href)) {
               return (
                 <HighlightedText

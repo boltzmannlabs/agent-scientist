@@ -3,17 +3,18 @@ import { AgGridReact } from "ag-grid-react";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
 import {
-  Button,
   Typography,
   Box,
   Stack,
   Pagination,
-  TextField,
-  InputAdornment,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import MoleculeStructure from "@/components/Custom_boltz_components/synthectic_routes/RDkit/MoleculeStructure";
 import { useTheme } from "@/themes";
+import { getViewerThemeTokens } from "@/lib/viewer-theme";
 
 const parseCsvLine = (line) => {
   const result = [];
@@ -62,31 +63,44 @@ const parseCsvText = (text) => {
 };
 
 const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
-  const { theme } = useTheme();
+  const { theme, colorMode } = useTheme();
+  const tokens = useMemo(() => getViewerThemeTokens(theme, colorMode), [theme, colorMode]);
   const [allRows, setAllRows] = useState([]);
   const [columnDefs, setColumnDefs] = useState([]);
   const [page, setPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState([]);
-  const [quickFilterText, setQuickFilterText] = useState("");
   const gridRef = useRef();
+  const gridContainerRef = useRef(null);
   const gridThemeStyle = useMemo(() => {
-    const palette = theme.palette;
-    const colors = theme.colorOverrides;
-    const primary = colors?.primary ?? palette.midground.hex;
+    const primary = tokens.primary;
 
     return {
-      "--ag-background-color": palette.background.hex,
-      "--ag-foreground-color": palette.midground.hex,
-      "--ag-header-background-color": colors?.card ?? palette.background.hex,
-      "--ag-header-foreground-color": colors?.cardForeground ?? palette.midground.hex,
-      "--ag-odd-row-background-color": colors?.secondary ?? palette.background.hex,
-      "--ag-row-hover-color": `color-mix(in srgb, ${colors?.accent ?? primary} 10%, transparent)`,
-      "--ag-border-color":
-        colors?.border ??
-        `color-mix(in srgb, ${palette.midground.hex} 16%, ${palette.background.hex})`,
+      colorScheme: tokens.isDark ? "dark" : "light",
+      "--ag-background-color": tokens.bg,
+      "--ag-foreground-color": tokens.text,
+      "--ag-secondary-foreground-color": tokens.textMuted,
+      "--ag-header-background-color": tokens.surface,
+      "--ag-header-foreground-color": tokens.text,
+      "--ag-panel-background-color": tokens.surface,
+      "--ag-menu-background-color": tokens.surface,
+      "--ag-tooltip-background-color": tokens.surface,
+      "--ag-control-panel-background-color": tokens.surface,
+      "--ag-subheader-background-color": tokens.surface,
+      "--ag-odd-row-background-color": tokens.surfaceAlt,
+      "--ag-row-hover-color": tokens.hoverBg,
+      "--ag-selected-row-background-color": tokens.accentBg,
+      "--ag-border-color": tokens.border,
+      "--ag-secondary-border-color": tokens.border,
+      "--ag-input-border-color": tokens.borderStrong,
       "--ag-input-focus-border-color": primary,
+      "--ag-disabled-foreground-color": tokens.textMuted,
+      "--ag-chip-background-color": tokens.surfaceAlt,
+      "--ag-input-disabled-background-color": tokens.surfaceAlt,
+      "--ag-alpine-active-color": primary,
+      "--ag-wrapper-border-radius": "14px",
+      "--ag-font-family": "var(--boltz-font-sans, inherit)",
     };
-  }, [theme]);
+  }, [tokens]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -124,7 +138,7 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
             editable: false,
             sortable: true,
             filter: isNumeric ? "agNumberColumnFilter" : "agTextColumnFilter",
-            floatingFilter: true,
+            floatingFilter: false,
             minWidth: isSmiles ? 220 : 140,
             ...(isSmiles && {
               cellRenderer: (params) => (
@@ -169,12 +183,62 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
     };
   }, [blob]);
 
+  const scrollTableHorizontally = (deltaX) => {
+    const api = gridRef.current?.api;
+    const cols = api?.getAllDisplayedColumns?.() ?? [];
+    const range = api?.getHorizontalPixelRange?.();
+
+    if (api && cols.length > 0 && range) {
+      const unpinned = cols.filter((col) => !col.isPinned?.());
+      if (deltaX > 0) {
+        const targetRight = range.right + deltaX;
+        const nextCol =
+          unpinned.find((col) => {
+            const colRight = (col.getLeft() ?? 0) + col.getActualWidth();
+            return colRight > range.right + 2 && colRight >= targetRight;
+          }) ?? unpinned.find((col) => (col.getLeft() ?? 0) + col.getActualWidth() > range.right + 2);
+        if (nextCol) {
+          api.ensureColumnVisible(nextCol, "end");
+          return;
+        }
+      } else {
+        const targetLeft = Math.max(0, range.left + deltaX);
+        const reversed = [...unpinned].reverse();
+        const prevCol =
+          reversed.find((col) => {
+            const colLeft = col.getLeft() ?? 0;
+            return colLeft < range.left - 2 && colLeft <= targetLeft;
+          }) ?? reversed.find((col) => (col.getLeft() ?? 0) < range.left - 2);
+        if (prevCol) {
+          api.ensureColumnVisible(prevCol, "start");
+          return;
+        }
+      }
+    }
+
+    const container = gridContainerRef.current;
+    if (!container) return;
+    const candidates = [
+      container.querySelector(".ag-center-cols-viewport"),
+      container.querySelector(".ag-body-horizontal-scroll-viewport"),
+    ];
+    const viewport =
+      candidates.find((el) => el && el.scrollWidth > el.clientWidth) ||
+      candidates.find(Boolean);
+    if (!viewport) return;
+    if (typeof viewport.scrollBy === "function") {
+      viewport.scrollBy({ left: deltaX, behavior: "smooth" });
+    } else {
+      viewport.scrollLeft += deltaX;
+    }
+  };
+
   const defaultColDef = useMemo(
     () => ({
       editable: false,
       sortable: true,
       filter: true,
-      floatingFilter: true,
+      floatingFilter: false,
       resizable: true,
       flex: 1,
     }),
@@ -241,57 +305,74 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
         boxSizing: "border-box",
         p: 2,
         overflow: "hidden",
-        bgcolor: theme.palette.background.hex,
-        color: theme.palette.midground.hex,
+        bgcolor: tokens.bg,
+        color: tokens.text,
       }}
     >
-      {/* Header & Toolbar */}
-      {/* <Stack
+      <Stack
         direction={{ xs: "column", sm: "row" }}
         justifyContent="space-between"
         alignItems={{ xs: "stretch", sm: "center" }}
         spacing={1.5}
         sx={{ mb: 1.5, flexShrink: 0 }}
       >
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          CSV Data Table
+        <Typography variant="body2" sx={{ color: tokens.textMuted, fontWeight: 500 }}>
+          {allRows.length} {allRows.length === 1 ? "row" : "rows"} · {columnDefs.length} columns
         </Typography>
 
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <TextField
-            size="small"
-            placeholder="Search all columns..."
-            value={quickFilterText}
-            onChange={(e) => setQuickFilterText(e.target.value)}
-            sx={{ minWidth: 240 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            }}
-          />
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Tooltip title="Scroll table left">
+            <IconButton
+              size="small"
+              aria-label="Scroll table left"
+              onClick={() => scrollTableHorizontally(-280)}
+              sx={{
+                border: "1px solid",
+                borderColor: tokens.border,
+                borderRadius: "10px",
+                bgcolor: tokens.surface,
+                color: tokens.text,
+                "&:hover": { bgcolor: tokens.hoverBg, borderColor: tokens.primary },
+                p: 0.75,
+              }}
+            >
+              <ChevronLeftIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
 
-          <Button
-            variant="contained"
-            color="secondary"
-            onClick={handleDownload}
-            disabled={selectedRows.length === 0}
-            sx={{ whiteSpace: "nowrap" }}
-          >
-            Download Selected ({selectedRows.length})
-          </Button>
+          <Tooltip title="Scroll table right">
+            <IconButton
+              size="small"
+              aria-label="Scroll table right"
+              onClick={() => scrollTableHorizontally(280)}
+              sx={{
+                border: "1px solid",
+                borderColor: tokens.border,
+                borderRadius: "10px",
+                bgcolor: tokens.surface,
+                color: tokens.text,
+                "&:hover": { bgcolor: tokens.hoverBg, borderColor: tokens.primary },
+                p: 0.75,
+              }}
+            >
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Stack>
-      </Stack> */}
+      </Stack>
 
      
       <Box
-        className="ag-theme-alpine"
+        ref={gridContainerRef}
+        className={tokens.isDark ? "ag-theme-alpine-dark" : "ag-theme-alpine"}
         sx={{
           flex: 1,
           minHeight: 0,
           width: "100%",
+          borderRadius: "14px",
+          overflow: "hidden",
+          border: "1px solid",
+          borderColor: tokens.border,
         }}
         style={gridThemeStyle}
       >
@@ -300,7 +381,6 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
           rowData={paginatedRows}
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
-          quickFilterText={quickFilterText}
           rowSelection="multiple"
           suppressMenuHide={true}
           getRowHeight={() => (hasSmilesColumn ? 165 : 42)}
@@ -329,14 +409,24 @@ const CsvDataViewer = ({ blob, rowsPerPage = 100 }) => {
           showLastButton
           sx={{
             "& .MuiPaginationItem-root": {
-              color: theme.palette.midground.hex,
+              color: tokens.text,
+            },
+            "& .MuiPaginationItem-root:hover": {
+              backgroundColor: tokens.hoverBg,
+            },
+            "& .MuiPaginationItem-ellipsis": {
+              color: tokens.textMuted,
+            },
+            "& .MuiPaginationItem-root.Mui-disabled": {
+              color: tokens.textMuted,
+              opacity: 0.45,
             },
             "& .MuiPaginationItem-root.Mui-selected": {
-              color: theme.colorOverrides?.primaryForeground ?? "#ffffff",
-              backgroundColor: theme.colorOverrides?.primary ?? theme.palette.midground.hex,
+              color: tokens.primaryForeground,
+              backgroundColor: tokens.primary,
             },
             "& .MuiPaginationItem-root.Mui-selected:hover": {
-              backgroundColor: theme.colorOverrides?.primary ?? theme.palette.midground.hex,
+              backgroundColor: tokens.primary,
             },
           }}
         />

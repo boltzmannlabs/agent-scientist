@@ -1,24 +1,38 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import AnimatedB from '@/components/boltzmann-ui/AnimatedB';
 import AnimatedLogo from '@/components/boltzmann-ui/AnimatedLogo';
 import { useTheme } from '@/themes';
-import { BrandEntranceContext } from './brand-entrance-context';
+import { BrandEntranceActiveContext, BrandEntranceContext } from './brand-entrance-context';
 import './brand-entrance.css';
 
 interface BrandEntranceProps { children: ReactNode }
 
 // Total duration fits AnimatedLogo phases:
 // B animates (0 -> 4.45s), B slides left (4.5 -> 5.5s), letters draw & fill (5.3 -> ~7.1s), fade out (7.4 -> 8.05s).
-const REVEAL_MS = 7400;
-const FINISH_MS = 8050;
+const FULL_REVEAL_MS = 7400;
+const FULL_FINISH_MS = 8050;
+// Icon-only entrance on non-chat pages plays the AnimatedB draw + sheen phase cleanly.
+const ICON_REVEAL_MS = 4450;
+const ICON_FINISH_MS = 5100;
 
 export function BrandEntrance({ children }: BrandEntranceProps) {
   const location = useLocation();
   const { colorMode } = useTheme();
-  // Explicit session/admin links retain their destination and skip the welcome.
-  const [visible, setVisible] = useState(() =>
+  const [fullIntro, setFullIntro] = useState(() =>
     ['/', '/chat'].includes(location.pathname) && !new URLSearchParams(location.search).has('resume'));
+  const [visible, setVisible] = useState(true);
   const [revealing, setRevealing] = useState(false);
+
+  useEffect(() => {
+    const onPlayB = () => {
+      setFullIntro(false);
+      setRevealing(false);
+      setVisible(true);
+    };
+    window.addEventListener('boltz:play-b-intro', onPlayB);
+    return () => window.removeEventListener('boltz:play-b-intro', onPlayB);
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
@@ -30,8 +44,10 @@ export function BrandEntrance({ children }: BrandEntranceProps) {
       return;
     }
 
-    const revealTimer = window.setTimeout(() => setRevealing(true), REVEAL_MS);
-    const finishTimer = window.setTimeout(() => setVisible(false), FINISH_MS);
+    const revealMs = fullIntro ? FULL_REVEAL_MS : ICON_REVEAL_MS;
+    const finishMs = fullIntro ? FULL_FINISH_MS : ICON_FINISH_MS;
+    const revealTimer = window.setTimeout(() => setRevealing(true), revealMs);
+    const finishTimer = window.setTimeout(() => setVisible(false), finishMs);
     const finish = () => setVisible(false);
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') finish(); };
     const onMotion = () => { if (reduced?.matches) finish(); };
@@ -45,11 +61,12 @@ export function BrandEntrance({ children }: BrandEntranceProps) {
       window.removeEventListener('keydown', onKey);
       reduced?.removeEventListener('change', onMotion);
     };
-  }, [visible]);
+  }, [fullIntro, visible]);
 
   const isLight = colorMode === 'light';
 
   return (
+    <BrandEntranceActiveContext.Provider value={visible}>
     <BrandEntranceContext.Provider value={visible && !revealing}>
       <div
         className={`brand-app ${visible && !revealing ? 'brand-app--entering' : ''}`}
@@ -65,17 +82,22 @@ export function BrandEntrance({ children }: BrandEntranceProps) {
           aria-label="Boltzmann intro animation"
         >
           <div className="brand-entrance__stage">
-            <AnimatedLogo height={160} mode={isLight ? 'light' : 'dark'} />
+            {fullIntro ? (
+              <AnimatedLogo height={160} mode={isLight ? 'light' : 'dark'} />
+            ) : (
+              <AnimatedB size={150} interactive={false} sheenDelay="3.5s" />
+            )}
           </div>
-          <button
+          {/* <button
             type="button"
             className="brand-entrance__skip"
             onClick={() => setVisible(false)}
           >
             Skip intro <span aria-hidden="true">→</span>
-          </button>
+          </button> */}
         </div>
       )}
     </BrandEntranceContext.Provider>
+    </BrandEntranceActiveContext.Provider>
   );
 }

@@ -5,13 +5,15 @@ import {
   isValidElement,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../../utils/index.js";
 const TRIGGER_CN = "flex h-9 w-full items-center justify-between gap-2 border border-midground/15 bg-background/40 px-3 py-1 font-courier text-sm text-left text-midground transition-colors hover:border-midground/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-midground/30 focus-visible:border-midground/30 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer";
-const LISTBOX_CN = "absolute z-50 mt-1 w-full max-h-60 overflow-auto border border-midground/15 bg-background-base text-midground shadow-lg";
+const LISTBOX_CN = "fixed z-[200] overflow-auto border border-midground/15 bg-background-base text-midground shadow-lg";
 export function Select({
   children,
   className,
@@ -24,6 +26,7 @@ export function Select({
 }) {
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [menuStyle, setMenuStyle] = useState(null);
   const containerRef = useRef(null);
   const listRef = useRef(null);
   const options = useMemo(() => collectOptions(children), [children]);
@@ -33,13 +36,39 @@ export function Select({
     setOpen(false);
     setHighlightedIndex(-1);
   }, []);
+  const updatePosition = useCallback(() => {
+    const el = containerRef.current;
+    if (!el || typeof window === "undefined") return;
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(240, openUp ? spaceAbove : spaceBelow));
+    const width = rect.width > 0 ? rect.width : 240;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    setMenuStyle(
+      openUp
+        ? { left, width, maxHeight, bottom: window.innerHeight - rect.top + 4 }
+        : { left, width, maxHeight, top: rect.bottom + 4 }
+    );
+  }, []);
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, updatePosition]);
   useEffect(() => {
     if (!open) return;
     const ac = new AbortController();
     document.addEventListener(
       "mousedown",
       (e) => {
-        if (!containerRef.current?.contains(e.target)) close();
+        if (!containerRef.current?.contains(e.target) && !listRef.current?.contains(e.target)) close();
       },
       { signal: ac.signal }
     );
@@ -95,40 +124,7 @@ export function Select({
         break;
     }
   };
-  return /* @__PURE__ */ jsxs(
-    "div",
-    {
-      className: cn("relative", className),
-      id,
-      ref: containerRef,
-      style,
-      children: [
-        /* @__PURE__ */ jsxs(
-          "button",
-          {
-            "aria-expanded": open,
-            "aria-haspopup": "listbox",
-            className: TRIGGER_CN,
-            disabled,
-            onClick: () => !disabled && setOpen((o) => !o),
-            onKeyDown: handleKeyDown,
-            role: "combobox",
-            type: "button",
-            children: [
-              /* @__PURE__ */ jsx("span", { className: cn("truncate", !selected && "text-midground/50"), children: displayLabel }),
-              /* @__PURE__ */ jsx(
-                ChevronDownGlyph,
-                {
-                  className: cn(
-                    "size-3 shrink-0 text-midground/60 transition-transform",
-                    open && "rotate-180"
-                  )
-                }
-              )
-            ]
-          }
-        ),
-        open && /* @__PURE__ */ jsx("div", { className: LISTBOX_CN, ref: listRef, role: "listbox", children: options.map((opt, i) => {
+  const listbox = open && /* @__PURE__ */ jsx("div", { className: LISTBOX_CN, ref: listRef, role: "listbox", style: menuStyle ?? undefined, children: options.map((opt, i) => {
           const isSelected = opt.value === value;
           const isHighlighted = i === highlightedIndex;
           return /* @__PURE__ */ jsxs(
@@ -162,7 +158,41 @@ export function Select({
             },
             opt.value
           );
-        }) })
+        }) });
+  return /* @__PURE__ */ jsxs(
+    "div",
+    {
+      className: cn("relative", className),
+      id,
+      ref: containerRef,
+      style,
+      children: [
+        /* @__PURE__ */ jsxs(
+          "button",
+          {
+            "aria-expanded": open,
+            "aria-haspopup": "listbox",
+            className: TRIGGER_CN,
+            disabled,
+            onClick: () => !disabled && setOpen((o) => !o),
+            onKeyDown: handleKeyDown,
+            role: "combobox",
+            type: "button",
+            children: [
+              /* @__PURE__ */ jsx("span", { className: cn("truncate", !selected && "text-midground/50"), children: displayLabel }),
+              /* @__PURE__ */ jsx(
+                ChevronDownGlyph,
+                {
+                  className: cn(
+                    "size-3 shrink-0 text-midground/60 transition-transform",
+                    open && "rotate-180"
+                  )
+                }
+              )
+            ]
+          }
+        ),
+        listbox && (typeof document !== "undefined" ? createPortal(listbox, document.body) : listbox)
       ]
     }
   );

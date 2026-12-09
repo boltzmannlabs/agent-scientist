@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ArrowLeftRight, ChevronDown, X } from 'lucide-react';
+import { ArrowLeftRight, GitBranch, X } from 'lucide-react';
 import { ModelPickerDialog } from '@/components/ModelPickerDialog';
 import { ChatLaunchpadBento, ChatLaunchpadHero } from '@/components/boltzmann-ui/ChatLaunchpad';
 import { ChatComposer } from '@/components/chat/ChatComposer';
@@ -9,7 +9,6 @@ import { ChatConnectionBanner } from '@/components/chat/ChatStatusBanner';
 import { ChatTranscript } from '@/components/chat/ChatTranscript';
 import { ChatConnection } from '@/components/chat/ChatConnection';
 import { ChatRequest } from '@/components/chat/ChatRequest';
-import { MoveChatNotice } from '@/components/chat/MoveChatNotice';
 import { useChatSpeech } from '@/components/chat/useChatSpeech';
 import { readChatSession, rememberSession, useWebChat } from '@/components/chat/useWebChat';
 import { useProfileScope } from '@/contexts/useProfileScope';
@@ -94,8 +93,9 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
   const [modelNotice, setModelNotice] = useState('');
   const [sideOpen, setSideOpen] = useState(false);
   const [sideSelected, setSideSelected] = useState(false);
-  const speech = useChatSpeech(profile, active && !sideSelected && chat.online && !chat.ownership && !chat.movedAway && !modelPickerOpen && !chat.requests.length && !chat.connection);
+  const speech = useChatSpeech(profile, active && !sideSelected && !modelPickerOpen && !chat.requests.length && !chat.connection);
   const [sideVersion, setSideVersion] = useState(0);
+  const [sideInitialPrompt, setSideInitialPrompt] = useState('');
   useEffect(() => {
     if (!active || !sideOpen) return;
     function switchChat(event: KeyboardEvent) {
@@ -109,7 +109,10 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
     return () => window.removeEventListener('keydown', switchChat);
   }, [active, sideOpen]);
   function openSide(text: string): boolean {
-    if (!/^\/side\s*$/i.test(text)) return false;
+    const match = /^\/side(?:\s+([\s\S]+))?$/i.exec(text.trim());
+    if (!match) return false;
+    const prompt = match[1]?.trim() || '';
+    if (prompt) setSideInitialPrompt(prompt);
     setSideSelected(true);
     if (!sideOpen) { setSideVersion(value => value + 1); setSideOpen(true); }
     return true;
@@ -126,11 +129,11 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
     !chat.state.busy &&
     !activeRequest &&
     !chat.connection;
-  const composerDisabled = !chat.online || chat.loading || chat.movedAway || !!chat.ownership;
-  const composerActive = active && !sideSelected && !modelPickerOpen && !activeRequest && !chat.connection && !chat.movedAway && !chat.ownership;
+  const composerDisabled = !chat.online || chat.loading;
+  const composerActive = active && !sideSelected && !modelPickerOpen && !activeRequest && !chat.connection;
 
   const mainToolbar = sideOpen ? (
-    <div className="chat-prompt-toolbar">
+    <div className="chat-prompt-toolbar is-main">
       <span className="chat-side-label">MAIN CONVERSATION</span>
       <span className="chat-prompt-toolbar-spacer" />
       <button
@@ -141,11 +144,11 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
         title="Side conversation (Ctrl+/)"
         onClick={() => setSideSelected(true)}
       >
-        <ArrowLeftRight size={15} />
+        <ArrowLeftRight size={14} />
         <span>Side</span>
       </button>
     </div>
-  ) : undefined;
+  ) : null;
 
   const renderComposer = (variant: 'launchpad' | 'thread') => (
     <ChatComposer
@@ -160,7 +163,6 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
       onQueue={text => openSide(text) ? Promise.resolve(true) : chat.send(text, [], true)}
       onSteer={text => openSide(text) ? Promise.resolve(true) : chat.steer(text)}
       commands={chat.commands}
-      toolbar={mainToolbar}
       queue={<ChatQueue items={chat.queuedMessages} disabled={composerDisabled}
         onEdit={chat.changeQueued} onDelete={item => chat.changeQueued(item)} />}
       voice={{ profile, speech, state: chat.state }}
@@ -185,10 +187,16 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
     <section className="chat-main" aria-label="Chat with Agent Scientist">
       {sideOpen && <div className="chat-side-surface" hidden={!sideSelected}>
         <SideConversation key={sideVersion} active={active && sideSelected} profile={profile} cwd={cwd} parentSessionId={chat.sessionId}
-          onSwitch={() => setSideSelected(false)} onClose={() => { setSideOpen(false); setSideSelected(false); }} />
+          initialPrompt={sideInitialPrompt} onInitialPromptConsumed={() => setSideInitialPrompt('')}
+          onSwitch={() => setSideSelected(false)} onClose={() => { setSideOpen(false); setSideSelected(false); setSideInitialPrompt(''); }} />
       </div>}
       <div className="chat-main-surface" hidden={sideSelected}>
-        {!chat.ownership && !chat.movedAway && !chat.online && !chat.loading && (
+        {mainToolbar && (
+          <div className="boltz-main-profile-bar">
+            {mainToolbar}
+          </div>
+        )}
+        {!chat.online && !chat.loading && (
           <ChatConnectionBanner
             loading={false}
             loadingText="Connecting to your workspace…"
@@ -197,8 +205,6 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
             onReconnect={() => void chat.reconnect()}
           />
         )}
-        {chat.ownership && <MoveChatNotice movable={chat.ownership.movable} moving={chat.moving} waiting={chat.waiting} supportsWait={chat.ownership.supports_wait} ownerSurface={chat.ownership.owner_surface} takeControl={chat.ownership.transfer_kind === 'take_control'} error={chat.moveError} onMove={chat.moveChat} onCheck={chat.reconnect} onCancelWait={chat.cancelWaiting} />}
-        {chat.movedAway && <details className="chat-handoff chat-handoff-dropdown" aria-label="Chat access"><summary><span role="status">Read-only in this window</span><ChevronDown size={15} aria-hidden="true" className="chat-handoff-chevron" /></summary><div className="chat-handoff-content"><p>You’re controlling this conversation in another window. Its saved messages remain visible here.</p><div className="chat-handoff-actions"><button onClick={() => void chat.reconnect()}>Check availability</button></div></div></details>}
 
         <div className="chat-split">
 
@@ -252,19 +258,31 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
   </div>;
 }
 
-interface SideConversationProps { active: boolean; profile: string; cwd: string; parentSessionId: string; onSwitch: () => void; onClose: () => void }
-function SideConversation({ active, profile, cwd, parentSessionId, onSwitch, onClose }: SideConversationProps) {
+interface SideConversationProps { active: boolean; profile: string; cwd: string; parentSessionId: string; initialPrompt?: string; onInitialPromptConsumed?: () => void; onSwitch: () => void; onClose: () => void }
+function SideConversation({ active, profile, cwd, parentSessionId, initialPrompt, onInitialPromptConsumed, onSwitch, onClose }: SideConversationProps) {
   const chat = useWebChat({ profile, resume: '', cwd, storageKey: `${profile}:side`, parentSessionId });
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [modelNotice, setModelNotice] = useState('');
-  const speech = useChatSpeech(profile, active && chat.online && !chat.ownership && !chat.movedAway && !modelPickerOpen && !chat.requests.length && !chat.connection);
-  const toolbar = <div className="chat-prompt-toolbar">
-    <span className="chat-side-label">SIDE CONVERSATION</span>
-    <span className="chat-prompt-toolbar-spacer" />
-    <button type="button" className="chat-prompt-tool" aria-label="Switch to main conversation" aria-keyshortcuts="Control+/" title="Main conversation (Ctrl+/)" onClick={onSwitch}><ArrowLeftRight size={15} /><span>Main</span></button>
-    <button type="button" className="chat-prompt-tool chat-prompt-close" aria-label="Close side conversation" title="Close side conversation" onClick={onClose}><X size={17} /></button>
-  </div>;
+  const sentInitialPrompt = useRef('');
+  const sendSideMessage = chat.send;
+  useEffect(() => {
+    if (!initialPrompt || !chat.online || chat.loading || sentInitialPrompt.current === initialPrompt) return;
+    sentInitialPrompt.current = initialPrompt;
+    onInitialPromptConsumed?.();
+    void sendSideMessage(initialPrompt, []);
+  }, [initialPrompt, chat.online, chat.loading, onInitialPromptConsumed, sendSideMessage]);
+  const speech = useChatSpeech(profile, active && !modelPickerOpen && !chat.requests.length && !chat.connection);
   return <>
+    <div className="chat-side-header">
+      <div className="chat-side-header-left">
+        <span className="chat-side-badge"><GitBranch size={13} aria-hidden="true" />SIDE CONVERSATION</span>
+        <span className="chat-side-hint">Independent branch · main chat stays untouched</span>
+      </div>
+      <div className="chat-side-header-actions">
+        <button type="button" className="chat-prompt-tool" aria-label="Switch to main conversation" aria-keyshortcuts="Control+/" title="Main conversation (Ctrl+/)" onClick={onSwitch}><ArrowLeftRight size={14} /><span>Main</span></button>
+        <button type="button" className="chat-prompt-tool chat-prompt-close" aria-label="Close side conversation" title="Close side conversation" onClick={onClose}><X size={15} /></button>
+      </div>
+    </div>
     {(!chat.online || chat.loading) && (
       <ChatConnectionBanner
         loading={chat.loading}
@@ -274,27 +292,39 @@ function SideConversation({ active, profile, cwd, parentSessionId, onSwitch, onC
         onReconnect={() => void chat.reconnect()}
       />
     )}
-    <ChatTranscript state={chat.state} onSuggestion={chat.setPrefill} active={active} sessionId={chat.storedId || undefined} speech={speech} />
-    {chat.connection && chat.online && <ChatConnection key={chat.connection.op_id} operation={chat.connection} onAnswer={chat.answerConnection} />}
-    {chat.requests[0] && chat.online && <ChatRequest key={chat.requests[0].id} request={chat.requests[0]} onAnswer={result => chat.answer(chat.requests[0], result)} />}
-    {modelNotice && <div className="chat-model-notice" role="status">{modelNotice}</div>}
-    <ChatComposer active={active && !modelPickerOpen && !chat.requests.length && !chat.connection} disabled={!chat.online || chat.loading} busy={chat.state.busy} prefill={chat.prefill}
-      contextPercent={chat.info.usage?.context_percent ?? null} contextEstimated={Boolean(chat.info.usage?.context_estimated)}
-      queue={<ChatQueue items={chat.queuedMessages} disabled={!chat.online || chat.loading}
-        onEdit={chat.changeQueued} onDelete={item => chat.changeQueued(item)} />}
-      onCompact={() => void chat.send('/compact')} onQueue={text => chat.send(text, [], true)} onSteer={text => chat.steer(text)}
-      commands={chat.commands}
-      toolbar={toolbar}
-      voice={{ profile, speech, state: chat.state }}
-      permissions={{
-        yolo: Boolean(chat.info.yolo),
-        fast: Boolean(chat.info.fast),
-        onToggleYolo: () => chat.setControl('yolo', chat.info.yolo ? 'off' : 'on'),
-        onSetFast: mode => chat.setControl('fast', mode),
-      }}
-      modelLabel={chat.info.model || 'Choose model'}
-      onChooseModel={() => { setModelNotice(''); setModelPickerOpen(true); }}
-      onSend={(text, files) => chat.send(text, files)} onStop={chat.stop} />
+    <div className="conv-pane">
+      <ChatTranscript
+        state={chat.state}
+        onSuggestion={chat.setPrefill}
+        active={active}
+        sessionId={chat.storedId || undefined}
+        speech={speech}
+        compactWelcome
+        welcomeTitle="Side conversation"
+        welcomeSubtitle="Explore an alternative hypothesis or quick follow-up without changing your main thread."
+      />
+      {chat.connection && chat.online && <ChatConnection key={chat.connection.op_id} operation={chat.connection} onAnswer={chat.answerConnection} />}
+      {chat.requests[0] && chat.online && <ChatRequest key={chat.requests[0].id} request={chat.requests[0]} onAnswer={result => chat.answer(chat.requests[0], result)} />}
+      {modelNotice && <div className="chat-model-notice" role="status">{modelNotice}</div>}
+      <div className="thread-composer">
+        <ChatComposer active={active && !modelPickerOpen && !chat.requests.length && !chat.connection} disabled={!chat.online || chat.loading} busy={chat.state.busy} prefill={chat.prefill}
+          contextPercent={chat.info.usage?.context_percent ?? null} contextEstimated={Boolean(chat.info.usage?.context_estimated)}
+          queue={<ChatQueue items={chat.queuedMessages} disabled={!chat.online || chat.loading}
+            onEdit={chat.changeQueued} onDelete={item => chat.changeQueued(item)} />}
+          onCompact={() => void chat.send('/compact')} onQueue={text => chat.send(text, [], true)} onSteer={text => chat.steer(text)}
+          commands={chat.commands}
+          voice={{ profile, speech, state: chat.state }}
+          permissions={{
+            yolo: Boolean(chat.info.yolo),
+            fast: Boolean(chat.info.fast),
+            onToggleYolo: () => chat.setControl('yolo', chat.info.yolo ? 'off' : 'on'),
+            onSetFast: mode => chat.setControl('fast', mode),
+          }}
+          modelLabel={chat.info.model || 'Choose model'}
+          onChooseModel={() => { setModelNotice(''); setModelPickerOpen(true); }}
+          onSend={(text, files) => chat.send(text, files)} onStop={chat.stop} />
+      </div>
+    </div>
     {active && modelPickerOpen && <ModelPickerDialog loader={chat.getModelOptions} title="Choose side-chat model" reasoningEffort={chat.info.reasoning_effort} sessionOnly
       onApply={async ({ provider, model, confirmExpensiveModel, reasoningEffort }) => {
         const result = await chat.setModel(provider, model, confirmExpensiveModel, false, reasoningEffort);

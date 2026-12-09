@@ -15,6 +15,7 @@ import Lifechemicals from '../assets/Vendorlogos/lifechemicals.png';
 import Mculelogo from '../assets/Vendorlogos/mculelogo.png';
 import Otava from '../assets/Vendorlogos/otava_logo.png';
 import Vitasm from '../assets/Vendorlogos/vitasmlablogo.png';
+import charcoal from '../assets/Vendorlogos/charcoal.png';
 
 import Tree from "react-d3-tree";
 import { useLocation, useNavigate } from "react-router";
@@ -26,10 +27,12 @@ import './d3tree.css';
 import styled from "@emotion/styled";
 import ArrowBackIosRoundedIcon from '@mui/icons-material/ArrowBackIosRounded';
 import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
-import { Box } from "@mui/system";
+import { backgroundColor, Box } from "@mui/system";
 // import { useSnackbar } from 'components/experimentAlerts/ExperimentAlerts';
 // import { useSubmitLoader } from "components/submitloaders/SubmitLoaders";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTheme as useDashboardTheme } from "@/themes";
+import { getViewerThemeTokens } from "@/lib/viewer-theme";
 // import { Arrayupdate, DocfetchMultiAPI, EXPsubmitMultiAPI3 } from 'services/servfunctions';
 import Subappbar from "../cards/Subappbar";
 // import { useUser } from "user";
@@ -96,7 +99,8 @@ const renderForeignObjectNode = ({
     treeobj,
     Agsc,
     UID,
-    currentUser
+    currentUser,
+    viewerTokens
 }) => (
     <>
         {
@@ -104,16 +108,16 @@ const renderForeignObjectNode = ({
             (nodeDatum.reference == "False") ?
                 <>
                     <foreignObject {...foreignObjectProps}>
-                        <Card sx={{ backgroundColor: 'whitesmoke', border: `4px solid ${nodeDatum.color}` }} raised={true}>
+                        <Card sx={{ backgroundColor: 'whitesmoke', color: 'inherit', border: `4px solid ${nodeDatum.color}` }} raised={true}>
                             {/*  Copy smiles tool tip  */}
                             <Tooltip title='copy Smiles' >
-                                <ContentCopyRoundedIcon sx={{ opacity: '0.1', fontSize: '1.25rem', position: 'absolute', left: '163px', WebkitAppearance: 'none', }}
+                                <ContentCopyRoundedIcon sx={{ opacity: 0.45, color: viewerTokens?.textMuted ?? 'inherit', fontSize: '1.25rem', position: 'absolute', left: '163px', WebkitAppearance: 'none', '&:hover': { opacity: 0.9 } }}
                                     onClick={() => {
                                         navigator.clipboard.writeText(`${nodeDatum.smile}`);
                                         handlesmilesCopysnack();
                                     }} />
                             </Tooltip>
-                            <div onClick={(nodeDatum.id == 0) ? () => { } : () => { handlenodedialog({ smile: nodeDatum.smile, building_block_path: nodeDatum.building_block_path, score: nodeDatum.sascore, pubchem_hazards: nodeDatum.pubchem_hazards }) }}>
+                            <div style={{backgroundColor:"whitesmoke"}} onClick={(nodeDatum.id == 0) ? () => { } : () => { handlenodedialog({ smile: nodeDatum.smile, building_block_path: nodeDatum.building_block_path, score: nodeDatum.sascore, pubchem_hazards: nodeDatum.pubchem_hazards }) }}>
 
                                 <ExampleCanvas
                                     onClick={(nodeDatum.id == 0) ? () => { alert('not valid') } :
@@ -140,11 +144,12 @@ const renderForeignObjectNode = ({
                             variant="outlined"
                             sx={{
                                 WebkitAppearance: 'none',
-                                backgroundColor: 'whitesmoke',
-                                color: "#323259",
-                                borderColor: "#323259",
+                                backgroundColor: viewerTokens?.surface ?? 'whitesmoke',
+                                color: viewerTokens?.text ?? "#323259",
+                                borderColor: viewerTokens?.borderStrong ?? "#323259",
                                 '&:hover': {
-                                    backgroundColor: 'whitesmoke',
+                                    backgroundColor: viewerTokens?.hoverBg ?? 'whitesmoke',
+                                    borderColor: viewerTokens?.primary ?? '#323259',
                                 }
                             }}
                             onClick={() => {
@@ -191,12 +196,16 @@ const renderForeignObjectNode = ({
     </>
 );
 
-    const StyledTableCell = styled(TableCell)(({ theme }) => ({
+    const StyledTableCell = styled(TableCell)(() => ({
         [`&.${tableCellClasses.head}`]: {
-            color: "#323259",
+            color: 'var(--color-foreground, inherit)',
+            backgroundColor: 'var(--color-secondary, transparent)',
+            borderColor: 'var(--color-border, rgba(148, 163, 184, 0.2))',
         },
         [`&.${tableCellClasses.body}`]: {
             fontSize: 14,
+            color: 'var(--color-foreground, inherit)',
+            borderColor: 'var(--color-border, rgba(148, 163, 184, 0.2))',
         },
     }));
 
@@ -331,7 +340,13 @@ export default function D3tree({
     {/*progress */ }
     const [progress, setprogress] = useState(false);
     const [checkboxalertdialog, setcheckboxalertdialog] = useState(false);
-    const theme = useTheme()
+    const theme = useTheme();
+    const { theme: dashboardTheme, colorMode } = useDashboardTheme();
+    const viewerTokens = useMemo(
+        () => getViewerThemeTokens(dashboardTheme, colorMode),
+        [dashboardTheme, colorMode],
+    );
+    const nodeDialogBackground = viewerTokens.isDark ? '#24232b' : '#ffffff';
     const navigate = useNavigate()
     // const { eid, template, pid, idx } = useParams();
     const location = useLocation();
@@ -364,13 +379,13 @@ export default function D3tree({
     };
 
     const iconstyles = {
-        color: 'white'
+        color: viewerTokens.primaryForeground
     }
     const iconstyle2 = {
-        color: "#323259"
+        color: viewerTokens.text
     }
     const iconstyle3 = {
-        color: "#323259",
+        color: viewerTokens.text,
         padding: '2px'
     }
 
@@ -914,7 +929,7 @@ export default function D3tree({
                                 {/* <IconButton color="secondary" onClick={() => decrementfun()}><RemoveOutlined /></IconButton> */}
                                 {/* <IconButton color="secondary" onClick={() => incrementfun()}><AddOutlined /></IconButton> */}
 
-                                {!(Object.keys(treeobj).length == 0 || treeobj == {} || Agsc) && <Paper fullWidth sx={{ display: 'inline', borderRadius: '5px', position: 'absolute', right: '10px', marginTop: '10px', marginRight: '10px' }} elevation={2}>
+                                {!(Object.keys(treeobj).length == 0 || treeobj == {} || Agsc) && <Paper fullWidth sx={{ display: 'inline', borderRadius: '8px', position: 'absolute', right: '10px', marginTop: '10px', marginRight: '10px', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` }} elevation={2}>
                                     <Typography sx={{ padding: '5px', display: 'block' }}> <span style={{ ...iconstyle2, fontWeight: 'bold' }}>Estimated Cost : </span>$ {treeobj?.path?.path_cost?.toFixed(2)}</Typography>
                                     {/* <Typography  sx={{padding:'5px',display:'block'}}> <span style={{...iconstyle2,fontWeight:'bold'}}>Estimated yield : </span>{Number(treeobj.path.path_yield).toFixed(2)}</Typography> */}
                                     <Typography sx={{ padding: '5px', display: 'block' }}> <span style={{ ...iconstyle2, fontWeight: 'bold' }}>Pathway Ranking Score : </span>{treeobj?.path?.pathway_ranking_score?.toFixed(2)}</Typography>
@@ -970,25 +985,10 @@ export default function D3tree({
                                                 UID,
                                                 Agsc,
                                                 setSharexpdialog,
-                                                currentUser: currentUser
+                                                currentUser: currentUser,
+                                                viewerTokens
                                             })
-                                            // : renderForeignObjectNode2({
-                                            //     ...rd3tProps,
-                                            //     foreignObjectProps2,
-                                            //     referenceProps2,
-                                            //     handlenodedialog,
-                                            //     handleintermdialog,
-                                            //     ColorButton,
-                                            //     handlereferencedialog,
-                                            //     foreignObjectProps,
-                                            //     handleCheckbox,
-                                            //     checkboxstate,
-                                            //     setcheckboxalertdialog,
-                                            //     handlesmilesCopysnack,
-                                            //     UID,
-                                            //     getprojects,
-                                            //     setSharexpdialog,
-                                            // })
+
                                         }
                                         orientation="vertical"
                                     />
@@ -1051,7 +1051,9 @@ export default function D3tree({
             <Dialog open={referencedialog} PaperProps={{
                 sx: {
                     position: 'relative',
-                    backgroundColor: 'white',
+                    backgroundColor: viewerTokens.surface,
+                    color: viewerTokens.text,
+                    border: `1px solid ${viewerTokens.border}`,
                     width: '50vw',
                     height: '40vh',
                     maxWidth: '50vw',
@@ -1061,9 +1063,9 @@ export default function D3tree({
             }} disablePortal={true} disableEscapeKeyDown={false} onClose={closeReferenceDialog}>
                 <DialogCloseButton dark onClick={closeReferenceDialog} />
                 <DialogTitle fullWidth={true} sx={{
-                    color: "white",
-                    backgroundColor: "black", ...iconstyle2, fontWeight: 'bold',
-                    fontSize: '1.15rem', textAlign: 'center', paddingTop: '5px', paddingBottom: '5px', boxShadow: '0px 1px 5px 0px #f4f4f5'
+                    color: viewerTokens.primaryForeground,
+                    backgroundColor: viewerTokens.isDark ? '#111217' : '#18181b', fontWeight: 'bold',
+                    fontSize: '1.15rem', textAlign: 'center', paddingTop: '5px', paddingBottom: '5px', borderBottom: `1px solid ${viewerTokens.border}`
                 }}>
                     <Tabs value={reftab} onChange={(e, newvalue) => setreftab(newvalue)}
                                         sx={{
@@ -1084,7 +1086,7 @@ export default function D3tree({
                         }
                     </Tabs>
                 </DialogTitle>
-                <DialogContent className='REflist' sx={{ overflowY: 'scroll', backgroundColor:"white", overflowX: 'hidden', width: '100%' }}>
+                <DialogContent className='REflist' sx={{ overflowY: 'scroll', backgroundColor: viewerTokens.surface, color: viewerTokens.text, overflowX: 'hidden', width: '100%' }}>
 
                     <>
                         {
@@ -1155,56 +1157,63 @@ export default function D3tree({
 
             {/*reference dialog */}
             <Dialog open={refdialog} maxWidth={'md'} disableEscapeKeyDown={false}
+                    PaperProps={{
+                        sx: {
+                            position: 'relative',
+                            backgroundColor: viewerTokens.surface,
+                            color: viewerTokens.text,
+                            border: `1px solid ${viewerTokens.border}`,
+                        },
+                    }}
                     sx={{
                             zIndex: 9999,
                             pointerEvents: 'auto',
                             '& .MuiDialog-container': { pointerEvents: 'auto' },
                             '& .MuiPaper-root': { pointerEvents: 'auto' },
-                            backgroundColor: 'white',
                         }}
             >
-                <DialogCloseButton onClick={() => setrefdialog(false)} />
+                <DialogCloseButton dark={viewerTokens.isDark} onClick={() => setrefdialog(false)} />
                 <DialogTitle fullWidth={true} sx={{
-                    backgroundColor: theme?.palette.secondary.light, ...iconstyle2, boxShadow: '0px 1px 5px 0px #323259', textAlign: 'center', fontWeight: 'bold',
+                    backgroundColor: viewerTokens.surfaceAlt, color: viewerTokens.text, borderBottom: `1px solid ${viewerTokens.border}`, textAlign: 'center', fontWeight: 'bold',
                     fontSize: '1rem', paddingTop: '5px', paddingBottom: '5px'
                 }}>
                     <IconButton color="primary" sx={X < 1 && { visibility: 'hidden' }} onClick={() => setX(X - 1)}><ArrowBackOutlined sx={iconstyle2} /></IconButton>
                     Reference no: {X + 1}
                     <IconButton color="primary" sx={X >= refusid.length - 1 && { visibility: 'hidden' }} onClick={() => setX(X + 1)}><ArrowForwardOutlined sx={iconstyle2} /></IconButton>
                 </DialogTitle>
-                <DialogContent sx={{ maxHeight: '400px', minHeight: '400px',backgroundColor:"white" }} >
+                <DialogContent sx={{ maxHeight: '400px', minHeight: '400px', backgroundColor: viewerTokens.surface, color: viewerTokens.text }} >
                     {
                         referencedata.length > 0 &&
                         <>
-                            <Typography variant="h5" component='h5' sx={{ paddingTop: '10px' }}>
-                                <span style={{ fontWeight: 'bold', fontSize: '1rem', color: 'black' }}> USPTOID :</span> {refusid[X]}
+                            <Typography variant="h5" component='h5' sx={{ paddingTop: '10px', color: viewerTokens.text }}>
+                                <span style={{ fontWeight: 'bold', fontSize: '1rem', color: viewerTokens.text }}> USPTOID :</span> {refusid[X]}
                             </Typography>
-                            <Accordion defaultExpanded={true}>
+                            <Accordion defaultExpanded={true} sx={{ backgroundColor: viewerTokens.surfaceAlt, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` }}>
                                 <AccordionSummary
-                                    expandIcon={<ExpandMoreIcon />}
+                                    expandIcon={<ExpandMoreIcon sx={{ color: viewerTokens.textMuted }} />}
                                     aria-controls="panel1a-content"
                                     id="panel1a-header"
                                 >
-                                    <Typography sx={{ fontWeight: 'bold', fontSize: '1rem', color: 'black' }}>Title</Typography>
+                                    <Typography sx={{ fontWeight: 'bold', fontSize: '1rem', color: viewerTokens.text }}>Title</Typography>
                                 </AccordionSummary>
                                 <AccordionDetails>
-                                    <Typography>
+                                    <Typography sx={{ color: viewerTokens.textMuted }}>
                                         {reftitle[X]}
                                     </Typography>
                                 </AccordionDetails>
                             </Accordion>
-                            <Accordion defaultExpanded={true}>
+                            <Accordion defaultExpanded={true} sx={{ backgroundColor: viewerTokens.surfaceAlt, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` }}>
                                 <AccordionSummary
-                                    expandIcon={<ExpandMoreIcon />}
+                                    expandIcon={<ExpandMoreIcon sx={{ color: viewerTokens.textMuted }} />}
                                     aria-controls="panel2a-content"
                                     id="panel2a-header"
                                 >
-                                    <Typography sx={{ fontWeight: 'bold', fontSize: '1rem', color: 'black' }}>
+                                    <Typography sx={{ fontWeight: 'bold', fontSize: '1rem', color: viewerTokens.text }}>
                                         Procedure
                                     </Typography>
                                 </AccordionSummary>
                                 <AccordionDetails>
-                                    <Typography sx={{ textAlign: 'justify' }}>
+                                    <Typography sx={{ textAlign: 'justify', color: viewerTokens.textMuted }}>
                                         {refprocedure[X]}
                                     </Typography>
                                 </AccordionDetails>
@@ -1238,9 +1247,9 @@ export default function D3tree({
 
             {/*node dialog*/}
             <Dialog open={nodedialog} maxWidth='xl' disablePortal={true}
-                    PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}>
-                <DialogCloseButton onClick={() => { setnodedialog(false); setVendorsdata([]) }} />
-                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden',backgroundColor:"white" }}>
+                    PaperProps={{ sx: { position: 'relative', backgroundColor: nodeDialogBackground, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}`, borderRadius: 2 } }}>
+                <DialogCloseButton dark={viewerTokens.isDark} onClick={() => { setnodedialog(false); setVendorsdata([]) }} />
+                <DialogContent className="Chatscroll" sx={{ overflow: 'hidden', backgroundColor: nodeDialogBackground, color: viewerTokens.text }}>
                     <Grid container spacing={2} sx={{ width: '700px', maxHeight: "300px", minHeight: "300px" }}>
                         <Grid item sm={6} md={6} xl={6} sx={{ width:"40%",overflowY: 'scroll', maxHeight: "300px", minHeight: "300px", display:"flex", justifyContent:"center", alignItems:"center" }}  >
                             {
@@ -1283,18 +1292,22 @@ export default function D3tree({
                                                 case 'search.emolecules.com': SRC = emol;
                                                     break;
                                                 case 'store.apolloscientific.co.uk': SRC = Apollo;
+                                                    break;
+                                                case 'www.chemimpex.com': SRC = charcoal;
                                             }
 
 
 
                                             return (
 
-                                                <Grid container rowSpacing={5} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
-                                                    <Grid item sx={{width:"40%"}} xs={6}>
-                                                        <img src={SRC} style={{ height: '15px', maxWidth: '100%' }} />
+                                                <Grid container rowSpacing={1} columnSpacing={1} sx={{ alignItems: 'center', mb: 1, p: 1, border: `1px solid ${viewerTokens.border}`, borderRadius: 1.5, backgroundColor: viewerTokens.surfaceAlt }}>
+                                                <Grid item sx={{ width: "40%" }} xs={6}>
+                                                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 34, padding: '4px 8px', borderRadius: 6, backgroundColor: '#f1f3f5' }}>
+                                                        {SRC && <img src={SRC} alt={`${Vname} logo`} style={{ height: 22, maxWidth: '100%', objectFit: 'contain' }} />}
+                                                    </div>
                                                     </Grid>
-                                                    <Grid item xs={6}sx={{width:"40%"}}>
-                                                        <Typography variant="h3" component='a' sx={{ ...iconstyle2, fontSize: '1rem' }} target="blank" href={data}>Buy Chemical</Typography>
+                                                <Grid item xs={6} sx={{ width: "40%" }}>
+                                                    <Typography variant="h3" component='a' sx={{ color: viewerTokens.primary, fontSize: '1rem', fontWeight: 600, textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }} target="blank" href={data}>Buy Chemical</Typography>
                                                     </Grid>
                                                 </Grid>
                                             )
@@ -1303,11 +1316,11 @@ export default function D3tree({
                                 </div>
                                     : <div style={{ margin: '10px' }}>
                                         {nodedialogdata.length > 0 &&
-                                            <p><span style={{ fontWeight: 'bold' }}>SA score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.score?.toFixed(3)}</p>}
+                                            <p style={{ color: viewerTokens.text }}><span style={{ fontWeight: 'bold' }}>SA score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.score?.toFixed(3)}</p>}
                                         {nodedialogdata.length > 0 && nodedialogdata.scscore &&
-                                            <p><span style={{ fontWeight: 'bold' }}>SC score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.scscore[1]?.toFixed(3)}</p>}
+                                            <p style={{ color: viewerTokens.text }}><span style={{ fontWeight: 'bold' }}>SC score : </span>{isNaN(nodedialogdata[0]?.score) ? nodedialogdata[0]?.score : nodedialogdata[0]?.scscore[1]?.toFixed(3)}</p>}
                                         {nodedialogdata.length > 0 &&
-                                            <TableContainer className='REflist' sx={{ maxHeight: 200, overflowY: "auto", marginBottom: '10px' }}>
+                                            <TableContainer className='REflist' sx={{ maxHeight: 200, overflowY: "auto", marginBottom: '10px', border: `1px solid ${viewerTokens.border}`, borderRadius: 1, backgroundColor: viewerTokens.surfaceAlt }}>
                                                 <Table stickyHeader >
                                                     <TableHead>
                                                         <StyledTableRow >
@@ -1389,9 +1402,9 @@ export default function D3tree({
                 open={checkboxalertdialog}
                 aria-labelledby="alert-dialog-title"
                 aria-describedby="alert-dialog-description"
-                PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}
+                PaperProps={{ sx: { position: 'relative', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` } }}
             >
-                <DialogCloseButton onClick={() => setcheckboxalertdialog(false)} />
+                <DialogCloseButton dark={viewerTokens.isDark} onClick={() => setcheckboxalertdialog(false)} />
                 <DialogContent>
                     <Alert severity="error">cant connect to this path, intermediates are for path </Alert>
                 </DialogContent>
@@ -1401,8 +1414,8 @@ export default function D3tree({
             {/* Download dialog */}
 
             <Dialog open={Dwndiag}
-                    PaperProps={{ sx: { position: 'relative', backgroundColor: 'white' } }}>
-                <DialogCloseButton onClick={() => setDwndiag(false)} />
+                    PaperProps={{ sx: { position: 'relative', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` } }}>
+                <DialogCloseButton dark={viewerTokens.isDark} onClick={() => setDwndiag(false)} />
                 <DialogContent
                     sx={{ display: 'none' }}
                 >

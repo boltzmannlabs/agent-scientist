@@ -26,7 +26,7 @@ function profileNameRank(name: string, needle: string): number {
  * Keys, Skills, MCP, Models) reads/writes the selected profile via the
  * fetchJSON ?profile= injection. Hidden when only one profile exists.
  */
-export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
+export function ProfileSwitcher({ collapsed, alwaysShow = false, showActiveLabel = false }: ProfileSwitcherProps) {
   const { profile, currentProfile, profiles, setProfile } = useProfileScope();
   const { t } = useI18n();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -51,17 +51,19 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
     [currentProfile, t.app.currentProfileOption],
   );
 
-  if (profiles.length < 2) return null;
+  if (!alwaysShow && profiles.length < 2) return null;
 
+  const list = profiles.length > 0 ? profiles : [currentProfile || "default"];
   const managed = profile || currentProfile || "default";
+  const selectValue = profile === currentProfile ? "" : profile;
   const isOther = !!profile && profile !== currentProfile;
   const managingLabel = t.app.managingProfile ?? "Managing profile";
   const needle = query.trim().toLowerCase();
-  const matches = needle ? profiles
+  const matches = needle ? list
     .map(name => ({ name, rank: profileNameRank(name, needle) }))
     .filter(item => item.rank < 3)
     .sort((left, right) => left.rank - right.rank || left.name.localeCompare(right.name, undefined, { sensitivity: "base" }))
-    .map(item => item.name) : profiles;
+    .map(item => item.name) : list;
   function choose(name: string) {
     setProfile(name === currentProfile ? "" : name);
     setSearchOpen(false); setQuery(""); searchButton.current?.focus();
@@ -83,24 +85,31 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
         )}
       />
 
+      {showActiveLabel && (
+        <span className="shrink-0 text-[11px] font-medium text-[var(--boltz-text-muted)]">
+          Profile:
+        </span>
+      )}
+
       <Select
         className={cn(
-          "min-w-0 flex-1",
+          showActiveLabel ? "min-w-[150px] max-w-[260px]" : "min-w-0 flex-1",
           collapsed && "lg:hidden",
-          "[&_button]:h-6 [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1 [&_button]:text-[11.5px] [&_button]:font-medium",
-          "[&_button]:font-sans [&_button]:normal-case [&_button]:tracking-normal [&_button]:text-[var(--boltz-text-secondary)]",
+          "[&_button]:h-7 [&_button]:rounded-md [&_button]:border-0 [&_button]:bg-transparent [&_button]:px-1.5 [&_button]:text-[12.5px] [&_button]:font-medium",
+          "[&_button]:font-sans [&_button]:normal-case [&_button]:tracking-normal [&_button]:text-[var(--boltz-text)]",
           "[&_[role=listbox]>div]:font-sans [&_[role=listbox]>div]:text-xs",
           "[&_[role=listbox]>div]:normal-case [&_[role=listbox]>div]:tracking-normal",
           isOther &&
             "[&_button]:text-[var(--boltz-purple-soft)]",
         )}
         id="sci-profile-switcher"
+        placeholder={managed}
         onValueChange={setProfile}
-        value={profile}
+        value={selectValue}
       >
         <SelectOption value="">{currentDashboardLabel}</SelectOption>
 
-        {profiles
+        {list
           .filter((name) => name !== currentProfile)
           .map((name) => (
             <SelectOption key={name} value={name}>
@@ -113,7 +122,7 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
         className={cn("shrink-0 rounded p-1 text-text-secondary hover:bg-primary/10 hover:text-primary", collapsed && "lg:hidden")}
         onClick={() => { setQuery(""); setSearchOpen(open => !open); }}><Search size={14} /></button>
       {searchOpen && <div id="profile-name-search" role="dialog" aria-label="Search profile names"
-        className="absolute inset-x-2 top-full z-50 mt-1 border border-border bg-background-base p-2 shadow-lg"
+        className="absolute right-0 top-full z-[120] mt-1.5 min-w-[260px] w-full max-w-[min(320px,calc(100vw-2rem))] rounded-xl border border-border bg-background-base p-2 shadow-lg"
         onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setSearchOpen(false); searchButton.current?.focus(); } }}>
         <div className="flex items-center gap-1">
           <Input autoFocus type="search" aria-label="Profile name" placeholder="Search profiles…" value={query}
@@ -137,4 +146,6 @@ export function ProfileSwitcher({ collapsed }: ProfileSwitcherProps) {
 
 interface ProfileSwitcherProps {
   collapsed?: boolean;
+  alwaysShow?: boolean;
+  showActiveLabel?: boolean;
 }

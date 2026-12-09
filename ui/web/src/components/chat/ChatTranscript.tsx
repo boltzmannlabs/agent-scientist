@@ -3,7 +3,6 @@ import { Check, ChevronDown, Copy, LoaderCircle, Volume2, Square } from 'lucide-
 import type { ChatSpeech } from './useChatSpeech';
 import { ChatErrorBanner, ChatTranscriptNotice } from './ChatStatusBanner';
 import AnimatedB from '@/components/boltzmann-ui/AnimatedB';
-import { BoltzmannHexLogo } from '@/components/boltzmann-ui/BoltzmannHexLogo';
 import { Markdown } from '@/components/Markdown';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import type { WebChatState } from '@/lib/web-chat-state';
@@ -13,8 +12,8 @@ import { OutputFile } from '@/components/files/OutputFile';
 import { BOLTZ_CREDITS_EVENT, stripBoltzmannUsageFooter } from '@/lib/boltzmann-usage-footer';
 import { outputFilesInResult, outputFilesInResponse, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
 
-interface ChatTranscriptProps { state: WebChatState; resuming?: boolean; children?: ReactNode; onSuggestion: (text: string) => void; active?: boolean; sessionId?: string; speech?: ChatSpeech; modelLabel?: string }
-export function ChatTranscript({ state, resuming = false, children, onSuggestion, active = true, sessionId, speech, modelLabel }: ChatTranscriptProps) {
+interface ChatTranscriptProps { state: WebChatState; resuming?: boolean; children?: ReactNode; onSuggestion: (text: string) => void; active?: boolean; sessionId?: string; speech?: ChatSpeech; modelLabel?: string; compactWelcome?: boolean; welcomeTitle?: string; welcomeSubtitle?: string }
+export function ChatTranscript({ state, resuming = false, children, onSuggestion, active = true, sessionId, speech, compactWelcome = false, welcomeTitle, welcomeSubtitle }: ChatTranscriptProps) {
   const { profile, currentProfile } = useProfileScope();
   const fileScope = useMemo(() => ({ profile: profile || currentProfile, sessionId }), [profile, currentProfile, sessionId]);
   const artifacts = useMemo(() => {
@@ -70,6 +69,10 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
       {state.messages.length === 0 && !state.stream && (resuming ? <div className="chat-resuming" role="status">
         <LoaderCircle size={18} className="chat-spinning" />
         <span>Loading conversation…</span>
+      </div> : compactWelcome ? <div className="chat-welcome is-compact">
+        <AnimatedB size={64} />
+        <h1>{welcomeTitle || 'Side conversation'}</h1>
+        <p>{welcomeSubtitle || 'Ask a follow-up or test a branch independently from your main conversation.'}</p>
       </div> : <div className="chat-welcome">
         <AnimatedB size={108} />
         <p className="chat-eyebrow">YOUR SCIENTIFIC WORKSPACE</p>
@@ -100,31 +103,29 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         {message.summary && <p className="chat-tool-summary">{message.summary}</p>}
         <pre className="tpc-out">{message.text || (message.running ? 'Waiting for output…' : message.outputAvailable ? 'No output returned.' : 'Output is not available in this transcript.')}</pre>
       </details>{!message.running && <ToolFiles text={message.text} scope={fileScope} />}</div> : message.role === 'notice' ? <ChatTranscriptNotice key={message.id} text={displayText}>
-        <div className="chat-message-content"><Markdown content={displayText} /></div>
+        <div className="chat-message-content"><Markdown content={displayText} fileScope={fileScope} /></div>
       </ChatTranscriptNotice> : <article className={`chat-message chat-message--${message.role}`} key={message.id} aria-label={message.role === 'user' ? 'You' : 'Agent Scientist'}>
-        {message.role === 'assistant' && <div className="chat-speaker ai-who">
-          <span className="ai-mark"><BoltzmannHexLogo /></span>
-          <span>Agent Scientist</span>
-          {modelLabel && <span className="ai-badge">{modelLabel}</span>}
-        </div>}
-        <div className="chat-message-content">{message.role === 'user' ? <p>{displayText}</p> : <Markdown content={displayText} />}</div>
+        <div className="chat-message-content">{message.role === 'user' ? <p>{displayText}</p> : <Markdown content={displayText} fileScope={fileScope} />}</div>
         {message.role === 'assistant' && <ResponseFiles text={displayText} known={artifacts.byMessage.get(message.id) || []} scope={fileScope} />}
         {message.role === 'assistant' && <div className="ai-foot">
-          <button className="chat-copy ai-btn" aria-label="Copy response" onClick={() => void copy(message.id, displayText)}>{copied === message.id ? <Check size={12} /> : <Copy size={12} />}{copied === message.id ? 'Copied' : 'Copy'}</button>
-          {speech && <button className="chat-copy ai-btn" aria-label={speech.messageId === message.id ? 'Stop reading aloud' : 'Read response aloud'} disabled={!active || !speech.enabled}
+          <button type="button" className="chat-copy ai-btn is-icon" aria-label="Copy response" title={copied === message.id ? 'Copied' : 'Copy'} data-tooltip={copied === message.id ? 'Copied' : 'Copy'} onClick={() => void copy(message.id, displayText)}>{copied === message.id ? <Check size={14} /> : <Copy size={14} />}</button>
+          {speech && <button type="button" className="chat-copy ai-btn is-icon" aria-label={speech.messageId === message.id ? 'Stop reading aloud' : 'Read response aloud'} title={speech.messageId === message.id ? (speech.status === 'preparing' ? 'Preparing…' : 'Stop speech') : 'Read aloud'} data-tooltip={speech.messageId === message.id ? (speech.status === 'preparing' ? 'Preparing…' : 'Stop speech') : 'Read aloud'} disabled={!active || !speech.enabled}
             onClick={() => { if (speech.messageId === message.id) speech.stop(); else void speech.speak(displayText, message.id); }}>
-            {speech.messageId === message.id ? <Square size={12} /> : <Volume2 size={12} />}{speech.messageId === message.id ? speech.status === 'preparing' ? 'Preparing…' : 'Stop speech' : 'Read aloud'}
+            {speech.messageId === message.id ? (speech.status === 'preparing' ? <LoaderCircle size={14} className="chat-spinning" /> : <Square size={14} />) : <Volume2 size={14} />}
           </button>}
         </div>}
+        {message.role === 'assistant' && speech?.error && speech.errorMessageId === message.id && (
+          <ChatErrorBanner message={speech.error} />
+        )}
       </article>;
       })}
-      {parsedStream.text && <article className="chat-message chat-message--assistant" aria-label="Agent Scientist reply"><div className="chat-speaker ai-who"><span className="ai-mark"><BoltzmannHexLogo /></span><span>Agent Scientist</span>{modelLabel && <span className="ai-badge">{modelLabel}</span>}</div><Markdown content={parsedStream.text} streaming={state.busy} /><ResponseFiles text={parsedStream.text} known={artifacts.current} scope={fileScope} /></article>}
+      {parsedStream.text && <article className="chat-message chat-message--assistant" aria-label="Agent Scientist reply"><Markdown content={parsedStream.text} streaming={state.busy} fileScope={fileScope} /><ResponseFiles text={parsedStream.text} known={artifacts.current} scope={fileScope} /></article>}
       {state.busy && <p role="status" className="chat-progress"><LoaderCircle size={15} className="chat-spinning" />{state.status || 'Working…'}</p>}
       {children}
       {(state.error || copyError) && (
         <ChatErrorBanner message={state.error || copyError} />
       )}
-      {speech?.error && (
+      {speech?.error && !speech.errorMessageId && (
         <ChatErrorBanner message={speech.error} />
       )}
     </div>

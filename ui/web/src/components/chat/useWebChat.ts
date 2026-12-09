@@ -1,5 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { reconnectBackoffDelayMs, looksLikeSlashCommand, parseSlashCommand, parseCommandDispatch, JsonRpcGatewayError, type ServerRequest, type SessionResumeResult, type SessionLiveInfo, type SlashExecResult, type GatewayEvent, type ConnectionRequestPayload, type ConnectionAnswer, type ConnectionRespondResult, type SessionControlReadResult, type SessionControlSnapshot, type CommandsCatalogResult, type ConfigSetResult, type ModelOptionsResult } from '@sci/shared';
+import { api } from '@/lib/api';
+import { isImageFilename } from '@/components/files/FileTypeIcon';
 import { GatewayClient } from '@/lib/gatewayClient';
 import { chatReducer, emptyChat } from '@/lib/web-chat-state';
 import { toolActivity } from '@/lib/tool-activity';
@@ -21,16 +23,11 @@ interface WebChatOptions { profile: string; resume: string; cwd: string; storage
 export function useWebChat({ profile, resume, cwd, storageKey = profile, parentSessionId }: WebChatOptions) {
   const [state, dispatch] = useReducer(chatReducer, emptyChat);
   const [online, setOnline] = useState(false);
+  const onlineRef = useRef(false);
+  const markOnline = (value: boolean) => { onlineRef.current = value; setOnline(value); };
   const [loading, setLoading] = useState(true);
-  const [ownership, setOwnership] = useState<SessionOwnershipResult | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-  const [moveError, setMoveError] = useState('');
-  const [movedAway, setMovedAway] = useState(false);
   const releasing = useRef(false);
-  const movedHere = useRef(false);
-  const acquiring = useRef(false);
-  const moveGeneration = useRef(0);
+  const reclaimedSession = useRef(false);
   const [storedId, setStoredId] = useState(resume);
   const [sessionId, setSessionId] = useState('');
   const [info, setInfo] = useState<SessionLiveInfo>({});
@@ -58,19 +55,23 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     let retryAttempt = 0;
     let retryNeeded = false;
     function scheduleReconnect() {
-      if (cancelled || releasing.current || connecting || reconnectTimer !== undefined) return;
+      if (cancelled || releasing.current || reclaimedSession.current || connecting || reconnectTimer !== undefined) return;
       // Retry indefinitely, with a bounded delay rather than a bounded attempt count.
       const delay = reconnectBackoffDelayMs(retryAttempt++, { baseDelayMs: 1000, capMs: 30_000, jitter: false });
       reconnectTimer = setTimeout(() => { reconnectTimer = undefined; void connect(); }, delay);
     }
     const buffered: GatewayEvent[] = [];
     function event(ev: GatewayEvent) {
-      if (hydrating || acquiring.current) { buffered.push(ev); return; }
+      if (hydrating) { buffered.push(ev); return; }
       const reclaimed = ev.payload as { session_id?: string; reason?: string } | undefined;
       if (ev.type === 'session.reclaimed' && reclaimed?.reason === 'moved' && reclaimed.session_id === runtime.current) {
-        releasing.current = true; runtime.current = ''; locked.current = false;
-        rememberSession(storageKey, ''); setRequests([]); setConnection(null); setOnline(false); setMovedAway(true);
-        dispatch({ type: 'complete' }); return;
+        reclaimedSession.current = true;
+        if (reconnectTimer !== undefined) { clearTimeout(reconnectTimer); reconnectTimer = undefined; }
+        locked.current = false;
+        setRequests([]);
+        setConnection(null);
+        dispatch({ type: 'complete' });
+        return;
       }
       if (ev.session_id !== runtime.current) return;
       const p = (ev.payload || {}) as Record<string, unknown>;
@@ -105,7 +106,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       gw.onState(connection => {
         if (cancelled || releasing.current) return;
         if (connection === 'closed' || connection === 'error') {
-          setOnline(false); setLoading(false);
+          markOnline(false); setLoading(false);
           if (!retryNeeded) dispatch({ type: 'notice', text: 'Connection lost. Waiting for the backend and reconnecting automatically. Work may still be running; your message will not be resent.' });
           retryNeeded = true;
           setRequests([]);
@@ -113,7 +114,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
         }
       }),
       gw.onRequest(request => {
-        if (cancelled || (!hydrating && !acquiring.current && request.params.session_id !== runtime.current)) return false;
+        if (cancelled || (!hydrating && request.params.session_id !== runtime.current)) return false;
         if (!['approval', 'clarify'].includes(request.method) && !secretMethods.has(request.method)) {
           request.fail(-32601, `This browser does not support the ${request.method} interaction.`);
           dispatch({ type: 'notice', text: `The ${request.method} interaction is unavailable in this browser. No approval was granted.` });
@@ -124,30 +125,56 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       }),
     ];
     async function connectOnce() {
-      setLoading(true); setOnline(false); setMoveError(''); hydrating = true; queueRevision.current = -1;
+      setLoading(true); markOnline(false); hydrating = true; queueRevision.current = -1;
+      reclaimedSession.current = false;
       buffered.splice(0);
-      acquiring.current = false;
       try {
         await gw.connect();
         if (cancelled) { gw.close(); return; }
         const resuming = Boolean(stored.current);
+        let autoClaimed = false;
         if (resuming) {
           const owner = await gw.request<SessionOwnershipResult>('session.ownership', { profile, session_id: stored.current });
           if (cancelled) return;
           stored.current = owner.session_id || stored.current;
-          if (owner.status === 'elsewhere') {
-            runtime.current = ''; setSessionId(''); buffered.splice(0);
-            setOwnership(owner); hydrating = false; retryNeeded = false; return;
+          if (owner.status === 'elsewhere' && owner.movable) {
+            await gw.request<SessionMoveResult>('session.move', {
+              session_id: stored.current,
+              profile,
+              owner_lease_id: owner.lease_id,
+              confirm: true,
+              ...(owner.control_token ? { owner_control_token: owner.control_token } : {}),
+              stop_running: false,
+            }).catch(() => {});
+            autoClaimed = true;
           }
-          setOwnership(null);
         }
         const method = resuming ? 'session.resume' : parentSessionId ? 'session.branch_stored' : 'session.create';
-        const result = await gw.request<SessionResumeResult>(method, {
+        const resumeParams = {
           profile, source: 'web', close_on_disconnect: false,
-          ...(resuming ? { claim_ownership: true, ...(movedHere.current ? { auto_continue: false } : {}) } : {}),
+          ...(resuming ? { claim_ownership: true, ...(autoClaimed ? { auto_continue: false } : {}) } : {}),
           ...(parentSessionId && !resuming ? { parent_session_id: parentSessionId, side_conversation: true } : {}),
           ...(stored.current ? { session_id: stored.current } : cwd ? { cwd } : {}),
-        });
+        };
+        let result: SessionResumeResult;
+        try {
+          result = await gw.request<SessionResumeResult>(method, resumeParams);
+        } catch (resumeError) {
+          const details = resumeError instanceof JsonRpcGatewayError ? resumeError.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
+          if (resuming && details?.ownership?.movable) {
+            await gw.request<SessionMoveResult>('session.move', {
+              session_id: stored.current,
+              profile,
+              owner_lease_id: details.ownership.lease_id,
+              confirm: true,
+              ...(details.ownership.control_token ? { owner_control_token: details.ownership.control_token } : {}),
+              stop_running: false,
+            }).catch(() => {});
+            result = await gw.request<SessionResumeResult>(method, { ...resumeParams, auto_continue: false });
+          } else {
+            throw resumeError;
+          }
+        }
         if (cancelled) { gw.close(); return; }
         runtime.current = result.session_id;
         setSessionId(result.session_id);
@@ -186,17 +213,11 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
         // Full completion events still settle a turn that finished during hydration.
         buffered.splice(0).filter(ev => !ev.replayed && !['message.delta', 'message.interim'].includes(ev.type)).forEach(event);
         if (gw.connectionState === 'closed' || gw.connectionState === 'error') throw new Error('Connection closed while restoring the conversation.');
-        retryNeeded = false; retryAttempt = 0; setOnline(true);
+        retryNeeded = false; retryAttempt = 0; markOnline(true);
       } catch (error) {
         if (!cancelled) {
-          const details = error instanceof JsonRpcGatewayError ? error.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
-          if (details?.ownership?.status === 'elsewhere') {
-            runtime.current = ''; setSessionId(''); buffered.splice(0); hydrating = false;
-            setOwnership(details.ownership); retryNeeded = false;
-          } else {
-            retryNeeded = true;
-            dispatch({ type: 'error', text: `Waiting for the backend; reconnecting automatically. ${messageOf(error)}` });
-          }
+          retryNeeded = true;
+          dispatch({ type: 'error', text: `Waiting for the backend; reconnecting automatically. ${messageOf(error)}` });
         }
       } finally { if (!cancelled) setLoading(false); }
     }
@@ -222,8 +243,12 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
   }, [profile, resume, cwd, storageKey, parentSessionId]);
 
   async function send(text: string, images: File[] = [], queued = false): Promise<boolean> {
+    if (reclaimedSession.current) {
+      reclaimedSession.current = false;
+      await reconnect.current();
+    }
     const gw = gateway.current;
-    if (!gw || !online || releasing.current || (locked.current && !queued) || !runtime.current) return false;
+    if (!gw || !onlineRef.current || releasing.current || (locked.current && !queued) || !runtime.current) return false;
     if (!queued) locked.current = true;
     setPrefill('');
     if (!queued) dispatch({ type: 'user', text });
@@ -262,13 +287,32 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
           return true;
         }
       }
+      const attachedPaths: string[] = [];
       for (const file of images) {
-        const encoded = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]);
-          reader.onerror = () => reject(new Error(`Could not read ${file.name}`)); reader.readAsDataURL(file);
-        });
-        if (!alive.current) return false;
-        await gw.request('image.attach_bytes', { ...params, filename: file.name, content_base64: encoded });
+        const isImg = file.type.startsWith('image/') || isImageFilename(file.name);
+        if (isImg) {
+          const encoded = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]);
+            reader.onerror = () => reject(new Error(`Could not read ${file.name}`)); reader.readAsDataURL(file);
+          });
+          if (!alive.current) return false;
+          await gw.request('image.attach_bytes', { ...params, filename: file.name, content_base64: encoded });
+        } else {
+          let dir = cwd;
+          if (!dir) {
+            const listing = await api.listFiles(undefined, { profile });
+            dir = listing.path;
+          }
+          if (!alive.current) return false;
+          const targetPath = `${dir.replace(/[/\\]+$/, '')}/${file.name}`;
+          const uploaded = await api.uploadFile(targetPath, file, true);
+          if (!alive.current) return false;
+          attachedPaths.push(uploaded.path || targetPath);
+        }
+      }
+      if (attachedPaths.length > 0) {
+        const prefix = attachedPaths.map(path => `[Attached file: ${path}]`).join('\n');
+        prompt = prompt ? `${prefix}\n\n${prompt}` : prefix;
       }
       if (!alive.current) return false;
       // Persist the target before delivery so refresh during a pending request
@@ -281,7 +325,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       if (alive.current) {
         if (queued) dispatch({ type: 'notice', text: `Message was not queued: ${messageOf(error)}. The active response is still running.` });
         else {
-          setOnline(false);
+          markOnline(false);
           dispatch({ type: 'error', text: `${messageOf(error)} Reconnect to verify the conversation before sending again. No automatic retry was attempted.` });
         }
       }
@@ -359,41 +403,6 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       dispatch({ type: 'notice', text: `Could not confirm stopping: ${messageOf(error)}` });
     }
   }
-  async function moveChat(stopRunning = false): Promise<boolean> {
-    const gw = gateway.current;
-    if (!gw || !ownership?.movable || moving) return false;
-    const generation = ++moveGeneration.current;
-    acquiring.current = true;
-    setMoving(true); setWaiting(!stopRunning); setMoveError('');
-    try {
-      for (let attempt = 0; attempt < 30 && alive.current && generation === moveGeneration.current; attempt++) {
-        const result = await gw.request<SessionMoveResult>('session.move', {
-          session_id: stored.current, profile, owner_lease_id: ownership.lease_id, confirm: true,
-          ...(ownership.control_token ? { owner_control_token: ownership.control_token } : {}),
-          stop_running: stopRunning,
-        });
-        if (!alive.current || generation !== moveGeneration.current) return false;
-        if (result.status === 'released' || result.status === 'transferred') {
-          movedHere.current = true;
-          setOwnership(null);
-          await reconnect.current();
-          if (result.cancelled_queued) dispatch({ type: 'notice', text: `This move cancelled ${result.cancelled_queued} queued follow-up message(s). They will not run automatically; resend them if needed.` });
-          return true;
-        }
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      }
-      if (alive.current && generation === moveGeneration.current) setMoveError(stopRunning ? 'The old chat is still stopping. Check availability before retrying.' : 'Work is still running there. Choose Open when finished again to keep waiting.');
-      return false;
-    } catch (error) {
-      if (alive.current && generation === moveGeneration.current) setMoveError(`Could not open this chat here: ${messageOf(error)}`);
-      return false;
-    } finally { if (generation === moveGeneration.current) { acquiring.current = false; if (alive.current) { setMoving(false); setWaiting(false); } } }
-  }
-  function cancelWaiting() {
-    moveGeneration.current++;
-    acquiring.current = false;
-    setMoving(false); setWaiting(false); setMoveError('');
-  }
   function answer(request: ServerRequest, result: Record<string, unknown>) {
     if (!online) return;
     request.respond(result);
@@ -406,7 +415,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     });
     if (response.settled) setConnection(null);
   }
-  return { connection, answerConnection, queuedMessages, changeQueued, setPrefill, state, online, loading, ownership, moving, waiting, moveError, moveChat, cancelWaiting, movedAway, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
-    releasing.current = false; setMovedAway(false); return reconnect.current();
+  return { connection, answerConnection, queuedMessages, changeQueued, setPrefill, state, online, loading, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
+    releasing.current = false; return reconnect.current();
   } };
 }

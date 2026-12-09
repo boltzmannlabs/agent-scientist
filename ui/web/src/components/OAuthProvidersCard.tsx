@@ -143,31 +143,30 @@ export function OAuthProvidersCard({ onError, onSuccess }: Props) {
                 key={p.id}
                 className="flex items-center justify-between gap-4 py-3"
               >
-                <div className="flex items-start gap-3 min-w-0 flex-1">
-                  {p.status.logged_in ? (
-                    <ShieldCheck className="h-5 w-5 text-success shrink-0 mt-0.5" />
-                  ) : (
-                    <ShieldOff className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-                  )}
-                  <div className="flex flex-col min-w-0 gap-0.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm">{p.name}</span>
-                      <Badge
-                        tone="outline"
-                        className="text-xs tracking-wide"
-                      >
-                        {t.oauth.flowLabels[p.flow]}
+                <div className="flex flex-col min-w-0 flex-1 gap-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {p.status.logged_in ? (
+                      <ShieldCheck className="h-4 w-4 text-success shrink-0" />
+                    ) : (
+                      <ShieldOff className="h-4 w-4 text-muted-foreground shrink-0" />
+                    )}
+                    <span className="font-medium text-sm">{p.name}</span>
+                    <Badge
+                      tone="outline"
+                      className="text-xs tracking-wide"
+                    >
+                      {t.oauth.flowLabels[p.flow]}
+                    </Badge>
+                    {p.status.logged_in && (
+                      <Badge tone="success" className="text-xs">
+                        {t.oauth.connected}
                       </Badge>
-                      {p.status.logged_in && (
-                        <Badge tone="success" className="text-xs">
-                          {t.oauth.connected}
-                        </Badge>
-                      )}
-                      {expiresLabel === "expired" && (
-                        <Badge tone="destructive" className="text-xs">
-                          {t.oauth.expired}
-                        </Badge>
-                      )}
+                    )}
+                    {expiresLabel === "expired" && (
+                      <Badge tone="destructive" className="text-xs">
+                        {t.oauth.expired}
+                      </Badge>
+                    )}
                       {expiresLabel && expiresLabel !== "expired" && (
                         <Badge tone="outline" className="text-xs">
                           {expiresLabel}
@@ -211,7 +210,6 @@ export function OAuthProvidersCard({ onError, onSuccess }: Props) {
                         {p.status.error}
                       </span>
                     )}
-                  </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
