@@ -261,6 +261,15 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
         except (OSError, ValueError) as error:
             self._console_print(f'Could not save the current conversation view. {error}')
             return True
+        env_home=os.environ.get('HERMES_HOME')
+        if env_home and Path(env_home).resolve()!=Path(get_home()).resolve():
+            # This session inherited another profile's context (an older gateway still
+            # serving a previous generation): its switch file would land where no
+            # launcher waits, and the terminal would close without anything reopening.
+            self._console_print('This session runs under a different profile than the one that opened '
+                                'it, so switching here would close the terminal without reopening. '
+                                'Exit sci and reopen it, then run /activate again.')
+            return True
         if getattr(self,'_sci_managed',False):
             import os
             from .background_chats import request
