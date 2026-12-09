@@ -151,3 +151,7 @@ chat stamped for a different login stays refused.
 `0086-owner-surface-in-ownership-verdict.patch` adds an optional
 `owner_surface` to the chat ownership verdict, so the dashboard can say where
 a chat is open ("This chat is open in the terminal"). It changes no decision.
+
+`0088-version-output-product-only.patch` keeps `--version` to the product and
+version on the first line: no upstream hash carried on a distribution build,
+and no install-method line. Baseline and candidate take the same patch.

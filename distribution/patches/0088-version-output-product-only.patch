@@ -1,0 +1,42 @@
+--- a/hermes_cli/banner.py
++++ b/hermes_cli/banner.py
+@@ -232,14 +232,9 @@
+     if channel != "main":
+         head = source_check._git_stdout(["rev-parse", "HEAD"], cwd=get_project_root())
+         return f"{base} · {channel}" + (f" · local {head[:12]}" if head else "")
+-    state = get_git_banner_state()
+-    if not state:
+-        return base
+-    upstream, local = state["upstream"], state["local"]
+-    ahead = int(state.get("ahead") or 0)
+-    if ahead <= 0 or upstream == local:
+-        return f"{base} · upstream {upstream}"
+-    return f"{base} · upstream {upstream} · local {local} (+{ahead} carried {_plural(ahead, 'commit')})"
++    # A managed distribution is a pinned release, not a fork carrying commits on
++    # top of upstream: the version line names the product and version only.
++    return base
+ 
+ 
+ # === Non-blocking update check ===
+--- a/hermes_cli/_startup_fast.py
++++ b/hermes_cli/_startup_fast.py
+@@ -202,18 +202,7 @@
+ 
+         print(f"Hermes Agent v{get_version_info().derived_version} ({__release_date__})")
+     print(f"Install directory: {project_root_str()}")
+-    # Authoritative resolver first (code-scoped stamp → managed → nix → git → pip; also self-heals
+-    # poisoned shared-home 'docker' stamps); cheap stdlib stamp probe only if it fails.
+-    try:
+-        from pathlib import Path
+-
+-        from hermes_cli.config import detect_install_method
+-
+-        install_method = detect_install_method(Path(project_root_str()))
+-    except Exception:
+-        install_method = read_install_method()
+-    if install_method:
+-        print(f"Install method: {install_method}")
++    # The install method is an internal detail and is not printed with the version.
+     print(f"Python: {sys.version.split()[0]}")
+     openai_version = read_openai_version()
+     print(f"OpenAI SDK: {openai_version}" if openai_version else "OpenAI SDK: Not installed")
