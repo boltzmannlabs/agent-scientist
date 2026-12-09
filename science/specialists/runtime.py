@@ -2,7 +2,7 @@
 from dataclasses import asdict,replace
 from contextlib import contextmanager
 from contextvars import ContextVar
-import hashlib,json,re,threading,time,uuid
+import hashlib,json,logging,re,threading,time,uuid
 from collections import OrderedDict
 from pathlib import Path
 from ..host import get_home,home_key,atomic_json_write,mkdir_private
@@ -14,26 +14,51 @@ from .results import assess_entry
 
 BLOCKED=frozenset({"clarify","memory","send_message","cronjob_manage","skill_manage","manage_connections"})
 EXECUTION_TOOLS=frozenset({"terminal","execute_code"})
+# Handing work to approved children is granted with the children themselves, never as a picked tool.
+DISPATCH_TOOL='sci_specialist_run'
 
 _pending={};_children={};_reports={};_requests=OrderedDict();_lock=threading.RLock()
+logger=logging.getLogger(__name__)
 _TAG=re.compile(r'^\[SCI specialist ([a-f0-9]{32})\]')
 _request_scope=ContextVar('sci_specialist_request',default=None)
 
 
 
 def capture_request(session_id='',turn_id='',user_message='',**kwargs):
-    if not session_id or current_policy() is not None:return
-    _request_scope.set((home_key(),session_id,turn_id,user_message))
-    with _lock:
-        key=(home_key(),session_id)
-        _requests[key]=(turn_id,user_message)
-        _requests.move_to_end(key)
-        for report in list(_reports):
-            if report[:2]==key and report[2]!=turn_id:_reports.pop(report)
-        while len(_requests)>256:
-            expired,_=_requests.popitem(last=False)
+    if not session_id:return
+    owner=current_policy()
+    if owner is None:
+        _request_scope.set((home_key(),session_id,turn_id,user_message))
+        with _lock:
+            key=(home_key(),session_id)
+            _requests[key]=(turn_id,user_message)
+            _requests.move_to_end(key)
             for report in list(_reports):
-                if report[:2]==expired:_reports.pop(report)
+                if report[:2]==key and report[2]!=turn_id:_reports.pop(report)
+            while len(_requests)>256:
+                expired,_=_requests.popitem(last=False)
+                for report in list(_reports):
+                    if report[:2]==expired:_reports.pop(report)
+    return _reminder(session_id, bool(kwargs.get('is_first_turn')), owner)
+
+
+def _reminder(session_id, first_turn, owner=None):
+    """The rule again where the model reads each new message. In the system prompt alone the default
+    model answered one of six requests in a specialist's subject itself, and every module-choice one.
+    A team lead is reminded of the children it may hand work to; a leaf specialist gets nothing."""
+    from .snapshots import saved
+    items=saved(session_id)
+    if not items:return None
+    who='Saved specialists';scope='a specialist\'s subject';target='that specialist'
+    if owner is not None:
+        items={name:item for name,item in items.items() if name in owner.children}
+        who='Approved child specialists you hand work to';scope='a child\'s subject';target='that child'
+    if not items:return None
+    rows=[f'{item.name}: {item.purpose[:110]}' for item in items.values()] if first_turn else list(items)
+    kind='A subtask' if owner is not None else 'A request'
+    return {'context':'[Automatic delegation. '+who+': '+'; '.join(rows)+'. '+kind+' in '+scope+
+            ', in any form, goes to '+target+' through sci_specialist_run; check this before using your own tools.]'}
+
 
 
 def track_artifacts(tool_name='',result=None,**kwargs):
@@ -52,7 +77,14 @@ def prompt(info):
     owner=current_policy()
     selected=[f'{item.name}: {item.purpose[:200]}' for item in items.values()
               if not owner or item.name in owner.children]
-    return ('Saved SCI specialists: '+ '; '.join(selected)+'. Use sci_specialist_run for a named specialist. Match relevant assignments when appropriate. Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.') if selected else ''
+    return ('Saved SCI specialists: '+ '; '.join(selected)+'. Use sci_specialist_run for a named specialist. '
+            'Match relevant assignments when appropriate: automatic delegation is the default, and a task, a question, '
+            'a comparison, an explanation, a plan, or advice on which tool, module or workflow to use in that subject, '
+            'all go to that specialist through sci_specialist_run. '
+            'Check this list before using your own tools; being able to answer yourself is not a reason to skip the specialist. '
+            'A specialist also serves a request that names it. If sci_specialist_run is not in your tool list, load it with tool_search first. '
+            'If the specialist cannot run, say so; do not take over its steps. '
+            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. If the exact job payload is not known yet, plan first: dispatch once with no assignment so the specialist prepares the specification and submits nothing, then dispatch again with what it returned, frozen. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.') if selected else ''
 
 
 class CapabilityParent:
@@ -65,7 +97,11 @@ class CapabilityParent:
         # fallback. Keep the permission proxy in that chain without rewriting
         # the real parent's own ancestry or weakening session ownership checks.
         object.__setattr__(self,'_delegate_parent_ref',weakref.ref(parent))
-        object.__setattr__(self,'enabled_toolsets',list(enabled if enabled is not None else (getattr(parent,'enabled_toolsets',[]) or []))+list(private_toolsets))
+        # None is the parent's own "all tools". An empty list here means "no toolsets" and leaves every
+        # specialist without tools on a surface that sets no toolset restriction, a team lead included.
+        inherited=enabled if enabled is not None else getattr(parent,'enabled_toolsets',None)
+        object.__setattr__(self,'enabled_toolsets',
+                           list(inherited)+list(private_toolsets) if inherited is not None else None)
         denied=[]
         for name in set(registry.get_all_tool_names())-set(allowed):
             key='sci-deny-'+hashlib.sha256(name.encode()).hexdigest()[:16]
@@ -210,9 +246,11 @@ def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,output_sc
         handoff=getattr(parent_agent,'_sci_specialist_assignment',None)
         artifact_paths=verified_artifacts(handoff,artifacts) if artifacts and handoff else ()
         if artifacts and not handoff:raise ValueError('Dependent artifacts require an originating assignment.')
-        allowed=set(item.tools)
+        # A specialist with approved children dispatches to them; one without children never holds
+        # the dispatch tool, even where an older definition lists it.
+        allowed=set(item.tools)-{DISPATCH_TOOL}
         if item.skills:allowed|={'skill_view','skills_list'}
-        if item.children:allowed.add('sci_specialist_run')
+        if item.children:allowed.add(DISPATCH_TOOL)
         from model_tools import _select_tool_names
         cfg=read_config()
         from tools.registry import registry
@@ -237,6 +275,8 @@ def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,output_sc
             private_sets=tuple(read_user_config_raw(private/'config.yaml').get('platform_toolsets',{}).get('cli',[]))
         missing=allowed-ready
         allowed-=missing
+        # Answers "why could this specialist not use tool X" from the log alone.
+        logger.info('SCI specialist %s: tools=%s unavailable=%s',item.name,sorted(allowed),sorted(missing))
         from .sources import READ_TOOLS
         paths=approved_paths(item,handoff.request if handoff else task) if not allowed-(READ_TOOLS|{'skill_view','skills_list','sci_specialist_run'}) else None
         if paths is not None:
@@ -325,6 +365,18 @@ def create_command(raw_args='',**kwargs):
     return 'Specialist saved. Start /new to load its frozen instructions and tool availability.'
 
 
+# Dispatch is an affordance the model has to choose on its own, so the description says when to
+# choose it: measured on the default model, a request in a specialist's subject was answered by
+# the main agent three times out three unless the specialist was named.
+_DESCRIPTION=('Dispatch a request to a saved specialist and return its original report. '
+              'Any request about a saved specialist\'s subject goes to that specialist: a task, a question, '
+              'a comparison, advice, an explanation or a plan, even when you could answer it with your own tools. '
+              'The saved specialists are named in the system prompt under "Saved SCI specialists"; '
+              'pass one of those exact names as specialist. A specialist cannot submit a job until you authorize it in assignment; '
+              'when the exact job payload is not known yet, dispatch once first so the specialist prepares the specification, '
+              'then dispatch again with it frozen.')
+
+
 def register(ctx):
     ctx.register_command('create_subagent',create_command,description='Create a saved SCI specialist')
     ctx.register_command('subagents',inventory_command,description='List this profile’s saved specialists')
@@ -335,9 +387,9 @@ def register(ctx):
     ctx.register_hook('pre_tool_call',guard)
     ctx.register_hook('transform_llm_output',exact_report,hold_stream=available())
     ctx.register_tool(name='sci_specialist_run',toolset='science_specialists',check_fn=available,
-        schema={'name':'sci_specialist_run','description':'Run a reviewed, named scientific specialist through Hermes delegation. Return its original report.',
+        schema={'name':'sci_specialist_run','description':_DESCRIPTION,
             'parameters':{'type':'object','properties':{'specialist':{'type':'string'},'task':{'type':'string'},
-                'assignment':{'type':'object','description':'Freeze inputs (an array of exact local path strings), tool_arguments and max_submissions before scientific execution. Omit optional fields instead of passing null. Descendants inherit unchanged. Use resume alone with an assignment_id to reconcile existing effects.',
+                'assignment':{'type':'object','description':'Freeze the task once at the root before scientific execution; all descendants inherit it unchanged. inputs: exact local paths of prepared input files. tool_arguments: maps each tool name to the arguments it must use, e.g. {\"boltzmann_submit\": {\"job_name\": \"<job name>\", \"experiment_data\": {<exact payload>}}}. max_submissions: maps each job_name to the number of submissions allowed, e.g. {\"<job name>\": 1}; every job named here must have its job_name and a non-empty experiment_data in tool_arguments. Omit assignment entirely for informational work with no job submission. Planning pass: when the exact payload is not known yet, dispatch once with no assignment; the specialist prepares the specification, submits nothing and returns the job_name and experiment_data. Dispatch again with those in tool_arguments and the allowed count in max_submissions. Omit optional fields instead of passing null. Use resume alone with an assignment_id to reconcile existing effects.',
                     'properties':{'inputs':{'type':'array','items':{'type':'string'}},
                         'tool_arguments':{'type':'object','additionalProperties':{'anyOf':[
                             {'type':'object'},{'type':'array','items':{'type':'object'}}]}},

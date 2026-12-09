@@ -1,8 +1,11 @@
 """Construct children within approved capability scopes; retain Hermes' native lifecycle."""
-import inspect,time
+import inspect,logging,time
 from dataclasses import replace
 from . import extensions
 from .policy import specialist_scope
+
+
+logger=logging.getLogger(__name__)
 
 
 def factory(policy, snapshot, max_iterations):
@@ -14,6 +17,9 @@ def factory(policy, snapshot, max_iterations):
         with extensions.execution_scope(policy),specialist_scope(policy):
             if policy.execution_home:extensions.install_parent_proxies(policy,entries)
             child=default(*bound.args,**bound.kwargs)
+        # Answers "why could this specialist not use tool X" from the log alone.
+        logger.info('SCI specialist %s: built with tools=%s',policy.name,
+                    sorted(getattr(child,'valid_tool_names',None) or []))
         child._sci_specialist_snapshot=snapshot
         child._sci_specialist_policy=policy
         child._delegated_context=lambda:specialist_scope(policy)

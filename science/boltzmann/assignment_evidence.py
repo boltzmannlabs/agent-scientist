@@ -20,9 +20,9 @@ def check(tool, arguments):
             covered = any(rule.get('job_name') == job and isinstance(rule.get('experiment_data'), dict)
                           and rule['experiment_data'] for rule in rules)
             if job not in contract['max_submissions'] or not covered:
-                return {'error': 'The parent must freeze this job\'s required experiment_data and max_submissions '
-                        'in sci_specialist_run.assignment before scientific execution. Return the prepared specification '
-                        'to the parent; no upload or job started.', 'status': 'not_started', 'submitted': False,
+                return {'error': 'This job is not authorized yet, which is expected on a planning pass: the parent must freeze this job\'s required experiment_data and max_submissions '
+                        'in sci_specialist_run.assignment before scientific execution. Return the prepared specification (job_name and experiment_data) '
+                        'to the parent as the handoff of this pass, not as a failure; no upload or job started.', 'status': 'not_started', 'submitted': False,
                         **({'uploaded': False} if tool == 'boltzmann_upload' else {})}
         if tool == 'boltzmann_upload' and not contract['inputs'] and not any(row.get('kind') == 'artifact' for row in effects()):
             return {'error': 'Prepare the exact input file, then have the parent pin it in sci_specialist_run.assignment.inputs '

@@ -93,7 +93,7 @@ def review_text(item, cli=None):
     _, selected = tool_menu({}, [name for name in item.tools if not name.startswith('mcp__')])
     private_tools = [name for name in item.private_tools if not name.startswith('mcp__')]
     use = 'explicitly by name and automatically for matching tasks'
-    children = ('\nApproved child specialists: ' + ', '.join(item.children)) if item.children else '\nNo child agents.'
+    children = ('\nApproved child specialists: ' + ', '.join(item.children) + ' (it hands work to them itself)') if item.children else '\nNo child agents.'
     if item.package_info:
         from science_layer.subagent_package_view import team_roots
         roots = team_roots(item)
@@ -154,7 +154,10 @@ def _capabilities(cli, ui, item, existing=None):
     if set(selected_tools) & EXECUTION_TOOLS and existing is not None:
         ui.choose('Terminal/code access can use the execution environment; a tool list is not a filesystem/network sandbox.',
                   ['Approve selected execution access', 'Cancel'])
-    item = replace(item, tools=tuple(sorted(set(selected_tools) | set(item.private_tools))))
+    from science_layer.specialist_capabilities import DISPATCH_TOOL
+    # A team lead keeps the dispatch entry its definition already carries; a leaf never does.
+    carried = {DISPATCH_TOOL} & set(item.tools) if item.children else set()
+    item = replace(item, tools=tuple(sorted(((set(selected_tools) | set(item.private_tools)) - {DISPATCH_TOOL}) | carried)))
     remember(cli, item, existing)
     return select_connections(ui, item, connections)
 

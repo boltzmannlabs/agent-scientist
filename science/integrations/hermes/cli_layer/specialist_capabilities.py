@@ -79,8 +79,14 @@ def skill_menu(skills, tools, item):
     return options, selected, resources
 
 
+# Handing work to approved children is granted with the children themselves and is never picked as
+# a tool: a specialist with approved children can dispatch to them, one without children cannot.
+DISPATCH_TOOL = 'sci_specialist_run'
+
+
 def tool_menu(tools, selected):
-    tools, selected = dict(tools), set(selected)
+    tools = {k: v for k, v in tools.items() if k != DISPATCH_TOOL}
+    selected = set(selected) - {DISPATCH_TOOL}
     helpers = set(BOLTZMANN_WORKFLOW_TOOLS)
     ready = helpers <= set(tools) and boltzmann_ready()
     options = {k: v for k, v in tools.items() if k not in helpers}

@@ -162,3 +162,8 @@ variant.
 `0088-version-output-product-only.patch` keeps `--version` to the product and
 version on the first line: no upstream hash carried on a distribution build,
 and no install-method line. Baseline and candidate take the same patch.
+
+`0089-specialist-dispatch-stays-visible.patch` keeps the `science_specialists`
+plugin toolset out of the default deferral list, so the specialist-dispatch tool
+is on the model's surface on every turn instead of hiding behind tool search.
+Baseline and candidate take the same patch.

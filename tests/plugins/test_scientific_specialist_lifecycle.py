@@ -5,16 +5,18 @@ from plugins.boltzmann.host import home_key, profile_scope, update_config
 from plugins.boltzmann.specialists import runtime, store
 
 
-def test_named_wait_uses_native_timeout_metadata_in_direct_and_discovered_routes(science_home):
+def test_named_wait_uses_native_timeout_metadata_and_dispatch_stays_visible(science_home):
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
+    from tools.tool_search import is_deferrable_tool_name
     from agent.tool_dispatch_helpers import _extend_tool_timeout, _peel_bridge_call
     discover_plugins(force=True)
     assert registry.get_entry('sci_specialist_run') is not None
-    for tool, args in (('sci_specialist_run', {}), ('tool_call', {
-            'name': 'sci_specialist_run', 'arguments': {'specialist': 'reader', 'task': 'read'}})):
-        effective, _ = _peel_bridge_call(tool, args)
-        assert _extend_tool_timeout(effective, 420.0) is None
+    # Dispatch is an affordance the model has to choose on its own: it is listed on every turn and
+    # never held behind the tool-search bridge, where a matching request was answered without it.
+    assert not is_deferrable_tool_name('sci_specialist_run')
+    effective, _ = _peel_bridge_call('sci_specialist_run', {})
+    assert _extend_tool_timeout(effective, 420.0) is None
     assert _extend_tool_timeout('read_file', 420.0) == 420.0
     from plugins.boltzmann.specialists.policy import SpecialistPolicy
     from plugins.boltzmann.specialists.extensions import capability_scope, install_parent_proxies

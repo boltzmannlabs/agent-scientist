@@ -23,3 +23,12 @@ def capture(session_id, *, existing_prompt=False):
             raise ValueError('Specialist snapshot exceeds 8 MiB. Reduce saved instruction/reference content.')
         atomic_json_write(path,raw,mode=0o600,fsync_dir=True)
         return items
+
+
+def saved(session_id):
+    """This conversation's captured specialists, or None before its prompt captured them.
+    Reads only: never freezes a snapshot for a conversation that has none yet."""
+    if not session_id:
+        return None
+    path=get_home()/'specialist-snapshots'/(hashlib.sha256(session_id.encode()).hexdigest()+'.json')
+    return capture(session_id) if path.is_file() else None

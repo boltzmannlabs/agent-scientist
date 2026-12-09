@@ -110,7 +110,10 @@ def dispatch(cli,command,ui=None,*,allow_browse=True):
             item=store.load(args[0])
             if not item.enabled or item.needs_review:raise ValueError('Review and enable this specialist first.')
             cli._pending_input.put('Use my saved specialist '+item.name+' for this assignment through sci_specialist_run. Assignment: '+
-                ' '.join(args[1:])+'\nDeliver the original specialist report. If unavailable, explain the blocker and do not run the assignment yourself.')
+                ' '.join(args[1:])+'\nDeliver the original specialist report. If unavailable, explain the blocker and do not run the assignment yourself. '
+                'If the task submits a job, freeze it in the assignment: tool_arguments with that job\'s job_name and experiment_data, '
+                'and max_submissions with the number of submissions allowed. If the exact job payload is not known yet, '
+                'dispatch once without an assignment so the specialist prepares the specification, then dispatch again with it frozen.')
             ui.show('Assignment queued for '+item.name+'. No scientific job has been submitted by this command.')
         elif action in {'edit','enable'}:
             if action=='edit' and not args:saved=browse(cli,ui,edit_only=True)

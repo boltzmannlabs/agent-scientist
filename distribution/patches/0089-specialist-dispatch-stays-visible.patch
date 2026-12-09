@@ -1,0 +1,23 @@
+--- a/tools/tool_search.py
++++ b/tools/tool_search.py
+@@ -139,6 +139,11 @@
+ # their schema; once enabled they stay direct unless the deferral list names them.
+ _DIRECT_SURFACE_TOOLSETS = CLIENT_SURFACE_TOOLSETS | TOOLSET_SESSION_PLATFORMS.keys()
+ 
++# Plugin toolsets whose tool the model must see on every turn. Like ``clarify``, dispatch is an
++# affordance the model has to choose on its own: behind a catalog stub the default model answered
++# three of three matching requests itself and never delegated.
++_AMBIENT_PLUGIN_TOOLSETS = frozenset({"science_specialists"})
++
+ # Event-triggered tools deferred BY DEFAULT (a catalog stub suffices). Keep the curated
+ # list in DEFAULT_CONFIG so config discovery and runtime behavior cannot drift. An explicit
+ # ``defer`` list replaces this wholesale ([] = everything eager). ``clarify`` is deliberately
+@@ -158,7 +163,7 @@
+     if name in _core_tool_names():
+         return False
+     toolset = _registry_toolset(name)  # None (unregistered/malformed) never defers
+-    return toolset is not None and (
++    return toolset is not None and toolset not in _AMBIENT_PLUGIN_TOOLSETS and (
+         toolset.startswith("mcp-") or toolset not in _DIRECT_SURFACE_TOOLSETS)
+ 
+ 
