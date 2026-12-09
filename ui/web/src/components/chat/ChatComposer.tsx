@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ArrowUp, ChevronDown, Paperclip, Square, X, Gauge, Trash2 } from 'lucide-react';
 import { FileTypeIcon } from '@/components/files/FileTypeIcon';
 import { ChatPermissionsControl, type ChatPermissionsOptions } from './ChatPermissionsControl';
-import { ChatVoiceControls, type ChatVoiceOptions } from './ChatVoiceControls';
 
 interface ChatComposerProps {
   active?: boolean;
@@ -21,11 +20,10 @@ interface ChatComposerProps {
   commands: Array<[string, string]>;
   toolbar?: ReactNode;
   queue?: ReactNode;
-  voice?: ChatVoiceOptions;
   permissions?: ChatPermissionsOptions;
   variant?: 'launchpad' | 'thread';
 }
-export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, voice, permissions, variant = 'thread' }: ChatComposerProps) {
+export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, permissions, variant = 'thread' }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [error, setError] = useState('');
@@ -111,9 +109,6 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
           <span>{modelLabel}</span>
           <ChevronDown size={12} />
         </button>}
-        {voice && <ChatVoiceControls {...voice} enabled={active && !disabled} canConverse={!text.trim() && !images.length && !sending}
-          onDraft={transcript => { setText(current => current ? `${current}${/\s$/.test(current) ? '' : ' '}${transcript}` : transcript); field.current?.focus(); }}
-          onSend={transcript => onSend(transcript, [])} />}
         {permissions && (
           <ChatPermissionsControl permissions={permissions} iconSize={isLaunchpad ? 15 : 16} />
         )}

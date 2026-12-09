@@ -1,0 +1,10 @@
+--- a/hermes_cli/web_server.py
++++ b/hermes_cli/web_server.py
+@@ -828,7 +828,6 @@
+ app.include_router(_local_models_routes.router)
+ app.include_router(_status_routes.router)
+ app.include_router(_actions_routes.router)
+-app.include_router(_audio_routes.router)
+ app.include_router(_display_routes.router)
+ app.include_router(_actions_routes.status_router)
+ app.include_router(_sessions_routes.list_router)

@@ -9,7 +9,6 @@ import { ChatConnectionBanner } from '@/components/chat/ChatStatusBanner';
 import { ChatTranscript } from '@/components/chat/ChatTranscript';
 import { ChatConnection } from '@/components/chat/ChatConnection';
 import { ChatRequest } from '@/components/chat/ChatRequest';
-import { useChatSpeech } from '@/components/chat/useChatSpeech';
 import { readChatSession, rememberSession, useWebChat } from '@/components/chat/useWebChat';
 import { useProfileScope } from '@/contexts/useProfileScope';
 import { usePageHeader } from '@/contexts/usePageHeader';
@@ -93,7 +92,6 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
   const [modelNotice, setModelNotice] = useState('');
   const [sideOpen, setSideOpen] = useState(false);
   const [sideSelected, setSideSelected] = useState(false);
-  const speech = useChatSpeech(profile, active && !sideSelected && !modelPickerOpen && !chat.requests.length && !chat.connection);
   const [sideVersion, setSideVersion] = useState(0);
   const [sideInitialPrompt, setSideInitialPrompt] = useState('');
   useEffect(() => {
@@ -165,7 +163,6 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
       commands={chat.commands}
       queue={<ChatQueue items={chat.queuedMessages} disabled={composerDisabled}
         onEdit={chat.changeQueued} onDelete={item => chat.changeQueued(item)} />}
-      voice={{ profile, speech, state: chat.state }}
       permissions={{
         yolo: Boolean(chat.info.yolo),
         fast: Boolean(chat.info.fast),
@@ -217,9 +214,7 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
                   state={chat.state}
                   resuming={Boolean(resume) && chat.loading}
                   onSuggestion={chat.setPrefill}
-                  active={active && !sideSelected}
                   sessionId={chat.storedId || undefined}
-                  speech={speech}
                   modelLabel={chat.info.model || undefined}
                 >
                   {chat.connection && chat.online && <ChatConnection key={chat.connection.op_id} operation={chat.connection} onAnswer={chat.answerConnection} />}
@@ -271,7 +266,6 @@ function SideConversation({ active, profile, cwd, parentSessionId, initialPrompt
     onInitialPromptConsumed?.();
     void sendSideMessage(initialPrompt, []);
   }, [initialPrompt, chat.online, chat.loading, onInitialPromptConsumed, sendSideMessage]);
-  const speech = useChatSpeech(profile, active && !modelPickerOpen && !chat.requests.length && !chat.connection);
   return <>
     <div className="chat-side-header">
       <div className="chat-side-header-left">
@@ -296,9 +290,7 @@ function SideConversation({ active, profile, cwd, parentSessionId, initialPrompt
       <ChatTranscript
         state={chat.state}
         onSuggestion={chat.setPrefill}
-        active={active}
         sessionId={chat.storedId || undefined}
-        speech={speech}
         compactWelcome
         welcomeTitle="Side conversation"
         welcomeSubtitle="Explore an alternative hypothesis or quick follow-up without changing your main thread."
@@ -313,7 +305,6 @@ function SideConversation({ active, profile, cwd, parentSessionId, initialPrompt
             onEdit={chat.changeQueued} onDelete={item => chat.changeQueued(item)} />}
           onCompact={() => void chat.send('/compact')} onQueue={text => chat.send(text, [], true)} onSteer={text => chat.steer(text)}
           commands={chat.commands}
-          voice={{ profile, speech, state: chat.state }}
           permissions={{
             yolo: Boolean(chat.info.yolo),
             fast: Boolean(chat.info.fast),

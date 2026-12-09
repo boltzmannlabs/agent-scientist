@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, LoaderCircle, Volume2, Square } from 'lucide-react';
-import type { ChatSpeech } from './useChatSpeech';
+import { Check, ChevronDown, Copy, LoaderCircle } from 'lucide-react';
 import { ChatErrorBanner, ChatTranscriptNotice } from './ChatStatusBanner';
 import AnimatedB from '@/components/boltzmann-ui/AnimatedB';
 import { Markdown } from '@/components/Markdown';
@@ -12,8 +11,8 @@ import { OutputFile } from '@/components/files/OutputFile';
 import { BOLTZ_CREDITS_EVENT, stripBoltzmannUsageFooter } from '@/lib/boltzmann-usage-footer';
 import { outputFilesInResult, outputFilesInResponse, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
 
-interface ChatTranscriptProps { state: WebChatState; resuming?: boolean; children?: ReactNode; onSuggestion: (text: string) => void; active?: boolean; sessionId?: string; speech?: ChatSpeech; modelLabel?: string; compactWelcome?: boolean; welcomeTitle?: string; welcomeSubtitle?: string }
-export function ChatTranscript({ state, resuming = false, children, onSuggestion, active = true, sessionId, speech, compactWelcome = false, welcomeTitle, welcomeSubtitle }: ChatTranscriptProps) {
+interface ChatTranscriptProps { state: WebChatState; resuming?: boolean; children?: ReactNode; onSuggestion: (text: string) => void; sessionId?: string; modelLabel?: string; compactWelcome?: boolean; welcomeTitle?: string; welcomeSubtitle?: string }
+export function ChatTranscript({ state, resuming = false, children, onSuggestion, sessionId, compactWelcome = false, welcomeTitle, welcomeSubtitle }: ChatTranscriptProps) {
   const { profile, currentProfile } = useProfileScope();
   const fileScope = useMemo(() => ({ profile: profile || currentProfile, sessionId }), [profile, currentProfile, sessionId]);
   const artifacts = useMemo(() => {
@@ -109,14 +108,7 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         {message.role === 'assistant' && <ResponseFiles text={displayText} known={artifacts.byMessage.get(message.id) || []} scope={fileScope} />}
         {message.role === 'assistant' && <div className="ai-foot">
           <button type="button" className="chat-copy ai-btn is-icon" aria-label="Copy response" title={copied === message.id ? 'Copied' : 'Copy'} data-tooltip={copied === message.id ? 'Copied' : 'Copy'} onClick={() => void copy(message.id, displayText)}>{copied === message.id ? <Check size={14} /> : <Copy size={14} />}</button>
-          {speech && <button type="button" className="chat-copy ai-btn is-icon" aria-label={speech.messageId === message.id ? 'Stop reading aloud' : 'Read response aloud'} title={speech.messageId === message.id ? (speech.status === 'preparing' ? 'Preparing…' : 'Stop speech') : 'Read aloud'} data-tooltip={speech.messageId === message.id ? (speech.status === 'preparing' ? 'Preparing…' : 'Stop speech') : 'Read aloud'} disabled={!active || !speech.enabled}
-            onClick={() => { if (speech.messageId === message.id) speech.stop(); else void speech.speak(displayText, message.id); }}>
-            {speech.messageId === message.id ? (speech.status === 'preparing' ? <LoaderCircle size={14} className="chat-spinning" /> : <Square size={14} />) : <Volume2 size={14} />}
-          </button>}
         </div>}
-        {message.role === 'assistant' && speech?.error && speech.errorMessageId === message.id && (
-          <ChatErrorBanner message={speech.error} />
-        )}
       </article>;
       })}
       {parsedStream.text && <article className="chat-message chat-message--assistant" aria-label="Agent Scientist reply"><Markdown content={parsedStream.text} streaming={state.busy} fileScope={fileScope} /><ResponseFiles text={parsedStream.text} known={artifacts.current} scope={fileScope} /></article>}
@@ -124,9 +116,6 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
       {children}
       {(state.error || copyError) && (
         <ChatErrorBanner message={state.error || copyError} />
-      )}
-      {speech?.error && !speech.errorMessageId && (
-        <ChatErrorBanner message={speech.error} />
       )}
     </div>
   </div>;

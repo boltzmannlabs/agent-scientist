@@ -152,6 +152,13 @@ chat stamped for a different login stays refused.
 `owner_surface` to the chat ownership verdict, so the dashboard can say where
 a chat is open ("This chat is open in the terminal"). It changes no decision.
 
+`0087-remove-dashboard-audio-routes.patch` removes the dashboard's
+`/api/audio/*` routes: microphone transcription, read-aloud synthesis and the
+voice-conversation session are gone with the chat speech feature, and the
+dashboard no longer ships its speech UI. The messaging gateway's own voice-note
+synthesis is a separate path and keeps working. Baseline uses the registered
+variant.
+
 `0088-version-output-product-only.patch` keeps `--version` to the product and
 version on the first line: no upstream hash carried on a distribution build,
 and no install-method line. Baseline and candidate take the same patch.
