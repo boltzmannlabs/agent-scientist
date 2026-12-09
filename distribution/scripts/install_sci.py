@@ -504,7 +504,7 @@ def offer_quick_setup(shim: Path, *, non_interactive: bool) -> None:
         # hidden window): pop a visible console so Quick Setup can be completed
         # interactively, like a double-click install would.
         try:
-            subprocess.Popen([sys.executable, '-I', str(shim), 'setup', '--quick'],
+            subprocess.Popen([sys.executable, '-I', str(shim), '-p', 'main', 'setup', '--quick'],
                              creationflags=subprocess.CREATE_NEW_CONSOLE,
                              cwd=str(shim.parent))
             say('Quick Setup opened in a new window — sign in to Boltzmann there.')
@@ -516,14 +516,6 @@ def offer_quick_setup(shim: Path, *, non_interactive: bool) -> None:
         return
     launcher = [sys.executable, '-I', str(shim), '-p', 'main']
     try:
-        status = subprocess.run(
-            [*launcher, '--run-module', 'science_layer.install_status'], check=False,
-        ).returncode
-        if status == 0:
-            return
-        if status != SETUP_REQUIRED:
-            say(f'Could not check model setup (exit {status}). {retry}')
-            return
         result = subprocess.run([*launcher, 'setup', '--quick'], check=False)
         if result.returncode:
             say(f'Quick Setup ended with exit {result.returncode}. {retry}')

@@ -95,3 +95,83 @@ def test_distribution_update_status_is_truthful_and_never_updates_a_runtime(scie
                 assert refused['ok'] is False and refused['error']=='managed_distribution'
                 assert 'private-'+home.name not in str(status)+str(refused)
             assert (home/'.env').read_bytes()==before
+
+
+def _make_urlopen_mock(payload_bytes, expected_urls=None):
+    class FakeResponse:
+        def __init__(self, data):
+            self._data = data
+        def read(self):
+            return self._data
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+    def fake_urlopen(request, timeout=0):
+        url = request.full_url if hasattr(request, 'full_url') else str(request)
+        if expected_urls is not None:
+            expected_urls.append(url)
+        return FakeResponse(payload_bytes)
+    return fake_urlopen
+
+
+def test_distribution_update_check_detects_remote_commits_from_update_source(science_home, monkeypatch):
+    import json, subprocess, urllib.request
+    from plugins.boltzmann import host
+    state = science_home / 'managed-sci'
+    state.mkdir(parents=True)
+    (state / 'update-source.json').write_text(json.dumps({
+        'url': 'https://github.com/boltzmannlabs/Agent-Scientist.git',
+        'branch': 'main',
+        'commit': '1111111111111111111111111111111111111111',
+    }))
+    monkeypatch.setattr(host, 'state_root', lambda: state)
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: (_ for _ in ()).throw(AssertionError('No subprocesses allowed')))
+    called = []
+    monkeypatch.setattr(urllib.request, 'urlopen', _make_urlopen_mock(json.dumps({'ahead_by': 3}).encode(), called))
+    path = Path(plugin_file).parent / 'dashboard/plugin_api.py'
+    spec = importlib.util.spec_from_file_location('scientific_update_source_api', path)
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    app = FastAPI(); app.include_router(module.router, prefix='/api/plugins/boltzmann')
+    with TestClient(app) as client:
+        ahead = client.get('/api/plugins/boltzmann/distribution/update/check?force=true').json()
+        assert ahead['update_available'] is True
+        assert ahead['behind'] == 3
+        assert ahead['update_command'] == 'sci update'
+        assert ahead['can_apply'] is False
+        assert '3 new commits' in ahead['message']
+        monkeypatch.setattr(urllib.request, 'urlopen', _make_urlopen_mock(json.dumps({'ahead_by': 0}).encode()))
+        current = client.get('/api/plugins/boltzmann/distribution/update/check?force=true').json()
+        assert current['update_available'] is False
+        assert current['behind'] == 0
+        assert current['update_command'] == 'sci update'
+        assert current['can_apply'] is False
+    assert any('boltzmannlabs/Agent-Scientist/compare/1111111111111111111111111111111111111111...main' in u for u in called)
+
+
+def test_distribution_update_check_detects_remote_commits_from_git_checkout(science_home, monkeypatch):
+    import json, subprocess, urllib.request
+    from plugins.boltzmann import host
+    state = science_home / 'checkout-sci'
+    (state / 'runtime').mkdir(parents=True)
+    checkout = science_home / 'checkout-repo'
+    (checkout / '.git' / 'refs' / 'heads').mkdir(parents=True)
+    (checkout / '.git' / 'HEAD').write_text('ref: refs/heads/main\n')
+    (checkout / '.git' / 'refs' / 'heads' / 'main').write_text('2222222222222222222222222222222222222222\n')
+    (checkout / '.git' / 'config').write_text('[remote "origin"]\n\turl = https://github.com/boltzmannlabs/Agent-Scientist.git\n')
+    (state / 'runtime' / 'checkout.json').write_text(json.dumps({'checkout': str(checkout)}))
+    monkeypatch.setattr(host, 'state_root', lambda: state)
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: (_ for _ in ()).throw(AssertionError('No subprocesses allowed')))
+    called = []
+    monkeypatch.setattr(urllib.request, 'urlopen', _make_urlopen_mock(json.dumps({'ahead_by': 2}).encode(), called))
+    path = Path(plugin_file).parent / 'dashboard/plugin_api.py'
+    spec = importlib.util.spec_from_file_location('scientific_update_checkout_api', path)
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    app = FastAPI(); app.include_router(module.router, prefix='/api/plugins/boltzmann')
+    with TestClient(app) as client:
+        resp = client.get('/api/plugins/boltzmann/distribution/update/check?force=true').json()
+        assert resp['update_available'] is True
+        assert resp['behind'] == 2
+        assert resp['update_command'] == 'git pull'
+        assert resp['can_apply'] is False
+    assert any('boltzmannlabs/Agent-Scientist/compare/2222222222222222222222222222222222222222...main' in u for u in called)
