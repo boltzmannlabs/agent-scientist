@@ -310,6 +310,62 @@ it('automatically claims and resumes on a 4090 ownership error', async () => {
   expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(false);
 });
 
+it('shows the terminal-holder notice without reconnecting when a chat is open in the CLI, and opens after closing it', async () => {
+  vi.useFakeTimers();
+  sessionStorage.setItem('sci-web-chat:a', 'cli-owned-chat');
+  let heldInCli = true;
+  configureGateway = gw => {
+    const base = gw.request.getMockImplementation()!;
+    gw.request.mockImplementation(async (method, params) => {
+      if (method === 'session.ownership') {
+        return heldInCli
+          ? { status: 'elsewhere', session_id: 'cli-owned-chat', lease_id: 'cli-lease', movable: false, owner_surface: 'cli', supports_wait: false }
+          : { status: 'available', session_id: 'cli-owned-chat', lease_id: '', movable: false };
+      }
+      return base(method, params);
+    });
+  };
+  await render(); const gw = instances[0];
+  expect(surface().textContent).toContain('This chat is open in the terminal');
+  expect(surface().textContent).toContain('Close this chat in the terminal first, then open it here.');
+  expect(surface().textContent).not.toContain('Waiting for the backend');
+  expect(surface().textContent).not.toContain('Confirm Move chat here first');
+  expect(gw.request.mock.calls.some(([m]) => m === 'session.resume')).toBe(false);
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
+  // Must not enter an automatic reconnect loop while held in the terminal.
+  const connectCount = gw.connect.mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+  expect(gw.connect).toHaveBeenCalledTimes(connectCount);
+  // Once closed in the terminal, clicking Check availability opens the chat cleanly.
+  heldInCli = false;
+  const checkBtn = Array.from(surface().querySelectorAll('button')).find(b => b.textContent?.includes('Check availability'))!;
+  await act(async () => checkBtn.click());
+  expect(gw.request).toHaveBeenCalledWith('session.resume', expect.objectContaining({ profile: 'a', session_id: 'cli-owned-chat' }));
+  expect(surface().textContent).not.toContain('This chat is open in the terminal');
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(false);
+});
+
+it('shows the terminal-holder notice on a 4090 race when session.resume reports a non-movable CLI owner', async () => {
+  sessionStorage.setItem('sci-web-chat:a', 'cli-race-chat');
+  configureGateway = gw => {
+    const base = gw.request.getMockImplementation()!;
+    gw.request.mockImplementation(async (method, params) => {
+      if (method === 'session.resume') {
+        throw new JsonRpcGatewayError('This chat is open elsewhere. Confirm Move chat here first.', {
+          code: 4090,
+          data: { ownership: { status: 'elsewhere', session_id: 'cli-race-chat', lease_id: 'cli-lease', movable: false, owner_surface: 'cli' } },
+        });
+      }
+      return base(method, params);
+    });
+  };
+  await render();
+  expect(surface().textContent).toContain('This chat is open in the terminal');
+  expect(surface().textContent).not.toContain('Waiting for the backend');
+  expect(surface().textContent).not.toContain('Confirm Move chat here first');
+  expect((surface().querySelector('.chat-composer textarea') as HTMLTextAreaElement).disabled).toBe(true);
+});
+
 it('keeps a reclaimed chat accessible from this window and reconnects on next send', async () => {
   await render(); const gw = instances[0];
   await fill('Keep my question'); await click('Send message');

@@ -1,10 +1,9 @@
 
-import { ArrowBackOutlined, ArrowForwardOutlined, ArrowRightOutlined, CancelOutlined, CloseOutlined, Download } from "@mui/icons-material";
+import { ArrowBackOutlined, ArrowForwardOutlined, CloseOutlined, Download } from "@mui/icons-material";
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, AppBar, Button, CardActions, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, Grid, IconButton, LinearProgress, Paper, Select, Snackbar, Stack, Tab, Table, TableHead, TableBody, TableCell, tableCellClasses, TableContainer, TableRow, Tabs, TextField, Toolbar, Tooltip, Typography } from "@mui/material";
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, IconButton, LinearProgress, Paper, Snackbar, Tab, Table, TableHead, TableBody, TableCell, tableCellClasses, TableContainer, TableRow, Tabs, Tooltip, Typography } from "@mui/material";
 import Card from '@mui/material/Card';
-import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from "@mui/material/styles";
 import Apollo from '../assets/Vendorlogos/apollo-scientific-logo.png';
 import Chembl from '../assets/Vendorlogos/chembllogopng.png';
@@ -26,15 +25,12 @@ import './d3tree.css';
 // import DwnPdf, { Downpdf, DwnSVG } from "./Download";
 import styled from "@emotion/styled";
 import ArrowBackIosRoundedIcon from '@mui/icons-material/ArrowBackIosRounded';
-import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
-import { backgroundColor, Box } from "@mui/system";
 // import { useSnackbar } from 'components/experimentAlerts/ExperimentAlerts';
 // import { useSubmitLoader } from "components/submitloaders/SubmitLoaders";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme as useDashboardTheme } from "@/themes";
 import { getViewerThemeTokens } from "@/lib/viewer-theme";
 // import { Arrayupdate, DocfetchMultiAPI, EXPsubmitMultiAPI3 } from 'services/servfunctions';
-import Subappbar from "../cards/Subappbar";
 // import { useUser } from "user";
 import ExampleCanvas from "./RDkit/ExampleCanvas";
 import { useCenteredTree, useCenteredTree2 } from "./helpers";
@@ -916,7 +912,7 @@ export default function D3tree({
                             </Toolbar>
                         </AppBar> */}
                         {(treeobj && Object.keys(treeobj)?.length != 0) &&
-                            <div style={{ containerStyles }}>
+                            <div style={containerStyles}>
 
                                 <Tooltip title='previous path'>
                                     <IconButton sx={pathcount < 1 ? { visibility: 'hidden' } : { visibility: 'visible' }} onClick={() => decrementfun()} ><ArrowBackOutlined sx={iconstyle2} /></IconButton>
@@ -929,7 +925,7 @@ export default function D3tree({
                                 {/* <IconButton color="secondary" onClick={() => decrementfun()}><RemoveOutlined /></IconButton> */}
                                 {/* <IconButton color="secondary" onClick={() => incrementfun()}><AddOutlined /></IconButton> */}
 
-                                {!(Object.keys(treeobj).length == 0 || treeobj == {} || Agsc) && <Paper fullWidth sx={{ display: 'inline', borderRadius: '8px', position: 'absolute', right: '10px', marginTop: '10px', marginRight: '10px', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` }} elevation={2}>
+                                {!(!treeobj || Object.keys(treeobj).length === 0 || Agsc) && <Paper fullWidth sx={{ display: 'inline', borderRadius: '8px', position: 'absolute', right: '10px', marginTop: '10px', marginRight: '10px', backgroundColor: viewerTokens.surface, color: viewerTokens.text, border: `1px solid ${viewerTokens.border}` }} elevation={2}>
                                     <Typography sx={{ padding: '5px', display: 'block' }}> <span style={{ ...iconstyle2, fontWeight: 'bold' }}>Estimated Cost : </span>$ {treeobj?.path?.path_cost?.toFixed(2)}</Typography>
                                     {/* <Typography  sx={{padding:'5px',display:'block'}}> <span style={{...iconstyle2,fontWeight:'bold'}}>Estimated yield : </span>{Number(treeobj.path.path_yield).toFixed(2)}</Typography> */}
                                     <Typography sx={{ padding: '5px', display: 'block' }}> <span style={{ ...iconstyle2, fontWeight: 'bold' }}>Pathway Ranking Score : </span>{treeobj?.path?.pathway_ranking_score?.toFixed(2)}</Typography>
@@ -947,7 +943,7 @@ export default function D3tree({
                             </div>}
                         <div id="TREE" style={containerStyles} ref={containerRef}>
                             {(MSG != '') ? <Typography sx={{ marginLeft: '30px', marginTop: '50px', color: 'red' }}>{MSG}</Typography> :
-                                (Object.keys(treeobj).length == 0 || treeobj == {}) ?
+                                (!treeobj || Object.keys(treeobj).length === 0) ?
                                     <LinearProgress color="secondary" />
                                     :
 
@@ -1145,7 +1141,28 @@ export default function D3tree({
                         {
                             referencedata?.length > 0 && reftab == 'conditions' &&
                             <div style={{ margin: '5px' }}>
-                                <Condition_Comp Data={referencedata[0]?.conditions} />
+                                {referencedata[0]?.conditions ? (
+                                    <pre
+                                        style={{
+                                            margin: 0,
+                                            padding: '12px',
+                                            borderRadius: '8px',
+                                            overflow: 'auto',
+                                            fontSize: '12px',
+                                            backgroundColor: viewerTokens.surfaceAlt,
+                                            color: viewerTokens.text,
+                                            border: `1px solid ${viewerTokens.border}`,
+                                        }}
+                                    >
+                                        {typeof referencedata[0].conditions === 'string'
+                                            ? referencedata[0].conditions
+                                            : JSON.stringify(referencedata[0].conditions, null, 2)}
+                                    </pre>
+                                ) : (
+                                    <Typography sx={{ padding: '9px', color: viewerTokens.textMuted }}>
+                                        No reaction conditions available.
+                                    </Typography>
+                                )}
                             </div>
                         }
 

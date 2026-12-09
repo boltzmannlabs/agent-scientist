@@ -167,3 +167,10 @@ and no install-method line. Baseline and candidate take the same patch.
 plugin toolset out of the default deferral list, so the specialist-dispatch tool
 is on the model's surface on every turn instead of hiding behind tool search.
 Baseline and candidate take the same patch.
+
+`0090-quiet-dashboard-startup-lines.patch` removes the internal
+`→ Using web dist from HERMES_WEB_DIST: ...` startup line in `main_dashboard.py`
+and suppresses the machine-parsed `HERMES_DASHBOARD_READY port=...` sentinel in
+`web_server.py` when `dashboard` is attached to an interactive terminal
+(`os.isatty(1)`), while keeping it intact for piped/logged spawns (Desktop, SSH,
+and E2E tests) and headless `serve`. Baseline and candidate take the same patch.

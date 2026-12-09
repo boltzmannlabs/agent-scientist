@@ -16,3 +16,13 @@
              "supports_wait": (entry.get("metadata") or {}).get("chat_handoff_version", 0) >= 2}
      if entry["pid"] == os.getpid():
          from . import server
+--- a/tui_gateway/contracts/sessions.py
++++ b/tui_gateway/contracts/sessions.py
+@@ -440,6 +440,7 @@
+     transfer_kind: SessionTransferKind = SessionTransferKind.stop_and_move
+     control_token: str = ""
+     supports_wait: bool = False
++    owner_surface: str = ""
+ 
+ 
+ method("session.ownership", params=SessionParams, result=SessionOwnershipResult,

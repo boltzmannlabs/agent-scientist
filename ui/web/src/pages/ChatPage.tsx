@@ -9,6 +9,7 @@ import { ChatConnectionBanner } from '@/components/chat/ChatStatusBanner';
 import { ChatTranscript } from '@/components/chat/ChatTranscript';
 import { ChatConnection } from '@/components/chat/ChatConnection';
 import { ChatRequest } from '@/components/chat/ChatRequest';
+import { MoveChatNotice } from '@/components/chat/MoveChatNotice';
 import { readChatSession, rememberSession, useWebChat } from '@/components/chat/useWebChat';
 import { useProfileScope } from '@/contexts/useProfileScope';
 import { usePageHeader } from '@/contexts/usePageHeader';
@@ -122,13 +123,14 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
   const activeRequest = chat.requests[0];
   const isEmptyLaunchpad =
     !resume &&
+    !chat.ownership &&
     chat.state.messages.length === 0 &&
     !chat.state.stream &&
     !chat.state.busy &&
     !activeRequest &&
     !chat.connection;
-  const composerDisabled = !chat.online || chat.loading;
-  const composerActive = active && !sideSelected && !modelPickerOpen && !activeRequest && !chat.connection;
+  const composerDisabled = !chat.online || chat.loading || !!chat.ownership;
+  const composerActive = active && !sideSelected && !modelPickerOpen && !activeRequest && !chat.connection && !chat.ownership;
 
   const mainToolbar = sideOpen ? (
     <div className="chat-prompt-toolbar is-main">
@@ -193,13 +195,27 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
             {mainToolbar}
           </div>
         )}
-        {!chat.online && !chat.loading && (
+        {!chat.ownership && !chat.online && !chat.loading && (
           <ChatConnectionBanner
             loading={false}
             loadingText="Connecting to your workspace…"
             disconnectedText="Waiting for the backend. Reconnecting automatically…"
             reconnectLabel="Reconnect"
             onReconnect={() => void chat.reconnect()}
+          />
+        )}
+        {chat.ownership && (
+          <MoveChatNotice
+            movable={chat.ownership.movable}
+            moving={false}
+            waiting={false}
+            supportsWait={chat.ownership.supports_wait}
+            ownerSurface={chat.ownership.owner_surface}
+            takeControl={chat.ownership.transfer_kind === 'take_control'}
+            error=""
+            onMove={async () => false}
+            onCheck={chat.reconnect}
+            onCancelWait={() => {}}
           />
         )}
 

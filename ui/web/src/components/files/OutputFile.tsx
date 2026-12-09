@@ -59,19 +59,20 @@ function getPreviewKind(mime: string, file: OutputFileReference): string {
   if (/^(?:image\/(?:png|jpeg|gif|webp|bmp|avif)|audio\/|video\/)/.test(mime)) {
     return mime.split('/')[0];
   }
-   if (/scoring/i.test(file.path) && /json/i.test(file.path)) {
+  const fileName = (file.name || file.path.split(/[\\/]/).pop() || '').toLowerCase();
+  if (/scoring/i.test(fileName) && /\.json$/i.test(fileName)) {
     return 'retrosynthesis';
   }
   if (mime === 'application/pdf') {
     return 'pdf';
   }
-  if(/pdb/i.test(file.path)){
+  if (/\.pdb$/i.test(fileName)) {
     return 'pdb';
   }
-  if(/sdf/i.test(file.path)){
+  if (/\.sdf$/i.test(fileName)) {
     return 'sdf';
   }
-  if(/csv/i.test(file.path)){
+  if (/\.csv$/i.test(fileName)) {
     return 'csv';
   }
   return 'text';
@@ -228,6 +229,14 @@ export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file:
   const { theme, colorMode } = useTheme();
   const dialogThemeStyles = getDialogThemeStyles(theme, colorMode);
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function download() {
+    setBusy(true); setError('');
+    try { await downloadOutputFile(file, scope); } catch (cause) { setError(errorMessage(cause)); }
+    finally { setBusy(false); }
+  }
 
   useEffect(() => {
     if (Opens) {
@@ -241,9 +250,14 @@ export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file:
     {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
       <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
       <div className="relative min-h-0 flex-1 overflow-auto">
-        <FilePreview file={file} scope={scope} />
+        <FilePreview file={file} scope={scope} preStyle={dialogThemeStyles.pre} />
       </div>
-    <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider} />
+      <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
+        {error && <span role="alert" className="text-destructive text-xs">{error}</span>}
+        <Button type="button" onClick={() => void download()} disabled={busy}>
+          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
+        </Button>
+      </DialogFooter>
     </DialogContent>
     </Dialog>}
   </span>;

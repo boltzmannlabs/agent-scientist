@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useContext, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   Compass,
@@ -12,6 +12,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { ProfileContext } from "@/contexts/profile-context";
 import { fetchJSON } from "@/lib/api";
 import { BOLTZ_AUTH_UPDATED_EVENT, type BoltzmannAuthUpdatedDetail } from "@/lib/boltzmann-usage-footer";
 import { BoltzmannHexLogo } from "./BoltzmannHexLogo";
@@ -35,6 +36,8 @@ interface WorkspaceAccount {
 }
 
 export function ScientificWorkspace() {
+  const { profile, currentProfile } = useContext(ProfileContext);
+  const scopeProfile = profile || currentProfile || "default";
   const [query, setQuery] = useState("");
   const [activeDomain, setActiveDomain] = useState("All");
   const [catalog, setCatalog] = useState<WorkspaceCatalog>({
@@ -51,8 +54,9 @@ export function ScientificWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const scope = encodeURIComponent(scopeProfile);
     fetchJSON<WorkspaceCatalog>(
-      `/api/plugins/boltzmann/catalog?query=${encodeURIComponent(query)}`,
+      `/api/plugins/boltzmann/catalog?profile=${scope}&query=${encodeURIComponent(query)}`,
       { signal: controller.signal },
     )
       .then(setCatalog)
@@ -62,7 +66,7 @@ export function ScientificWorkspace() {
         }
       });
 
-    fetchJSON<WorkspaceAccount>("/api/plugins/boltzmann/account", {
+    fetchJSON<WorkspaceAccount>(`/api/plugins/boltzmann/account?profile=${scope}`, {
       signal: controller.signal,
     })
       .then(setAccount)
@@ -73,18 +77,19 @@ export function ScientificWorkspace() {
       });
 
     return () => controller.abort();
-  }, [query, refresh]);
+  }, [query, refresh, scopeProfile]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
     setNotice("");
+    const scope = encodeURIComponent(scopeProfile);
     try {
       const result = await fetchJSON<{
         authorized: boolean;
         message: string;
-      }>("/api/plugins/boltzmann/login", {
+      }>(`/api/plugins/boltzmann/login?profile=${scope}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ api_key: key }),
@@ -98,7 +103,7 @@ export function ScientificWorkspace() {
       setRefresh((count) => count + 1);
       window.dispatchEvent(
         new CustomEvent<BoltzmannAuthUpdatedDetail>(BOLTZ_AUTH_UPDATED_EVENT, {
-          detail: { profile: "default", authorized: true, message: result.message },
+          detail: { profile: scopeProfile, authorized: true, message: result.message },
         }),
       );
     } catch (err) {
@@ -229,7 +234,7 @@ export function ScientificWorkspace() {
               </div>
             </div>
             <a
-              href="https://app.boltzmann.co/home"
+              href="https://app.boltzmann.co/user-profile"
               target="_blank"
               rel="noopener noreferrer"
               className="boltz-sw-ext-link"

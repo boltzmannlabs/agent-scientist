@@ -36,6 +36,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
   const [requests, setRequests] = useState<ServerRequest[]>([]);
   const [prefill, setPrefill] = useState('');
   const [connection, setConnection] = useState<ConnectionRequestPayload | null>(null);
+  const [ownership, setOwnership] = useState<SessionOwnershipResult | null>(null);
   const [queuedMessages, setQueuedMessages] = useState<PromptQueueItem[]>([]);
   const queueRevision = useRef(-1);
   const gateway = useRef<GatewayClient | null>(null);
@@ -125,7 +126,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
       }),
     ];
     async function connectOnce() {
-      setLoading(true); markOnline(false); hydrating = true; queueRevision.current = -1;
+      setLoading(true); markOnline(false); setOwnership(null); hydrating = true; queueRevision.current = -1;
       reclaimedSession.current = false;
       buffered.splice(0);
       try {
@@ -137,16 +138,24 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
           const owner = await gw.request<SessionOwnershipResult>('session.ownership', { profile, session_id: stored.current });
           if (cancelled) return;
           stored.current = owner.session_id || stored.current;
-          if (owner.status === 'elsewhere' && owner.movable) {
-            await gw.request<SessionMoveResult>('session.move', {
-              session_id: stored.current,
-              profile,
-              owner_lease_id: owner.lease_id,
-              confirm: true,
-              ...(owner.control_token ? { owner_control_token: owner.control_token } : {}),
-              stop_running: false,
-            }).catch(() => {});
-            autoClaimed = true;
+          if (owner.status === 'elsewhere') {
+            if (owner.movable) {
+              await gw.request<SessionMoveResult>('session.move', {
+                session_id: stored.current,
+                profile,
+                owner_lease_id: owner.lease_id,
+                confirm: true,
+                ...(owner.control_token ? { owner_control_token: owner.control_token } : {}),
+                stop_running: false,
+              }).catch(() => {});
+              autoClaimed = true;
+            } else {
+              // Non-movable holder (e.g. terminal CLI or desktop app): show the holder
+              // notice and stop instead of attempting session.resume or auto-reconnecting.
+              runtime.current = ''; setSessionId(''); buffered.splice(0);
+              setOwnership(owner); hydrating = false; retryNeeded = false; retryAttempt = 0;
+              return;
+            }
           }
         }
         const method = resuming ? 'session.resume' : parentSessionId ? 'session.branch_stored' : 'session.create';
@@ -161,16 +170,22 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
           result = await gw.request<SessionResumeResult>(method, resumeParams);
         } catch (resumeError) {
           const details = resumeError instanceof JsonRpcGatewayError ? resumeError.data as { ownership?: SessionOwnershipResult } | undefined : undefined;
-          if (resuming && details?.ownership?.movable) {
-            await gw.request<SessionMoveResult>('session.move', {
-              session_id: stored.current,
-              profile,
-              owner_lease_id: details.ownership.lease_id,
-              confirm: true,
-              ...(details.ownership.control_token ? { owner_control_token: details.ownership.control_token } : {}),
-              stop_running: false,
-            }).catch(() => {});
-            result = await gw.request<SessionResumeResult>(method, { ...resumeParams, auto_continue: false });
+          if (resuming && details?.ownership?.status === 'elsewhere') {
+            if (details.ownership.movable) {
+              await gw.request<SessionMoveResult>('session.move', {
+                session_id: stored.current,
+                profile,
+                owner_lease_id: details.ownership.lease_id,
+                confirm: true,
+                ...(details.ownership.control_token ? { owner_control_token: details.ownership.control_token } : {}),
+                stop_running: false,
+              }).catch(() => {});
+              result = await gw.request<SessionResumeResult>(method, { ...resumeParams, auto_continue: false });
+            } else {
+              runtime.current = ''; setSessionId(''); buffered.splice(0);
+              setOwnership(details.ownership); hydrating = false; retryNeeded = false; retryAttempt = 0;
+              return;
+            }
           } else {
             throw resumeError;
           }
@@ -415,7 +430,7 @@ export function useWebChat({ profile, resume, cwd, storageKey = profile, parentS
     });
     if (response.settled) setConnection(null);
   }
-  return { connection, answerConnection, queuedMessages, changeQueued, setPrefill, state, online, loading, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
+  return { connection, answerConnection, ownership, queuedMessages, changeQueued, setPrefill, state, online, loading, storedId, sessionId, info, control, commands, requests, prefill, send, steer, setControl: setChatControl, getModelOptions, setModel, controlAction, stop, answer, reconnect: () => {
     releasing.current = false; return reconnect.current();
   } };
 }

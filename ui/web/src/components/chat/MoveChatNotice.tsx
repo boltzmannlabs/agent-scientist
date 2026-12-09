@@ -34,7 +34,7 @@ export function MoveChatNotice({ movable, moving, error, takeControl = false, wa
     : holder ? `Nothing is interrupted. Close this chat in ${holder} first, then open it here.`
       : supportsWait ? 'Work can keep running there. Open the chat here when it finishes.'
         : 'Keep using the other window. Update that SCI instance after its work finishes to enable safe transfers.';
-  return <details className="chat-handoff chat-handoff-dropdown" aria-label="Chat access">
+  return <details className="chat-handoff chat-handoff-dropdown" open={!transferable} aria-label="Chat access">
     <summary><Monitor size={16} aria-hidden="true" className="chat-handoff-icon" /><span role="status">{title}</span>
       {error && <span className="chat-handoff-alert">Needs attention</span>}<ChevronDown size={15} aria-hidden="true" className="chat-handoff-chevron" /></summary>
     <div className="chat-handoff-content">
