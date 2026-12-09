@@ -1,0 +1,19 @@
+# Science packages added on top of the core runtime's own packages.
+# The lock for each runtime (candidate/uv.lock, baseline/uv.lock) is generated from
+# these lines and the core runtime's exact versions by
+# distribution/scripts/lock_science_env.py. To change a version, change it here and
+# run that script; it refuses a science lock that disagrees with the core runtime.
+gemmi==0.7.5
+rdkit==2026.9.3
+
+# Required by the bundled formulation package. psutil is another one of its
+# requirements; the core runtime already carries it.
+scikit-learn==1.9.1
+openpyxl==3.1.5
+xlrd==2.0.2
+reportlab==4.5.1
+
+# Speech. These have no usable build on Windows ARM64, macOS x86_64 or Android.
+faster-whisper==1.2.1 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")
+av==18.1.0 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")
+edge-tts==7.3.1 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")

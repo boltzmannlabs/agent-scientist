@@ -1,23 +1,26 @@
-"""Only installed environment packages become requirements for the science union."""
-import importlib.metadata
+"""The science environment is installed from a lock that must still match the core runtime."""
+import hashlib
 import importlib.util
-import os
-import sys
 
 from plugins.boltzmann.host import prototype_root
 
 
-def test_source_discovery_metadata_is_not_resolved_as_a_registry_dependency(science_home):
+def test_a_science_lock_that_no_longer_matches_the_core_runtime_is_refused(tmp_path):
+    # After an upstream update a science lock from before it would carry old versions
+    # beside the core's new ones; the build stops and names the script that regenerates it.
     path=prototype_root()/'distribution/distribution/scripts/dependencies.py'
     spec=importlib.util.spec_from_file_location('distribution_dependency_inventory',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    source=science_home/'source';source.mkdir()
-    metadata=source/'unpublished_science_fixture-0.1.dist-info';metadata.mkdir()
-    (metadata/'METADATA').write_text('Metadata-Version: 2.1\nName: unpublished-science-fixture\nVersion: 0.1\n')
-    env={**os.environ,'PYTHONPATH':str(source)}
-    requirements=module.installed_requirements(sys.executable,environment=env)
-    assert 'pytest=='+importlib.metadata.version('pytest') in requirements
-    assert all(not name.startswith(('unpublished-science-fixture==','hermes-agent==')) for name in requirements)
+    core=tmp_path/'uv.lock';core.write_text('core lock after an update')
+    project=tmp_path/'candidate';project.mkdir()
+    assert 'missing' in module.stale_lock(project,core)
+    (project/'uv.lock').write_text('science lock')
+    (project/'pyproject.toml').write_text(
+        '[tool.sci]\ncore_lock_sha256 = "'+hashlib.sha256(b'core lock before').hexdigest()+'"\n')
+    assert 'changed' in module.stale_lock(project,core)
+    (project/'pyproject.toml').write_text(
+        '[tool.sci]\ncore_lock_sha256 = "'+hashlib.sha256(core.read_bytes()).hexdigest()+'"\n')
+    assert module.stale_lock(project,core) is None
 
 
 def test_manager_tools_follow_runtime_pin_across_profile_round_trips(science_home):

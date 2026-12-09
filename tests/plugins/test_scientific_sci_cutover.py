@@ -1042,19 +1042,25 @@ def test_release_builds_share_the_home_cache(tmp_path, monkeypatch):
     assert launcher.persistent_cache() == elsewhere / 'cache'
 
 
-def _dependency_build(tmp_path, monkeypatch):
-    """Start the science-environment step against fakes; a failing build is reported."""
+def _dependency_build(tmp_path, monkeypatch, *, recorded=None):
+    """Set up the science-environment step against fakes and return what it needs to run."""
+    import hashlib
     import types
     spec = importlib.util.spec_from_file_location('dependencies_fixture', SCRIPTS_DIR / 'dependencies.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     release = tmp_path / 'release'
     (release / 'builds/candidate').mkdir(parents=True)
-    (release / 'builds/candidate/uv.lock').write_text('lock')
+    core_lock = release / 'builds/candidate/uv.lock'
+    core_lock.write_text('core lock')
     (release / 'builds/candidate/.sci-build.json').write_text('{"commit": "abc"}')
+    project = release / 'distribution/science-env/candidate'
+    project.mkdir(parents=True)
+    (project / 'uv.lock').write_text('science lock')
+    recorded = recorded or hashlib.sha256(core_lock.read_bytes()).hexdigest()
+    (project / 'pyproject.toml').write_text(f'[tool.sci]\ncore_lock_sha256 = "{recorded}"\n', encoding='utf-8')
     monkeypatch.setattr(module, 'BASE', release)
     monkeypatch.setattr(module, 'ROOT', release)
-    monkeypatch.setattr(module, 'installed_requirements', lambda core, *, environment=None: [])
     monkeypatch.setitem(sys.modules, 'launch', types.SimpleNamespace(
         persistent_cache=lambda: tmp_path / 'user/.sci/cache',
         manager_runtime=lambda version: release / 'pm', venv_python=lambda out: out / 'bin/python',
@@ -1064,19 +1070,40 @@ def _dependency_build(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(module, 'subprocess', types.SimpleNamespace(
         run=lambda command, **kwargs: calls.append(kwargs) or types.SimpleNamespace(returncode=1)))
-    assert module.main(['candidate']) == 1  # the build's failure is the step's result
-    return release, calls
+    return module, release, calls
 
 
 def test_science_environment_waits_out_slow_package_downloads(tmp_path, monkeypatch):
     # PyPI answers unevenly; the package tool's own 30s limit failed whole updates.
-    release, calls = _dependency_build(tmp_path, monkeypatch)
+    module, release, calls = _dependency_build(tmp_path, monkeypatch)
+    assert module.main(['candidate']) == 1  # the build's failure is the step's result
     assert calls[0]['env']['UV_HTTP_TIMEOUT'] == '300'
 
 
 def test_science_environment_builds_against_the_home_cache(tmp_path, monkeypatch):
     # The cache is an argument of the build this step launches, not of its own environment.
-    release, calls = _dependency_build(tmp_path, monkeypatch)
+    module, release, calls = _dependency_build(tmp_path, monkeypatch)
+    module.main(['candidate'])
     request = (release / 'evidence/candidate-dependency-build.py').read_text()
     assert 'cache=Path(' + repr(str(tmp_path / 'user/.sci/cache/python')) + ')' in request
+
+
+def test_science_environment_is_installed_from_the_lock_never_the_index(tmp_path, monkeypatch):
+    # Asking PyPI which versions exist is what timed out on every slow day, and let two
+    # machines end up with different versions.
+    module, release, calls = _dependency_build(tmp_path, monkeypatch)
+    module.main(['candidate'])
+    request = (release / 'evidence/candidate-dependency-build.py').read_text()
+    assert 'source=Path(' + repr(str(release / 'distribution/science-env/candidate')) + ')' in request
+    assert 'frozen=True' in request and 'no_install_project=True' in request
+    # The bundled formulation wheel is a local file: adding it needs no network either.
+    assert 'offline=True' in request and 'sci-agriformulations @ file://' in request
+
+
+def test_science_environment_refuses_a_lock_that_no_longer_matches_the_core_runtime(tmp_path, monkeypatch, capsys):
+    # A science lock from before an upstream update would carry old versions beside new ones.
+    module, release, calls = _dependency_build(tmp_path, monkeypatch, recorded='0' * 64)
+    assert module.main(['candidate']) == 1
+    assert calls == [] and not (release / 'evidence').exists()
+    assert 'lock_science_env.py candidate' in capsys.readouterr().err
 

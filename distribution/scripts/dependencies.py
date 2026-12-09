@@ -1,78 +1,105 @@
-"""Build a managed union of installed core/test packages and science dependencies."""
+"""Build the science environment: the core runtime's packages plus the science packages.
+
+The environment is installed from an exact lock, distribution/science-env/<runtime>/uv.lock,
+which lock_science_env.py generates from the core runtime's own lock and
+requirements.in. An update therefore never asks PyPI which versions exist, every
+machine gets the same files, and once the wheels are cached nothing needs the network.
+"""
 from pathlib import Path
 import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
+import sys
+import tomllib
 
-ROOT=Path(__file__).resolve().parents[2]
-BASE=ROOT.parent
+ROOT = Path(__file__).resolve().parents[2]
+BASE = ROOT.parent
+GENERATOR = 'distribution/scripts/lock_science_env.py'
 
 
-def installed_requirements(core, *, environment=None):
-    # The assembled source supplies local discovery .dist-info records. Those
-    # are application code, not published dependencies. Query only the actual
-    # interpreter's site-packages, independently of cwd/PYTHONPATH/user sites.
-    code='''import importlib.metadata,json,sysconfig
-paths={sysconfig.get_path('purelib'),sysconfig.get_path('platlib')}
-print(json.dumps(sorted({d.metadata['Name']+'=='+d.version
- for d in importlib.metadata.distributions(path=paths)
- if d.metadata['Name'] and d.metadata['Name'].lower().replace('_','-')!='hermes-agent'})))
-'''
-    return json.loads(subprocess.check_output([str(core),'-I','-c',code],env=environment,text=True))
+def stale_lock(project: Path, core_lock: Path) -> str | None:
+    """Why the science lock can no longer be trusted, or None when it can."""
+    if not (project / 'pyproject.toml').is_file() or not (project / 'uv.lock').is_file():
+        return 'it is missing'
+    recorded = tomllib.loads((project / 'pyproject.toml').read_text(encoding='utf-8')) \
+        .get('tool', {}).get('sci', {}).get('core_lock_sha256')
+    if recorded != hashlib.sha256(core_lock.read_bytes()).hexdigest():
+        return 'the core runtime\'s package list changed since it was generated'
 
 
 def main(argv=None):
-    from launch import persistent_cache, venv_python, manager_runtime, PACKAGE_HTTP_TIMEOUT
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('version',choices=['baseline','candidate'])
-    version=parser.parse_args(argv).version
-    build=BASE/'builds'/version
-    core=venv_python(BASE/'environments'/version)
-    requirements=installed_requirements(core)+['gemmi>=0.7.5,<0.8','rdkit>=2026.9.1,<2027']
-    # Dashboard voice transcription ships with the runtime: the same pins as the
-    # pyproject ``stt-whisper`` extra (whose platform gate is mirrored here), so the
-    # local whisper provider works without a manual ``pm install`` step.
-    import platform as _platform
-    import sys as _sys
-    _supported=(_platform.machine()!='ARM64' or _sys.platform!='win32') and \
-        (_platform.machine()!='x86_64' or _platform.system()!='Darwin') and _sys.platform!='android'
-    if _supported:
-        requirements+=['faster-whisper==1.2.1','av==18.1.0','edge-tts==7.3.1']  # STT + TTS ship with every build
-    vendor=ROOT/'science/vendor/agriformulations'
+    from launch import PACKAGE_HTTP_TIMEOUT, manager_runtime, persistent_cache, venv_python
     from vendor_wheel import formulation_wheel
-    wheel,wheel_sha=formulation_wheel(vendor,persistent_cache())
-    requirements.append('sci-agriformulations @ '+wheel.as_uri()+'#sha256='+wheel_sha)
-    identity={'requirements':requirements,'lock':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest(),
-        'commit':json.loads((build/'.sci-build.json').read_text())['commit'],'wheel_sha256':wheel_sha}
-    digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
-    out=BASE/'environments'/(version+'-science-'+digest[:16])
-    target=BASE/'environments'/f'{version}.json'
-    current=json.loads(target.read_text()) if target.exists() else {}
-    if current.get('dependency_fingerprint')==digest and venv_python(out).is_file():
-        print('Managed scientific environment already matches the package inputs.');return 0
-    evidence=BASE/'evidence';evidence.mkdir(parents=True,exist_ok=True)
-    (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
-    env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
-    env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
-               XDG_CACHE_HOME=str(persistent_cache()),PYTHONPATH=str(build),PYTHONNOUSERSITE='1',
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('version', choices=['baseline', 'candidate'])
+    version = parser.parse_args(argv).version
+    build = BASE / 'builds' / version
+    core = venv_python(BASE / 'environments' / version)
+    project = ROOT / 'distribution/science-env' / version
+    problem = stale_lock(project, build / 'uv.lock')
+    if problem:
+        print(f'The science environment lock for {version} is stale: {problem}. '
+              f'Run `python {GENERATOR} {version}` in the source checkout.', file=sys.stderr)
+        return 1
+
+    wheel, wheel_sha = formulation_wheel(ROOT / 'science/vendor/agriformulations', persistent_cache())
+    identity = {'science_lock': hashlib.sha256((project / 'uv.lock').read_bytes()).hexdigest(),
+                'wheel_sha256': wheel_sha,
+                'commit': json.loads((build / '.sci-build.json').read_text())['commit']}
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    out = BASE / 'environments' / (version + '-science-' + digest[:16])
+    target = BASE / 'environments' / f'{version}.json'
+    current = json.loads(target.read_text()) if target.exists() else {}
+    if current.get('dependency_fingerprint') == digest and venv_python(out).is_file():
+        print('Managed scientific environment already matches the package inputs.')
+        return 0
+
+    evidence = BASE / 'evidence'
+    evidence.mkdir(parents=True, exist_ok=True)
+    cache = persistent_cache() / 'python'
+    env = {k: v for k, v in os.environ.items()
+           if k in {'HOME', 'PATH', 'LANG', 'TZ', 'SYSTEMROOT', 'USERPROFILE', 'LOCALAPPDATA',
+                    'APPDATA', 'TEMP', 'TMP', 'ComSpec', 'PATHEXT'}}
+    env.update(HERMES_HOME=str(BASE / 'data/bootstrap'), HERMES_RUNTIME_DIR=str(manager_runtime(version)),
+               XDG_CACHE_HOME=str(persistent_cache()), PYTHONPATH=str(build), PYTHONNOUSERSITE='1',
                UV_HTTP_TIMEOUT=PACKAGE_HTTP_TIMEOUT)
-    request=evidence/f'{version}-dependency-build.py'
-    request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+
-        '\nprint(pm.build_requirements_environment(requirements,out=Path('+repr(str(out))+
-        '),cache=Path('+repr(str(persistent_cache()/'python'))+'),explicit=True,lock=Path('+repr(str(build/'uv.lock'))+')))\n')
-    marker=out/'.sci-dependency-input.json'
-    if not (venv_python(out).is_file() and marker.is_file() and json.loads(marker.read_text())==identity):
-        result=subprocess.run([str(core),str(request)],cwd=build,env=env)
-        if result.returncode:return result.returncode
-        marker.write_text(json.dumps(identity,indent=2)+'\n');marker.chmod(0o600)
-    record={'dependency_fingerprint':digest,'python':str(venv_python(out)),'source_lock':str(build/'uv.lock'),
-            'source_commit':json.loads((build/'.sci-build.json').read_text())['commit'],
-            'source_lock_sha256':hashlib.sha256((build/'uv.lock').read_bytes()).hexdigest()}
-    temporary=target.with_suffix('.json.tmp')
-    temporary.write_text(json.dumps(record,indent=2)+'\n');temporary.chmod(0o600);temporary.replace(target)
+    request = evidence / f'{version}-dependency-build.py'
+    request.write_text(
+        'import pm\nfrom pathlib import Path\nfrom pm.environment import managed_environment\n'
+        '# Everything but the bundled wheel comes from the committed lock, never from an index.\n'
+        'out = Path(' + repr(str(out)) + ')\n'
+        'pm.build_environment(source=Path(' + repr(str(project)) + '), out=out,\n'
+        '    python=Path(' + repr(str(core)) + '), cache=Path(' + repr(str(cache)) + '),\n'
+        '    no_install_project=True, frozen=True, explicit=True)\n'
+        '# The bundled formulation wheel is a local file and its requirements are in the\n'
+        '# lock, so adding it to the built environment needs no network either.\n'
+        'managed_environment(out, python=Path(' + repr(str(venv_python(out))) + '), cache=Path('
+        + repr(str(cache)) + '), offline=True, explicit=True).install_requirements(['
+        + repr('sci-agriformulations @ ' + wheel.as_uri() + '#sha256=' + wheel_sha) + '])\n')
+    marker = out / '.sci-dependency-input.json'
+    complete = venv_python(out).is_file() and marker.is_file() and json.loads(marker.read_text()) == identity
+    if not complete:
+        shutil.rmtree(out, ignore_errors=True)  # an interrupted build of these same inputs
+        result = subprocess.run([str(core), str(request)], cwd=build, env=env)
+        if result.returncode:
+            return result.returncode
+        marker.write_text(json.dumps(identity, indent=2) + '\n')
+        marker.chmod(0o600)
+    record = {'dependency_fingerprint': digest, 'python': str(venv_python(out)),
+              'source_lock': str(build / 'uv.lock'),
+              'source_commit': identity['commit'],
+              'source_lock_sha256': hashlib.sha256((build / 'uv.lock').read_bytes()).hexdigest(),
+              'science_lock': str(project / 'uv.lock'),
+              'science_lock_sha256': identity['science_lock']}
+    temporary = target.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(record, indent=2) + '\n')
+    temporary.chmod(0o600)
+    temporary.replace(target)
     return 0
 
 
-if __name__=='__main__':raise SystemExit(main())
+if __name__ == '__main__':
+    raise SystemExit(main())
