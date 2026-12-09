@@ -12,8 +12,3 @@ scikit-learn==1.9.1
 openpyxl==3.1.5
 xlrd==2.0.2
 reportlab==4.5.1
-
-# Speech. These have no usable build on Windows ARM64, macOS x86_64 or Android.
-faster-whisper==1.2.1 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")
-av==18.1.0 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")
-edge-tts==7.3.1 ; sys_platform != "android" and (sys_platform != "win32" or platform_machine != "ARM64") and (sys_platform != "darwin" or platform_machine != "x86_64")
