@@ -288,6 +288,87 @@ def _repair_marker(home: Path) -> None:
     atomic_write(marker, OWNERSHIP_TEXT)
 
 
+def selected_release(home: Path) -> str | None:
+    """Name of the release the SCI commands currently start."""
+    pointer = home / CURRENT_POINTER_REL
+    if not pointer.is_file() or pointer.is_symlink():
+        return None
+    try:
+        name = json.loads(pointer.read_text(encoding='utf-8')).get('release')
+    except (OSError, ValueError):
+        return None
+    return name if isinstance(name, str) and name else None
+
+
+def keep_failure_evidence(home: Path, release: Path) -> Path | None:
+    """Keep a failed build's logs after its release folder is removed."""
+    source = release / 'evidence/installation'
+    kept = home / 'runtime/last-failed-installation'
+    try:
+        if not source.is_dir():
+            return None
+        if kept.exists() or kept.is_symlink():
+            legacy_replace.remove_tree(kept)
+        shutil.copytree(source, kept)
+        return kept
+    except OSError:
+        return None
+
+
+def _release_in_use(release: Path) -> bool:
+    """True when a running process was started from this release."""
+    if not os.path.isdir('/proc'):
+        return False
+    prefix = str(release)
+    for entry in os.listdir('/proc'):
+        if not entry.isdigit():
+            continue
+        try:
+            cmdline = Path(f'/proc/{entry}/cmdline').read_bytes().replace(b'\0', b' ').decode('utf-8', 'replace')
+            exe = os.readlink(f'/proc/{entry}/exe')
+            cwd = os.readlink(f'/proc/{entry}/cwd')
+        except OSError:
+            continue
+        if prefix in cmdline or exe.startswith(prefix) or cwd == prefix or cwd.startswith(prefix + os.sep):
+            return True
+    return False
+
+
+def prune_releases(home: Path, keep: set[str], *, in_use=None) -> tuple[list[str], list[str], list[str]]:
+    """Remove the releases an update has superseded.
+
+    The selected release and the one selected before it stay, so the update can be
+    rolled back. Every other folder under runtime/releases goes: releases published
+    by earlier updates, and a build that crashed before it could clean up after
+    itself (never published). A folder a running process still uses is kept, and so
+    is an unpublished folder touched in the last hour: another install may be
+    building it right now. Returns (removed, kept, not removed).
+    """
+    removed: list[str] = []
+    kept: list[str] = []
+    failed: list[str] = []
+    in_use = in_use or _release_in_use
+    releases = home / RELEASES_REL
+    if not releases.is_dir() or releases.is_symlink():
+        return removed, kept, failed
+    for path in sorted(releases.iterdir()):
+        if path.name in keep or path.is_symlink() or not path.is_dir():
+            continue
+        try:
+            building = not (path / RELEASE_MARKER).is_file() and time.time() - path.stat().st_mtime < 3600
+        except OSError:
+            continue
+        if building or in_use(path):
+            kept.append(path.name)
+            continue
+        try:
+            legacy_replace.remove_tree(path)
+            removed.append(path.name)
+        except OSError:
+            failed.append(path.name)
+    return removed, kept, failed
+
+
 def install_sci(
     home: Path,
     launcher_dirs: tuple[Path, ...],
@@ -329,6 +410,7 @@ def install_sci(
 
     release = None
     selected = False
+    previous = None
     try:
         if archive is not None or inspection.kind == HomeKind.EMPTY:
             home.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -336,6 +418,7 @@ def install_sci(
             atomic_write(home / OWNERSHIP_MARKER, OWNERSHIP_TEXT, exclusive=True)
         else:
             say(inspection.detail)
+        previous = selected_release(home)
         release, version, journal = build_release(home, surface, verbose=verbose)
         say(f'Verified release {release.name} is ready. Selecting it and publishing the SCI commands.')
         publish_release(home, launcher_plan, release, version, surface,
@@ -344,7 +427,11 @@ def install_sci(
     except BaseException:
         terminate_descendants()
         if release is not None and not selected:
-            # This release was never selected, so nothing depends on it.
+            # This release was never selected, so nothing depends on it. Its log
+            # stays: it names the failed step and the cause after the folder is gone.
+            kept = keep_failure_evidence(home, release)
+            if kept is not None:
+                say(f'Build log kept at {kept}')
             try:
                 legacy_replace.remove_tree(release)
             except OSError:
@@ -362,6 +449,13 @@ def install_sci(
             outcome = archive.commit()
         backup = Path(outcome['backup_dir'])
         warnings.extend(outcome['warnings'])
+    removed, kept, not_removed = prune_releases(home, {name for name in (release.name, previous) if name})
+    for name in removed:
+        say(f'Removed superseded release {name}.')
+    for name in kept:
+        say(f'Kept old release folder {name}: it is still in use or being built.')
+    for name in not_removed:
+        say(f'Could not remove old release folder {name}; it can be deleted by hand.')
     return InstallResult(home, home / DISPATCH_REL, release, backup, inspection, launcher_plan, tuple(warnings))
 
 

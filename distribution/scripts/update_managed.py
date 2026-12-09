@@ -51,8 +51,8 @@ def head(source):
 
 
 def ensure_source(url, branch):
-    """Clone once, then fast-forward. The cache clone is ours: a diverged or
-    changed remote is re-fetched and reset rather than merged."""
+    """Clone once, then track the branch tip. The cache clone is ours: every
+    later run fetches the branch and resets to it, never merges."""
     fresh = False
     if (SOURCE / '.git').is_dir():
         current = git(SOURCE, 'remote', 'get-url', 'origin').stdout.strip()
@@ -65,16 +65,9 @@ def ensure_source(url, branch):
                         '--single-branch', url, str(SOURCE)], check=True)
         fresh = True
     if not fresh:
-        done = git(SOURCE, 'pull', '--ff-only', origin_branch(url), branch, check=False)
-        if done.returncode:
-            print('Fast-forward not possible; resetting the update cache to origin.', flush=True)
-            git(SOURCE, 'fetch', '--depth', '1', 'origin', branch)
-            git(SOURCE, 'reset', '--hard', f'FETCH_HEAD')
+        git(SOURCE, 'fetch', '--depth', '1', 'origin', branch)
+        git(SOURCE, 'reset', '--hard', 'FETCH_HEAD')
     return head(SOURCE)
-
-
-def origin_branch(url):
-    return DEFAULT_BRANCH
 
 
 def install(non_interactive):
@@ -141,7 +134,12 @@ def main(argv=None):
         return 0
     code = install(non_interactive=args.yes)
     if code:
-        print('The update did not complete; the previous release is still selected.', flush=True)
+        # The installer removed its unfinished release, so nothing is half-installed;
+        # packages it downloaded stay in the shared cache for the next attempt.
+        print('\nThe update did not complete. The previous release is still in use, so `sci` keeps working.',
+              flush=True)
+        print('Nothing is half-installed. Packages already downloaded are kept: '
+              'run `sci update` again to continue from them.', flush=True)
         return code
     print('\nUpdate installed. Restart Agent Scientist (or reopen the dashboard) to switch to it.', flush=True)
     return 0
