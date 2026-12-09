@@ -2,7 +2,7 @@
 
 Agent Scientist is assembled from exact Hermes commits plus SCI-owned packages/resources. The official reference is external and fetch-only. Disposable runtime trees are not maintained forks. Existing installed applications and state remain untouched.
 
-SCI-owned source is maintained independently in `https://github.com/boltzmannlabs/sci_test.git`. Official Hermes source is acquired from the repository and commits in `distribution/upstream.lock.yaml`; it is not vendored into the SCI Git history. Installation creates the reference, generated runtimes and private application data as siblings of this source checkout.
+SCI-owned source is maintained independently in `https://github.com/boltzmannlabs/Agent-Scientist.git`. Official Hermes source is acquired from the repository and commits in `distribution/upstream.lock.yaml`; it is not vendored into the SCI Git history. Installation creates the reference, generated runtimes and private application data as siblings of this source checkout.
 
 ```text
 upstream/hermes/  (official origin; push disabled)

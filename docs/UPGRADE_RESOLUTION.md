@@ -79,7 +79,7 @@ The source conflicts are resolved and the tested upgrade is suitable for continu
 ## Reproduce in a separate workspace
 
 ```bash
-git clone https://github.com/boltzmannlabs/sci_test.git sci-upgrade-lab/distribution
+git clone https://github.com/boltzmannlabs/Agent-Scientist.git sci-upgrade-lab/distribution
 cd sci-upgrade-lab/distribution
 ./install-prototype.sh
 python3 distribution/scripts/qualify.py

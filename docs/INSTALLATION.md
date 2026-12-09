@@ -80,13 +80,13 @@ sci-hermes-lab/
   evidence/           build checks and installation journals
 ```
 
-The independent source repository is [boltzmannlabs/sci_test](https://github.com/boltzmannlabs/sci_test). It is private and requires an authorized GitHub account. There is no published native-installer or automatic-update feed yet.
+The independent source repository is [boltzmannlabs/Agent-Scientist](https://github.com/boltzmannlabs/Agent-Scientist). It is private and requires an authorized GitHub account. There is no published native-installer or automatic-update feed yet.
 
 Clone into a dedicated workspace, then install:
 
 ```bash
 mkdir -p sci-hermes-lab
-git clone https://github.com/boltzmannlabs/sci_test.git sci-hermes-lab/distribution
+git clone https://github.com/boltzmannlabs/Agent-Scientist.git sci-hermes-lab/distribution
 cd sci-hermes-lab/distribution
 ./install-prototype.sh
 ```
@@ -95,7 +95,7 @@ In Windows PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force sci-hermes-lab | Out-Null
-git clone https://github.com/boltzmannlabs/sci_test.git sci-hermes-lab/distribution
+git clone https://github.com/boltzmannlabs/Agent-Scientist.git sci-hermes-lab/distribution
 Set-Location sci-hermes-lab/distribution
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install-prototype.ps1
 ```

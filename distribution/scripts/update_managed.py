@@ -15,7 +15,7 @@ import sys
 HOME = Path.home() / '.sci'
 SOURCE = HOME / 'cache' / 'source'
 RECORD = HOME / 'update-source.json'
-DEFAULT_URL = 'https://github.com/boltzmannlabs/sci_test.git'
+DEFAULT_URL = 'https://github.com/boltzmannlabs/Agent-Scientist.git'
 DEFAULT_BRANCH = 'main'
 VALID_SURFACES = ('cli', 'web', 'desktop')
 

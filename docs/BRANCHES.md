@@ -1,6 +1,6 @@
 # SCI repository branches
 
-This branch structure belongs only to `boltzmannlabs/sci_test`.
+This branch structure belongs only to `boltzmannlabs/Agent-Scientist`.
 
 | Branch | Purpose | Qualification |
 | --- | --- | --- |
