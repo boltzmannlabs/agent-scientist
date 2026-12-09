@@ -151,44 +151,51 @@ def test_failed_update_says_what_is_kept(tmp_path, monkeypatch, capsys):
     assert 'Packages already downloaded are kept' in out
 
 
-def _running_release(tmp_path, commit):
-    """A managed home whose selected release was built from *commit*."""
+def _update_home(tmp_path):
+    """A managed home whose updater has already installed one release."""
     home = tmp_path / '.sci'
     home.mkdir()
     (home / '.sci-install').write_text('managed', encoding='utf-8')
-    release = home / 'runtime/releases/abc'
-    (release / 'builds/candidate').mkdir(parents=True)
-    (home / 'runtime/current.json').write_text(
-        json.dumps({'release': 'abc', 'surface': 'web'}), encoding='utf-8')
-    (release / 'builds/candidate/install-stamp.json').write_text(
-        json.dumps({'commit': commit}), encoding='utf-8')
     return home
 
 
 def test_no_change_update_skips_the_build(tmp_path, monkeypatch, capsys):
-    # `sci update` on a main that has not moved must not spend ten minutes
-    # rebuilding an identical release.
+    # `sci update` on a main that has not moved since the last successful update
+    # must not spend ten minutes rebuilding an identical release.
     module = _load('update_managed')
-    home = _running_release(tmp_path, '0123456789abcdef0123456789abcdef01234567')
-    monkeypatch.setattr(module, 'HOME', home)
+    monkeypatch.setattr(module, 'HOME', _update_home(tmp_path))
     monkeypatch.setattr(module, 'RECORD', tmp_path / 'update-source.json')
-    module.save_record('https://example.invalid/sci.git', 'main')
+    module.save_record('https://example.invalid/sci.git', 'main', '0123456')
     monkeypatch.setattr(module, 'ensure_source', lambda url, branch: '0123456')
     monkeypatch.setattr(module, 'install', lambda non_interactive: (_ for _ in ()).throw(AssertionError('built')))
     assert module.main(['--yes']) == 0
     assert 'nothing to update' in capsys.readouterr().out
 
 
-def test_force_and_a_moved_source_still_build(tmp_path, monkeypatch, capsys):
+def test_force_and_a_moved_source_still_build(tmp_path, monkeypatch):
     module = _load('update_managed')
-    home = _running_release(tmp_path, '0123456789abcdef0123456789abcdef01234567')
-    monkeypatch.setattr(module, 'HOME', home)
+    monkeypatch.setattr(module, 'HOME', _update_home(tmp_path))
     monkeypatch.setattr(module, 'RECORD', tmp_path / 'update-source.json')
-    module.save_record('https://example.invalid/sci.git', 'main')
+    module.save_record('https://example.invalid/sci.git', 'main', '0123456')
     builds = []
     monkeypatch.setattr(module, 'ensure_source', lambda url, branch: '0123456')
     monkeypatch.setattr(module, 'install', lambda non_interactive: builds.append(non_interactive) or 0)
-    assert module.main(['--yes', '--force']) == 0  # explicit request rebuilds at the same commit
+    assert module.main(['--yes', '--force']) == 0  # an explicit request rebuilds at the same commit
     monkeypatch.setattr(module, 'ensure_source', lambda url, branch: 'fedcba9')  # main moved
     assert module.main(['--yes']) == 0
     assert len(builds) == 2
+    # Each successful install updates the record, so the next no-change pull skips.
+    assert json.loads(module.RECORD.read_text(encoding='utf-8'))['commit'] == 'fedcba9'
+
+
+def test_a_failed_update_records_no_commit(tmp_path, monkeypatch):
+    # The old release is still running after a failure; recording the pulled commit
+    # would make the retry skip the build it needs.
+    module = _load('update_managed')
+    monkeypatch.setattr(module, 'HOME', _update_home(tmp_path))
+    monkeypatch.setattr(module, 'RECORD', tmp_path / 'update-source.json')
+    module.save_record('https://example.invalid/sci.git', 'main')
+    monkeypatch.setattr(module, 'ensure_source', lambda url, branch: 'abc1234')
+    monkeypatch.setattr(module, 'install', lambda non_interactive: 1)
+    assert module.main(['--yes']) == 1
+    assert 'commit' not in json.loads(module.RECORD.read_text(encoding='utf-8'))

@@ -28,9 +28,12 @@ def record():
     return None
 
 
-def save_record(url, branch):
+def save_record(url, branch, commit=None):
     RECORD.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    RECORD.write_text(json.dumps({'url': url, 'branch': branch}, indent=2) + '\n', encoding='utf-8')
+    entry = {'url': url, 'branch': branch}
+    if commit:
+        entry['commit'] = commit  # what this updater last installed successfully
+    RECORD.write_text(json.dumps(entry, indent=2) + '\n', encoding='utf-8')
     try:
         RECORD.chmod(0o600)
     except OSError:
@@ -51,18 +54,12 @@ def head(source):
 
 
 def installed_commit():
-    """The full commit the selected release was built from, per its install stamp."""
-    try:
-        pointer = json.loads((HOME / 'runtime' / 'current.json').read_text(encoding='utf-8'))
-        name = pointer.get('release')
-        if not (isinstance(name, str) and name and Path(name).name == name):
-            return None
-        stamp = json.loads((HOME / 'runtime' / 'releases' / name / 'builds' / 'candidate'
-                            / 'install-stamp.json').read_text(encoding='utf-8'))
-        commit = stamp.get('commit')
-        return commit if isinstance(commit, str) and commit else None
-    except (OSError, ValueError):
-        return None
+    """The source commit the last successful update installed. The install stamp
+    cannot answer this: its commit is the pinned upstream Hermes revision, which
+    is identical for every build of a version, not this repository's commit."""
+    recorded = record()
+    commit = (recorded or {}).get('commit')
+    return commit if isinstance(commit, str) and commit else None
 
 
 def ensure_source(url, branch):
@@ -163,6 +160,7 @@ def main(argv=None):
         print('Nothing is half-installed. Packages already downloaded are kept: '
               'run `sci update` again to continue from them.', flush=True)
         return code
+    save_record(url, branch, commit)
     print('\nUpdate installed. Restart Agent Scientist (or reopen the dashboard) to switch to it.', flush=True)
     return 0
 
