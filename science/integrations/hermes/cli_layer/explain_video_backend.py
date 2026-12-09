@@ -13,7 +13,7 @@ import shutil
 import subprocess
 
 # rdkit draws small molecules for the stage: 2D structures, 3D conformers and per-atom highlights.
-RENDER_REQUIREMENTS = ['Pillow>=11,<13', 'gemmi>=0.7.5,<0.9', 'imageio-ffmpeg>=0.6,<0.8', 'faster-whisper==1.2.1', 'av==18.1.0', 'numpy>=2',
+RENDER_REQUIREMENTS = ['Pillow>=11,<13', 'gemmi>=0.7.5,<0.9', 'imageio-ffmpeg>=0.6,<0.8', 'faster-whisper==1.2.1', 'av==18.1.1', 'numpy>=2',
                        'rdkit>=2025.3']
 PROTOCOL_2 = 'sci-explainer/2'
 # The voice engine has its own environment, because only the speech step needs it. Kokoro runs

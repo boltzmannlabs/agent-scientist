@@ -1,7 +1,7 @@
 {
   "name": "Agent Scientist",
   "publisher": "Boltzmann Labs",
-  "prototype": true,
+  "prototype": false,
   "launcher": "sci",
   "home_dir": ".sci",
   "default_profile": "main",

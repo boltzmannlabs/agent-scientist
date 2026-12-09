@@ -1,6 +1,6 @@
 # Agent Scientist
 
-Agent Scientist combines a pinned Hermes runtime with Boltzmann Labs' scientific tools, skills, and workspaces. One installer sets up everything under `~/.sci` and gives you the `sci` command: terminal chat, a web dashboard, profiles, scientific skills, model providers, and voice.
+Agent Scientist combines a pinned Hermes runtime with Boltzmann Labs' scientific tools, skills, and workspaces. One installer sets up everything under `~/.sci` and gives you the `sci` command: terminal chat, a web dashboard, profiles, scientific skills, and model providers.
 
 The source of truth is this repository: a pinned upstream Hermes version (v0.23.1), SCI-owned source (`science/`, `distribution/`, `ui/`), and a small numbered patch set, assembled into a versioned release at install time. Nothing upstream is renamed; everything SCI adds lives at the edges.
 
@@ -9,7 +9,7 @@ The source of truth is this repository: a pinned upstream Hermes version (v0.23.
 - Git and Python **3.11+** (3.13/3.14 recommended)
 - Node.js 20.12+ and pnpm (the installer provisions its own managed copies when possible)
 - ~4 GB of disk for the release, plus internet access for the first build
-- A Boltzmann API key for models (free local transcription needs no key)
+- A Boltzmann API key for models
 
 ## Install
 
@@ -83,7 +83,6 @@ sci dashboard --no-open  # web interface on http://127.0.0.1:9129
 ```
 
 - **Models**: Boltzmann models are the default provider; **Inkling** is selected for new conversations on first connection (its gateway route has no reasoning-effort control). Switch anytime with `/model` — the picker loads provider catalogs by itself, no manual refresh needed. Qwen, DiscoveryRSI, GLM, Codex and NVIDIA NIM routes are available.
-- **Voice**: the microphone button in the dashboard transcribes locally with faster-whisper — bundled with the installation, no API key. The first transcription downloads the model once; cloud STT/TTS providers can be configured in speech settings instead.
 - **Files**: the dashboard Files tab previews images, audio, video, PDF, text, CSV (grid) and PDB/SDF structures, downloads any file, and every result has a **Show in Files** link. The path box accepts file paths (it opens the folder with the file highlighted) and the search box finds files by name under the current folder.
 - **Profiles**: `sci profile create my-profile` then `sci -p my-profile`. `/Create_profile` adds the reviewed capability/credential wizard.
 
