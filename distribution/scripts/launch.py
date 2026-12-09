@@ -321,7 +321,10 @@ def main():
                 code=subprocess.call([sys.executable,str(ROOT/'distribution/scripts/update_managed.py'),'--yes'],cwd=home)
                 if code==0:
                     print('Update complete. Restarting on the new release ...',flush=True)
-                    shim=Path.home()/'.sci'/'bin'/'sci_dispatch.py'
+                    shim=(installed_home() or Path.home()/'.sci')/'bin'/'sci_dispatch.py'
+                    if os.name == 'nt':
+                        signal.signal(signal.SIGINT, lambda *_: None)
+                        return subprocess.call([sys.executable, '-I', str(shim), *sys.argv[1:]])
                     os.execv(sys.executable,[sys.executable,'-I',str(shim),*sys.argv[1:]])
                 print('Update failed; the previous release is still selected.',flush=True)
                 return code or 1

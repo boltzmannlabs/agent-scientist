@@ -8,6 +8,7 @@ the running process switches on its next launch.
 from pathlib import Path
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 
@@ -72,6 +73,8 @@ def ensure_source(url, branch):
         if current.rstrip('/') != url.rstrip('/'):
             git(SOURCE, 'remote', 'set-url', 'origin', url)
     else:
+        if SOURCE.exists():
+            shutil.rmtree(SOURCE)
         SOURCE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         print(f'Cloning {url} ...', flush=True)
         subprocess.run(['git', 'clone', '--depth', '1', '--branch', branch,
@@ -165,7 +168,7 @@ def main(argv=None):
         return 0
     if not args.force:
         running = installed_commit()
-        if running and (running == commit or running.startswith(commit)):
+        if running and (running == commit or running.startswith(commit) or commit.startswith(running)):
             print(f'Already on {commit}; nothing to update.', flush=True)
             return 0
     code = install(non_interactive=args.yes)

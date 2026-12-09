@@ -326,19 +326,42 @@ def keep_failure_evidence(home: Path, release: Path) -> Path | None:
 
 def _release_in_use(release: Path) -> bool:
     """True when a running process was started from this release."""
-    if not os.path.isdir('/proc'):
-        return False
     prefix = str(release)
-    for entry in os.listdir('/proc'):
-        if not entry.isdigit():
-            continue
+    if os.path.isdir('/proc'):
+        for entry in os.listdir('/proc'):
+            if not entry.isdigit():
+                continue
+            try:
+                cmdline = Path(f'/proc/{entry}/cmdline').read_bytes().replace(b'\0', b' ').decode('utf-8', 'replace')
+                exe = os.readlink(f'/proc/{entry}/exe')
+                cwd = os.readlink(f'/proc/{entry}/cwd')
+            except OSError:
+                continue
+            if prefix in cmdline or exe.startswith(prefix) or cwd == prefix or cwd.startswith(prefix + os.sep):
+                return True
+        return False
+    try:
+        import psutil
+    except ImportError:
+        return os.name == 'nt'
+    psutil_error = getattr(psutil, 'Error', OSError)
+    norm = str.lower if os.name == 'nt' else (lambda s: s)
+    needle = norm(prefix)
+    needle_sep = needle + os.sep
+    for proc in psutil.process_iter():
         try:
-            cmdline = Path(f'/proc/{entry}/cmdline').read_bytes().replace(b'\0', b' ').decode('utf-8', 'replace')
-            exe = os.readlink(f'/proc/{entry}/exe')
-            cwd = os.readlink(f'/proc/{entry}/cwd')
-        except OSError:
-            continue
-        if prefix in cmdline or exe.startswith(prefix) or cwd == prefix or cwd.startswith(prefix + os.sep):
+            exe = norm(proc.exe() or '')
+        except (psutil_error, OSError):
+            exe = ''
+        try:
+            cwd = norm(proc.cwd() or '')
+        except (psutil_error, OSError):
+            cwd = ''
+        try:
+            cmdline = norm(' '.join(proc.cmdline() or ()))
+        except (psutil_error, OSError):
+            cmdline = ''
+        if needle in cmdline or exe.startswith(needle) or cwd == needle or cwd.startswith(needle_sep):
             return True
     return False
 
@@ -624,15 +647,35 @@ def main(argv=None) -> int:
         say('To restore it: move its dot-sci directory back to ~/.sci and copy local-bin back to ~/.local/bin.')
     say(f'Installation record: {result.release / "evidence/installation/install.json"}')
     path_entries = os.environ.get('PATH', '').split(os.pathsep)
-    if str(launcher_dirs[0]) not in path_entries:
+    if os.name == 'nt':
+        norm_entries = {entry.rstrip('\\/').lower() for entry in path_entries}
+        in_path = str(launcher_dirs[0]).rstrip('\\/').lower() in norm_entries
+    else:
+        in_path = str(launcher_dirs[0]) in path_entries
+    if not in_path:
         say(f'Note: add {launcher_dirs[0]} to your PATH to use the {PRIMARY_COMMAND} command.')
     for warning in result.warnings:
         say(f'Warning: {warning}')
     try:
         origin = subprocess.check_output(['git', '-C', str(ROOT), 'remote', 'get-url', 'origin'],
                                          text=True, stderr=subprocess.DEVNULL).strip()
+        try:
+            branch = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--abbrev-ref', 'HEAD'],
+                                             text=True, stderr=subprocess.DEVNULL).strip()
+        except (OSError, subprocess.CalledProcessError):
+            branch = ''
+        if not branch or branch == 'HEAD':
+            branch = 'main'
+        try:
+            commit = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--short', 'HEAD'],
+                                             text=True, stderr=subprocess.DEVNULL).strip()
+        except (OSError, subprocess.CalledProcessError):
+            commit = ''
+        source_record = {'url': origin, 'branch': branch}
+        if commit:
+            source_record['commit'] = commit
         atomic_write(Path.home() / '.sci' / 'update-source.json',
-                     json.dumps({'url': origin, 'branch': 'main'}, indent=2) + '\n')
+                     json.dumps(source_record, indent=2) + '\n')
     except (OSError, subprocess.CalledProcessError):
         pass  # a checkout without an origin simply records nothing
     if _stop_signals:

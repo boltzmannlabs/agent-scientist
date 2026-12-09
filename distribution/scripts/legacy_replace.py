@@ -411,13 +411,16 @@ def _ignore_special_files(directory: str, names: list[str]) -> set[str]:
 
 def remove_tree(path: Path) -> None:
     def retry_writable(function, target, error):
-        # Legacy homes contain read-only directories. Removing or listing an
-        # entry needs read, write and search access on the directory holding it.
+        # Legacy homes contain read-only directories, and Windows trees can
+        # contain read-only files that unlink refuses until writable.
         try:
-            for directory in (Path(target), Path(target).parent):
+            target_path = Path(target)
+            for directory in (target_path, target_path.parent):
                 if directory.is_dir() and not directory.is_symlink() \
                         and not os.access(directory, os.R_OK | os.W_OK | os.X_OK):
                     os.chmod(directory, os.stat(directory).st_mode | 0o700)
+            if not target_path.is_symlink() and not target_path.is_dir():
+                os.chmod(target_path, stat.S_IWRITE | stat.S_IREAD)
             function(target)
         except OSError:
             raise error

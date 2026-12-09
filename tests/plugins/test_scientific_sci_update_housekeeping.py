@@ -293,3 +293,91 @@ def test_update_install_preserves_surface_from_current_pointer(tmp_path, monkeyp
     pointer.unlink()
     assert module.install(non_interactive=True) == 0
     assert calls[-1] == [sys.executable, str(installer), '--non-interactive']
+
+
+def test_release_in_use_without_proc_handles_missing_psutil_and_fake_psutil(tmp_path, monkeypatch):
+    module = _load('install_sci')
+    release = tmp_path / 'runtime' / 'releases' / 'Rel-1'
+    release.mkdir(parents=True)
+    orig_isdir = os.path.isdir
+    monkeypatch.setattr(module.os.path, 'isdir', lambda p: False if p == '/proc' else orig_isdir(p))
+
+    # When psutil is unavailable, Windows is conservative (True) and non-Windows returns False.
+    monkeypatch.setitem(sys.modules, 'psutil', None)
+    monkeypatch.setattr(module.os, 'name', 'nt')
+    assert module._release_in_use(release) is True
+    monkeypatch.setattr(module.os, 'name', 'posix')
+    assert module._release_in_use(release) is False
+
+    # With fake psutil, exe/cwd/cmdline are checked (case-insensitively on Windows).
+    class _FakeProc:
+        def __init__(self, *, exe='', cwd='', cmdline=()):
+            self._exe, self._cwd, self._cmdline = exe, cwd, cmdline
+
+        def exe(self):
+            return self._exe
+
+        def cwd(self):
+            return self._cwd
+
+        def cmdline(self):
+            return list(self._cmdline)
+
+    class _FakePsutilError(Exception):
+        pass
+
+    procs = []
+    fake_psutil = SimpleNamespace(Error=_FakePsutilError, process_iter=lambda: iter(procs))
+    monkeypatch.setitem(sys.modules, 'psutil', fake_psutil)
+    monkeypatch.setattr(module.os, 'name', 'nt')
+
+    procs[:] = [_FakeProc(exe=str(tmp_path / 'other/python.exe'), cwd=str(tmp_path), cmdline=['python', '-V'])]
+    assert module._release_in_use(release) is False
+
+    procs[:] = [_FakeProc(exe=str(release).upper() + os.sep + 'python.exe')]
+    assert module._release_in_use(release) is True
+
+    procs[:] = [_FakeProc(cwd=str(release).lower() + os.sep + 'workspace')]
+    assert module._release_in_use(release) is True
+
+    procs[:] = [_FakeProc(cmdline=['python', str(release).upper() + os.sep + 'launch.py'])]
+    assert module._release_in_use(release) is True
+
+
+def test_ensure_source_recovers_from_interrupted_clone_without_git(tmp_path, monkeypatch):
+    module = _load('update_managed')
+    source = tmp_path / 'source'
+    (source / 'partial').mkdir(parents=True)
+    (source / 'partial' / 'leftover.txt').write_text('interrupted', encoding='utf-8')
+    monkeypatch.setattr(module, 'SOURCE', source)
+
+    clones = []
+    def fake_run(argv, **kwargs):
+        assert not source.exists(), 'interrupted clone directory must be removed before git clone'
+        clones.append(list(argv))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(subprocess, 'run', fake_run)
+    monkeypatch.setattr(module, 'git', lambda src, *args: SimpleNamespace(returncode=0, stdout='abc1234\n', stderr=''))
+
+    assert module.ensure_source('https://example.invalid/sci.git', 'main') == 'abc1234'
+    assert len(clones) == 1
+
+
+def test_installed_commit_matches_short_and_long_prefixes(tmp_path, monkeypatch, capsys):
+    module = _load('update_managed')
+    monkeypatch.setattr(module, 'HOME', _update_home(tmp_path))
+    monkeypatch.setattr(module, 'RECORD', tmp_path / 'update-source.json')
+    monkeypatch.setattr(module, 'install', lambda non_interactive: (_ for _ in ()).throw(AssertionError('built')))
+
+    # Recorded short commit matches longer pulled commit.
+    module.save_record('https://example.invalid/sci.git', 'main', '0123456')
+    monkeypatch.setattr(module, 'ensure_source', lambda url, branch: '0123456789ab')
+    assert module.main(['--yes']) == 0
+    assert 'nothing to update' in capsys.readouterr().out
+
+    # Recorded longer commit matches shorter pulled commit.
+    module.save_record('https://example.invalid/sci.git', 'main', '0123456789ab')
+    monkeypatch.setattr(module, 'ensure_source', lambda url, branch: '0123456')
+    assert module.main(['--yes']) == 0
+    assert 'nothing to update' in capsys.readouterr().out
