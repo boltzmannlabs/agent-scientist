@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Download, Eye, FolderOpen } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@sci/ui/ui/components/dialog';
+import { Button } from '@sci/ui/ui/components/button';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/api-error';
 import { downloadOutputFile, outputFilesLink, type OutputFileReference, type OutputFileScope } from '@/lib/output-files';
@@ -14,7 +15,6 @@ import { getViewerThemeTokens } from '@/lib/viewer-theme';
 const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
 const PorteineViewer = lazy(() => import('@/components/Custom_boltz_components/protein_viewers/MolstarComp'));
-const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const MAX_PREVIEW_BYTES = 20 * 1024 * 1024;
 const VIEWER_WIDTH = 'w-[75vw]';
 
@@ -225,6 +225,8 @@ function FileActions({ file, scope, variant = 'pill' }: { file: OutputFileRefere
 }
 
 export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file: OutputFileReference; scope: OutputFileScope; Opens: boolean; showInFiles?: boolean }) {
+  const { theme, colorMode } = useTheme();
+  const dialogThemeStyles = getDialogThemeStyles(theme, colorMode);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -232,8 +234,10 @@ export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file:
       setOpen(true);
     }
   }, [Opens]);
+  const filesUrl = outputFilesLink(file, scope);
   return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
     <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
+    {showInFiles && <Link className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline" to={filesUrl} aria-label={`Show ${file.name} in Files`}><FolderOpen size={12} aria-hidden="true" />Show in Files</Link>}
     {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
       <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
       <div className="relative min-h-0 flex-1 overflow-auto">

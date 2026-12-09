@@ -205,8 +205,6 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
             onReconnect={() => void chat.reconnect()}
           />
         )}
-        {chat.ownership && <MoveChatNotice movable={chat.ownership.movable} moving={chat.moving} waiting={chat.waiting} supportsWait={chat.ownership.supports_wait} ownerSurface={chat.ownership.owner_surface} takeControl={chat.ownership.transfer_kind === 'take_control'} error={chat.moveError} onMove={chat.moveChat} onCheck={chat.reconnect} onCancelWait={chat.cancelWaiting} />}
-        {chat.movedAway && <details className="chat-handoff chat-handoff-dropdown" aria-label="Chat access"><summary><span role="status">Read-only in this window</span><ChevronDown size={15} aria-hidden="true" className="chat-handoff-chevron" /></summary><div className="chat-handoff-content"><p>You’re controlling this conversation in another window. Its saved messages remain visible here.</p><div className="chat-handoff-actions"><button onClick={() => void chat.reconnect()}>Check availability</button></div></div></details>}
 
         <div className="chat-split">
 
