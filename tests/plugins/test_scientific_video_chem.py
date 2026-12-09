@@ -87,6 +87,7 @@ def test_invalid_smiles_and_highlights_are_named_in_the_error(chem):
 
 
 def test_gate_checks_small_molecules_schemes_and_tables(tmp_path):
+    pytest.importorskip('rdkit', reason='the render environment gains RDKit through prepare-video')
     plan = load('plan')
     claims = {'claims': [
         {'id': 'score', 'label': 'score', 'value': 0.9, 'source_file': 'scores.csv', 'locator': 'csv:model=lead:score', 'epistemic_status': 'predicted'},

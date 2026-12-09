@@ -7,8 +7,9 @@ import subprocess
 import sys
 import wave
 
-import numpy
 import pytest
+
+numpy = pytest.importorskip('numpy')
 
 
 def scripts():

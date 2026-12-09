@@ -21,6 +21,13 @@ def test_a_science_lock_that_no_longer_matches_the_core_runtime_is_refused(tmp_p
     (project/'pyproject.toml').write_text(
         '[tool.sci]\ncore_lock_sha256 = "'+hashlib.sha256(core.read_bytes()).hexdigest()+'"\n')
     assert module.stale_lock(project,core) is None
+    (project/'pyproject.toml').write_text(
+        '[tool.sci]\n'
+        'core_lock_sha256 = "'+hashlib.sha256(core.read_bytes()).hexdigest()+'"\n'
+        'formulation_wheel_sha256 = "aaa111"\n')
+    assert module.stale_lock(project,core) is None
+    assert module.stale_lock(project,core,wheel_sha='aaa111') is None
+    assert 'formulation wheel' in module.stale_lock(project,core,wheel_sha='bbb222')
 
 
 def test_manager_tools_follow_runtime_pin_across_profile_round_trips(science_home):

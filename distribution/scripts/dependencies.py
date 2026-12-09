@@ -20,14 +20,18 @@ BASE = ROOT.parent
 GENERATOR = 'distribution/scripts/lock_science_env.py'
 
 
-def stale_lock(project: Path, core_lock: Path) -> str | None:
+def stale_lock(project: Path, core_lock: Path, *, wheel_sha: str | None = None) -> str | None:
     """Why the science lock can no longer be trusted, or None when it can."""
     if not (project / 'pyproject.toml').is_file() or not (project / 'uv.lock').is_file():
         return 'it is missing'
-    recorded = tomllib.loads((project / 'pyproject.toml').read_text(encoding='utf-8')) \
-        .get('tool', {}).get('sci', {}).get('core_lock_sha256')
-    if recorded != hashlib.sha256(core_lock.read_bytes()).hexdigest():
+    sci = tomllib.loads((project / 'pyproject.toml').read_text(encoding='utf-8')) \
+        .get('tool', {}).get('sci', {})
+    if sci.get('core_lock_sha256') != hashlib.sha256(core_lock.read_bytes()).hexdigest():
         return 'the core runtime\'s package list changed since it was generated'
+    recorded_wheel = sci.get('formulation_wheel_sha256')
+    if wheel_sha is not None and recorded_wheel and recorded_wheel != wheel_sha:
+        return 'the bundled formulation wheel changed since it was generated'
+    return None
 
 
 def main(argv=None):
@@ -39,13 +43,13 @@ def main(argv=None):
     build = BASE / 'builds' / version
     core = venv_python(BASE / 'environments' / version)
     project = ROOT / 'distribution/science-env' / version
-    problem = stale_lock(project, build / 'uv.lock')
+    wheel, wheel_sha = formulation_wheel(ROOT / 'science/vendor/agriformulations', persistent_cache())
+    problem = stale_lock(project, build / 'uv.lock', wheel_sha=wheel_sha)
     if problem:
         print(f'The science environment lock for {version} is stale: {problem}. '
               f'Run `python {GENERATOR} {version}` in the source checkout.', file=sys.stderr)
         return 1
 
-    wheel, wheel_sha = formulation_wheel(ROOT / 'science/vendor/agriformulations', persistent_cache())
     identity = {'science_lock': hashlib.sha256((project / 'uv.lock').read_bytes()).hexdigest(),
                 'wheel_sha256': wheel_sha,
                 'commit': json.loads((build / '.sci-build.json').read_text())['commit']}

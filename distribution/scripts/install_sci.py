@@ -200,7 +200,13 @@ def release_steps(release: Path, version: str, surface: str):
     ]
 
 
-def build_release(home: Path, surface: str, *, verbose: bool = False) -> tuple[Path, str, Path]:
+def build_release(
+    home: Path,
+    surface: str,
+    *,
+    verbose: bool = False,
+    release: Path | None = None,
+) -> tuple[Path, str, Path]:
     """Assemble a complete release inside the home. The release is not selected yet.
 
     The build verifies itself in an isolated scratch state (verify-source and
@@ -208,7 +214,10 @@ def build_release(home: Path, surface: str, *, verbose: bool = False) -> tuple[P
     """
     lock = json.loads((ROOT / 'distribution/upstream.lock.yaml').read_text(encoding='utf-8'))
     version = lock['selected']
-    release = checked_path(checked_path(home / RELEASES_REL) / uuid.uuid4().hex)
+    if release is None:
+        release = checked_path(checked_path(home / RELEASES_REL) / uuid.uuid4().hex)
+    else:
+        release = checked_path(release)
     (release / 'distribution').mkdir(parents=True, mode=0o700)
     home.chmod(0o700)
     stage_source(release / 'distribution')
@@ -419,7 +428,8 @@ def install_sci(
         else:
             say(inspection.detail)
         previous = selected_release(home)
-        release, version, journal = build_release(home, surface, verbose=verbose)
+        release = checked_path(checked_path(home / RELEASES_REL) / uuid.uuid4().hex)
+        release, version, journal = build_release(home, surface, verbose=verbose, release=release)
         say(f'Verified release {release.name} is ready. Selecting it and publishing the SCI commands.')
         publish_release(home, launcher_plan, release, version, surface,
                         fresh_home=inspection.kind != HomeKind.MANAGED_NEW)
@@ -432,10 +442,11 @@ def install_sci(
             kept = keep_failure_evidence(home, release)
             if kept is not None:
                 say(f'Build log kept at {kept}')
-            try:
-                legacy_replace.remove_tree(release)
-            except OSError:
-                pass
+            if release.exists() or release.is_symlink():
+                try:
+                    legacy_replace.remove_tree(release)
+                except OSError:
+                    pass
         if archive is not None:
             with finishing_step():
                 problems = archive.rollback()

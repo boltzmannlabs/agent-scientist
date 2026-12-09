@@ -16,6 +16,7 @@ SOURCE = HOME / 'cache' / 'source'
 RECORD = HOME / 'update-source.json'
 DEFAULT_URL = 'https://github.com/boltzmannlabs/sci_test.git'
 DEFAULT_BRANCH = 'main'
+VALID_SURFACES = ('cli', 'web', 'desktop')
 
 
 def record():
@@ -82,14 +83,26 @@ def ensure_source(url, branch):
     return head(SOURCE)
 
 
+def installed_surface():
+    """The surface recorded in runtime/current.json, if present and valid."""
+    pointer = HOME / 'runtime' / 'current.json'
+    try:
+        data = json.loads(pointer.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    surface = data.get('surface') if isinstance(data, dict) else None
+    return surface if surface in VALID_SURFACES else None
+
+
 def install(non_interactive):
     installer = SOURCE / 'distribution' / 'scripts' / 'install_sci.py'
     if not installer.is_file():
         raise RuntimeError('the pulled source has no installer; repository layout changed')
     print('Building and installing the new release (existing data is kept) ...', flush=True)
     argv = [sys.executable, str(installer), '--non-interactive']
-    if not non_interactive:
-        argv = [sys.executable, str(installer), '--non-interactive']
+    surface = installed_surface()
+    if surface:
+        argv.extend(['--surface', surface])
     done = subprocess.run(argv)
     return done.returncode
 
@@ -138,7 +151,11 @@ def main(argv=None):
             url = answer or url
         save_record(url, branch)
     elif args.url:
-        save_record(url, branch)
+        prev_url = (recorded or {}).get('url') or ''
+        prev_branch = (recorded or {}).get('branch') or DEFAULT_BRANCH
+        changed = prev_url.rstrip('/') != url.rstrip('/') or prev_branch != branch
+        keep_commit = None if (changed and not args.pull_only) else installed_commit()
+        save_record(url, branch, keep_commit)
 
     print(f'Updating from {url} (branch {branch}) ...', flush=True)
     commit = ensure_source(url, branch)

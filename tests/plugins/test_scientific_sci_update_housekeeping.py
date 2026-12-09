@@ -8,6 +8,8 @@ import sys
 import time
 from types import SimpleNamespace
 
+import pytest
+
 def _source_root() -> Path:
     override = os.environ.get('SCI_SOURCE_CHECKOUT')
     if override:
@@ -199,3 +201,95 @@ def test_a_failed_update_records_no_commit(tmp_path, monkeypatch):
     monkeypatch.setattr(module, 'install', lambda non_interactive: 1)
     assert module.main(['--yes']) == 1
     assert 'commit' not in json.loads(module.RECORD.read_text(encoding='utf-8'))
+
+
+def test_failed_build_step_keeps_log_and_removes_half_built_release(tmp_path, monkeypatch):
+    module = _load('install_sci')
+    monkeypatch.setattr(module, 'terminate_descendants', lambda **kwargs: None)
+    monkeypatch.setattr(module, 'stage_source', lambda dest: (dest / 'staged.txt').write_text('ok', encoding='utf-8'))
+    monkeypatch.setattr(
+        module,
+        'release_steps',
+        lambda release, version, surface: [
+            ('runtime-candidate', [sys.executable, '-c', 'import sys; print("cause: simulated build failure"); sys.exit(1)']),
+        ],
+    )
+    home = tmp_path / '.sci'
+    bin_dir = tmp_path / 'bin'
+    with pytest.raises(RuntimeError, match='runtime-candidate failed'):
+        module.install_sci(home, (bin_dir,), 'cli')
+
+    kept = home / 'runtime/last-failed-installation'
+    assert (kept / 'runtime-candidate.log').is_file()
+    assert 'cause: simulated build failure' in (kept / 'runtime-candidate.log').read_text(encoding='utf-8')
+    assert (kept / 'install.json').is_file()
+    releases = home / 'runtime/releases'
+    assert releases.is_dir() and list(releases.iterdir()) == []
+
+
+def test_url_preserves_saved_commit_unless_source_changes(tmp_path, monkeypatch):
+    module = _load('update_managed')
+    monkeypatch.setattr(module, 'HOME', _update_home(tmp_path))
+    monkeypatch.setattr(module, 'RECORD', tmp_path / 'update-source.json')
+    url = 'https://example.invalid/sci.git'
+    module.save_record(url, 'main', '0123456')
+
+    builds = []
+    monkeypatch.setattr(module, 'ensure_source', lambda u, b: '0123456')
+    monkeypatch.setattr(module, 'install', lambda non_interactive: builds.append(non_interactive) or 0)
+
+    # Same URL (even with trailing slash) keeps the saved commit and skips rebuilding.
+    assert module.main(['--yes', '--url', url + '/']) == 0
+    assert builds == []
+    assert json.loads(module.RECORD.read_text(encoding='utf-8'))['commit'] == '0123456'
+
+    # --pull-only with a different URL must not wipe the currently installed commit.
+    other = 'https://example.invalid/other.git'
+    assert module.main(['--yes', '--url', other, '--pull-only']) == 0
+    assert builds == []
+    assert json.loads(module.RECORD.read_text(encoding='utf-8')) == {
+        'url': other, 'branch': 'main', 'commit': '0123456',
+    }
+
+    # Changing URL without --pull-only clears the saved commit so the new source builds.
+    module.save_record(url, 'main', '0123456')
+    monkeypatch.setattr(module, 'install', lambda non_interactive: builds.append(non_interactive) or 1)
+    assert module.main(['--yes', '--url', other]) == 1
+    assert len(builds) == 1
+    assert 'commit' not in json.loads(module.RECORD.read_text(encoding='utf-8'))
+
+    # Changing branch with --url also clears the saved commit.
+    module.save_record(url, 'main', '0123456')
+    assert module.main(['--yes', '--url', url, '--branch', 'release']) == 1
+    assert len(builds) == 2
+    assert 'commit' not in json.loads(module.RECORD.read_text(encoding='utf-8'))
+
+
+def test_update_install_preserves_surface_from_current_pointer(tmp_path, monkeypatch):
+    module = _load('update_managed')
+    home = _update_home(tmp_path)
+    source = tmp_path / 'source'
+    installer = source / 'distribution' / 'scripts' / 'install_sci.py'
+    installer.parent.mkdir(parents=True)
+    installer.write_text('# stub\n', encoding='utf-8')
+    monkeypatch.setattr(module, 'HOME', home)
+    monkeypatch.setattr(module, 'SOURCE', source)
+
+    calls = []
+    monkeypatch.setattr(subprocess, 'run', lambda argv, **kwargs: calls.append(list(argv)) or SimpleNamespace(returncode=0))
+
+    pointer = home / 'runtime' / 'current.json'
+    pointer.parent.mkdir(parents=True)
+    for surface in ('cli', 'desktop', 'web'):
+        pointer.write_text(json.dumps({'release': 'r1', 'surface': surface}), encoding='utf-8')
+        assert module.install(non_interactive=True) == 0
+        assert calls[-1] == [sys.executable, str(installer), '--non-interactive', '--surface', surface]
+
+    # Invalid or missing surface omits --surface so install_sci uses its default.
+    pointer.write_text(json.dumps({'release': 'r1', 'surface': 'invalid'}), encoding='utf-8')
+    assert module.install(non_interactive=False) == 0
+    assert calls[-1] == [sys.executable, str(installer), '--non-interactive']
+
+    pointer.unlink()
+    assert module.install(non_interactive=True) == 0
+    assert calls[-1] == [sys.executable, str(installer), '--non-interactive']
