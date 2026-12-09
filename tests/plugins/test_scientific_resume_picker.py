@@ -160,3 +160,53 @@ def test_command_selection_uses_native_resume_and_rejects_pending_work_without_m
     cli._side_controller=SimpleNamespace(running=True)
     ScientistCLI._handle_resume_command(cli,'/resume direct-id')
     assert len(resumes)==1 and 'Finish or explicitly cancel' in messages[-1]
+
+
+def test_resume_switch_writes_transition_and_navigates_without_unbound_os(science_home, monkeypatch):
+    import json
+    import os
+    from uuid import uuid4
+    from science_layer import background_chats
+
+    messages = []
+    tid = uuid4().hex
+    cli = ScientistCLI.__new__(ScientistCLI)
+    cli.session_id = 'current'
+    cli._sci_view = 'main'
+    cli._sci_input = None
+    cli._sci_transition_id = tid
+    cli._sci_managed = False
+    cli._agent_running = False
+    cli._pending_input = Queue()
+    cli._app = SimpleNamespace(is_running=True)
+    cli._console_print = messages.append
+    monkeypatch.setattr(cli, '_sci_prepare_resume', lambda target, home: True)
+    monkeypatch.setenv('HERMES_HOME', str(science_home))
+
+    assert cli._resume_target_override('target-session') is False
+    assert cli._detach_on_exit is True
+    handoff = science_home / f'sci-next-view-{tid}.json'
+    assert handoff.is_file()
+    payload = json.loads(handoff.read_text(encoding='utf-8'))
+    assert payload['session'] == 'target-session' and payload['home'] == str(science_home.resolve())
+    handoff.unlink()
+
+    navigated = []
+    monkeypatch.setattr(background_chats, 'request', lambda action, **kwargs: navigated.append((action, kwargs)))
+    cli._sci_managed = True
+    cli._background_viewer = 'viewer-1'
+    assert cli._sci_leave_view(science_home, 'main', 'target-session') is True
+    assert navigated == [('navigate', {
+        'pid': os.getpid(),
+        'viewer_id': 'viewer-1',
+        'transition': {'home': str(science_home.resolve()), 'view': 'main', 'session': 'target-session', 'seed': '', 'move': None},
+    })]
+
+    other = science_home / 'other-profile'
+    other.mkdir()
+    monkeypatch.setenv('HERMES_HOME', str(other))
+    cli._sci_managed = False
+    assert cli._sci_leave_view(science_home, 'main', 'target-session') is True
+    assert not handoff.exists()
+    assert any('different profile' in m for m in messages)
+
