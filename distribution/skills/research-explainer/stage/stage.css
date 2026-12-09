@@ -1,0 +1,178 @@
+/* Stage engine for SCI research explainers. All sizes are pixels at 1920x1080. */
+
+:root {
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --ink-3: #71809a;
+  --hair: rgba(255, 255, 255, .12);
+  --accent: #fe6ba6;
+  --hero: #338ced;
+  --muted: rgba(239, 239, 239, .24);
+  --pop: #9cc7f5;
+  --stage: #0b111e;
+  font-family: "Noto Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--stage); color: var(--ink); }
+
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(1200px 820px at 44% 46%, #18273f 0%, #0b111e 70%, #070b13 100%);
+}
+#sweep {
+  position: absolute; inset: -25%; opacity: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .07) 50%, transparent 58%);
+}
+#ghosts, #live, #traveller { position: absolute; inset: 0; }
+#live, #ghosts { pointer-events: none; }
+
+/* Layers: one node per key. Rect and motion are applied by the engine each frame. */
+.layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden; will-change: transform, opacity, filter; z-index: 2; }
+.layer.structure-view { z-index: 1; }
+.layer.scrim { z-index: 0; }
+.molstar-host { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.molstar-host .msp-viewport-controls, .molstar-host .msp-viewport-top-left-controls,
+.molstar-host .msp-highlight-toast-wrapper, .molstar-host .msp-layout-top, .molstar-host .msp-log { display: none !important; }
+
+/* Persistent chrome */
+#chrome-top {
+  position: absolute; left: 88px; right: 88px; top: 56px; height: 40px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.kicker { color: var(--accent); font-size: 20px; font-weight: 700; letter-spacing: .16em; }
+.pill {
+  border: 1px solid var(--hair); border-radius: 999px; padding: 8px 18px; color: var(--ink-2);
+  font-size: 17px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+#chrome-bottom {
+  position: absolute; left: 88px; right: 88px; bottom: 40px; height: 24px; box-sizing: content-box;
+  border-top: 1px solid var(--hair); padding-top: 16px;
+  display: flex; justify-content: space-between; color: var(--ink-3); font-size: 18px;
+}
+#chrome-bottom .status { color: var(--ink-2); }
+
+/* Captions */
+#captions { position: absolute; left: 88px; right: 88px; bottom: 98px; height: 100px; display: flex; align-items: flex-end; }
+.caption {
+  font-size: 36px; line-height: 1.35; font-weight: 500; color: #e9eef6;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
+}
+.caption .on { color: var(--pop); font-weight: 700; }
+
+/* Headline */
+.headline { font-size: 64px; line-height: 1.12; font-weight: 700; letter-spacing: -.012em; color: var(--ink);
+  text-shadow: 0 2px 20px rgba(7, 11, 19, .9); }
+.headline .w { display: inline-block; white-space: pre; will-change: transform, opacity, filter; }
+.headline .u { position: absolute; left: 0; bottom: -16px; height: 6px; border-radius: 3px; background: var(--hero); }
+.scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(1000px 560px at 30% 82%, rgba(7, 11, 19, .88) 0%, rgba(7, 11, 19, .55) 42%, rgba(7, 11, 19, 0) 74%);
+}
+
+/* Bar chart */
+.chart-title { color: var(--ink-2); font-size: 24px; margin: 0 0 28px; }
+.row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; align-items: center; column-gap: 24px; margin-bottom: 34px; }
+.row .name { font-size: 30px; font-weight: 600; }
+.row:not(.lead) .name { color: var(--ink-2); font-weight: 500; }
+.track { position: relative; height: 64px; }
+.grid { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .10); }
+.bar { position: absolute; left: 0; top: 20px; height: 24px; width: 0; border-radius: 0 4px 4px 0; background: var(--muted); }
+.lead .bar { background: var(--hero); }
+.value { font-size: 30px; color: var(--ink-2); font-variant-numeric: tabular-nums; opacity: 0; }
+.lead .value { font-size: 64px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+.axis { display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; column-gap: 24px; margin-top: 6px; color: var(--ink-3); font-size: 19px; }
+.axis span { grid-column: 2; display: flex; justify-content: space-between; }
+.callout { margin: 34px 0 0; font-size: 32px; color: var(--ink); }
+.callout b { color: var(--pop); }
+.note { color: var(--ink-2); font-size: 20px; margin-top: 22px; }
+
+.layer.cards, .layer.pipeline { display: flex; align-items: center; justify-content: center; }
+.layer.end { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.layer.number { display: flex; flex-direction: column; justify-content: center; }
+.number .figure { display: flex; align-items: baseline; }
+
+/* Hero chart: a chart on the full stage is larger in every part */
+.chart.hero .chart-title { font-size: 32px; margin-bottom: 28px; }
+.chart.hero .row, .chart.hero .axis { grid-template-columns: 220px minmax(0, 1fr) 220px; column-gap: 32px; }
+.chart.hero .row { margin-bottom: 28px; }
+.chart.hero .row .name { font-size: 40px; }
+.chart.hero .track { height: 88px; }
+.chart.hero .bar { top: 28px; height: 32px; }
+.chart.hero .value { font-size: 40px; }
+.chart.hero .lead .value { font-size: 112px; }
+.chart.hero .axis { font-size: 24px; }
+.chart.hero .callout { font-size: 44px; margin-top: 26px; }
+.chart.hero .note { font-size: 24px; margin-top: 16px; }
+
+/* Hero number */
+.number .value { font-size: 160px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.number .unit { font-size: 44px; color: var(--ink-2); margin-left: 16px; }
+.number .label { font-size: 30px; color: var(--ink-2); margin-top: 14px; }
+
+/* Cards */
+.cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(300px, max-content); gap: 28px; justify-content: center; }
+.card { border: 1px solid var(--hair); border-radius: 20px; padding: 40px 48px; background: rgba(255, 255, 255, .04); }
+.card i { display: block; width: 52px; height: 6px; border-radius: 3px; background: var(--hero); margin-bottom: 22px; }
+.card span { font-size: 44px; font-weight: 600; line-height: 1.25; display: block; }
+.card small { display: block; color: var(--ink-2); font-size: 26px; margin-top: 14px; font-weight: 400; }
+
+/* Pipeline */
+.pipeline { display: flex; align-items: center; justify-content: center; }
+.step { padding: 34px 48px; border: 1px solid var(--hair); border-radius: 24px; background: rgba(255, 255, 255, .05); font-size: 44px; font-weight: 600; white-space: nowrap; }
+.step small { display: block; font-size: 26px; color: var(--ink-2); font-weight: 400; margin-top: 12px; }
+.link { width: 120px; height: 3px; background: rgba(255, 255, 255, .26); position: relative; flex: none; }
+.link::after { content: ""; position: absolute; right: -1px; top: -6px; border: 7px solid transparent; border-left-color: rgba(255, 255, 255, .35); }
+
+/* End card */
+.end .rule { width: 120px; height: 6px; border-radius: 3px; background: var(--accent); margin-bottom: 30px; }
+.end .big { font-size: 76px; font-weight: 700; line-height: 1.12; letter-spacing: -.015em; }
+.end .sign { margin-top: 46px; color: var(--ink-2); font-size: 28px; }
+.end .sign b { color: var(--accent); letter-spacing: .14em; }
+
+/* Legend chips */
+.legend { display: flex; gap: 34px; }
+.legend span { font-size: 22px; background: rgba(7, 11, 19, .78); border-radius: 999px; padding: 6px 16px 6px 12px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; margin-right: 10px; vertical-align: -1px; }
+
+/* Elements that wait for a cue start hidden; the engine drives them from the cue time. */
+[data-cue] { opacity: 0; }
+.trav { position: absolute; left: 0; top: 0; border-radius: 4px; visibility: hidden; }
+
+/* Reaction scheme: real structures, an arrow, the product with its new bond in accent */
+.layer.scheme, .layer.table { display: flex; flex-direction: column; justify-content: center; }
+.scheme { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.scheme .op { font-size: 96px; font-weight: 300; color: var(--ink-2); margin: 0 18px; flex: none; line-height: 1; }
+.scheme .compound {
+  margin: 0; flex: 1 1 0; min-width: 0; max-width: 520px; box-sizing: border-box; position: relative;
+  border: 1px solid var(--hair); border-radius: 24px; padding: 24px 22px 20px;
+  background: rgba(255, 255, 255, .03); text-align: center;
+}
+.scheme .compound img { width: 100%; height: auto; display: block; }
+.scheme .compound figcaption { font-size: 30px; font-weight: 600; margin-top: 12px; }
+.scheme .compound small { display: block; color: var(--pop); font-size: 24px; font-weight: 500; margin-top: 8px; }
+.scheme .compound.product { border-color: rgba(79, 146, 245, .75); background: rgba(51, 140, 237, .09); }
+
+/* Table: rows appear in turn, the lead row is accented, a struck row is crossed out */
+.layer.table table { width: 100%; max-width: 1520px; margin: 0 auto; border-collapse: collapse; font-size: 36px; font-variant-numeric: tabular-nums; }
+.layer.table th {
+  text-align: left; color: var(--ink-2); font-size: 24px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; padding: 0 28px 16px;
+}
+.layer.table td { padding: 18px 28px; border-top: 1px solid var(--hair); }
+.layer.table tr.lead td { background: rgba(51, 140, 237, .13); font-weight: 700; }
+.layer.table tr.lead td:first-child { box-shadow: inset 6px 0 0 var(--hero); }
+.layer.table tr.struck td { color: var(--ink-3); text-decoration: line-through; }
+.layer.table .table-caption { font-size: 26px; color: var(--ink-2); margin: 26px 28px 0; }
+
+/* Charts with a structure beside each label */
+.row .name { display: flex; align-items: center; gap: 18px; }
+.chart .thumb { width: 132px; height: 106px; object-fit: contain; flex: none; }
+.chart.thumbs .row, .chart.thumbs .axis { grid-template-columns: 390px minmax(0, 1fr) 150px; }
+.chart.hero.thumbs .thumb { width: 150px; height: 100px; }
+.chart.hero.thumbs .row, .chart.hero.thumbs .axis { grid-template-columns: 560px minmax(0, 1fr) 220px; }
+.chart.hero.thumbs .row { margin-bottom: 18px; }
+.chart.hero.thumbs .callout { margin-top: 16px; }
+#chrome-bottom span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chrome-bottom span:first-child { flex: 1 1 auto; min-width: 0; }
+#chrome-bottom span.status { flex: none; margin-left: 32px; }

@@ -12,7 +12,8 @@ import tempfile
 import textwrap
 import wave
 
-WIDTH, HEIGHT, FPS = 1280, 720, 24
+WIDTH, HEIGHT, FPS = 1920, 1080, 30
+DESIGN_WIDTH, DESIGN_HEIGHT = 1280, 720
 
 
 def read_story(path, *, before_speech=False):
@@ -25,7 +26,36 @@ def read_story(path, *, before_speech=False):
             raise ValueError('Video protocol v2 requires a moving 3D scene from coordinates or a labelled illustrative clip.')
         if any(not scene.get('visual_intent') for scene in scenes):
             raise ValueError('Video protocol v2 requires visual_intent for every scene.')
+    if story.get('protocol_version') == 3:
+        if not (path.parent / 'case_study_manifest.json').is_file() or not (path.parent / 'claims.json').is_file():
+            raise ValueError('Protocol v3 requires case_study_manifest.json and claims.json.')
+        purposes = {'hook_and_question', 'primary_3d_structure', 'quantitative_evidence',
+                    'negative_or_missing_finding', 'caveats_and_next_step',
+                    'hook_and_fold', 'dual_panel_confidence', 'caveats_and_limits', 'closing_next_step',
+                    'question_and_fold', 'confidence_and_metrics', 'missing_result',
+                    'structural_interpretation', 'limitations_and_next_step'}
+        transitions = {'cut', 'cross_dissolve', 'zoom_focus'}
+        presets = set()
+        for scene in scenes:
+            if len(str(scene.get('on_screen_headline', '')).split()) > 6:
+                raise ValueError('Scene headlines must contain at most six words.')
+            words = str(scene.get('narration', '')).split()
+            if not 16 <= len(words) <= 24:
+                raise ValueError('Protocol v3 narration must contain 16–24 words per scene.')
+            if scene.get('purpose') not in purposes or scene.get('transition') not in transitions:
+                raise ValueError('Protocol v3 scenes require a valid purpose and transition.')
+            visual = scene.get('visual')
+            if not isinstance(visual, dict) or visual.get('layout') not in {'dual_panel', 'single_focus'}:
+                raise ValueError('Protocol v3 scenes require a dual_panel or single_focus visual layout.')
+            preset = visual.get('molstar_preset')
+            if preset:
+                if preset in presets:
+                    raise ValueError('Protocol v3 forbids duplicate Mol* presets.')
+                presets.add(preset)
     for scene in scenes:
+        if story.get('protocol_version') == 3:
+            scene.setdefault('title', scene.get('on_screen_headline', scene.get('scene_id', 'Scene')))
+            scene.setdefault('sources', scene.get('evidence', []))
         if not scene.get('title') or not scene.get('narration') or not scene.get('sources'):
             raise ValueError('Every scene needs title, narration and source references.')
         kind = scene.get('kind', 'text')
@@ -245,24 +275,29 @@ def draw_structure(draw, mesh, progress):
 
 def frame(scene, t, coords=None, font_path=None, motion_frame=None):
     from PIL import Image, ImageDraw, ImageFont, ImageOps
-    image = Image.new('RGB', (WIDTH, HEIGHT), '#080b15')
+    image = Image.new('RGB', (DESIGN_WIDTH, DESIGN_HEIGHT), '#080b15')
     d = ImageDraw.Draw(image)
     font = lambda size: ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default(size=size)
     d.text((52, 28), 'AGENT SCIENTIST · RESEARCH EXPLAINER', font=font(18), fill='#fe6ba6')
     kind = scene.get('kind', 'text')
+    visual = scene.get('visual') or {}
     title = textwrap.wrap(scene['title'], 24 if kind == 'structure' else 58)
     if kind != 'structure' and len(title) > 2:
         raise ValueError('Shorten scene title to fit two lines.')
     if kind != 'structure':
         d.multiline_text((52, 64), '\n'.join(title), font=font(32), fill='white', spacing=6)
     if kind == 'structure':
+        dual = visual.get('layout') == 'dual_panel'
         if motion_frame is None:
             d.ellipse((594, 80, 1130, 616), fill='#0c1425', outline='#172741', width=2)
             draw_structure(d, coords, t / scene['duration'])
             representation = '3D BACKBONE  /  FIRST MODEL'
             detail = 'C-alpha / P path from source coordinates'
         else:
-            image.paste(motion_frame, (562, 80))
+            if dual:
+                image.paste(motion_frame.resize((560, 500)), (35, 125))
+            else:
+                image.paste(motion_frame, (562, 80))
             representation = 'MOL*  /  STRUCTURE ORBIT'
             detail = 'Model from source coordinates'
         # Keep the title and labels in a separate region from the structure.
@@ -271,6 +306,26 @@ def frame(scene, t, coords=None, font_path=None, motion_frame=None):
         d.multiline_text((52, 212), '\n'.join(title), font=font(size), fill='white', spacing=9)
         d.text((52, 515), representation, font=font(19), fill='#a4d9f1')
         d.text((52, 547), detail, font=font(17), fill='#b6c4dc')
+        preset = visual.get('molstar_preset', scene.get('molstar_preset', 'global_secondary_structure'))
+        if preset == 'plddt_confidence_coloring':
+            d.text((575, 92), 'pLDDT confidence', font=font(17), fill='white')
+            for x, color, label in ((575, '#0053D6', '≥0.90'), (670, '#65CBF3', '0.70–0.89'),
+                                    (785, '#FFDB13', '0.50–0.69'), (900, '#FF7D45', '<0.50')):
+                d.rectangle((x, 120, x + 14, 134), fill=color)
+                d.text((x + 19, 117), label, font=font(13), fill='#dce6fa')
+        if preset == 'region_focus_zoom':
+            d.text((575, 145), 'Focused region · inspect low-confidence loop', font=font(16), fill='#ffcf86')
+        if dual and isinstance(visual.get('chart'), dict):
+            chart = visual['chart']; labels = chart.get('labels', []); values = chart.get('values', [])
+            if labels and len(labels) == len(values):
+                d.text((650, 175), str(chart.get('title', 'Verified metrics'))[:35], font=font(24), fill='white')
+                maximum = max(values) or 1
+                for index, (label, value) in enumerate(zip(labels[:6], values[:6])):
+                    y = 235 + index * 48
+                    d.text((650, y), str(label)[:18], font=font(16), fill='#dce6fa')
+                    end = 820 + max(1, int(300 * float(value) / maximum))
+                    d.rectangle((820, y, end, y + 22), fill='#69bfff')
+                    d.text((end + 8, y - 2), f'{value:g}', font=font(15), fill='white')
     elif kind == 'illustration_3d':
         draw_workflow_3d(d, scene['steps'], t / scene['duration'], font)
     elif kind == 'motion_3d':
@@ -300,7 +355,7 @@ def frame(scene, t, coords=None, font_path=None, motion_frame=None):
     if len(refs)>160: refs=refs[:145]+'… (sources.json)'
     d.multiline_text((52,638), '\n'.join(textwrap.wrap(refs,110)),font=font(15),fill='#aab9d1',spacing=3)
     d.rectangle((0,HEIGHT-5,int(WIDTH*t/scene['duration']),HEIGHT),fill='#fe6ba6')
-    return image
+    return image.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
 
 
 def stamp(seconds):
@@ -308,7 +363,7 @@ def stamp(seconds):
     return f'{hours:02}:{minutes:02}:{sec:02}.{ms:03}'
 
 
-def molstar_frames(structure, folder, frames):
+def molstar_frames(structure, folder, frames, preset='global_secondary_structure'):
     node = os.environ.get('AGSCI_MOLSTAR_NODE')
     web = os.environ.get('AGSCI_MOLSTAR_WEB')
     cache = os.environ.get('AGSCI_MOLSTAR_BROWSER_CACHE')
@@ -318,7 +373,7 @@ def molstar_frames(structure, folder, frames):
     format = 'pdb' if Path(structure).suffix.lower() in {'.pdb', '.ent'} else 'mmcif'
     try:
         subprocess.run([node, str(Path(__file__).with_name('molstar.mjs')), web, cache, structure,
-                        format, str(folder), str(frames)], check=True, timeout=240,
+                        format, str(folder), str(frames), preset], check=True, timeout=240,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         images = sorted(folder.glob('*.png'))
         if len(images) != frames:
@@ -336,6 +391,13 @@ def molstar_frames(structure, folder, frames):
 def render(story_path, output):
     import imageio_ffmpeg
     from PIL import Image
+    story_data = json.loads(story_path.read_text(encoding='utf-8'))
+    if story_data.get('protocol_version') == 3:
+        import importlib.util
+        lint_path = Path(__file__).with_name('lint_explain_video.py')
+        spec = importlib.util.spec_from_file_location('_research_video_lint', lint_path)
+        linter = importlib.util.module_from_spec(spec); spec.loader.exec_module(linter)
+        linter.lint(story_path)
     story = read_story(story_path)
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     if output.exists():raise FileExistsError('Choose a new output path; existing videos are never overwritten.')
@@ -349,9 +411,10 @@ def render(story_path, output):
             frame_count = math.ceil(scene['duration'] * FPS)
             if scene.get('kind') == 'structure':
                 structure = scene['structure']
-                if structure not in orbits:
-                    orbits[structure] = molstar_frames(structure, tmp / f'orbit-{i}', min(144, frame_count))
-                orbit = orbits[structure]
+                preset = (scene.get('visual') or {}).get('molstar_preset', scene.get('molstar_preset', 'global_secondary_structure'))
+                if (structure, preset) not in orbits:
+                    orbits[(structure, preset)] = molstar_frames(structure, tmp / f'orbit-{i}', min(144, frame_count), preset)
+                orbit = orbits[(structure, preset)]
                 scene['structure_renderer'] = 'molstar' if orbit else 'shaded_backbone'
                 if not orbit:
                     coords = structure_mesh(structure_points(structure))

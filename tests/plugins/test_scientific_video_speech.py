@@ -14,7 +14,7 @@ def test_preparation_is_profile_scoped_and_never_removes_speech_dependencies(sci
         monkeypatch.setattr(hermes_constants,'get_hermes_home',lambda:home)
         assert backend.prepare(speech=True)==Path('/fixture/python')
         requirements,options=calls[-1]
-        assert 'edge-tts==7.3.1' in requirements
+        assert 'faster-whisper==1.2.1' in requirements
         assert options['root']==home/'environments/research-video' and options['explicit']
     backend.prepare()
     assert calls[-1][0] == calls[-2][0]

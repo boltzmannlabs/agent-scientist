@@ -62,7 +62,8 @@ def test_cancellation_queues_nothing_and_manual_boundary_is_respected(science_ho
     assert seed and 'evidence.json' in seed and cli._pending_agent_seed is None
     path=next((science_home/'outputs/research-videos').glob('*/evidence.json'))
     assert [r['message_id'] for r in json.loads(path.read_text())['evidence']]==[2]
-    assert 'protocol_version 2' in seed and 'illustration_3d' in seed
+    assert 'sci-explainer/2' in seed and 'script-protocol.md' in seed and ' film ' in seed
+    assert 'case_study_manifest' not in seed
 
 
 def test_viewer_reviews_own_session_before_receiving_generation_seed(science_home, monkeypatch):

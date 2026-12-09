@@ -10,9 +10,13 @@ import wave
 
 
 def synthesize(storyboard, voice, rate):
-    import edge_tts
     import imageio_ffmpeg
     from render import read_story
+    from local_tts import synthesize as local_synthesize
+    import os
+    provider = os.environ.get('AGSCI_TTS_PROVIDER', 'local')
+    if provider != 'local':
+        raise ValueError('Only the local TTS provider is permitted for the open-source research-video pipeline.')
     read_story(storyboard, before_speech=True)
     story=json.loads(storyboard.read_text(encoding='utf-8'))
     scenes=story.get('scenes',[])
@@ -38,11 +42,12 @@ def synthesize(storyboard, voice, rate):
         target.parent.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='speech-',dir=storyboard.parent) as temp:
             temp=Path(temp);mp3=temp/'voice.mp3';wav=temp/'voice.wav'
-            async def generate():
-                await asyncio.wait_for(edge_tts.Communicate(text,voice=voice,rate=rate).save(str(mp3)),timeout=90)
-            asyncio.run(generate())
+            local_synthesize(text, wav)
+            # Normalize every scene to the pipeline's canonical PCM format.
+            normalized = temp/'normalized.wav'
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error',
-                '-i',str(mp3),'-ac','1','-ar','24000','-c:a','pcm_s16le','-y',str(wav)],check=True)
+                '-i',str(wav),'-ac','1','-ar','24000','-c:a','pcm_s16le','-y',str(normalized)],check=True)
+            wav = normalized
             with wave.open(str(wav),'rb') as w:
                 if w.getnframes()==0:raise ValueError('Speech service returned empty audio.')
             record={'provider':'edge','voice':voice,'rate':rate,'input_sha256':identity,
@@ -50,6 +55,8 @@ def synthesize(storyboard, voice, rate):
             wav.replace(target)
             staged=temp/'receipt.json';staged.write_text(json.dumps(record,indent=2));staged.replace(receipt)
         print(f'Scene {index}: speech saved to {target.name}',flush=True)
+    from beat_map import write as write_beat_map
+    print(f'Beat map saved to {write_beat_map(storyboard)}', flush=True)
 
 
 if __name__=='__main__':
