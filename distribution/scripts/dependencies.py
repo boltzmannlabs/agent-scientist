@@ -24,7 +24,7 @@ print(json.dumps(sorted({d.metadata['Name']+'=='+d.version
 
 
 def main(argv=None):
-    from launch import persistent_cache, venv_python, manager_runtime
+    from launch import persistent_cache, venv_python, manager_runtime, PACKAGE_HTTP_TIMEOUT
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('version',choices=['baseline','candidate'])
     version=parser.parse_args(argv).version
@@ -56,11 +56,12 @@ def main(argv=None):
     (evidence/f'{version}-requirements.json').write_text(json.dumps(requirements,indent=2))
     env={k:v for k,v in os.environ.items() if k in {'HOME','PATH','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','TEMP','TMP','ComSpec','PATHEXT'}}
     env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
-               XDG_CACHE_HOME=str(persistent_cache()),PYTHONPATH=str(build),PYTHONNOUSERSITE='1')
+               XDG_CACHE_HOME=str(persistent_cache()),PYTHONPATH=str(build),PYTHONNOUSERSITE='1',
+               UV_HTTP_TIMEOUT=PACKAGE_HTTP_TIMEOUT)
     request=evidence/f'{version}-dependency-build.py'
     request.write_text('import pm\nfrom pathlib import Path\nrequirements='+repr(requirements)+
         '\nprint(pm.build_requirements_environment(requirements,out=Path('+repr(str(out))+
-        '),cache=Path('+repr(str(BASE/'cache/python'))+'),explicit=True,lock=Path('+repr(str(build/'uv.lock'))+')))\n')
+        '),cache=Path('+repr(str(persistent_cache()/'python'))+'),explicit=True,lock=Path('+repr(str(build/'uv.lock'))+')))\n')
     marker=out/'.sci-dependency-input.json'
     if not (venv_python(out).is_file() and marker.is_file() and json.loads(marker.read_text())==identity):
         result=subprocess.run([str(core),str(request)],cwd=build,env=env)

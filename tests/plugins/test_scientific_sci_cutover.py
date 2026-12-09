@@ -1018,3 +1018,65 @@ def test_verbose_flag_reaches_the_installer(tmp_path, monkeypatch, capsys):
     assert module.main([]) == 0
     assert seen == [True, False]
 
+
+def test_release_builds_share_the_home_cache(tmp_path, monkeypatch):
+    # A release is registered by its marker only after its build, so the build
+    # itself must recognise the managed home from the directory layout. Otherwise
+    # every update re-downloads every Python wheel into a private cache.
+    spec = importlib.util.spec_from_file_location('launch_cache_fixture', SCRIPTS_DIR / 'launch.py')
+    launcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launcher)
+    user = tmp_path / 'user'
+    monkeypatch.setattr(Path, 'home', lambda: user)
+    monkeypatch.setattr(launcher, 'ROOT', user / 'work/distribution')
+    monkeypatch.setattr(launcher, 'BASE', user / 'work')
+    assert launcher.persistent_cache() == user / 'work/cache'  # a development workspace keeps its own
+    for home_name in ('.sci', '.agentsci'):
+        release = user / home_name / 'runtime/releases' / ('a' * 32)
+        monkeypatch.setattr(launcher, 'ROOT', release / 'distribution')
+        monkeypatch.setattr(launcher, 'BASE', release)
+        assert launcher.persistent_cache() == user / home_name / 'cache'
+    # The same directory shape somewhere else is not a managed home.
+    elsewhere = tmp_path / 'elsewhere/runtime/releases' / ('a' * 32)
+    monkeypatch.setattr(launcher, 'BASE', elsewhere)
+    assert launcher.persistent_cache() == elsewhere / 'cache'
+
+
+def _dependency_build(tmp_path, monkeypatch):
+    """Start the science-environment step against fakes; a failing build is reported."""
+    import types
+    spec = importlib.util.spec_from_file_location('dependencies_fixture', SCRIPTS_DIR / 'dependencies.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    release = tmp_path / 'release'
+    (release / 'builds/candidate').mkdir(parents=True)
+    (release / 'builds/candidate/uv.lock').write_text('lock')
+    (release / 'builds/candidate/.sci-build.json').write_text('{"commit": "abc"}')
+    monkeypatch.setattr(module, 'BASE', release)
+    monkeypatch.setattr(module, 'ROOT', release)
+    monkeypatch.setattr(module, 'installed_requirements', lambda core, *, environment=None: [])
+    monkeypatch.setitem(sys.modules, 'launch', types.SimpleNamespace(
+        persistent_cache=lambda: tmp_path / 'user/.sci/cache',
+        manager_runtime=lambda version: release / 'pm', venv_python=lambda out: out / 'bin/python',
+        PACKAGE_HTTP_TIMEOUT='300'))
+    monkeypatch.setitem(sys.modules, 'vendor_wheel', types.SimpleNamespace(
+        formulation_wheel=lambda vendor, cache: (tmp_path / 'vendor.whl', 'sha')))
+    calls = []
+    monkeypatch.setattr(module, 'subprocess', types.SimpleNamespace(
+        run=lambda command, **kwargs: calls.append(kwargs) or types.SimpleNamespace(returncode=1)))
+    assert module.main(['candidate']) == 1  # the build's failure is the step's result
+    return release, calls
+
+
+def test_science_environment_waits_out_slow_package_downloads(tmp_path, monkeypatch):
+    # PyPI answers unevenly; the package tool's own 30s limit failed whole updates.
+    release, calls = _dependency_build(tmp_path, monkeypatch)
+    assert calls[0]['env']['UV_HTTP_TIMEOUT'] == '300'
+
+
+def test_science_environment_builds_against_the_home_cache(tmp_path, monkeypatch):
+    # The cache is an argument of the build this step launches, not of its own environment.
+    release, calls = _dependency_build(tmp_path, monkeypatch)
+    request = (release / 'evidence/candidate-dependency-build.py').read_text()
+    assert 'cache=Path(' + repr(str(tmp_path / 'user/.sci/cache/python')) + ')' in request
+

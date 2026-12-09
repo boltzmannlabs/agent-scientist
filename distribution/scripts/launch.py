@@ -59,8 +59,29 @@ def installed_home():
 def persistent_cache():
     """Caches that survive release swaps on managed installs: the heavy downloads
     (Python wheels, node modules) must not repeat because a release directory changed."""
-    home = installed_home()
+    home = installed_home() or _managed_home_by_layout()
     return home / 'cache' if home else BASE / 'cache'
+
+
+def _managed_home_by_layout():
+    """The managed home a release belongs to while it is still being built.
+
+    A release is registered by its marker only after its build has finished, so
+    ``installed_home()`` sees nothing during that build. The layout is enough
+    evidence then: ``<home>/runtime/releases/<id>`` directly under the user.
+    """
+    releases = BASE.parent
+    home = releases.parent.parent
+    if (releases.name == 'releases' and releases.parent.name == 'runtime'
+            and home.name in {'.sci', '.agentsci'} and home.parent == Path.home()
+            and not any(path.is_symlink() for path in (BASE, releases, releases.parent, home))):
+        return home
+    return None
+
+
+# Seconds the package tool waits on one PyPI request. Its 30s default failed whole
+# updates whenever PyPI answered slowly: a small index page can stall for minutes.
+PACKAGE_HTTP_TIMEOUT = '300'
 
 
 def runtime_for_home(home):
