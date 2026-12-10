@@ -129,7 +129,7 @@ def test_update_cache_tracks_the_branch_tip_without_merging(tmp_path, monkeypatc
     (tmp_path / 'source/.git').mkdir(parents=True)
     assert module.ensure_source(url, 'main') == 'abc1234'
     assert commands == [('remote', 'get-url', 'origin'), ('fetch', '--depth', '1', 'origin', 'main'),
-                        ('reset', '--hard', 'FETCH_HEAD'), ('rev-parse', '--short', 'HEAD')]
+                        ('reset', '--hard', 'FETCH_HEAD'), ('clean', '-fdx'), ('rev-parse', '--short', 'HEAD')]
     # A fresh clone is already at the branch tip: nothing to fetch or reset.
     commands.clear()
     monkeypatch.setattr(module, 'SOURCE', tmp_path / 'fresh')

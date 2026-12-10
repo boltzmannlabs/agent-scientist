@@ -53,7 +53,7 @@ def invoke(command, *, cwd, data=None):
 
 
 def executable(name, *, required=True):
-    tool = shutil.which(name) or shutil.which(f"agsci-{name}")
+    tool = shutil.which(name) or shutil.which(f"sci-{name}") or shutil.which(f"agsci-{name}")
     if tool is None and required:
         raise InputError(f"{name} is required for PDF export; see the local renderer setup guide")
     return str(Path(tool).absolute()) if tool else None

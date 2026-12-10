@@ -324,6 +324,110 @@ def keep_failure_evidence(home: Path, release: Path) -> Path | None:
         return None
 
 
+def _is_windows_legacy_shim(name: str) -> bool:
+    lower = name.lower()
+    exact = {'sci.exe', 'sci.cmd', 'sci.bat', 'sci.ps1', 'sci.exe__main.py'}
+    prefixes = ('agent-sci', 'agent-scientist', 'agsci', 'sci-acp', 'sci-agent')
+    return lower in exact or lower.startswith(prefixes)
+
+
+def _retire_legacy_windows_bin() -> None:
+    local_appdata = os.environ.get('LOCALAPPDATA')
+    if not local_appdata:
+        return
+    old_home = Path(local_appdata) / 'sci'
+    old_bin = old_home / 'bin'
+    migrated_dir = old_home / 'bin.legacy-migrated'
+    try:
+        if not old_bin.is_dir():
+            return
+        entries = list(old_bin.iterdir())
+        candidates = [
+            entry for entry in entries
+            if _is_windows_legacy_shim(entry.name)
+            and (entry.is_file() or (entry.is_symlink() and not entry.is_dir()))
+        ]
+        if not candidates:
+            return
+        migrated_dir.mkdir(parents=True, exist_ok=True)
+        for entry in candidates:
+            dest = migrated_dir / entry.name
+            try:
+                entry.replace(dest)
+            except OSError:
+                try:
+                    shutil.move(str(entry), str(dest))
+                except OSError:
+                    continue
+    except OSError:
+        pass
+
+
+def _windows_grant_target() -> str | None:
+    try:
+        whoami = shutil.which('whoami') or shutil.which('whoami.exe')
+        if whoami:
+            out = subprocess.check_output([whoami, '/user', '/fo', 'csv', '/nh'], text=True,
+                                          stderr=subprocess.DEVNULL, timeout=5).strip()
+            parts = [part.strip().strip('"') for part in out.split(',')]
+            if len(parts) >= 2 and parts[-1].startswith('S-1-'):
+                return f'*{parts[-1]}:(OI)(CI)F'
+    except (OSError, subprocess.SubprocessError):
+        pass
+    user = os.environ.get('USERNAME')
+    domain = os.environ.get('USERDOMAIN')
+    if domain and user:
+        return f'{domain}\\{user}:(OI)(CI)F'
+    return f'{user}:(OI)(CI)F' if user else None
+
+
+def _windows_post_install_hygiene(home: Path) -> None:
+    if os.name != 'nt':
+        return
+    _retire_legacy_windows_bin()
+    icacls = shutil.which('icacls.exe') or shutil.which('icacls')
+    grant = _windows_grant_target() if icacls else None
+    if icacls and grant:
+        targets = [home]
+        local_appdata = os.environ.get('LOCALAPPDATA')
+        if local_appdata:
+            bootstrap_py = Path(local_appdata) / 'agent-scientist' / 'python-bootstrap'
+            if bootstrap_py.is_dir():
+                targets.append(bootstrap_py)
+        for target in targets:
+            if target.is_dir():
+                try:
+                    subprocess.run([icacls, str(target), '/grant', grant, '/T', '/C', '/Q'],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                except OSError:
+                    pass
+
+
+def _windows_release_in_use_via_python(env_python: Path, target: Path) -> bool:
+    code = (
+        'import os, sys, psutil\n'
+        'needle = sys.argv[1].lower()\n'
+        'needle_sep = needle.rstrip(os.sep) + os.sep\n'
+        'err = getattr(psutil, "Error", OSError)\n'
+        'for proc in psutil.process_iter():\n'
+        '    try: exe = (proc.exe() or "").lower()\n'
+        '    except (err, OSError): exe = ""\n'
+        '    try: cwd = (proc.cwd() or "").lower()\n'
+        '    except (err, OSError): cwd = ""\n'
+        '    try: cmd = " ".join(proc.cmdline() or ()).lower()\n'
+        '    except (err, OSError): cmd = ""\n'
+        '    if needle_sep in cmd or exe.startswith(needle_sep) or cwd == needle or cwd.startswith(needle_sep):\n'
+        '        sys.exit(2)\n'
+        'sys.exit(0)\n'
+    )
+    try:
+        done = subprocess.run([str(env_python), '-c', code, str(target)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        return done.returncode != 0
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
 def _release_in_use(release: Path) -> bool:
     """True when a running process was started from this release."""
     prefix = str(release)
@@ -483,7 +587,22 @@ def install_sci(
             outcome = archive.commit()
         backup = Path(outcome['backup_dir'])
         warnings.extend(outcome['warnings'])
-    removed, kept, not_removed = prune_releases(home, {name for name in (release.name, previous) if name})
+    _windows_post_install_hygiene(home)
+    in_use_checker = None
+    if os.name == 'nt':
+        try:
+            import psutil  # noqa: F401
+        except ImportError:
+            for candidate in sorted((release / 'environments').glob('*-science-*/Scripts/python.exe')):
+                if candidate.is_file():
+                    in_use_checker = lambda p, py=candidate: _windows_release_in_use_via_python(py, p)
+                    break
+            else:
+                env_py = release / 'environments' / version / 'Scripts' / 'python.exe'
+                if env_py.is_file():
+                    in_use_checker = lambda p, py=env_py: _windows_release_in_use_via_python(py, p)
+    removed, kept, not_removed = prune_releases(home, {name for name in (release.name, previous) if name},
+                                                in_use=in_use_checker)
     for name in removed:
         say(f'Removed superseded release {name}.')
     for name in kept:
@@ -636,7 +755,10 @@ def main(argv=None) -> int:
     say(f'Release: {result.release.name} ({args.surface})')
     if result.backup_dir is not None:
         say(f'Legacy SCI archived at: {result.backup_dir}')
-        say('To restore it: move its dot-sci directory back to ~/.sci and copy local-bin back to ~/.local/bin.')
+        if os.name == 'nt':
+            say('To restore it: move its dot-sci directory back to %USERPROFILE%\\.sci.')
+        else:
+            say('To restore it: move its dot-sci directory back to ~/.sci and copy local-bin back to ~/.local/bin.')
     say(f'Installation record: {result.release / "evidence/installation/install.json"}')
     path_entries = os.environ.get('PATH', '').split(os.pathsep)
     if os.name == 'nt':

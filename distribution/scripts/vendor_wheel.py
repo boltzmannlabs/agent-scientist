@@ -41,8 +41,11 @@ def formulation_wheel(vendor: Path, cache: Path):
     wheel = target / ('sci_agriformulations-' + identity['version'] + '-py3-none-any.whl')
     receipt = target / 'build.json'
     if wheel.is_file() and receipt.is_file():
-        saved = json.loads(receipt.read_text())
-        if all(saved.get(k) == v for k, v in identity.items()) and saved.get('wheel_sha256') == hashlib.sha256(wheel.read_bytes()).hexdigest():
+        try:
+            saved = json.loads(receipt.read_text())
+        except (OSError, ValueError):
+            saved = {}
+        if isinstance(saved, dict) and all(saved.get(k) == v for k, v in identity.items()) and saved.get('wheel_sha256') == hashlib.sha256(wheel.read_bytes()).hexdigest():
             return wheel, saved['wheel_sha256']
     with tempfile.TemporaryDirectory(prefix='reviewed-formulation-', dir=target) as temporary:
         scratch = Path(temporary); member = scratch / 'agri_tool/storage.py'; member.parent.mkdir()

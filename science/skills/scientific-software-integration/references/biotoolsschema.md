@@ -12,7 +12,7 @@ The verified snapshot c31233af4e136f985e83a58f3ca11b02628348f9 has a duplicate E
 
 ## Plugin and isolation
 
-Use a profile-local directory plugin with a standard-library adapter and an isolated validator interpreter containing jsonschema and lxml. Do not inject third-party packages into the Sci-managed runtime. Check native `ctx.register_tool`, manifest parsing and registration with `sci-prototype plugins doctor PATH --ci`; enable through `sci-prototype plugins enable NAME --no-allow-tool-override`.
+Use a profile-local directory plugin with a standard-library adapter and an isolated validator interpreter containing jsonschema and lxml. Do not inject third-party packages into the Sci-managed runtime. Check native `ctx.register_tool`, manifest parsing and registration with `sci plugins doctor PATH --ci`; enable through `sci plugins enable NAME --no-allow-tool-override`.
 
 Tools exposed by the verified local integration are biotools_schema_info, biotools_schema_validate and biotools_schema_fields. Validate accepts exactly one of a local JSON/XML file or inline JSON object/array. Report a single-object wrapper explicitly instead of modifying fields or silently flattening API response envelopes. Success indicates that validation ran; valid indicates conformance. Include exact detected error totals, capped error lists and truncation flags. Dotted field inspection should descend through array items and local references while retaining human-readable annotations. Draft-04 ignores validation siblings of $ref; do not treat descriptive annotations as added validation constraints.
 
@@ -20,6 +20,6 @@ Reject JSON duplicate keys and nonfinite numeric values. For automatic file-form
 
 ## Fresh-runtime verification
 
-Sci may use a PM-selected runtime that is different from shell python or an old venv. Invoke tests through the installed launcher. `sci-prototype --run-module unittest discover -s ABSOLUTE_TEST_DIRECTORY -p verify_registration.py -v` is a working pattern: unittest adds the test directory and uses Sci's bootstrapped interpreter. `sci-prototype --run-module runpy ABSOLUTE_SCRIPT.py` is not a script runner; runpy interprets the path as a module name and fails.
+Sci may use a PM-selected runtime that is different from shell python or an old venv. Invoke tests through the installed launcher. `sci --run-module unittest discover -s ABSOLUTE_TEST_DIRECTORY -p verify_registration.py -v` is a working pattern: unittest adds the test directory and uses Sci's bootstrapped interpreter. `sci --run-module runpy ABSOLUTE_SCRIPT.py` is not a script runner; runpy interprets the path as a module name and fails.
 
 Resolve configured CLI toolsets through `_get_platform_tools`, retrieve model_tools.get_tool_definitions, assert expected native names, and exercise actual registry.dispatch handlers. Verify conforming JSON/XML fixtures, nonconforming metadata and nested field lookup. Store the machine-readable proof under plugin_data_dir, not a hardcoded profile path. New tool schemas are deferred to the next conversation; enabling a plugin does not mutate the current session's prompt cache.

@@ -106,7 +106,7 @@ def connect(home=None):
         f"Profile: {home}. Checked: {', '.join(map(str, endpoints))}. "
         "No replacement was started; existing work may still be running. "
         "Recover the existing service before resuming its chats. "
-        "Use `sci-prototype --no-daemon` for a separate foreground chat."
+        "Use `sci --no-daemon` for a separate foreground chat."
     )
 
 

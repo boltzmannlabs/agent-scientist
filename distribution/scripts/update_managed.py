@@ -8,6 +8,7 @@ the running process switches on its next launch.
 from pathlib import Path
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -43,7 +44,8 @@ def save_record(url, branch, commit=None):
 
 
 def git(source, *args, check=True):
-    done = subprocess.run(['git', '-C', str(source), *args], text=True,
+    prefix = ['-c', 'core.longpaths=true', '-c', 'core.autocrlf=false'] if os.name == 'nt' else []
+    done = subprocess.run(['git', *prefix, '-C', str(source), *args], text=True,
                           capture_output=True)
     if check and done.returncode:
         detail = (done.stderr or done.stdout).strip()
@@ -77,12 +79,14 @@ def ensure_source(url, branch):
             shutil.rmtree(SOURCE)
         SOURCE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         print(f'Cloning {url} ...', flush=True)
-        subprocess.run(['git', 'clone', '--depth', '1', '--branch', branch,
+        clone_flags = ['-c', 'core.longpaths=true', '-c', 'core.autocrlf=false'] if os.name == 'nt' else []
+        subprocess.run(['git', *clone_flags, 'clone', '--depth', '1', '--branch', branch,
                         '--single-branch', url, str(SOURCE)], check=True)
         fresh = True
     if not fresh:
         git(SOURCE, 'fetch', '--depth', '1', 'origin', branch)
         git(SOURCE, 'reset', '--hard', 'FETCH_HEAD')
+        git(SOURCE, 'clean', '-fdx')
     return head(SOURCE)
 
 
@@ -148,25 +152,30 @@ def main(argv=None):
     recorded = record()
     url = args.url or (recorded or {}).get('url') or DEFAULT_URL
     branch = args.branch or (recorded or {}).get('branch') or DEFAULT_BRANCH
+    first_prompt = False
     if not args.url and not recorded:
         if not args.yes and sys.stdin.isatty():
             answer = input(f'Source repository [{url}]: ').strip()
             url = answer or url
-        save_record(url, branch)
-    elif args.url:
-        prev_url = (recorded or {}).get('url') or ''
-        prev_branch = (recorded or {}).get('branch') or DEFAULT_BRANCH
-        changed = prev_url.rstrip('/') != url.rstrip('/') or prev_branch != branch
-        keep_commit = None if (changed and not args.pull_only) else installed_commit()
-        save_record(url, branch, keep_commit)
+        first_prompt = True
 
     print(f'Updating from {url} (branch {branch}) ...', flush=True)
     commit = ensure_source(url, branch)
     print(f'Source at {commit}.', flush=True)
+
+    prev_url = (recorded or {}).get('url') or ''
+    prev_branch = (recorded or {}).get('branch') or DEFAULT_BRANCH
+    changed = bool(recorded) and (prev_url.rstrip('/') != url.rstrip('/') or prev_branch != branch)
+    if first_prompt:
+        save_record(url, branch)
+    elif args.url or (args.branch and changed):
+        keep_commit = None if (changed and not args.pull_only) else installed_commit()
+        save_record(url, branch, keep_commit)
+
     if args.pull_only:
         print('Source fetched. Run `sci update` again without --pull-only to install it.')
         return 0
-    if not args.force:
+    if not args.force and not changed:
         running = installed_commit()
         if running and (running == commit or running.startswith(commit) or commit.startswith(running)):
             print(f'Already on {commit}; nothing to update.', flush=True)

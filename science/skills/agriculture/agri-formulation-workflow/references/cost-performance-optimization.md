@@ -151,7 +151,7 @@ It returns JSON plus iteration, grade/supplier and performance CSV artifacts. It
 not run simulations or alter recipes. Use the same package launcher as other actions:
 
 ```sh
-sci-prototype --run-module agri_tool --request-file "$REQUEST"
+sci --run-module agri_tool --request-file "$REQUEST"
 ```
 
 Write a JSON request with operation=cost, action=compare, the owning project_id,

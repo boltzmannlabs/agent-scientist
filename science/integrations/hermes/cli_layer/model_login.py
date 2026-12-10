@@ -56,7 +56,7 @@ def open_model_setup(cli):
         return
     app = getattr(cli, "_app", None)
     if not sys.stdin.isatty() or (app is not None and not app.is_running):
-        _cprint("Model sign-in requires an interactive terminal. Run `sci-prototype model` there.")
+        _cprint("Model sign-in requires an interactive terminal. Run `sci model` there.")
         return
     # Snapshot the owning scope BEFORE crossing to the UI loop. Never inherit a
     # launch profile's secrets or chat flags (--resume, --model, --tui).
@@ -66,7 +66,7 @@ def open_model_setup(cli):
         env.pop(key, None)
     owner_context = copy_context()
     session_id = getattr(cli, "session_id", None)
-    scratch = TemporaryDirectory(prefix="agsci-model-setup-")
+    scratch = TemporaryDirectory(prefix="sci-model-setup-")
     result_path = Path(scratch.name) / "selection.json"
     argv = [sys.executable, "-m", "science_layer.entry", "--sci-login-result", str(result_path), "model"]
     # The normal child sanitizer removes the runtime from PYTHONPATH. Setup is
@@ -114,7 +114,7 @@ def open_model_setup(cli):
         except KeyboardInterrupt:
             outcome(130)
         except OSError:
-            _cprint("Could not start SCI model setup. Run `sci-prototype model` in your terminal.")
+            _cprint("Could not start SCI model setup. Run `sci model` in your terminal.")
         finally:
             scratch.cleanup()
             cli._login_setup_open = False
@@ -138,10 +138,10 @@ def open_model_setup(cli):
             _cprint("SCI model setup cancelled. Any settings already saved are retained.")
             raise
         except OSError:
-            _cprint("Could not start SCI model setup. Run `sci-prototype model` in your terminal.")
+            _cprint("Could not start SCI model setup. Run `sci model` in your terminal.")
         except Exception as exc:
             _cprint(f"SCI model setup stopped ({type(exc).__name__}). "
-                    "Any settings already saved are retained. Run `sci-prototype model` in your terminal.")
+                    "Any settings already saved are retained. Run `sci model` in your terminal.")
         finally:
             scratch.cleanup()
             cli._login_setup_open = False
@@ -155,4 +155,4 @@ def open_model_setup(cli):
         scratch.cleanup()
         cli._login_setup_open = False
         _cprint('Could not open SCI model setup because the terminal loop is unavailable. '
-                'No setup process was started. Run `sci-prototype model` in your terminal.')
+                'No setup process was started. Run `sci model` in your terminal.')

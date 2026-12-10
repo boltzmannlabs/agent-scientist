@@ -332,7 +332,7 @@ Explain assumptions once per relevant group; retain them in the final results.
 ## Internal execution presentation
 
 For internal requests, create a private JSON data file through `terminal`, then
-invoke `sci-prototype --run-module agri_tool --request-file PRIVATE_REQUEST_PATH` directly.
+invoke `sci --run-module agri_tool --request-file PRIVATE_REQUEST_PATH` directly.
 For draft mutations, invoke the installed `scripts/scenario_draft.py` helper with
 `--request-file PRIVATE_REQUEST_PATH` as described in `references/draft-commands.md`.
 Do not pipe JSON into Python or construct inline interpreter code: this causes a

@@ -27,7 +27,7 @@ benchmarks, citations and report exports.
 ## Prerequisites
 
 Use the installed `sci-agriformulations` package through `terminal` and
-`sci-prototype --run-module agri_tool --request-file PATH` for research/data/project actions.
+`sci --run-module agri_tool --request-file PATH` for research/data/project actions.
 Load the workflow skill for the exact request and workspace conventions. Use `skill_view` for
 the workflow or model skill when designing recipes or applying fitted coefficients.
 Actual full-text review may require Agent Scientist's available source-reading

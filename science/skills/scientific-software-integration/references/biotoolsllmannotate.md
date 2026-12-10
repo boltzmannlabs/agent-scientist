@@ -8,7 +8,7 @@ BioToolsLLMAnnotate annotates bioinformatics software metadata for the bio.tools
 
 - Inspect the repository's pyproject.toml and installed --help before choosing an interface. Install the source in a dedicated user-local virtual environment, not the Sci runtime. Expose biotools-annotate on PATH through a link to that environment.
 - Invoke `biotools-annotate --custom-pub2tools-json FILE --offline`; despite stale examples containing `run`, the verified single-command Typer entry point accepts options directly.
-- Prefer a user-local native plugin with typed arguments, an isolated subprocess, a process-group timeout, and profile-safe `plugin_data_dir` outputs. Enable through `sci-prototype plugins enable`, then check the configured platform toolset and fresh-runtime registry.
+- Prefer a user-local native plugin with typed arguments, an isolated subprocess, a process-group timeout, and profile-safe `plugin_data_dir` outputs. Enable through `sci plugins enable`, then check the configured platform toolset and fresh-runtime registry.
 
 ## Safety and provenance
 
@@ -26,4 +26,4 @@ Online scoring requires an Ollama service or an OpenAI-compatible chat/completio
 
 For local candidate input, verify `out/custom_tool_set/reports/assessment.csv` and, unless dry_run, `out/custom_tool_set/exports/biotools_payload.json`. The tested upstream version emits CSV but not necessarily assessment.jsonl: inspect actual files instead of assuming JSONL from an older test or class. Count CSV rows and validate payload JSON. Label example.org/sample candidates as synthetic upstream test fixtures, not real discovered resources.
 
-Run `sci-prototype plugins doctor PLUGIN --ci`; exercise registered handlers through a fresh Sci runtime, not only direct module imports. Report pending online inference/discovery separately from the verified offline integration, and tell the user when a new session is needed to load tool schemas.
+Run `sci plugins doctor PLUGIN --ci`; exercise registered handlers through a fresh Sci runtime, not only direct module imports. Report pending online inference/discovery separately from the verified offline integration, and tell the user when a new session is needed to load tool schemas.

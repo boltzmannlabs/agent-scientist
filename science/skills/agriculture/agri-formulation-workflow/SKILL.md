@@ -37,7 +37,7 @@ The package is deterministic; Agent Scientist is its only LLM coordinator.
 
 ## How to Run
 
-Use `terminal` with `sci-prototype --run-module agri_tool --request-file PATH`. Create a
+Use `terminal` with `sci --run-module agri_tool --request-file PATH`. Create a
 private JSON data file, then invoke the launcher directly. Use this same file
 interface for the scenario draft helper. Do not pipe into Python or construct
 inline interpreter code for routine metadata: it triggers the native scanner.
