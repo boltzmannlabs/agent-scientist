@@ -21,6 +21,12 @@ def main():
     if args.sci_seed:remaining.extend(['-q',args.sci_seed])
     if remaining and remaining[0].startswith('-') and any(flag in remaining for flag in ('-q','--query')):
         remaining=['chat',*[flag for flag in remaining if flag!='--cli']]
+    if remaining[:1] == ['cheme']:
+        from .cheme import main as cheme_main
+        return cheme_main(remaining[1:])
+    if remaining[:1] == ['reaction-draw']:
+        from .reaction_draw import main as reaction_draw_main
+        return reaction_draw_main(remaining[1:])
     interactive = not remaining or remaining[0] == 'chat' or remaining[0].startswith('-')
     with quiet_terminal_input(interactive):
         return _main(args, remaining)

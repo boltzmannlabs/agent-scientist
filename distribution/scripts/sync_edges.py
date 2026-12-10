@@ -43,6 +43,7 @@ def sync_edges(version):
         (adapter / 'desktop', plugin / 'desktop'),
         (adapter / 'model_provider', build / 'plugins/model-providers/boltzmann_models'),
         (adapter / 'cli_layer', build / 'science_layer'),
+        (science / 'vendor/reaction_draw', build / 'science_layer/vendor/reaction_draw'),
     )
     ignore = shutil.ignore_patterns('__pycache__', '*.pyc', '.env', '.env.*')
     for source, destination in trees:
