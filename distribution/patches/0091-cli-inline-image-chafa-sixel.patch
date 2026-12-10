@@ -1,0 +1,22 @@
+diff --git a/hermes_cli/cli_inline_images.py b/hermes_cli/cli_inline_images.py
+--- a/hermes_cli/cli_inline_images.py
++++ b/hermes_cli/cli_inline_images.py
+@@ -87,7 +87,18 @@ def print_inline_images(cli, paths: Iterable) -> None:
+     if mode == "off":
+         return
+     max_cols = min(_MAX_COLS, _terminal_columns() - len(_INDENT) - 1)
++    chafa_hook = None
++    try:
++        from science_layer.chafa_images import chafa_image_rows as chafa_hook
++    except Exception:
++        chafa_hook = None
+     for path in filter(None, map(local_image_path, map(str, paths))):  # the same files the TUI draws
++        if chafa_hook is not None:
++            rows = chafa_hook(path, cols=_terminal_columns() - len(_INDENT) - 1, mode=mode)
++            if rows:
++                for row, raw in rows:
++                    _cprint(row, raw=raw)
++                continue
+         image = render_inline_image(path, mode=mode, max_cols=max_cols, max_rows=_MAX_ROWS)
+         # One print per row, like the diff printer: a whole truecolor image in a single write
+         # overruns the Windows console write and the tail rows are lost.
