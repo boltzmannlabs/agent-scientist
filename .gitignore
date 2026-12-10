@@ -11,6 +11,7 @@ ui/sci_cli/web_dist/
 .env
 .env.*
 *.log
+!science/subagent-catalog/**/*.log
 .runtime/
 
 node_modules/

@@ -1,10 +1,10 @@
 <div align="center">
 
-<picture>
+<!-- <picture>
   <source media="(prefers-color-scheme: dark)" srcset="distribution/branding/desktop-public/sci-mark-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="distribution/branding/desktop-public/sci-mark.png" />
   <img alt="Agent Scientist" src="distribution/branding/desktop-public/sci-mark.png" width="96" />
-</picture>
+</picture> -->
 
 # Agent Scientist
 

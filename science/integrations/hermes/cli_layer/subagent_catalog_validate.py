@@ -35,7 +35,9 @@ def validate_catalog(root, *, base=None, write_snapshot=False, check_snapshot=Fa
             relative = folder.relative_to(root).as_posix()
             old = git('show', base + ':' + relative + '/manifest.yaml')
             diff = git('diff', '--exit-code', base, '--', relative,
-                       ':(exclude)' + relative + '/tests/validation.json', ':(exclude)' + relative + '/' + LOCK)
+                       ':(exclude)' + relative + '/tests/validation.json',
+                       ':(exclude)' + relative + '/tests/*.log',
+                       ':(exclude)' + relative + '/' + LOCK)
             if diff.returncode not in (0, 1):
                 raise ValueError('Cannot compare package against the PR base: ' + key)
             changed = bool(diff.returncode)
