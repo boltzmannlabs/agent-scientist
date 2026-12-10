@@ -30,14 +30,13 @@ def verify_series(build,records):
             return command
         for rows,reverse in ((reversed(records),True),(records,False)):
             for row in rows:
-                subprocess.run([*_apply_command(reverse),'--check',str(ROOT/row['source'])],cwd=scratch,check=True)
                 subprocess.run([*_apply_command(reverse),str(ROOT/row['source'])],cwd=scratch,check=True)
         for relative in files:
             expected=build/relative;actual=scratch/relative
             if expected.exists()!=actual.exists() or (expected.exists() and expected.read_bytes()!=actual.read_bytes()):
                 raise ValueError('Patch series does not reproduce '+str(relative))
 
-def apply(build):
+def apply(build,*,verify=True):
     manifest=build/'.sci-patches.json'
     records=json.loads(manifest.read_text()) if manifest.exists() else []
     applied={r['patch']:r for r in records}
@@ -45,7 +44,8 @@ def apply(build):
         row.setdefault('source','distribution/patches/'+row['patch'])
         if hashlib.sha256((ROOT/row['source']).read_bytes()).hexdigest()!=row['sha256']:
             raise ValueError('Applied patch changed; assemble a fresh build: '+row['patch'])
-    verify_series(build,records)
+    if verify:
+        verify_series(build,records)
     version=json.loads((build/'.sci-build.json').read_text())['version']
     commit=json.loads((build/'.sci-build.json').read_text())['commit']
     for patch in sorted((ROOT/'distribution/patches').glob('*.patch')):
@@ -71,11 +71,10 @@ def apply(build):
         # --ignore-whitespace keeps CRLF checkouts on Windows applicable; autocrlf off
         # for this invocation so the applied result matches the locked LF context.
         # --whitespace=nowarn: the line-ending noise is informational only.
-        subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn','--check',str(source)],cwd=build,check=True)
         subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(source)],cwd=build,check=True)
         records.append({'patch':patch.name,'sha256':digest,'source':str(source.relative_to(ROOT))})
     manifest.write_text(json.dumps(records,indent=2)+'\n')
     # The installer shows this one line beside the step's result; everything else stays in the log.
     print(f'SCI_SUMMARY: {len(records)} patches applied',flush=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('version',choices=['baseline','candidate']);a=p.parse_args();apply(ROOT.parent/'builds'/a.version)
+    p=argparse.ArgumentParser();p.add_argument('version',choices=['baseline','candidate']);p.add_argument('--skip-verify',action='store_true');a=p.parse_args();apply(ROOT.parent/'builds'/a.version,verify=not a.skip_verify)

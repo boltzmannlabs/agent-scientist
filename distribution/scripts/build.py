@@ -10,9 +10,12 @@ pin=json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())['versions']
 if (build/'.sci-build.json').exists() and json.loads((build/'.sci-build.json').read_text())['commit']!=pin['commit']:
  raise SystemExit('The existing '+version+' assembly has another upstream pin. Archive its stopped build and dependency environments before rebuilding; no files were changed. See docs/UPGRADES.md.')
 (BASE/'evidence').mkdir(parents=True,exist_ok=True)
-if not (build/'.sci-build.json').is_file():subprocess.run([sys.executable,str(ROOT/'distribution/scripts/assemble.py'),version],check=True)
+assembled=not (build/'.sci-build.json').is_file()
+if assembled:subprocess.run([sys.executable,str(ROOT/'distribution/scripts/assemble.py'),version],check=True)
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/sync_edges.py'),version],check=True)
-subprocess.run([sys.executable,str(ROOT/'distribution/scripts/patches.py'),version],check=True)
+patch_cmd=[sys.executable,str(ROOT/'distribution/scripts/patches.py'),version]
+if assembled:patch_cmd.append('--skip-verify')
+subprocess.run(patch_cmd,check=True)
 _,env=launch.environment(version)
 env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(launch.manager_runtime(version));env['XDG_CACHE_HOME']=str(launch.persistent_cache())
 # Both package steps (the runtime and the science environment) inherit this environment.

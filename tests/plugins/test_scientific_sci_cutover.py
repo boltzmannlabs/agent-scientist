@@ -948,6 +948,54 @@ def test_install_output_is_quiet_with_full_capture(tmp_path, capfd):
     assert 'child noise A' in log and 'child noise B' in log
 
 
+def test_without_windows_quick_edit_clears_and_restores_console_mode(tmp_path, monkeypatch):
+    import contextlib, ctypes
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    spec = importlib.util.spec_from_file_location('install_quickedit_fixture', SCRIPTS_DIR / 'install.py')
+    module = importlib.util.module_from_spec(spec)
+    sys.modules['install_quickedit_fixture'] = module
+    spec.loader.exec_module(module)
+    set_calls = []
+
+    class FakeKernel32:
+        def GetStdHandle(self, n):
+            assert n == -10
+            return 123
+
+        def GetConsoleMode(self, handle, mode_ptr):
+            ctypes.cast(mode_ptr, ctypes.POINTER(ctypes.c_uint32))[0] = 0x00F7  # includes QuickEdit (0x0040)
+            return 1
+
+        def SetConsoleMode(self, handle, mode):
+            set_calls.append(mode)
+            return 1
+
+    monkeypatch.setattr(module, 'os', SimpleNamespace(name='nt'))
+    monkeypatch.setattr(module.ctypes, 'windll', SimpleNamespace(kernel32=FakeKernel32()), raising=False)
+    with module._without_windows_quick_edit():
+        assert set_calls == [((0x00F7 & ~0x0040) | 0x0080)]
+    assert set_calls == [((0x00F7 & ~0x0040) | 0x0080), 0x00F7]
+
+    monkeypatch.undo()
+    entered = []
+    @contextlib.contextmanager
+    def record_cm():
+        entered.append('enter')
+        yield
+        entered.append('exit')
+    monkeypatch.setattr(module, '_without_windows_quick_edit', record_cm)
+    monkeypatch.setattr(module, '_utf8_console', lambda: None)
+    observed = []
+    module.install(
+        [('demo', ['echo'])],
+        tmp_path / 'ev-quickedit',
+        run=lambda *a, **kw: (observed.append(list(entered)), SimpleNamespace(returncode=0))[1],
+    )
+    assert observed == [['enter']]
+    assert entered == ['enter', 'exit']
+
+
 def test_failed_step_prints_the_tail_for_the_console(tmp_path, capsys):
 
     import io

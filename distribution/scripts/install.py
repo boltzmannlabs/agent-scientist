@@ -7,6 +7,8 @@ pipeline and leaves its private log for a retry.
 from pathlib import Path
 import argparse
 import collections
+import contextlib
+import ctypes
 import datetime
 import json
 import os
@@ -101,6 +103,37 @@ def _paint(text: str) -> None:
         sys.stdout.flush()
     except (OSError, ValueError):
         pass  # a console that went away must not fail the installation
+
+
+@contextlib.contextmanager
+def _without_windows_quick_edit():
+    """Disable Windows Console QuickEdit Mode while steps run so clicking the window
+    cannot pause stdout and hang the installer until Enter is pressed."""
+    if os.name != 'nt':
+        yield
+        return
+    restore = None
+    try:
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-10)  # STD_INPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if handle and kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            original = mode.value
+            if original & 0x0040:  # ENABLE_QUICK_EDIT_MODE
+                updated = (original & ~0x0040) | 0x0080  # ENABLE_EXTENDED_FLAGS
+                if kernel32.SetConsoleMode(handle, updated):
+                    restore = (kernel32, handle, original)
+    except (AttributeError, OSError, ValueError):
+        pass
+    try:
+        yield
+    finally:
+        if restore is not None:
+            kernel32, handle, original = restore
+            try:
+                kernel32.SetConsoleMode(handle, original)
+            except (AttributeError, OSError, ValueError):
+                pass
 
 
 def _follow(process, log, *, name, started, live, echo):
@@ -204,37 +237,38 @@ def install(steps, evidence, *, run=None, verbose=False):
              'workspace': str(BASE), 'steps': [], 'global_installation_changed': False}
     save_journal(journal, state)
     try:
-        for name, command in steps:
-            entry = {'name': name, 'command': command, 'status': 'running', 'log': str(evidence/(name+'.log'))}
-            state['steps'].append(entry); save_journal(journal, state)
-            print('Installing Agent Scientist: '+name, flush=True)
-            step_started = time.monotonic()
-            with Path(entry['log']).open('w',encoding='utf-8',errors='replace') as log:
-                if run is not None:
-                    result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                 env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
-                elif verbose:
-                    result = _streaming_run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                            env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
-                else:
-                    result = _capture_run(command, name=name, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                          env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
-            entry['returncode'] = result.returncode
-            entry['status'] = 'passed' if result.returncode == 0 else 'failed'
-            save_journal(journal, state)
-            duration = _fmt_duration(time.monotonic() - step_started)
-            if result.returncode:
-                print(f'✗ {name} failed after {duration}', flush=True)
-                tail = getattr(result, 'captured_tail', None)
-                if tail:
-                    print(f'--- last {min(len(tail), 30)} lines of {entry["log"]} ---', flush=True)
-                    for line in tail[-30:]:
-                        print('  '+line, flush=True)
-                else:
-                    print(f'--- the step printed nothing; its log is {entry["log"]} ---', flush=True)
-                raise RuntimeError(name+' failed. See '+entry['log']+'. Completed steps are preserved; no sign-in or scientific job was attempted.')
-            summary = getattr(result, 'summary', None)
-            print(f'✓ {name} done ({duration})' + (f' · {summary}' if summary else ''), flush=True)
+        with _without_windows_quick_edit():
+            for name, command in steps:
+                entry = {'name': name, 'command': command, 'status': 'running', 'log': str(evidence/(name+'.log'))}
+                state['steps'].append(entry); save_journal(journal, state)
+                print('Installing Agent Scientist: '+name, flush=True)
+                step_started = time.monotonic()
+                with Path(entry['log']).open('w',encoding='utf-8',errors='replace') as log:
+                    if run is not None:
+                        result = run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                     env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                    elif verbose:
+                        result = _streaming_run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                                env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                    else:
+                        result = _capture_run(command, name=name, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                              env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1'))
+                entry['returncode'] = result.returncode
+                entry['status'] = 'passed' if result.returncode == 0 else 'failed'
+                save_journal(journal, state)
+                duration = _fmt_duration(time.monotonic() - step_started)
+                if result.returncode:
+                    print(f'✗ {name} failed after {duration}', flush=True)
+                    tail = getattr(result, 'captured_tail', None)
+                    if tail:
+                        print(f'--- last {min(len(tail), 30)} lines of {entry["log"]} ---', flush=True)
+                        for line in tail[-30:]:
+                            print('  '+line, flush=True)
+                    else:
+                        print(f'--- the step printed nothing; its log is {entry["log"]} ---', flush=True)
+                    raise RuntimeError(name+' failed. See '+entry['log']+'. Completed steps are preserved; no sign-in or scientific job was attempted.')
+                summary = getattr(result, 'summary', None)
+                print(f'✓ {name} done ({duration})' + (f' · {summary}' if summary else ''), flush=True)
         state['status'] = 'installed'
         return journal
     except BaseException as error:
