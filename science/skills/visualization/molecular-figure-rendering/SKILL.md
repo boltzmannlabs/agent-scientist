@@ -25,7 +25,7 @@ Use an existing PyMOL environment if it imports `pymol2`. If needed, prepare an 
 sci --run-module pm.cli environment science-pymol --requirement "pymol-open-source==3.2.0a0.post5859"
 ```
 
-Use `sci-prototype` in place of `sci` when running the prototype. If the package manager reports that this pin is unavailable for the host, use an existing compatible PyMOL interpreter or report the missing dependency.
+Run that command with the `sci` launcher (or `sci-prototype` in a source checkout). If the package manager reports that this pin is unavailable for the host, use an existing compatible PyMOL interpreter or report the missing dependency.
 
 ## Render
 

@@ -290,32 +290,36 @@ def _psutil_processes(target: str, prefix: str, excluded: set[int]) -> list[dict
     except ImportError:
         return []
     PROCESS_DETECTION = 'psutil'
+    norm = str.lower if os.name == 'nt' else (lambda s: s)
+    norm_target = norm(target)
+    norm_prefix = norm(prefix)
     found = []
     for process in psutil.process_iter(['pid', 'exe', 'cwd', 'cmdline']):
         pid = process.info['pid']
         if pid in excluded:
             continue
         try:
-            cmdline = ' '.join(process.info.get('cmdline') or []).strip()
-            exe = process.info.get('exe') or ''
-            cwd = process.info.get('cwd') or ''
-            if not cmdline:
+            raw_cmdline = ' '.join(process.info.get('cmdline') or []).strip()
+            cmdline = norm(raw_cmdline)
+            exe = norm(process.info.get('exe') or '')
+            cwd = norm(process.info.get('cwd') or '')
+            if not raw_cmdline:
                 continue
             try:
                 environ = process.environ()
             except (psutil.Error, OSError):
                 environ = {}
             env_hit = any(
-                str(environ.get(key) or '').rstrip(os.sep) in {target}
-                or str(environ.get(key) or '').startswith(prefix)
+                norm(str(environ.get(key) or '')).rstrip(os.sep) == norm_target
+                or norm(str(environ.get(key) or '')).startswith(norm_prefix)
                 for key in ('SCI_HOME', 'HERMES_HOME')
             )
         except (psutil.Error, OSError):
             continue
-        if env_hit or exe.startswith(prefix) or cwd == target or cwd.startswith(prefix) or prefix in cmdline \
-                or LEGACY_TRAMPOLINE.search(cmdline):
-            found.append({'pid': pid, 'exe': exe, 'cwd': cwd, 'cmdline': cmdline[:200],
-                          'kind': _classify(cmdline, exe, env_hit, prefix)})
+        if env_hit or exe.startswith(norm_prefix) or cwd == norm_target or cwd.startswith(norm_prefix) or norm_prefix in cmdline \
+                or LEGACY_TRAMPOLINE.search(raw_cmdline):
+            found.append({'pid': pid, 'exe': exe, 'cwd': cwd, 'cmdline': raw_cmdline[:200],
+                          'kind': _classify(raw_cmdline, exe, env_hit, norm_prefix)})
     return found
 
 
@@ -330,6 +334,24 @@ def find_processes_using_home(home: Path) -> list[dict]:
 
 
 def _is_alive(pid: int) -> bool:
+    if os.name == 'nt':
+        import ctypes
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        try:
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_uint32()
+                if kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                    return exit_code.value == STILL_ACTIVE
+                return True
+            finally:
+                kernel32.CloseHandle(handle)
+        except (AttributeError, OSError, ValueError):
+            return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -373,9 +395,10 @@ def stop_runtime_processes(processes: Iterable[dict], *, timeout: float = 30.0, 
         time.sleep(0.25)
     if remaining and force:
         # The grace period is over; these processes were asked to stop and did not.
+        kill_sig = getattr(signal, 'SIGKILL', signal.SIGTERM)
         for process in remaining:
             try:
-                os.kill(process['pid'], signal.SIGKILL)
+                os.kill(process['pid'], kill_sig)
             except OSError:
                 pass
         deadline = time.monotonic() + 10.0

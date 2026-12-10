@@ -84,11 +84,11 @@ Report model inventory from `session.models.list()`: `id_string`, `name`, model 
 
 Validate and enable with the supported CLI:
 
-    sci-prototype plugins doctor "$HERMES_HOME/plugins/chimerax" --ci
-    sci-prototype plugins enable chimerax --no-allow-tool-override
+    sci plugins doctor "$HERMES_HOME/plugins/chimerax" --ci
+    sci plugins enable chimerax --no-allow-tool-override
 
-Verify enablement by reading the exact plugin back. Then use a fresh Sci process to resolve the actual CLI selection via `hermes_cli.tools_config._get_platform_tools`, inspect raw definitions through `model_tools.get_tool_definitions(..., skip_tool_search_assembly=True)`, and call both tools with `tools.registry.registry.dispatch`. If the CLI selection excludes the toolset, use `sci-prototype tools enable chimerax --platform cli`, preserving unrelated settings. Tool enablement takes effect in new sessions; do not mutate the live conversation's tool schemas.
+Verify enablement by reading the exact plugin back. Then use a fresh Sci process to resolve the actual CLI selection via `hermes_cli.tools_config._get_platform_tools`, inspect raw definitions through `model_tools.get_tool_definitions(..., skip_tool_search_assembly=True)`, and call both tools with `tools.registry.registry.dispatch`. If the CLI selection excludes the toolset, use `sci tools enable chimerax --platform cli`, preserving unrelated settings. Tool enablement takes effect in new sessions; do not mutate the live conversation's tool schemas.
 
-For dependency-free tests inside the Sci runtime, use `sci-prototype --run-module unittest discover -s <test-directory> -v`. To execute a verification file with that runtime, invoke `runpy.run_path` from a unittest case. Do not use `sci-prototype --run-module runpy /absolute/script.py`: the runpy command-line entry treats that argument as a module name, not a file path.
+For dependency-free tests inside the Sci runtime, use `sci --run-module unittest discover -s <test-directory> -v`. To execute a verification file with that runtime, invoke `runpy.run_path` from a unittest case. Do not use `sci --run-module runpy /absolute/script.py`: the runpy command-line entry treats that argument as a module name, not a file path.
 
 Use RCSB entry 1CRN as a small crambin fixture, not as an antibody fixture. Headless loading, atom/residue inventory, PDB export, and a Python-script distance measurement can be checked independently against the PDB coordinate fields. The exercised command `distance #1/A:1,2@CA monitor false` returns a numeric distance through `run(session, ...)`. Include malformed inputs, nonexistent paths, command errors, user-script exceptions, filesystem failures, and timeout tests. These capabilities do not establish image rendering; keep rendering explicitly unverified until an actual image passes inspection.

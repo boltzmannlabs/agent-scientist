@@ -31,8 +31,10 @@ WEB_PACKAGES = ['molstar@5.13.1', 'playwright@1.62.1']
 
 def _skill_file(relative):
     root = Path(__file__).resolve()
-    for base in (root.parent.parent/'skills/sci-distribution/research-explainer',
-                 root.parents[4]/'distribution/skills/research-explainer'):
+    bases = [root.parent.parent/'skills/sci-distribution/research-explainer']
+    if len(root.parents) > 4:
+        bases.append(root.parents[4]/'distribution/skills/research-explainer')
+    for base in bases:
         path = base/relative
         if path.is_file():
             return path
@@ -97,8 +99,7 @@ def render_prepared(storyboard, output):
     import pm
 
     python = prepare()
-    build = Path(__file__).resolve().parents[1]
-    script = build/'skills/sci-distribution/research-explainer/scripts/render.py'
+    script = _skill_script('render.py')
     web = web_root(install=False)
     env = os.environ.copy()
     # Node and the browser are optional. Rendering still works on CLI-only installations.
@@ -119,9 +120,8 @@ def compose_html(storyboard, output):
     node = pm.installed_package('node', allow_outdated=True)
     if not node or not node.binary:
         raise ValueError('HTML compositor requires the managed Node runtime.')
-    workspace = Path(__file__).resolve().parents[4]
-    web = workspace / 'distribution/ui/web'
-    cache = workspace / 'cache/playwright'
+    web = web_root()
+    cache = browser_cache(web)
     script = _skill_script('html_compositor.mjs')
     frames = storyboard.parent / 'html-stage-frames'
     subprocess.run([str(node.binary), str(script), str(web), str(cache), str(storyboard.resolve(strict=True)),
@@ -300,7 +300,13 @@ def web_root(install=True):
     """A folder whose node_modules holds Mol* and Playwright: the web app's, or a managed copy."""
     root = Path(__file__).resolve()
     target = _home()/'cache'/'research-video'/'web'
-    for candidate in (os.environ.get('AGSCI_VIDEO_WEB'), root.parents[4]/'ui/web', root.parents[3]/'ui/web', target):
+    candidates = [os.environ.get('AGSCI_VIDEO_WEB')]
+    if len(root.parents) > 4:
+        candidates.append(root.parents[4]/'ui/web')
+    if len(root.parents) > 3:
+        candidates.append(root.parents[3]/'ui/web')
+    candidates.append(target)
+    for candidate in candidates:
         if candidate and _has_web_dependencies(candidate):
             return Path(candidate)
     if not install:
@@ -421,7 +427,7 @@ def main():
     elif args.action=='speak':speak(args.storyboard)
     elif args.action=='check':
         lint_storyboard(args.storyboard)
-        script = Path(__file__).resolve().parent.parent/'skills/sci-distribution/research-explainer/scripts/render.py'
+        script = _skill_script('render.py')
         subprocess.run([str(prepare()), str(script), str(args.storyboard.resolve(strict=True)), '--check'], check=True)
     elif args.action=='render':render_prepared(args.storyboard.resolve(strict=True),args.output.resolve())
     elif args.action=='compose-html':compose_html(args.storyboard.resolve(strict=True),args.output.resolve())

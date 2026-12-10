@@ -28,8 +28,8 @@ ENV_KEYS_TO_STRIP = (
     'HERMES_HOME',
 )
 
-_WINDOWS_EXACT_SHIMS = frozenset({'sci.exe', 'sci.cmd', 'sci.bat'})
-_WINDOWS_PREFIX_SHIMS = ('agent-sci', 'agent-scientist')
+_WINDOWS_EXACT_SHIMS = frozenset({'sci.exe', 'sci.cmd', 'sci.bat', 'sci.ps1', 'sci.exe__main.py'})
+_WINDOWS_PREFIX_SHIMS = ('agent-sci', 'agent-scientist', 'agsci', 'sci-acp', 'sci-agent')
 
 
 def _say(message: str) -> None:

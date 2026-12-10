@@ -31,17 +31,31 @@ if ($env:LOCALAPPDATA) {
     }
 }
 
-# Ensure $HOME\.sci stays readable/executable by the current user even if installed from elevated shell.
-$sciHome = Join-Path $HOME '.sci'
-if (Test-Path -LiteralPath $sciHome -PathType Container) {
+# Ensure $HOME\.sci and any bootstrapped portable Python stay readable/executable by the current user
+# even if installed from an elevated PowerShell.
+$aclTargets = @((Join-Path $HOME '.sci'))
+if ($env:LOCALAPPDATA) {
+    $bootstrapPy = Join-Path $env:LOCALAPPDATA 'agent-scientist\python-bootstrap'
+    if (Test-Path -LiteralPath $bootstrapPy -PathType Container) {
+        $aclTargets += $bootstrapPy
+    }
+}
+$icaclsCmd = Get-Command 'icacls.exe' -CommandType Application -ErrorAction SilentlyContinue
+if ($icaclsCmd) {
+    $grantTarget = $null
     try {
-        $grantTarget = if ($env:USERNAME) { "${env:USERNAME}:(OI)(CI)F" } else { "$env:USERDOMAIN\${env:USERNAME}:(OI)(CI)F" }
-        $icaclsCmd = Get-Command 'icacls.exe' -CommandType Application -ErrorAction SilentlyContinue
-        if ($icaclsCmd -and $env:USERNAME) {
-            & $icaclsCmd.Path $sciHome /grant $grantTarget /T /Q 2>$null | Out-Null
+        $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        if ($sid) { $grantTarget = "*${sid}:(OI)(CI)F" }
+    } catch { }
+    if (-not $grantTarget -and $env:USERNAME) {
+        $grantTarget = if ($env:USERDOMAIN) { "$env:USERDOMAIN\${env:USERNAME}:(OI)(CI)F" } else { "${env:USERNAME}:(OI)(CI)F" }
+    }
+    if ($grantTarget) {
+        foreach ($target in $aclTargets) {
+            if (Test-Path -LiteralPath $target -PathType Container) {
+                try { & $icaclsCmd.Path $target /grant $grantTarget /T /C /Q 2>$null | Out-Null } catch { }
+            }
         }
-    } catch {
-        # Best-effort ACL repair.
     }
 }
 

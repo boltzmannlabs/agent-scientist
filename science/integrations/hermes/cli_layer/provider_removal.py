@@ -294,7 +294,7 @@ def run(cli, requested="", rows=None, *, ui=None):
                 "Hiding main's shared catalog does not revoke independent profile overrides.\n"
                 "Delete removes custom definitions and inline credentials; hide retains them. "
                 "Saved keys in .env/auth.json and external logins are retained, not revoked. "
-                "Use sci-prototype auth remove separately to manage saved credentials.\n"
+                "Use `sci auth remove` separately to manage saved credentials.\n"
                 "Config backups may retain old definitions/inline keys. Conversations and running agents are not changed.")
         ui.choose("Confirm this provider change?", ["Confirm removal", "Cancel"])
         # A switch while the modal was open invalidates the approval's scope.

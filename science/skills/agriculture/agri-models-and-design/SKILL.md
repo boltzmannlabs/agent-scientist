@@ -27,7 +27,7 @@ robustness, recipe comparisons and constrained inverse design.
 ## Prerequisites
 
 Use the installed `sci-agriformulations` library through `terminal` and the
-`sci-prototype --run-module agri_tool --request-file PATH` command. Load the workflow skill for
+`sci --run-module agri_tool --request-file PATH` command. Load the workflow skill for
 request-file and profile-workspace conventions. Load the workflow skill through
 `skill_view` for automatic formulation optimization and baseline/grade/supplier costing. A selected recipe and
 individual active must belong to the project when the action requires them.

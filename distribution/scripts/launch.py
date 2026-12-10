@@ -73,7 +73,7 @@ def _managed_home_by_layout():
     releases = BASE.parent
     home = releases.parent.parent
     if (releases.name == 'releases' and releases.parent.name == 'runtime'
-            and home.name in {'.sci', '.agentsci'} and home.parent == Path.home()
+            and home.name in {'.sci', '.agentsci'} and home.parent == Path.home().resolve()
             and not any(path.is_symlink() for path in (BASE, releases, releases.parent, home))):
         return home
     return None
@@ -164,14 +164,22 @@ def environment(version,profile='main',state_set=None,*,generation=None):
         data.mkdir(parents=True,exist_ok=True,mode=0o700);initialize(data)
     home.mkdir(parents=True,exist_ok=True,mode=0o700)
     runtime=data/'.runtime';runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
-    env={key:os.environ[key] for key in ('HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','PROMPT_TOOLKIT_COLOR_DEPTH','TERM_PROGRAM','SSH_CONNECTION','SSH_CLIENT','SSH_TTY','NO_COLOR','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','ComSpec','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME') if key in os.environ}
+    allowed={'HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','PROMPT_TOOLKIT_COLOR_DEPTH','TERM_PROGRAM','SSH_CONNECTION','SSH_CLIENT','SSH_TTY','NO_COLOR','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME'}
+    env={key:val for key,val in os.environ.items() if key.upper() in allowed}
+    managed_root=installed_home()
+    managed_bin=(managed_root/'bin' if os.name=='nt' and managed_root else (Path.home()/'.sci/bin' if os.name=='nt' else Path.home()/'.local/bin'))
+    path_parts=[str(ROOT/'bin'),str(interpreter(version).parent)]
+    if managed_bin.is_dir():
+        path_parts.append(str(managed_bin))
+    if os.environ.get('PATH'):
+        path_parts.append(os.environ['PATH'])
     env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
         HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(persistent_cache()/version),
         HERMES_GATEWAY_LOCK_DIR=str(runtime/'gateway-locks'),XDG_RUNTIME_DIR=str(runtime),
         XDG_STATE_HOME=str(data/'.state'),XDG_CONFIG_HOME=str(data/'.config'),XDG_DATA_HOME=str(data/'.data'),
         PYTHONPYCACHEPREFIX=str(persistent_cache()/version/'pycache'),PYTHONNOUSERSITE='1',
         PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1',
-        PATH=os.pathsep.join([str(ROOT/'bin'),str(interpreter(version).parent),os.environ.get('PATH','')]),
+        PATH=os.pathsep.join(path_parts),
         PYTHONPATH=str(BASE/'builds'/version),HERMES_WEB_DIST=str(BASE/'builds'/version/'sci-web-dist'),TZ='UTC')
     if _linked_release is not None:
         env['AGSCI_LINKED_CHECKOUT'] = str(ROOT)

@@ -65,7 +65,12 @@ def main(argv=None):
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     out = BASE / 'environments' / (version + '-science-' + digest[:16])
     target = BASE / 'environments' / f'{version}.json'
-    current = json.loads(target.read_text()) if target.exists() else {}
+    try:
+        current = json.loads(target.read_text()) if target.exists() else {}
+    except (OSError, ValueError):
+        current = {}
+    if not isinstance(current, dict):
+        current = {}
     if current.get('dependency_fingerprint') == digest and venv_python(out).is_file():
         print('Managed scientific environment already matches the package inputs.')
         return 0
@@ -73,12 +78,14 @@ def main(argv=None):
     evidence = BASE / 'evidence'
     evidence.mkdir(parents=True, exist_ok=True)
     cache = persistent_cache() / 'python'
-    env = {k: v for k, v in os.environ.items()
-           if k in {'HOME', 'PATH', 'LANG', 'TZ', 'SYSTEMROOT', 'USERPROFILE', 'LOCALAPPDATA',
-                    'APPDATA', 'TEMP', 'TMP', 'ComSpec', 'PATHEXT'}}
+    allowed_env = {'HOME', 'PATH', 'LANG', 'TZ', 'SYSTEMROOT', 'USERPROFILE', 'LOCALAPPDATA',
+                   'APPDATA', 'TEMP', 'TMP', 'COMSPEC', 'PATHEXT'}
+    env = {k: v for k, v in os.environ.items() if k.upper() in allowed_env}
     env.update(HERMES_HOME=str(BASE / 'data/bootstrap'), HERMES_RUNTIME_DIR=str(manager_runtime(version)),
                XDG_CACHE_HOME=str(persistent_cache()), PYTHONPATH=str(build), PYTHONNOUSERSITE='1',
                UV_HTTP_TIMEOUT=PACKAGE_HTTP_TIMEOUT)
+    if os.name == 'nt':
+        env['UV_LINK_MODE'] = 'copy'
     request = evidence / f'{version}-dependency-build.py'
     request.write_text(
         'import pm\nfrom pathlib import Path\nfrom pm.environment import managed_environment\n'
@@ -93,7 +100,11 @@ def main(argv=None):
         + repr(str(cache)) + '), offline=True, explicit=True).install_requirements(['
         + repr('sci-agriformulations @ ' + wheel.as_uri() + '#sha256=' + wheel_sha) + '])\n')
     marker = out / '.sci-dependency-input.json'
-    complete = venv_python(out).is_file() and marker.is_file() and json.loads(marker.read_text()) == identity
+    try:
+        marker_data = json.loads(marker.read_text()) if marker.is_file() else None
+    except (OSError, ValueError):
+        marker_data = None
+    complete = venv_python(out).is_file() and marker_data == identity
     if not complete:
         shutil.rmtree(out, ignore_errors=True)  # an interrupted build of these same inputs
         result = subprocess.run([str(core), str(request)], cwd=build, env=env)

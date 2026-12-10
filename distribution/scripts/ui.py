@@ -6,7 +6,7 @@ spec=importlib.util.spec_from_file_location('launch',ROOT/'distribution/scripts/
 launch=importlib.util.module_from_spec(spec);spec.loader.exec_module(launch)
 p=argparse.ArgumentParser();p.add_argument('action',choices=['install','build','typecheck','test']);p.add_argument('--runtime',default='candidate',choices=['baseline','candidate']);args=p.parse_args()
 _,env=launch.environment(args.runtime)
-env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(launch.manager_runtime('candidate')),XDG_CACHE_HOME=str(BASE/'cache'))
+env.update(HERMES_HOME=str(BASE/'data/bootstrap'),HERMES_RUNTIME_DIR=str(launch.manager_runtime('candidate')),XDG_CACHE_HOME=str(launch.persistent_cache()))
 commands={'install':[['pnpm','install','--frozen-lockfile','--ignore-scripts']],
  'build':[['pnpm','--filter','web','exec','node','../scripts/build/web.mjs','--source',str(ROOT/'ui'),'--icons',str(ROOT/'ui'),'--out',str(BASE/'builds'/args.runtime/'sci-web-dist')]],
  'typecheck':[['pnpm','--filter','web','typecheck']],
