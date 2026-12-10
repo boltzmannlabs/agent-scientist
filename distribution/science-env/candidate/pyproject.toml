@@ -176,4 +176,4 @@ environments = ["(python_version >= '3.14') and sys_platform != 'android' and pl
 
 [tool.sci]
 core_lock_sha256 = "d0ae8bfd20db7a8ca0e75418df718315c58088b120366227cc62ee8fe25d4274"
-formulation_wheel_sha256 = "825f2ccdb16144359500c11cdca366798053f7912bbed0af92f880d20c5404b3"
+formulation_input_sha256 = "1e1a43e5a5661c445ce4cbb3aedb17f2613a085ba1758852b46a8d67391a986f"

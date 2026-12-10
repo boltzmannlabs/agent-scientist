@@ -79,7 +79,7 @@ def resolver_settings(core):
                       ''])
 
 
-def manifest(core, pins, additions, core_lock_sha256, wheel_sha256):
+def manifest(core, pins, additions, core_lock_sha256, wheel_input_sha256):
     requires = tomllib.loads((core / 'pyproject.toml').read_text(encoding='utf-8'))['project']['requires-python']
     # A marker may quote its values either way; single quotes keep the TOML string simple.
     dependencies = sorted({dependency.replace('"', "'") for dependency in (*pins, *additions)})
@@ -97,7 +97,7 @@ def manifest(core, pins, additions, core_lock_sha256, wheel_sha256):
         resolver_settings(core).rstrip('\n'), '',
         '[tool.sci]',
         f'core_lock_sha256 = "{core_lock_sha256}"',
-        f'formulation_wheel_sha256 = "{wheel_sha256}"', '',
+        f'formulation_input_sha256 = "{wheel_input_sha256}"', '',
     ])
 
 
@@ -135,13 +135,14 @@ def wheel_dependencies(vendor, cache):
     """The bundled wheel's own runtime dependencies, read from its metadata
     (extras excluded). Hand-copying them is how pandas went missing."""
     import zipfile
-    from vendor_wheel import formulation_wheel
-    wheel, wheel_sha = formulation_wheel(vendor, cache)
+    from vendor_wheel import formulation_input_sha256, formulation_wheel
+    wheel, _ = formulation_wheel(vendor, cache)
+    wheel_input_sha = formulation_input_sha256(vendor)
     with zipfile.ZipFile(wheel) as archive:
         metadata = next(name for name in archive.namelist() if name.endswith('METADATA'))
         lines = [line for line in archive.read(metadata).decode('utf-8').splitlines()
                  if line.startswith('Requires-Dist:')]
-    return wheel_sha, [line.split(':', 1)[1].strip() for line in lines if 'extra ==' not in line]
+    return wheel_input_sha, [line.split(':', 1)[1].strip() for line in lines if 'extra ==' not in line]
 
 
 def main(argv=None):
@@ -161,7 +162,7 @@ def main(argv=None):
     cache = persistent_cache() / 'python'
     cache.mkdir(parents=True, exist_ok=True)
     uv = tool_uv(version)
-    wheel_sha, needed = wheel_dependencies(ROOT / 'science/vendor/agriformulations', cache)
+    wheel_input_sha, needed = wheel_dependencies(ROOT / 'science/vendor/agriformulations', cache)
     curated = {}
     for requirement in additions + needed:
         name = re.split('[ <>=!;@]', requirement, 1)[0].strip().lower()
@@ -171,7 +172,7 @@ def main(argv=None):
     project.mkdir(parents=True, exist_ok=True)
     core_lock_sha256 = hashlib.sha256(core_lock.read_bytes()).hexdigest()
     (project / 'pyproject.toml').write_text(
-        manifest(build, pins, sorted(curated.values()), core_lock_sha256, wheel_sha), encoding='utf-8')
+        manifest(build, pins, sorted(curated.values()), core_lock_sha256, wheel_input_sha), encoding='utf-8')
     subprocess.run([str(uv), 'lock', '--project', str(project)], check=True,
                    env=dict(os.environ, UV_CACHE_DIR=str(cache)))
 
