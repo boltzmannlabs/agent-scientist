@@ -32,6 +32,8 @@ def assemble(version,*,target=None):
  shutil.copytree(adapter/'model_provider',target/'plugins/model-providers/boltzmann_models',ignore=shutil.ignore_patterns('__pycache__'))
  shutil.copytree(ROOT/'science/skills',target/'skills/sci-science',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  shutil.copytree(adapter/'cli_layer',target/'science_layer',ignore=shutil.ignore_patterns('__pycache__'))
+ if (ROOT/'science/vendor/reaction_draw').is_dir():
+  shutil.copytree(ROOT/'science/vendor/reaction_draw',target/'science_layer/vendor/reaction_draw',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  shutil.copy2(adapter/'rpc.py',target/'science_layer/rpc.py')
  from package_metadata import write as write_metadata
  write_metadata(ROOT,target)

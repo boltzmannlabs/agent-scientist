@@ -298,7 +298,8 @@ def main():
             command.extend(['--port', '9129'])
     if command[:1]==['--run-module']:
         if len(command)<2:raise SystemExit('Usage: sci-prototype --run-module MODULE [ARGS]')
-        module='science_layer.agri' if command[1]=='agri_tool' else command[1]
+        aliases={'agri_tool':'science_layer.agri','reaction_draw':'science_layer.reaction_draw','cheme':'science_layer.cheme'}
+        module=aliases.get(command[1],command[1])
         return subprocess.call([str(exe),'-m',module,*command[2:]],cwd=home/'workspace',env=env)
     recovered=recover_transition(home)
     if recovered:print('Recovered an interrupted view handoff at '+str(recovered)+'. No saved message was resent.',flush=True)

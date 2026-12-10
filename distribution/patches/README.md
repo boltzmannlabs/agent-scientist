@@ -174,3 +174,9 @@ and suppresses the machine-parsed `HERMES_DASHBOARD_READY port=...` sentinel in
 `web_server.py` when `dashboard` is attached to an interactive terminal
 (`os.isatty(1)`), while keeping it intact for piped/logged spawns (Desktop, SSH,
 and E2E tests) and headless `serve`. Baseline and candidate take the same patch.
+
+`0091-cli-inline-image-chafa-sixel.patch` adds an optional `science_layer.chafa_images`
+hook inside `hermes_cli/cli_inline_images.py` so Sixel/SSH terminals (where Hermes
+otherwise falls back to half-blocks) or explicitly configured Chafa protocols render
+crisp graphics through `_cprint(row, raw=raw)` while preserving Hermes's native
+Kitty/iTerm2/half-block renderers as the fallback.

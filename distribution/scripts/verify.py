@@ -48,6 +48,7 @@ def verify(version):
               (ROOT/'science/skills',build/'skills/sci-science'),
               (ROOT/'science/subagent-catalog',build/'plugins/boltzmann/specialists/catalog'),
               (ROOT/'science/integrations/hermes/cli_layer',build/'science_layer'),
+              (ROOT/'science/vendor/reaction_draw',build/'science_layer/vendor/reaction_draw'),
               (ROOT/'science/integrations/hermes/model_provider',build/'plugins/model-providers/boltzmann_models')]
     count=0
     overlays=json.loads((build/'.sci-skill-overlays.json').read_text())
