@@ -75,6 +75,84 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
                     self._console_print(f'Could not finish the queued model switch. {error}')
         self._app.invalidate()
 
+    def _reset_stream_state(self) -> None:
+        super()._reset_stream_state()
+        self._sci_in_fence = False
+
+    def _emit_stream_line(self, printed_line: str) -> None:
+        from .chafa_images import extract_response_image_paths, is_standalone_media_line, strip_ansi
+
+        plain = strip_ansi(printed_line)
+        if plain.lstrip().startswith("```"):
+            self._sci_in_fence = not getattr(self, "_sci_in_fence", False)
+            super()._emit_stream_line(printed_line)
+            return
+        if getattr(self, "_sci_in_fence", False):
+            super()._emit_stream_line(printed_line)
+            return
+        printed_set = getattr(self, "_sci_inline_images_printed", None)
+        if printed_set is None:
+            printed_set = set()
+            self._sci_inline_images_printed = printed_set
+        paths = [p for p in extract_response_image_paths(plain) if p not in printed_set]
+        if not paths:
+            super()._emit_stream_line(printed_line)
+            return
+        if not is_standalone_media_line(plain):
+            super()._emit_stream_line(printed_line)
+        from hermes_cli.cli_inline_images import print_inline_images
+        for path in paths:
+            printed_set.add(path)
+            print_inline_images(self, [path])
+
+    def _chat_print_response_panel(self, turn, response):
+        already_streamed = bool(getattr(self, "_stream_box_opened", False))
+        if response and not already_streamed and not (turn.result and turn.result.get("response_previewed", False)):
+            from .chafa_images import split_response_image_segments
+
+            segments = split_response_image_segments(response)
+            if any(kind == "image" for kind, _ in segments):
+                from cli import ChatConsole, _cprint, _maybe_remap_for_light_mode, _render_final_assistant_content
+                from hermes_cli.cli_inline_images import print_inline_images
+                from hermes_cli.cli_modern_layout import answer_label, closing_separator
+                try:
+                    from hermes_cli.skin_engine import get_active_skin
+                    _resp_text = _maybe_remap_for_light_mode(get_active_skin().get_color("banner_text", "#FFF8DC"))
+                except Exception:
+                    _resp_text = _maybe_remap_for_light_mode("#FFF8DC")
+                mode = ("raw" if turn.result and turn.result.get("failure_reason") == "gateway_connection"
+                        else self.final_response_markdown)
+                printed_set = getattr(self, "_sci_inline_images_printed", None)
+                if printed_set is None:
+                    printed_set = set()
+                    self._sci_inline_images_printed = printed_set
+                _cprint(answer_label())
+                console = ChatConsole()
+                for kind, payload in segments:
+                    if kind == "text":
+                        console.print(_render_final_assistant_content(payload, mode=mode),
+                                      style=_resp_text, soft_wrap=True)
+                    else:
+                        if payload not in printed_set:
+                            printed_set.add(payload)
+                            print_inline_images(self, [payload])
+                _cprint(closing_separator(True))
+                return
+        return super()._chat_print_response_panel(turn, response)
+
+    def chat(self, *args, **kwargs):
+        self._sci_inline_images_printed = set()
+        self._sci_in_fence = False
+        response = super().chat(*args, **kwargs)
+        if response:
+            from .chafa_images import extract_response_image_paths
+            already = getattr(self, "_sci_inline_images_printed", set())
+            remaining = [p for p in extract_response_image_paths(response) if p not in already]
+            if remaining:
+                from hermes_cli.cli_inline_images import print_inline_images
+                print_inline_images(self, remaining)
+        return response
+
     def __init__(self,*,view='main',seed='',transition_id=None,managed=False,**kwargs):
         self._sci_view=view;self._sci_input=None;self._sci_seed=seed
         self._sci_transition_id=transition_id
