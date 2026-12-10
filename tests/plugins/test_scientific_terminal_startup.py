@@ -226,3 +226,32 @@ main()
                 process.kill(); process.wait(timeout=5)
             os.close(master); os.close(slave)
     assert (science_home / 'config.yaml').read_bytes() == before
+
+
+def test_windows_secret_paste_and_clean_termios_fallback(monkeypatch):
+    from io import StringIO as _StringIO
+    from hermes_cli import secret_prompt
+    from science_layer import terminal_startup
+
+    # Multi-char clipboard chunks mask each char; stray control chars are ignored.
+    chunks = iter(['\x16', 'sk-test-1234', '\x01', '\r'])
+    output = _StringIO()
+    result = secret_prompt._collect_masked_input(lambda: next(chunks), output.write, 'Key: ', mask='*')
+    assert result == 'sk-test-1234'
+    assert output.getvalue() == 'Key: ' + '*' * len('sk-test-1234') + '\r\n'
+
+    # Simulate missing termios (Windows): error inside block must not chain ModuleNotFoundError.
+    orig_import = __builtins__['__import__'] if isinstance(__builtins__, dict) else __builtins__.__import__
+    def fake_import(name, *args, **kwargs):
+        if name == 'termios':
+            raise ImportError('No module named termios')
+        return orig_import(name, *args, **kwargs)
+    monkeypatch.setattr('builtins.__import__', fake_import)
+    class TTY(_StringIO):
+        def isatty(self): return True
+    monkeypatch.setattr(sys, 'stdin', TTY())
+    monkeypatch.setattr(sys, 'stdout', TTY())
+    with pytest.raises(RuntimeError) as exc_info:
+        with terminal_startup.quiet_terminal_input(True):
+            raise RuntimeError('boom')
+    assert exc_info.value.__context__ is None

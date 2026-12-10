@@ -18,6 +18,8 @@ def quiet_terminal_input(enabled=True):
     try:
         import termios
     except ImportError:  # Native Windows does not run the POSIX capability probes.
+        termios = None
+    if termios is None:
         yield
         return
     try:

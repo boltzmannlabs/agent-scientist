@@ -1,0 +1,74 @@
+--- a/hermes_cli/secret_prompt.py
++++ b/hermes_cli/secret_prompt.py
+@@ -39,6 +39,16 @@
+             # Terminals send escape-prefixed navigation/delete sequences; they must not become
+             # secret text.
+             continue
++        if len(ch) > 1:
++            printable = [c for c in ch if ord(c) >= 32]
++            if printable:
++                value.extend(printable)
++                if mask:
++                    write(mask * len(printable))
++            continue
++        if ord(ch) < 32:
++            # Control characters such as Ctrl+V (if clipboard is unavailable) must not become secret text.
++            continue
+         value.append(ch)
+         if mask:
+             write(mask)
+@@ -73,6 +83,44 @@
+     sys.stdout.flush()
+ 
+ 
++def _read_windows_clipboard() -> str:
++    """Return CF_UNICODETEXT from the Windows clipboard without newlines, or empty string."""
++    import ctypes
++
++    CF_UNICODETEXT = 13
++    user32 = ctypes.windll.user32
++    kernel32 = ctypes.windll.kernel32
++    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
++    user32.OpenClipboard.restype = ctypes.c_int
++    user32.GetClipboardData.argtypes = [ctypes.c_uint]
++    user32.GetClipboardData.restype = ctypes.c_void_p
++    user32.CloseClipboard.argtypes = []
++    user32.CloseClipboard.restype = ctypes.c_int
++    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
++    kernel32.GlobalLock.restype = ctypes.c_void_p
++    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
++    kernel32.GlobalUnlock.restype = ctypes.c_int
++    try:
++        if not user32.OpenClipboard(None):
++            return ""
++        try:
++            handle = user32.GetClipboardData(CF_UNICODETEXT)
++            if not handle:
++                return ""
++            ptr = kernel32.GlobalLock(handle)
++            if not ptr:
++                return ""
++            try:
++                text = ctypes.wstring_at(ptr) or ""
++            finally:
++                kernel32.GlobalUnlock(handle)
++            return text.replace("\r", "").replace("\n", "")
++        finally:
++            user32.CloseClipboard()
++    except Exception:
++        return ""
++
++
+ def _masked_secret_prompt_windows(prompt: str, *, mask: str) -> str:
+     import msvcrt
+ 
+@@ -81,6 +129,9 @@
+         if ch in {"\x00", "\xe0"}:
+             msvcrt.getwch()
+             return "\x1b"
++        if ch == "\x16":  # Ctrl+V in raw msvcrt mode
++            pasted = _read_windows_clipboard()
++            return pasted if pasted else "\x1b"
+         return ch
+ 
+     return _collect_masked_input(read_char, _write, prompt, mask=mask)

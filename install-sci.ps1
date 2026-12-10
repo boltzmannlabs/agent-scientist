@@ -9,13 +9,66 @@ if ($status -ne 0 -or $args -contains '--plan') {
     exit $status
 }
 
+# Retire legacy %LOCALAPPDATA%\sci\bin shims so `sci` does not hit stale sci.exe wrappers.
+if ($env:LOCALAPPDATA) {
+    $legacyBin = Join-Path $env:LOCALAPPDATA 'sci\bin'
+    $legacyMigrated = Join-Path $env:LOCALAPPDATA 'sci\bin.legacy-migrated'
+    if (Test-Path -LiteralPath $legacyBin -PathType Container) {
+        try {
+            $legacyShims = Get-ChildItem -LiteralPath $legacyBin -File -ErrorAction SilentlyContinue | Where-Object {
+                $_.Name -match '^(sci|agent-sci|agent-scientist|agsci|sci-acp|sci-agent)([_-].*|\.(exe|cmd|bat|ps1)|\.exe__main\.py)?$'
+            }
+            if ($legacyShims) {
+                New-Item -ItemType Directory -Path $legacyMigrated -Force | Out-Null
+                foreach ($item in $legacyShims) {
+                    $dest = Join-Path $legacyMigrated $item.Name
+                    Move-Item -LiteralPath $item.FullName -Destination $dest -Force -ErrorAction SilentlyContinue
+                }
+            }
+        } catch {
+            # Non-fatal cleanup; PATH ordering below also prioritizes $HOME\.sci\bin.
+        }
+    }
+}
+
+# Ensure $HOME\.sci stays readable/executable by the current user even if installed from elevated shell.
+$sciHome = Join-Path $HOME '.sci'
+if (Test-Path -LiteralPath $sciHome -PathType Container) {
+    try {
+        $grantTarget = if ($env:USERNAME) { "${env:USERNAME}:(OI)(CI)F" } else { "$env:USERDOMAIN\${env:USERNAME}:(OI)(CI)F" }
+        $icaclsCmd = Get-Command 'icacls.exe' -CommandType Application -ErrorAction SilentlyContinue
+        if ($icaclsCmd -and $env:USERNAME) {
+            & $icaclsCmd.Path $sciHome /grant $grantTarget /T /Q 2>$null | Out-Null
+        }
+    } catch {
+        # Best-effort ACL repair.
+    }
+}
+
 $launcherDir = Join-Path $HOME '.sci\bin'
+$legacyBinNorm = if ($env:LOCALAPPDATA) { (Join-Path $env:LOCALAPPDATA 'sci\bin').TrimEnd('\').ToLowerInvariant() } else { '' }
+$launcherNorm = $launcherDir.TrimEnd('\').ToLowerInvariant()
+
+function Update-SciPathList([string]$RawPath) {
+    $parts = @()
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $seen.Add($launcherNorm) | Out-Null
+    $parts += $launcherDir
+    if ($RawPath) {
+        foreach ($entry in ($RawPath -split ';')) {
+            $trimmed = $entry.Trim()
+            if (-not $trimmed) { continue }
+            $norm = $trimmed.TrimEnd('\').ToLowerInvariant()
+            if ($legacyBinNorm -and $norm -eq $legacyBinNorm) { continue }
+            if ($seen.Add($norm)) {
+                $parts += $trimmed
+            }
+        }
+    }
+    return ($parts -join ';')
+}
+
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($userPath -split ';') -notcontains $launcherDir) {
-    $newPath = if ($userPath) { "$launcherDir;$userPath" } else { $launcherDir }
-    [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
-}
-if (($env:Path -split ';') -notcontains $launcherDir) {
-    $env:Path = "$launcherDir;$env:Path"
-}
+[Environment]::SetEnvironmentVariable('Path', (Update-SciPathList $userPath), 'User')
+$env:Path = Update-SciPathList $env:Path
 Write-Host ("Start with sci in a fresh PowerShell, or run & '" + (Join-Path $launcherDir 'sci.cmd') + "' now.")
