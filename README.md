@@ -12,7 +12,7 @@
 
 Built by **Boltzmann Labs** on the open-source [Hermes Agent](https://github.com/NousResearch/hermes-agent) runtime (`v0.23.1`).
 
-[![Platform: Linux | Windows](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-blue)](#requirements)
+[![Platform: Linux | macOS | Windows](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)](#requirements)
 [![Python: 3.11 - 3.14](https://img.shields.io/badge/Python-3.11%20--%203.14-3776AB)](#requirements)
 [![Command: sci](https://img.shields.io/badge/Command-sci-6D28D9)](#quick-start)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
@@ -37,7 +37,7 @@ Agent Scientist pairs a pinned Hermes Agent runtime (`v0.23.1`) with Boltzmann L
 | **Explainer Videos** | Evidence-grounded research explainer videos (`/explain_video`) built locally from claims ledgers, Mol\* structures, and local voice narration. |
 | **Editor & Script Entrypoints** | `sci-acp` (ACP stdio server for editors) and `sci-agent` (scripted runner), plus `agent-sci` and `agent-scientist` command aliases. |
 
-> **Platform status:** Linux and Windows (PowerShell) are verified. macOS is not yet qualified.
+> **Platform status:** Linux and Windows (PowerShell) are verified. macOS uses the same POSIX installer (`./install-sci.sh`) and is not yet formally qualified.
 
 ---
 
@@ -45,9 +45,9 @@ Agent Scientist pairs a pinned Hermes Agent runtime (`v0.23.1`) with Boltzmann L
 
 | Requirement | Details |
 | --- | --- |
-| **Operating System** | Linux (`x86_64`) or Windows 10/11 (PowerShell). macOS is not yet qualified. |
+| **Operating System** | Linux (`x86_64`), macOS (same POSIX installer; not yet formally qualified), or Windows 10/11 (PowerShell). |
 | **Git** | Required on `PATH` (`git --version`). On Windows, [Git for Windows](https://git-scm.com/download/win). |
-| **Python** | **3.11 – 3.14** (`3.15+` is not supported by the pinned runtime yet). On Windows, install from [python.org](https://www.python.org/downloads/) with **Add python.exe to PATH** enabled. |
+| **Python** | **3.11 – 3.14** (`3.15+` is not supported by the pinned runtime yet). On Windows, `install-sci.ps1` automatically checks standard Python locations (`py`, `PATH`, `Programs\Python`) and downloads a checksum-verified portable Python 3.14.9 if none is found. |
 | **Disk Space** | **~9 GB** (~4 GB for the assembled release + ~4 GB for the shared package cache). |
 | **Network** | Internet access for the first install to fetch the pinned Hermes runtime, Python/Node dependencies, and UI packages. |
 | **Boltzmann API Key** | Get a key from [app.boltzmann.co/user-profile](https://app.boltzmann.co/user-profile) for Boltzmann models and scientific workflows (or configure another model provider via `/login`). |
@@ -58,7 +58,7 @@ Agent Scientist pairs a pinned Hermes Agent runtime (`v0.23.1`) with Boltzmann L
 
 ## Install
 
-### Linux
+### Linux / macOS
 
 ```bash
 git clone https://github.com/boltzmannlabs/Agent-Scientist.git sci-hermes-lab/distribution
@@ -236,7 +236,7 @@ sci backup
 
 ### 2. Remove Agent Scientist and launchers
 
-**Linux:**
+**Linux / macOS:**
 
 ```bash
 rm -rf ~/.sci
@@ -253,7 +253,8 @@ Remove-Item -Recurse -Force "$env:USERPROFILE\.sci"
 
 ### 3. Optional cleanup
 
-- **Legacy migration backups:** If you previously migrated from an older SCI installation, `~/.sci.legacy-*` archives are kept intentionally until you decide to remove them (`rm -rf ~/.sci.legacy-*` on Linux, or delete `%USERPROFILE%\.sci.legacy-*` on Windows).
+- **Legacy migration backups:** If you previously migrated from an older SCI installation, `~/.sci.legacy-*` archives are kept intentionally until you decide to remove them (`rm -rf ~/.sci.legacy-*` on Linux / macOS, or delete `%USERPROFILE%\.sci.legacy-*` on Windows).
+- **Windows portable Python cache (if bootstrapped):** Remove `%LOCALAPPDATA%\agent-scientist` if the Windows installer downloaded a standalone Python 3.14 interpreter (`Remove-Item -Recurse -Force "$env:LOCALAPPDATA\agent-scientist" -ErrorAction SilentlyContinue`).
 - **Source checkout:** Delete your cloned `sci-hermes-lab/` directory if you no longer need the source tree.
 
 ---
@@ -287,8 +288,8 @@ All runtime state, releases, caches, and user data live under `~/.sci`:
 
 | Symptom | Cause & Fix |
 | --- | --- |
-| `Python 3.11 to 3.14` not found (Windows) | Install Python 3.11–3.14 from [python.org](https://www.python.org/downloads/) with **Add python.exe to PATH** checked, then reopen PowerShell. Disable the Microsoft Store `python.exe` alias in *Settings → Apps → Advanced app settings → App execution aliases* if it shadows Python. |
-| `sci: command not found` after install | Ensure `~/.local/bin` (Linux) or `%USERPROFILE%\.sci\bin` (Windows) is on your `PATH`, and open a new terminal session. |
+| `Python 3.11 to 3.14` not found (Windows) | `install-sci.ps1` checks standard Python installs and downloads portable Python 3.14 automatically. If your network blocks the download, run `winget install --id Python.Python.3.13 -e --source winget` (or install from [python.org](https://www.python.org/downloads/) with **Add python.exe to PATH**), reopen PowerShell, and re-run. Disable the Microsoft Store `python.exe` alias in *Settings → Apps → Advanced app settings → App execution aliases* if it shadows Python. |
+| `sci: command not found` after install | Ensure `~/.local/bin` (Linux / macOS) or `%USERPROFILE%\.sci\bin` (Windows) is on your `PATH`, and open a new terminal session. |
 | Legacy upgrade refuses to start | Active legacy `sci` processes or background chats are still running. Wait for jobs to complete, then run `./install-sci.sh --stop-running` (or `--force-stop` if a daemon ignores `SIGTERM`). |
 | Step fails mid-install | Inspect the printed log path (also saved under `~/.sci/runtime/last-failed-installation`) and re-run the installer — cached downloads in `~/.sci/cache` are reused automatically. |
 | Dashboard shows `update` notice or old UI | Close the running dashboard and start `sci dashboard` again so the newly selected release is loaded. |

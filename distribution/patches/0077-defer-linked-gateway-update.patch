@@ -13,25 +13,6 @@
 +                                    reason_code=reason, detail=detail)
      if observed.state != "incompatible" or observed.reason_code != "runtime_protocol":
          return observed
---- a/hermes_cli/gateway_client.py
-+++ b/hermes_cli/gateway_client.py
-@@ -8,6 +8,7 @@
- import json
- import os
- from pathlib import Path
-+import sys
- import time
- 
- # The owner's protocol name; session_contract is dependency-free (no config/plugins load).
-@@ -356,6 +357,8 @@
-             detail = f" ({detail})" if detail else ""
-             raise GatewayUnavailableError(f"Gateway {result.state}: {result.reason_code or 'not_ready'}{detail}",
-                                           result.state, result.reason_code)
-+        if result.reason_code == "sci_update_pending" and result.detail:
-+            print(result.detail, file=sys.stderr, flush=True)
-         endpoint = result.endpoint
-         try:
-             policy: dict = {"refuse_restart_wait": True} if _REFUSE_RESTART_WAIT.get() else {}
 --- a/hermes_cli/gateway_runtime_start.py
 +++ b/hermes_cli/gateway_runtime_start.py
 @@ -81,6 +81,13 @@

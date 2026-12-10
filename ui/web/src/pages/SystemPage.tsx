@@ -572,7 +572,6 @@ export default function SystemPage() {
   // ── Update check / apply ───────────────────────────────────────────
   const checkForUpdate = useCallback(
     async (force = false) => {
-      if (status?.can_update_sci === false) return;
       setCheckingUpdate(true);
       try {
         const info = await api.checkSciUpdate(force);
@@ -597,7 +596,7 @@ export default function SystemPage() {
         setCheckingUpdate(false);
       }
     },
-    [showToast, status?.can_update_sci],
+    [showToast],
   );
 
   // Auto-check (cached) runs inside loadAll on mount; this is the
@@ -922,8 +921,7 @@ export default function SystemPage() {
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 font-medium text-foreground">
                   <span>v{stats?.sci_version}</span>
-                  {canUpdateSci &&
-                    updateInfo &&
+                  {updateInfo &&
                     (updateInfo.update_available ? (
                       <Badge tone="warning">
                         {updateInfo.behind && updateInfo.behind > 0
@@ -983,7 +981,7 @@ export default function SystemPage() {
                 CPU / memory / disk metrics.
               </p>
             )}
-            {canUpdateSci && (
+            {(canUpdateSci || updateInfo) && (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
                 <Button
                   size="sm"
@@ -1000,7 +998,7 @@ export default function SystemPage() {
                 >
                   Check for updates
                 </Button>
-                {updateInfo?.update_available && updateInfo.can_apply && (
+                {canUpdateSci && updateInfo?.update_available && updateInfo.can_apply && (
                   <Button
                     size="sm"
                     prefix={<Download className="h-3.5 w-3.5" />}
@@ -1010,11 +1008,17 @@ export default function SystemPage() {
                   </Button>
                 )}
                 {updateInfo &&
-                  !updateInfo.can_apply &&
+                  (!canUpdateSci || !updateInfo.can_apply) &&
                   updateInfo.update_available && (
                     <span className="text-xs text-muted-foreground">
-                      Update with{" "}
-                      <span className="font-mono">{updateInfo.update_command}</span>
+                      {updateInfo.update_command ? (
+                        <>
+                          Update with{" "}
+                          <span className="font-mono">{updateInfo.update_command}</span>
+                        </>
+                      ) : (
+                        updateInfo.message
+                      )}
                     </span>
                   )}
                 {updateInfo?.message && !updateInfo.update_available && (

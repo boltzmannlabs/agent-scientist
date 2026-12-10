@@ -910,6 +910,25 @@ def test_quick_setup_opens_visible_console_when_windows_run_is_detached(tmp_path
     assert popen_calls == []
 
 
+def test_offer_quick_setup_runs_setup_directly_in_interactive_tty(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location('install_sci_tty_fixture',
+                                                  SCRIPTS_DIR / 'install_sci.py')
+    module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, 'install_sci_tty_fixture', module)
+    spec.loader.exec_module(module)
+    shim = tmp_path / 'sci_dispatch.py'
+    shim.write_text('#', encoding='utf-8')
+    run_calls = []
+
+    monkeypatch.setattr(module.sys.stdin, 'isatty', lambda: True)
+    monkeypatch.setattr(module.sys.stdout, 'isatty', lambda: True)
+    monkeypatch.setattr(module.subprocess, 'run',
+                        lambda cmd, **kwargs: (run_calls.append(list(cmd)), SimpleNamespace(returncode=0))[1])
+    module.offer_quick_setup(shim, non_interactive=False)
+    assert len(run_calls) == 1
+    assert run_calls[0] == [sys.executable, '-I', str(shim), '-p', 'main', 'setup', '--quick']
+
+
 def test_install_output_is_quiet_with_full_capture(tmp_path, capfd):
     import io
     if str(SCRIPTS_DIR) not in sys.path:

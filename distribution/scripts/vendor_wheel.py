@@ -12,36 +12,51 @@ import tempfile
 import zipfile
 
 
-def formulation_wheel(vendor: Path, cache: Path):
-    manifest=json.loads((vendor/'manifest.json').read_text())
-    source=vendor/manifest['wheel']
-    if hashlib.sha256(source.read_bytes()).hexdigest()!=manifest['sha256']:
+def _formulation_identity(vendor: Path) -> tuple[dict, Path, Path, bytes]:
+    manifest = json.loads((vendor / 'manifest.json').read_text(encoding='utf-8'))
+    source = vendor / manifest['wheel']
+    if hashlib.sha256(source.read_bytes()).hexdigest() != manifest['sha256']:
         raise ValueError('Bundled formulation package checksum does not match its manifest.')
-    patch=vendor/manifest['distribution_patch']
-    identity={'source_sha256':manifest['sha256'], 'patch_sha256':hashlib.sha256(patch.read_bytes()).hexdigest(),
-              'version':manifest['distribution_version']}
-    digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
-    target=cache/'formulation-wheels'/digest
-    target.mkdir(parents=True,exist_ok=True,mode=0o700)
-    wheel=target/('sci_agriformulations-'+identity['version']+'-py3-none-any.whl')
-    receipt=target/'build.json'
+    patch = vendor / manifest['distribution_patch']
+    patch_bytes = patch.read_bytes().replace(b'\r\n', b'\n')
+    identity = {
+        'source_sha256': manifest['sha256'],
+        'patch_sha256': hashlib.sha256(patch_bytes).hexdigest(),
+        'version': manifest['distribution_version'],
+    }
+    return identity, source, manifest, patch_bytes
+
+
+def formulation_input_sha256(vendor: Path) -> str:
+    """Platform-independent SHA-256 of the formulation wheel inputs."""
+    identity, _, _, _ = _formulation_identity(vendor)
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode('utf-8')).hexdigest()
+
+
+def formulation_wheel(vendor: Path, cache: Path):
+    identity, source, manifest, patch_bytes = _formulation_identity(vendor)
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode('utf-8')).hexdigest()
+    target = cache / 'formulation-wheels' / digest
+    target.mkdir(parents=True, exist_ok=True, mode=0o700)
+    wheel = target / ('sci_agriformulations-' + identity['version'] + '-py3-none-any.whl')
+    receipt = target / 'build.json'
     if wheel.is_file() and receipt.is_file():
-        saved=json.loads(receipt.read_text())
-        if all(saved.get(k)==v for k,v in identity.items()) and saved.get('wheel_sha256')==hashlib.sha256(wheel.read_bytes()).hexdigest():
-            return wheel,saved['wheel_sha256']
-    with tempfile.TemporaryDirectory(prefix='reviewed-formulation-',dir=target) as temporary:
-        scratch=Path(temporary);member=scratch/'agri_tool/storage.py';member.parent.mkdir()
+        saved = json.loads(receipt.read_text())
+        if all(saved.get(k) == v for k, v in identity.items()) and saved.get('wheel_sha256') == hashlib.sha256(wheel.read_bytes()).hexdigest():
+            return wheel, saved['wheel_sha256']
+    with tempfile.TemporaryDirectory(prefix='reviewed-formulation-', dir=target) as temporary:
+        scratch = Path(temporary); member = scratch / 'agri_tool/storage.py'; member.parent.mkdir()
         # Line endings are normalized on both sides (a Windows clone may carry the
         # patch as CRLF, the archived source may hold either), and the patch applies
         # with autocrlf off, so the built wheel is byte-identical on every platform.
         with zipfile.ZipFile(source) as original:
-            source_bytes=original.read('agri_tool/storage.py').replace(b'\r\n',b'\n')
+            source_bytes = original.read('agri_tool/storage.py').replace(b'\r\n', b'\n')
             member.write_bytes(source_bytes)
-            patched=patch.read_bytes().replace(b'\r\n',b'\n');normalized=scratch/'normalized.patch'
-            normalized.write_bytes(patched)
-            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn','--check',str(normalized.resolve())],cwd=scratch,check=True)
-            subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(normalized.resolve())],cwd=scratch,check=True)
-            updated=member.read_bytes();compile(updated,'agri_tool/storage.py','exec')
+            normalized = scratch / 'normalized.patch'
+            normalized.write_bytes(patch_bytes)
+            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', '--check', str(normalized.resolve())], cwd=scratch, check=True)
+            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', str(normalized.resolve())], cwd=scratch, check=True)
+            updated = member.read_bytes().replace(b'\r\n', b'\n'); compile(updated, 'agri_tool/storage.py', 'exec')
             old_prefix='sci_agriformulations-'+manifest['version']+'.dist-info/'
             new_prefix='sci_agriformulations-'+identity['version']+'.dist-info/'
             rows=[];output=scratch/wheel.name

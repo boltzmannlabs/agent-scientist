@@ -20,7 +20,8 @@ BASE = ROOT.parent
 GENERATOR = 'distribution/scripts/lock_science_env.py'
 
 
-def stale_lock(project: Path, core_lock: Path, *, wheel_sha: str | None = None) -> str | None:
+def stale_lock(project: Path, core_lock: Path, *, wheel_sha: str | None = None,
+               wheel_input_sha: str | None = None) -> str | None:
     """Why the science lock can no longer be trusted, or None when it can."""
     if not (project / 'pyproject.toml').is_file() or not (project / 'uv.lock').is_file():
         return 'it is missing'
@@ -28,6 +29,11 @@ def stale_lock(project: Path, core_lock: Path, *, wheel_sha: str | None = None) 
         .get('tool', {}).get('sci', {})
     if sci.get('core_lock_sha256') != hashlib.sha256(core_lock.read_bytes()).hexdigest():
         return 'the core runtime\'s package list changed since it was generated'
+    recorded_input = sci.get('formulation_input_sha256')
+    if recorded_input:
+        if wheel_input_sha is not None and recorded_input != wheel_input_sha:
+            return 'the bundled formulation wheel changed since it was generated'
+        return None
     recorded_wheel = sci.get('formulation_wheel_sha256')
     if wheel_sha is not None and recorded_wheel and recorded_wheel != wheel_sha:
         return 'the bundled formulation wheel changed since it was generated'
@@ -36,15 +42,18 @@ def stale_lock(project: Path, core_lock: Path, *, wheel_sha: str | None = None) 
 
 def main(argv=None):
     from launch import PACKAGE_HTTP_TIMEOUT, manager_runtime, persistent_cache, venv_python
-    from vendor_wheel import formulation_wheel
+    import vendor_wheel
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('version', choices=['baseline', 'candidate'])
     version = parser.parse_args(argv).version
     build = BASE / 'builds' / version
     core = venv_python(BASE / 'environments' / version)
     project = ROOT / 'distribution/science-env' / version
-    wheel, wheel_sha = formulation_wheel(ROOT / 'science/vendor/agriformulations', persistent_cache())
-    problem = stale_lock(project, build / 'uv.lock', wheel_sha=wheel_sha)
+    vendor_dir = ROOT / 'science/vendor/agriformulations'
+    wheel, wheel_sha = vendor_wheel.formulation_wheel(vendor_dir, persistent_cache())
+    wheel_input_sha = (vendor_wheel.formulation_input_sha256(vendor_dir)
+                       if hasattr(vendor_wheel, 'formulation_input_sha256') else None)
+    problem = stale_lock(project, build / 'uv.lock', wheel_sha=wheel_sha, wheel_input_sha=wheel_input_sha)
     if problem:
         print(f'The science environment lock for {version} is stale: {problem}. '
               f'Run `python {GENERATOR} {version}` in the source checkout.', file=sys.stderr)
