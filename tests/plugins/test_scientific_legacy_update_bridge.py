@@ -341,3 +341,152 @@ def test_windows_installer_command_selection_and_recovery_text(tmp_path, monkeyp
     bridge._print_recovery_instructions(root, 2, os_name='nt')
     out = capsys.readouterr().out
     assert 'powershell -NoProfile -ExecutionPolicy Bypass -File .\\install-sci.ps1 --stop-running' in out
+
+
+def test_bridge_clears_windows_resume_on_success_and_preserves_on_failure(tmp_path):
+    root_ok = tmp_path / 'checkout_ok'
+    root_ok.mkdir()
+    _write_installer_stub(root_ok, exit_code=0)
+
+    req_ok = tmp_path / 'request_ok.json'
+    res_ok = tmp_path / 'result_ok.json'
+    resume_payload = {'profiles': ['default'], 'gateways': [{'profile': 'default'}]}
+    req_ok.write_text(
+        json.dumps({
+            'schema': 1,
+            'source': str(root_ok),
+            'home': str(tmp_path / 'home_ok'),
+            'receipt': {'update_id': 'upd-win-ok'},
+            'windows_resume': resume_payload,
+            'pm_receipt': None,
+        }),
+        encoding='utf-8',
+    )
+
+    proc_ok = subprocess.run(
+        [sys.executable, '-I', '-S', '-u', str(BRIDGE), str(req_ok), str(res_ok)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_ok.returncode == 0, proc_ok.stderr
+    result_ok = json.loads(res_ok.read_text(encoding='utf-8'))
+    _assert_run_completion_contract(result_ok, 'upd-win-ok', 0)
+    assert result_ok['windows_resume'] is None
+
+    root_fail = tmp_path / 'checkout_fail'
+    root_fail.mkdir()
+    _write_installer_stub(root_fail, exit_code=2)
+
+    req_fail = tmp_path / 'request_fail.json'
+    res_fail = tmp_path / 'result_fail.json'
+    req_fail.write_text(
+        json.dumps({
+            'schema': 1,
+            'source': str(root_fail),
+            'home': str(tmp_path / 'home_fail'),
+            'receipt': {'update_id': 'upd-win-fail'},
+            'windows_resume': resume_payload,
+            'pm_receipt': None,
+        }),
+        encoding='utf-8',
+    )
+
+    proc_fail = subprocess.run(
+        [sys.executable, '-I', '-S', '-u', str(BRIDGE), str(req_fail), str(res_fail)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_fail.returncode == 2
+    result_fail = json.loads(res_fail.read_text(encoding='utf-8'))
+    _assert_run_completion_contract(result_fail, 'upd-win-fail', 2)
+    assert result_fail['windows_resume'] == resume_payload
+
+
+def test_cleanup_all_legacy_windows_bins_checks_local_appdata_and_spawns_deferred(tmp_path, monkeypatch):
+    bridge = _load_bridge()
+
+    managed_home = tmp_path / 'UserProfile' / '.sci'
+    managed_bin = managed_home / 'bin'
+    managed_bin.mkdir(parents=True)
+    (managed_bin / 'sci.cmd').write_text('managed launcher', encoding='utf-8')
+
+    local_appdata = tmp_path / 'AppData' / 'Local'
+    legacy_bin = local_appdata / 'sci' / 'bin'
+    legacy_bin.mkdir(parents=True)
+    locked_exe = legacy_bin / 'sci.exe'
+    unlocked_cmd = legacy_bin / 'sci.cmd'
+    locked_exe.write_text('locked zipapp', encoding='utf-8')
+    unlocked_cmd.write_text('old cmd', encoding='utf-8')
+
+    real_replace = Path.replace
+    real_move = shutil.move
+
+    def flaky_replace(self: Path, target: Path):
+        if self.name == 'sci.exe':
+            raise PermissionError('simulated file lock')
+        return real_replace(self, target)
+
+    def flaky_move(src: str, dst: str, *args, **kwargs):
+        if Path(src).name == 'sci.exe':
+            raise PermissionError('simulated file lock')
+        return real_move(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'replace', flaky_replace)
+    monkeypatch.setattr(shutil, 'move', flaky_move)
+
+    spawned_calls = []
+
+    def fake_spawn(pairs, *, os_name=None, python_exe=None):
+        spawned_calls.append((list(pairs), os_name))
+        return True
+
+    monkeypatch.setattr(bridge, '_spawn_deferred_windows_shim_cleanup', fake_spawn)
+
+    # Even when old_home == managed_home (~/.sci), %LOCALAPPDATA%\sci\bin is still retired.
+    moved, locked = bridge.cleanup_all_legacy_windows_bins(
+        managed_home,
+        managed_home=managed_home,
+        local_appdata=str(local_appdata),
+        os_name='nt',
+    )
+
+    assert [p.name for p in moved] == ['sci.cmd']
+    assert (managed_bin / 'sci.cmd').is_file()
+    assert not (managed_home / 'bin.legacy-migrated').exists()
+    assert (local_appdata / 'sci' / 'bin.legacy-migrated' / 'sci.cmd').is_file()
+
+    expected_dest = local_appdata / 'sci' / 'bin.legacy-migrated' / 'sci.exe'
+    assert locked == [(locked_exe, expected_dest)]
+    assert spawned_calls == [([(locked_exe, expected_dest)], 'nt')]
+
+
+def test_deferred_windows_shim_cleanup_script_moves_pairs_under_isolated_python(tmp_path):
+    bridge = _load_bridge()
+
+    src_dir = tmp_path / 'Local' / 'sci' / 'bin'
+    dst_dir = tmp_path / 'Local' / 'sci' / 'bin.legacy-migrated'
+    src_dir.mkdir(parents=True)
+    src = src_dir / 'sci.exe'
+    dst = dst_dir / 'sci.exe'
+    src.write_text('legacy exe payload', encoding='utf-8')
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            '-I',
+            '-S',
+            '-c',
+            bridge._DEFERRED_WINDOWS_SHIM_CLEANUP_SCRIPT,
+            json.dumps([[str(src), str(dst)]]),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode == 0, proc.stderr
+    assert not src.exists()
+    assert dst.is_file()
+    assert dst.read_text(encoding='utf-8') == 'legacy exe payload'

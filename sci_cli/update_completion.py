@@ -97,6 +97,79 @@ def _is_legacy_windows_shim(name: str) -> bool:
     return lower.startswith(_WINDOWS_PREFIX_SHIMS)
 
 
+_DEFERRED_WINDOWS_SHIM_CLEANUP_SCRIPT = """
+import json, os, shutil, sys, time
+pairs = json.loads(sys.argv[1])
+for _ in range(60):
+    pending = []
+    for src, dst in pairs:
+        if not os.path.exists(src):
+            continue
+        try:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.replace(src, dst)
+        except OSError:
+            try:
+                shutil.move(src, dst)
+            except OSError:
+                pending.append((src, dst))
+    if not pending:
+        break
+    pairs = pending
+    time.sleep(0.5)
+""".strip()
+
+
+def _cleanup_single_windows_bin(
+    old_home: Path,
+    target_home: Path,
+) -> tuple[list[Path], list[tuple[Path, Path]]]:
+    """Move legacy Windows CLI shims out of one old_home/bin into bin.legacy-migrated."""
+    try:
+        if old_home.resolve() == target_home.resolve():
+            return [], []
+    except OSError:
+        return [], []
+
+    old_bin = old_home / 'bin'
+    try:
+        if not old_bin.is_dir():
+            return [], []
+        entries = list(old_bin.iterdir())
+    except OSError:
+        return [], []
+
+    candidates = [
+        entry
+        for entry in entries
+        if _is_legacy_windows_shim(entry.name)
+        and (entry.is_file() or (entry.is_symlink() and not entry.is_dir()))
+    ]
+    if not candidates:
+        return [], []
+
+    migrated_dir = old_home / 'bin.legacy-migrated'
+    try:
+        migrated_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return [], []
+
+    moved: list[Path] = []
+    locked: list[tuple[Path, Path]] = []
+    for entry in candidates:
+        dest = migrated_dir / entry.name
+        try:
+            entry.replace(dest)
+            moved.append(dest)
+        except OSError:
+            try:
+                shutil.move(str(entry), str(dest))
+                moved.append(dest)
+            except OSError:
+                locked.append((entry, dest))
+    return moved, locked
+
+
 def cleanup_legacy_windows_bin(
     old_home: Path,
     *,
@@ -110,48 +183,75 @@ def cleanup_legacy_windows_bin(
     installed %USERPROFILE%\\.sci\\bin\\sci.cmd.
     """
     target_home = managed_home if managed_home is not None else (Path.home() / '.sci')
-    try:
-        if old_home.resolve() == target_home.resolve():
-            return []
-    except OSError:
-        return []
-
-    old_bin = old_home / 'bin'
-    try:
-        if not old_bin.is_dir():
-            return []
-        entries = list(old_bin.iterdir())
-    except OSError:
-        return []
-
-    candidates = [
-        entry
-        for entry in entries
-        if _is_legacy_windows_shim(entry.name)
-        and (entry.is_file() or (entry.is_symlink() and not entry.is_dir()))
-    ]
-    if not candidates:
-        return []
-
-    migrated_dir = old_home / 'bin.legacy-migrated'
-    try:
-        migrated_dir.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        return []
-
-    moved: list[Path] = []
-    for entry in candidates:
-        dest = migrated_dir / entry.name
-        try:
-            entry.replace(dest)
-            moved.append(dest)
-        except OSError:
-            try:
-                shutil.move(str(entry), str(dest))
-                moved.append(dest)
-            except OSError:
-                continue
+    moved, _ = _cleanup_single_windows_bin(old_home, target_home)
     return moved
+
+
+def _spawn_deferred_windows_shim_cleanup(
+    pairs: list[tuple[Path, Path]],
+    *,
+    os_name: str | None = None,
+    python_exe: str | None = None,
+) -> bool:
+    """Spawn a detached stdlib worker on Windows to retry moving locked legacy shims."""
+    platform_name = os.name if os_name is None else os_name
+    if not pairs or platform_name != 'nt':
+        return False
+    executable = sys.executable if python_exe is None else python_exe
+    payload = json.dumps([[str(src), str(dst)] for src, dst in pairs])
+    creationflags = (
+        getattr(subprocess, 'DETACHED_PROCESS', 0)
+        | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+        | getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    )
+    try:
+        subprocess.Popen(
+            [executable, '-I', '-S', '-c', _DEFERRED_WINDOWS_SHIM_CLEANUP_SCRIPT, payload],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=creationflags,
+        )
+        return True
+    except OSError:
+        return False
+
+
+def cleanup_all_legacy_windows_bins(
+    old_home: Path,
+    *,
+    managed_home: Path | None = None,
+    local_appdata: str | None = None,
+    schedule_deferred: bool = True,
+    os_name: str | None = None,
+) -> tuple[list[Path], list[tuple[Path, Path]]]:
+    """Clean legacy shims from both old_home and %LOCALAPPDATA%\\sci, deferring locked files."""
+    target_home = managed_home if managed_home is not None else (Path.home() / '.sci')
+    effective_local_appdata = os.environ.get('LOCALAPPDATA') if local_appdata is None else local_appdata
+
+    homes: list[Path] = [old_home]
+    if effective_local_appdata:
+        homes.append(Path(effective_local_appdata) / 'sci')
+
+    seen: set[Path] = set()
+    moved: list[Path] = []
+    locked: list[tuple[Path, Path]] = []
+    for candidate_home in homes:
+        try:
+            key = candidate_home.resolve()
+        except OSError:
+            key = candidate_home
+        if key in seen:
+            continue
+        seen.add(key)
+        home_moved, home_locked = _cleanup_single_windows_bin(candidate_home, target_home)
+        moved.extend(home_moved)
+        locked.extend(home_locked)
+
+    if schedule_deferred and locked:
+        _spawn_deferred_windows_shim_cleanup(locked, os_name=os_name)
+    return moved, locked
 
 
 def _normalize_exit_code(rc: int | None, *, os_name: str | None = None) -> int:
@@ -234,7 +334,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if rc == 0:
             if os.name == 'nt':
-                cleanup_legacy_windows_bin(old_home)
+                cleanup_all_legacy_windows_bins(old_home)
+            windows_resume = None
             exit_code = 0
             receipt = {
                 'update_id': update_id,
