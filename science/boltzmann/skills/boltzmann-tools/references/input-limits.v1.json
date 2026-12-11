@@ -1352,8 +1352,7 @@
       "fields": {
         "binder_len": {
           "minimum": 3,
-          "maximum": 100,
-          "format": "numeric_string"
+          "maximum": 100
         },
         "num_models": {
           "minimum": 1,

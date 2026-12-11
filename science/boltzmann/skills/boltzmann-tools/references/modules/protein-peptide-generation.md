@@ -20,7 +20,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
 | `sequence` | string | yes | value | Epitope/target sequence. |
-| `num_structures` | string | yes | value | Number of structures (string-encoded positive integer). |
+| `num_structures` | integer | yes | value | Number of structures |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -38,11 +38,9 @@ Only local files require a new upload. Never infer input mode from a field name.
       "x-input-kind": "value"
     },
     "num_structures": {
-      "description": "Number of structures (string-encoded positive integer).",
-      "type": "string",
-      "x-input-kind": "value",
-      "pattern": "^[1-9][0-9]*$",
-      "x-numeric-string": true
+      "description": "Number of structures",
+      "type": "integer",
+      "x-input-kind": "value"
     }
   },
   "required": [
@@ -89,7 +87,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 |---|---|---|---|---|
 | `pdb_path` | string | yes | file | Uploaded storage key of the target protein PDB structure. |
 | `target_chain` | string | yes | value | Single-character chain ID of the target protein in pdb_path. |
-| `binder_len` | string | no / mode-dependent | value | Designed cyclic peptide length in residues (string-encoded integer, 3..100). |
+| `binder_len` | integer | no / mode-dependent | value | Designed cyclic peptide length in residues (3..100). |
 | `num_models` | integer | no / mode-dependent | value | Upper limit on AlphaFold2 parameter sets used (1..5). |
 | `use_multimer` | boolean | no / mode-dependent | value | Switch from monomer template models to AlphaFold2-multimer parameters. |
 | `optimizer` | string | no / mode-dependent | value | ColabDesign sequence optimization schedule. |
@@ -123,12 +121,12 @@ Only local files require a new upload. Never infer input mode from a field name.
       "description": "Single-character chain ID of the target protein in pdb_path."
     },
     "binder_len": {
-      "type": "string",
+      "type": "integer",
       "x-input-kind": "value",
-      "default": "13",
-      "description": "Designed cyclic peptide length in residues (string-encoded integer, 3..100).",
-      "pattern": "^(?:[3-9]|[1-9][0-9]|100)$",
-      "x-numeric-string": true
+      "default": 13,
+      "description": "Designed cyclic peptide length in residues (3..100).",
+      "minimum": 3,
+      "maximum": 100
     },
     "num_models": {
       "type": "integer",
@@ -249,8 +247,7 @@ For mode-dependent fields, include the fields required by the selected schema br
   "fields": {
     "binder_len": {
       "minimum": 3,
-      "maximum": 100,
-      "format": "numeric_string"
+      "maximum": 100
     },
     "num_models": {
       "minimum": 1,

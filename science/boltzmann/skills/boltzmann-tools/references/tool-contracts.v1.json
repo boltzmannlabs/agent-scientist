@@ -7477,11 +7477,9 @@
             "x-input-kind": "value"
           },
           "num_structures": {
-            "description": "Number of structures (string-encoded positive integer).",
-            "type": "string",
-            "x-input-kind": "value",
-            "pattern": "^[1-9][0-9]*$",
-            "x-numeric-string": true
+            "description": "Number of structures",
+            "type": "integer",
+            "x-input-kind": "value"
           }
         },
         "required": [
@@ -32341,12 +32339,12 @@
             "description": "Single-character chain ID of the target protein in pdb_path."
           },
           "binder_len": {
-            "type": "string",
+            "type": "integer",
             "x-input-kind": "value",
-            "default": "13",
-            "description": "Designed cyclic peptide length in residues (string-encoded integer, 3..100).",
-            "pattern": "^(?:[3-9]|[1-9][0-9]|100)$",
-            "x-numeric-string": true
+            "default": 13,
+            "description": "Designed cyclic peptide length in residues (3..100).",
+            "minimum": 3,
+            "maximum": 100
           },
           "num_models": {
             "type": "integer",

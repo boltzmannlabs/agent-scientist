@@ -563,17 +563,17 @@ def test_new_22_boltpro_v6_jobs_are_present_active_and_valid():
 
     assert store.validate_payload(
         "cyclic_binder_agent",
-        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": "13"},
+        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": 13},
     ).errors == []
     assert store.validate_payload(
         "cyclic_binder_agent",
-        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": 13},
+        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": "13"},
     ).errors
     assert store.validate_payload(
         "Structure_based_peptide_generation",
-        {"sequence": "ACDEFGHIK", "num_structures": "5"},
+        {"sequence": "ACDEFGHIK", "num_structures": 5},
     ).errors == []
     assert store.validate_payload(
         "Structure_based_peptide_generation",
-        {"sequence": "ACDEFGHIK", "num_structures": 5},
+        {"sequence": "ACDEFGHIK", "num_structures": "5"},
     ).errors
