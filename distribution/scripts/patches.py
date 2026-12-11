@@ -1,7 +1,12 @@
 """Apply reviewed generic patches only to disposable assembled runtime trees."""
 from pathlib import Path
-import argparse,hashlib,json,subprocess,shutil,tempfile
+import argparse,hashlib,json,os,subprocess,shutil,tempfile
 ROOT=Path(__file__).resolve().parents[2]
+
+def _isolated_git_env(cwd):
+    env={k:v for k,v in os.environ.items() if k not in {'GIT_DIR','GIT_WORK_TREE'}}
+    env['GIT_CEILING_DIRECTORIES']=str(Path(cwd).resolve().parent)
+    return env
 
 def verify_series(build,records):
     """Later patches may extend earlier seams; verify the ordered series without changing the runtime."""
@@ -30,7 +35,7 @@ def verify_series(build,records):
             return command
         for rows,reverse in ((reversed(records),True),(records,False)):
             for row in rows:
-                subprocess.run([*_apply_command(reverse),str(ROOT/row['source'])],cwd=scratch,check=True)
+                subprocess.run([*_apply_command(reverse),str(ROOT/row['source'])],cwd=scratch,env=_isolated_git_env(scratch),check=True)
         for relative in files:
             expected=build/relative;actual=scratch/relative
             if expected.exists()!=actual.exists() or (expected.exists() and expected.read_bytes()!=actual.read_bytes()):
@@ -71,7 +76,7 @@ def apply(build,*,verify=True):
         # --ignore-whitespace keeps CRLF checkouts on Windows applicable; autocrlf off
         # for this invocation so the applied result matches the locked LF context.
         # --whitespace=nowarn: the line-ending noise is informational only.
-        subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(source)],cwd=build,check=True)
+        subprocess.run(['git','-c','core.autocrlf=false','apply','--ignore-whitespace','--whitespace=nowarn',str(source)],cwd=build,env=_isolated_git_env(build),check=True)
         records.append({'patch':patch.name,'sha256':digest,'source':str(source.relative_to(ROOT))})
     manifest.write_text(json.dumps(records,indent=2)+'\n')
     # The installer shows this one line beside the step's result; everything else stays in the log.

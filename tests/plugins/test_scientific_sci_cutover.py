@@ -1263,3 +1263,33 @@ def test_windows_check_environment_blocks_systemroot_and_warns_when_elevated(ins
     assert capsys.readouterr().out == ''
 
 
+def test_patches_apply_ignores_parent_git_repository(tmp_path, monkeypatch):
+    import subprocess
+    spec = importlib.util.spec_from_file_location('patches_fixture', SCRIPTS_DIR / 'patches.py')
+    patches_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(patches_mod)
+
+    home = tmp_path / 'user_home'
+    home.mkdir()
+    subprocess.run(['git', 'init', str(home)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    fake_root = tmp_path / 'checkout'
+    (fake_root / 'distribution/patches').mkdir(parents=True)
+    patch_file = fake_root / 'distribution/patches/0001-demo.patch'
+    patch_file.write_text(
+        '--- a/pkg/demo.py\n+++ b/pkg/demo.py\n@@ -1 +1 @@\n-old = 1\n+new = 2\n',
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(patches_mod, 'ROOT', fake_root)
+
+    build = home / '.sci/runtime/releases/abc/builds/candidate'
+    (build / 'pkg').mkdir(parents=True)
+    (build / '.sci-build.json').write_text(json.dumps({'version': 'candidate', 'commit': '0' * 40}), encoding='utf-8')
+    (build / 'pkg/demo.py').write_text('old = 1\n', encoding='utf-8')
+
+    # Verify both apply and verify_series work even with a stray ~/.git above the build directory.
+    patches_mod.apply(build, verify=True)
+    assert (build / 'pkg/demo.py').read_text(encoding='utf-8') == 'new = 2\n'
+    patches_mod.apply(build, verify=True)
+
+

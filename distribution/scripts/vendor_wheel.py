@@ -58,8 +58,10 @@ def formulation_wheel(vendor: Path, cache: Path):
             member.write_bytes(source_bytes)
             normalized = scratch / 'normalized.patch'
             normalized.write_bytes(patch_bytes)
-            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', '--check', str(normalized.resolve())], cwd=scratch, check=True)
-            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', str(normalized.resolve())], cwd=scratch, check=True)
+            git_env = {k: v for k, v in os.environ.items() if k not in {'GIT_DIR', 'GIT_WORK_TREE'}}
+            git_env['GIT_CEILING_DIRECTORIES'] = str(scratch.resolve().parent)
+            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', '--check', str(normalized.resolve())], cwd=scratch, env=git_env, check=True)
+            subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--ignore-whitespace', '--whitespace=nowarn', str(normalized.resolve())], cwd=scratch, env=git_env, check=True)
             updated = member.read_bytes().replace(b'\r\n', b'\n'); compile(updated, 'agri_tool/storage.py', 'exec')
             old_prefix='sci_agriformulations-'+manifest['version']+'.dist-info/'
             new_prefix='sci_agriformulations-'+identity['version']+'.dist-info/'
