@@ -232,14 +232,17 @@ def build_release(
         home.chmod(0o700)
     stage_source(release / 'distribution')
     previous_fast_verify = os.environ.get('SCI_INSTALL_FAST_VERIFY')
+    previous_runtime_only = os.environ.get('SCI_INSTALL_RUNTIME_ONLY')
     os.environ['SCI_INSTALL_FAST_VERIFY'] = '1'
+    os.environ['SCI_INSTALL_RUNTIME_ONLY'] = '1'
     try:
         journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
     finally:
-        if previous_fast_verify is None:
-            os.environ.pop('SCI_INSTALL_FAST_VERIFY', None)
-        else:
-            os.environ['SCI_INSTALL_FAST_VERIFY'] = previous_fast_verify
+        for key, prev in (('SCI_INSTALL_FAST_VERIFY', previous_fast_verify), ('SCI_INSTALL_RUNTIME_ONLY', previous_runtime_only)):
+            if prev is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = prev
     return release, version, journal
 
 

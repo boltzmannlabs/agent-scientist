@@ -20,11 +20,10 @@ _,env=launch.environment(version)
 env['HERMES_HOME']=str(BASE/'data/bootstrap');env['HERMES_RUNTIME_DIR']=str(launch.manager_runtime(version));env['XDG_CACHE_HOME']=str(launch.persistent_cache())
 # Both package steps (the runtime and the science environment) inherit this environment.
 env['UV_HTTP_TIMEOUT']=launch.PACKAGE_HTTP_TIMEOUT
-if os.name=='nt':
- env['UV_LINK_MODE']='copy'
 out=BASE/'environments'/version
 if not launch.venv_python(out).exists():
- subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),'--group','dev','--group','test','--cache',str(launch.persistent_cache()/'python')],cwd=build,env=env,check=True)
+ group_args=[] if os.environ.get('SCI_INSTALL_RUNTIME_ONLY')=='1' else ['--group','dev','--group','test']
+ subprocess.run([sys.executable,'-m','pm.build_env','--source',str(build),'--out',str(out),*group_args,'--cache',str(launch.persistent_cache()/'python')],cwd=build,env=env,check=True)
 # Reuse matching generations; changed extension inputs build a fresh one.
 subprocess.run([sys.executable,str(ROOT/'distribution/scripts/dependencies.py'),version],cwd=ROOT,env=env,check=True)
 subprocess.run([str(launch.interpreter(version)),'-c','from pm.client import ensure_tools_for_sync; ensure_tools_for_sync()'],cwd=build,env=env,check=True)

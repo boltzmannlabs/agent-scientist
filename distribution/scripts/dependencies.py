@@ -79,13 +79,15 @@ def main(argv=None):
     evidence.mkdir(parents=True, exist_ok=True)
     cache = persistent_cache() / 'python'
     allowed_env = {'HOME', 'PATH', 'LANG', 'TZ', 'SYSTEMROOT', 'USERPROFILE', 'LOCALAPPDATA',
-                   'APPDATA', 'TEMP', 'TMP', 'COMSPEC', 'PATHEXT'}
+                   'APPDATA', 'TEMP', 'TMP', 'COMSPEC', 'PATHEXT', 'UV_LINK_MODE'}
     env = {k: v for k, v in os.environ.items() if k.upper() in allowed_env}
     env.update(HERMES_HOME=str(BASE / 'data/bootstrap'), HERMES_RUNTIME_DIR=str(manager_runtime(version)),
                XDG_CACHE_HOME=str(persistent_cache()), PYTHONPATH=str(build), PYTHONNOUSERSITE='1',
                UV_HTTP_TIMEOUT=PACKAGE_HTTP_TIMEOUT)
-    if os.name == 'nt':
-        env['UV_LINK_MODE'] = 'copy'
+    try:
+        sync_timeout = max(1, int(os.environ.get('SCI_UV_SYNC_TIMEOUT', '3600')))
+    except ValueError:
+        sync_timeout = 3600
     request = evidence / f'{version}-dependency-build.py'
     request.write_text(
         'import pm\nfrom pathlib import Path\nfrom pm.environment import managed_environment\n'
@@ -93,7 +95,7 @@ def main(argv=None):
         'out = Path(' + repr(str(out)) + ')\n'
         'pm.build_environment(source=Path(' + repr(str(project)) + '), out=out,\n'
         '    python=Path(' + repr(str(core)) + '), cache=Path(' + repr(str(cache)) + '),\n'
-        '    no_install_project=True, frozen=True, explicit=True)\n'
+        '    no_install_project=True, frozen=True, explicit=True, timeout=' + str(sync_timeout) + ')\n'
         '# The bundled formulation wheel is a local file and its requirements are in the\n'
         '# lock, so adding it to the built environment needs no network either.\n'
         'managed_environment(out, python=Path(' + repr(str(venv_python(out))) + '), cache=Path('

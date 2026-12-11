@@ -1163,6 +1163,7 @@ def test_science_environment_is_installed_from_the_lock_never_the_index(tmp_path
     request = (release / 'evidence/candidate-dependency-build.py').read_text()
     assert 'source=Path(' + repr(str(release / 'distribution/science-env/candidate')) + ')' in request
     assert 'frozen=True' in request and 'no_install_project=True' in request
+    assert 'timeout=3600' in request
     # The bundled formulation wheel is a local file: adding it needs no network either.
     assert 'offline=True' in request and 'sci-agriformulations @ file://' in request
 
