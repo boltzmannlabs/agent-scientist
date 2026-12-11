@@ -14,7 +14,7 @@ commands={'install':[['pnpm','install','--frozen-lockfile','--ignore-scripts']],
 code='import pm\nr=pm.ensure("pnpm",explicit=True)\n'
 for command in commands[args.action]:code+=f'r.run({command!r},cwd={str(ROOT/"ui")!r},check=True)\n'
 report=BASE/'evidence'/f'{args.runtime}-ui-{args.action}.log'
-with report.open('w') as out:
+with report.open('w',encoding='utf-8',errors='replace') as out:
  tool_env=dict(env,PYTHONPATH=str(BASE/'builds/candidate'))
  result=subprocess.run([str(launch.interpreter('candidate')),'-c',code],cwd=BASE/'builds/candidate',env=tool_env,stdout=out,stderr=subprocess.STDOUT)
-print(report.read_text()[-10000:]);raise SystemExit(result.returncode)
+print(report.read_text(encoding='utf-8',errors='replace')[-10000:]);raise SystemExit(result.returncode)

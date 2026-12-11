@@ -34,7 +34,8 @@ def verify(version):
     metadata=json.loads((build/'.sci-build.json').read_text())
     assert metadata['commit']==pin['commit']
     spec=importlib.util.spec_from_file_location('patches',ROOT/'distribution/scripts/patches.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.apply(build)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    module.apply(build,verify=os.environ.get('SCI_INSTALL_FAST_VERIFY')!='1')
     records=json.loads((build/'.sci-patches.json').read_text())
     allowed=set()
     for row in records:

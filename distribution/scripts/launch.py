@@ -135,10 +135,11 @@ def recover_transition(home):
     path=home/'sci-next-view.json'
     if not path.exists():return None
     if path.is_symlink() or not path.is_file():raise ValueError('Unsafe pending view transition.')
-    archive=home/'view-recovery';archive.mkdir(exist_ok=True,mode=0o700)
+    archive=home/'view-recovery';archive.mkdir(exist_ok=True) if os.name=='nt' else archive.mkdir(exist_ok=True,mode=0o700)
     if archive.is_symlink():raise ValueError('Unsafe view recovery directory.')
     destination=archive/f'{time.time_ns()}.json'
-    os.replace(path,destination);destination.chmod(0o600)
+    os.replace(path,destination)
+    if os.name!='nt':destination.chmod(0o600)
     return destination
 
 
@@ -161,9 +162,10 @@ def environment(version,profile='main',state_set=None,*,generation=None):
     data=checked_state_path(data_root(version,state_set))
     home=checked_state_path(profile_path(data,profile))
     if home!=data and not (data/'config.yaml').exists():
-        data.mkdir(parents=True,exist_ok=True,mode=0o700);initialize(data)
-    home.mkdir(parents=True,exist_ok=True,mode=0o700)
-    runtime=data/'.runtime';runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
+        data.mkdir(parents=True,exist_ok=True) if os.name=='nt' else data.mkdir(parents=True,exist_ok=True,mode=0o700);initialize(data)
+    home.mkdir(parents=True,exist_ok=True) if os.name=='nt' else home.mkdir(parents=True,exist_ok=True,mode=0o700)
+    runtime=data/'.runtime'
+    runtime.mkdir(parents=True,exist_ok=True) if os.name=='nt' else runtime.mkdir(parents=True,exist_ok=True,mode=0o700)
     allowed={'HOME','USER','LOGNAME','USERNAME','TERM','COLORTERM','PROMPT_TOOLKIT_COLOR_DEPTH','TERM_PROGRAM','SSH_CONNECTION','SSH_CLIENT','SSH_TTY','NO_COLOR','LANG','TZ','SYSTEMROOT','USERPROFILE','LOCALAPPDATA','APPDATA','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC','PATHEXT','WINDIR','TEMP','TMP','HOMEDRIVE','HOMEPATH','CODEX_HOME'}
     env={key:val for key,val in os.environ.items() if key.upper() in allowed}
     managed_root=installed_home()

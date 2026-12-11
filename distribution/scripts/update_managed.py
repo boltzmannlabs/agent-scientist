@@ -32,15 +32,16 @@ def record():
 
 
 def save_record(url, branch, commit=None):
-    RECORD.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    RECORD.parent.mkdir(parents=True, exist_ok=True) if os.name == 'nt' else RECORD.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     entry = {'url': url, 'branch': branch}
     if commit:
         entry['commit'] = commit  # what this updater last installed successfully
     RECORD.write_text(json.dumps(entry, indent=2) + '\n', encoding='utf-8')
-    try:
-        RECORD.chmod(0o600)
-    except OSError:
-        pass
+    if os.name != 'nt':
+        try:
+            RECORD.chmod(0o600)
+        except OSError:
+            pass
 
 
 def git(source, *args, check=True):
@@ -77,7 +78,7 @@ def ensure_source(url, branch):
     else:
         if SOURCE.exists():
             shutil.rmtree(SOURCE)
-        SOURCE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        SOURCE.parent.mkdir(parents=True, exist_ok=True) if os.name == 'nt' else SOURCE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         print(f'Cloning {url} ...', flush=True)
         clone_flags = ['-c', 'core.longpaths=true', '-c', 'core.autocrlf=false'] if os.name == 'nt' else []
         subprocess.run(['git', *clone_flags, 'clone', '--depth', '1', '--branch', branch,

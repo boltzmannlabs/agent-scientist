@@ -1174,3 +1174,91 @@ def test_science_environment_refuses_a_lock_that_no_longer_matches_the_core_runt
     assert calls == [] and not (release / 'evidence').exists()
     assert 'lock_science_env.py candidate' in capsys.readouterr().err
 
+
+def test_windows_post_install_hygiene_uses_bounded_inheritance_grants_without_tree_walk(installer, tmp_path, monkeypatch):
+    sci = installer.sci
+    home = tmp_path / '.sci'
+    release = home / 'runtime/releases' / ('a' * 32)
+    for directory in (
+        home / 'bin',
+        home / 'cache' / 'formulation-wheels',
+        home / 'profiles' / 'main',
+        release / 'distribution/distribution',
+        release / 'builds' / 'candidate',
+        release / 'environments/pm-candidate/python-3.14.9-win32-x64',
+        release / 'evidence/installation',
+        release / 'upstream/hermes',
+    ):
+        directory.mkdir(parents=True, exist_ok=True)
+    (home / 'state.db').write_text('db', encoding='utf-8')
+    (home / 'profiles' / 'main' / 'state.db').write_text('db', encoding='utf-8')
+    (release / 'builds' / 'candidate' / 'install-stamp.json').write_text('{}', encoding='utf-8')
+    calls = []
+    monkeypatch.setattr(sci.os, 'name', 'nt', raising=False)
+    monkeypatch.setattr(sci, '_retire_legacy_windows_bin', lambda _home=None: None)
+    monkeypatch.setattr(sci, '_windows_is_elevated', lambda: True)
+    monkeypatch.setattr(sci.shutil, 'which', lambda name: 'C:\\Windows\\System32\\icacls.exe' if 'icacls' in name else None)
+    monkeypatch.setattr(sci, '_windows_grant_targets', lambda: ('*S-1-5-21-1000:(OI)(CI)F', '*S-1-5-21-1000:F'))
+    monkeypatch.setattr(
+        sci.subprocess,
+        'run',
+        lambda argv, **kwargs: calls.append((list(argv), kwargs)) or type('Done', (), {'returncode': 0})(),
+    )
+
+    sci._windows_post_install_hygiene(home, release=release)
+
+    assert calls
+    by_target = {argv[1]: argv for argv, _ in calls}
+    assert str(home) in by_target
+    assert str(home / 'cache' / 'formulation-wheels') in by_target
+    assert str(release / 'distribution') in by_target
+    assert str(release / 'distribution/distribution') in by_target
+    assert str(release / 'environments/pm-candidate/python-3.14.9-win32-x64') in by_target
+    assert str(release / 'evidence/installation') in by_target
+    assert str(release / 'upstream/hermes') in by_target
+    assert str(release / 'builds' / 'candidate' / 'install-stamp.json') in by_target
+    assert str(home / 'state.db') in by_target
+    assert str(home / 'profiles' / 'main' / 'state.db') in by_target
+    assert '*S-1-5-21-1000:F' in by_target[str(home / 'state.db')]
+    assert '*S-1-5-21-1000:(OI)(CI)F' in by_target[str(home)]
+    for argv, kwargs in calls:
+        assert '/T' not in argv
+        assert '/inheritance:e' in argv and '/grant' in argv
+        assert kwargs.get('timeout') in (15, 60)
+
+    # Unelevated Windows runs keep normal user inheritance without invoking icacls.
+    calls.clear()
+    retired = []
+    monkeypatch.setattr(sci, '_windows_is_elevated', lambda: False)
+    monkeypatch.setattr(sci, '_retire_legacy_windows_bin', lambda _home=None: retired.append(_home))
+    sci._windows_post_install_hygiene(home, release=release)
+    assert retired == [home] and calls == []
+
+
+def test_windows_check_environment_blocks_systemroot_and_warns_when_elevated(installer, tmp_path, monkeypatch, capsys):
+    sci = installer.sci
+    win_dir = tmp_path / 'Windows'
+    safe_dir = tmp_path / 'Users' / 'dilee' / 'sci-hermes-lab' / 'distribution'
+    (win_dir / 'System32').mkdir(parents=True)
+    safe_dir.mkdir(parents=True)
+    monkeypatch.setattr(sci.os, 'name', 'nt', raising=False)
+    monkeypatch.setenv('SystemRoot', str(win_dir))
+
+    with pytest.raises(ValueError, match='Windows system directories'):
+        sci._windows_check_environment(False, root=win_dir / 'System32' / 'dist', cwd=safe_dir)
+    with pytest.raises(ValueError, match='Windows system directories'):
+        sci._windows_check_environment(False, root=safe_dir, cwd=win_dir / 'System32')
+
+    # --plan never blocks on SystemRoot.
+    sci._windows_check_environment(True, root=win_dir / 'System32', cwd=win_dir / 'System32')
+
+    # Outside SystemRoot: warns when elevated, silent when unelevated.
+    monkeypatch.setattr(sci, '_windows_is_elevated', lambda: True)
+    sci._windows_check_environment(False, root=safe_dir, cwd=safe_dir)
+    assert 'running elevated as Administrator' in capsys.readouterr().out
+
+    monkeypatch.setattr(sci, '_windows_is_elevated', lambda: False)
+    sci._windows_check_environment(False, root=safe_dir, cwd=safe_dir)
+    assert capsys.readouterr().out == ''
+
+

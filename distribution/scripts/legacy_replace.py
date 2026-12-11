@@ -323,6 +323,44 @@ def _psutil_processes(target: str, prefix: str, excluded: set[int]) -> list[dict
     return found
 
 
+def _windows_cim_processes(target: str, prefix: str, excluded: set[int]) -> list[dict]:
+    global PROCESS_DETECTION
+    ps = shutil.which('powershell.exe') or shutil.which('powershell') or shutil.which('pwsh')
+    if not ps:
+        return []
+    script = (
+        "Get-CimInstance Win32_Process | ForEach-Object { "
+        "[PSCustomObject]@{ pid = $_.ProcessId; exe = $_.ExecutablePath; cmdline = $_.CommandLine } "
+        "} | ConvertTo-Json -Compress"
+    )
+    try:
+        raw = subprocess.check_output([ps, '-NoProfile', '-Command', script], text=True,
+                                      stderr=subprocess.DEVNULL, timeout=15)
+        rows = json.loads(raw) if raw.strip() else []
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+    if isinstance(rows, dict):
+        rows = [rows]
+    PROCESS_DETECTION = 'windows-cim'
+    norm_prefix = prefix.lower()
+    found = []
+    for row in rows:
+        try:
+            pid = int(row.get('pid') or 0)
+        except (TypeError, ValueError):
+            continue
+        if pid <= 0 or pid in excluded:
+            continue
+        raw_cmdline = str(row.get('cmdline') or '').strip()
+        raw_exe = str(row.get('exe') or '').strip()
+        cmdline = raw_cmdline.lower()
+        exe = raw_exe.lower()
+        if exe.startswith(norm_prefix) or norm_prefix in cmdline or LEGACY_TRAMPOLINE.search(raw_cmdline):
+            found.append({'pid': pid, 'exe': exe, 'cwd': '', 'cmdline': raw_cmdline[:200],
+                          'kind': _classify(raw_cmdline or raw_exe, exe, False, norm_prefix)})
+    return found
+
+
 def find_processes_using_home(home: Path) -> list[dict]:
     """List running programs that execute from, are scoped to, or reference `home`."""
     target = str(Path(home).absolute())
@@ -330,7 +368,10 @@ def find_processes_using_home(home: Path) -> list[dict]:
     excluded = _own_process_ancestors()
     if os.path.isdir('/proc'):
         return _linux_processes(target, prefix, excluded)
-    return _psutil_processes(target, prefix, excluded)
+    found = _psutil_processes(target, prefix, excluded)
+    if not found and os.name == 'nt' and PROCESS_DETECTION != 'psutil':
+        return _windows_cim_processes(target, prefix, excluded)
+    return found
 
 
 def _is_alive(pid: int) -> bool:

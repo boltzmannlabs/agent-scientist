@@ -13,6 +13,7 @@ import re
 import shlex
 import stat
 import sys
+import time
 from tempfile import NamedTemporaryFile
 
 HOME_DIR_NAME = '.sci'
@@ -93,7 +94,8 @@ def atomic_write(path: Path, contents: str | bytes, mode: int = 0o600, *, exclus
                             dir=path.parent, delete=False) as stream:
         temporary = Path(stream.name)
         try:
-            os.chmod(temporary, mode)
+            if os.name != 'nt' or mode != 0o600:
+                os.chmod(temporary, mode)
             stream.write(contents)
             stream.flush()
             os.fsync(stream.fileno())
@@ -105,7 +107,14 @@ def atomic_write(path: Path, contents: str | bytes, mode: int = 0o600, *, exclus
         if exclusive:
             os.link(temporary, path)
         else:
-            os.replace(temporary, path)
+            for attempt in range(6):
+                try:
+                    os.replace(temporary, path)
+                    break
+                except PermissionError:
+                    if os.name != 'nt' or attempt == 5:
+                        raise
+                    time.sleep(0.05 * (attempt + 1))
     finally:
         temporary.unlink(missing_ok=True)
 

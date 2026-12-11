@@ -231,7 +231,7 @@ def _capture_run(command, *, name, cwd, stdout, stderr, env):
 def install(steps, evidence, *, run=None, verbose=False):
     _utf8_console()
     evidence = Path(evidence)
-    evidence.mkdir(parents=True, mode=0o700)
+    evidence.mkdir(parents=True, exist_ok=True) if os.name == 'nt' else evidence.mkdir(parents=True, mode=0o700)
     journal = evidence/'install.json'
     state = {'status': 'running', 'started_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
              'workspace': str(BASE), 'steps': [], 'global_installation_changed': False}

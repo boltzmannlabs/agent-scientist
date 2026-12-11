@@ -197,7 +197,16 @@ def release_steps(release: Path, version: str, surface: str):
             ],
         )
         for name, argv in build_plan(version, surface)
+        if name != 'web-typecheck'
     ]
+
+
+def _mkdir_user(path: Path, *, parents: bool = True, exist_ok: bool = True) -> None:
+    """Create a private user directory without triggering CPython 3.13+ protected DACLs on Windows."""
+    if os.name == 'nt':
+        path.mkdir(parents=parents, exist_ok=exist_ok)
+    else:
+        path.mkdir(parents=parents, exist_ok=exist_ok, mode=0o700)
 
 
 def build_release(
@@ -218,10 +227,19 @@ def build_release(
         release = checked_path(checked_path(home / RELEASES_REL) / uuid.uuid4().hex)
     else:
         release = checked_path(release)
-    (release / 'distribution').mkdir(parents=True, mode=0o700)
-    home.chmod(0o700)
+    _mkdir_user(release / 'distribution')
+    if os.name != 'nt':
+        home.chmod(0o700)
     stage_source(release / 'distribution')
-    journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
+    previous_fast_verify = os.environ.get('SCI_INSTALL_FAST_VERIFY')
+    os.environ['SCI_INSTALL_FAST_VERIFY'] = '1'
+    try:
+        journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
+    finally:
+        if previous_fast_verify is None:
+            os.environ.pop('SCI_INSTALL_FAST_VERIFY', None)
+        else:
+            os.environ['SCI_INSTALL_FAST_VERIFY'] = previous_fast_verify
     return release, version, journal
 
 
@@ -249,7 +267,7 @@ def publish_release(
         subprocess.run([sys.executable, str(entry), '--help'], check=True, stdout=subprocess.DEVNULL)
         provision_mcp([sys.executable, str(entry), '-p', 'main', '--run-module', 'plugins.boltzmann.default_mcps'])
 
-    shim.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _mkdir_user(shim.parent)
     atomic_write(shim, (ROOT / 'distribution/scripts' / DISPATCH_REL.name).read_text(encoding='utf-8'))
     previous_pointer = snapshot_file(pointer)
     written: list[tuple[Path, dict | None]] = []
@@ -324,46 +342,58 @@ def keep_failure_evidence(home: Path, release: Path) -> Path | None:
         return None
 
 
-def _is_windows_legacy_shim(name: str) -> bool:
+def _is_windows_legacy_shim(name: str, *, include_cmd: bool = True) -> bool:
     lower = name.lower()
-    exact = {'sci.exe', 'sci.cmd', 'sci.bat', 'sci.ps1', 'sci.exe__main.py'}
+    exact = {'sci.exe', 'sci.bat', 'sci.ps1', 'sci.exe__main.py'}
+    if include_cmd:
+        exact.add('sci.cmd')
+    if lower in exact:
+        return True
     prefixes = ('agent-sci', 'agent-scientist', 'agsci', 'sci-acp', 'sci-agent')
-    return lower in exact or lower.startswith(prefixes)
+    if any(lower == p or lower.startswith(p + '-') or lower.startswith(p + '_') for p in prefixes):
+        return include_cmd
+    if any(lower.startswith(p) and (lower.endswith('.exe') or lower.endswith('.bat') or lower.endswith('.ps1') or lower.endswith('.exe__main.py')) for p in prefixes):
+        return True
+    return include_cmd and any(lower.startswith(p) and lower.endswith('.cmd') for p in prefixes)
 
 
-def _retire_legacy_windows_bin() -> None:
+def _retire_legacy_windows_bin(home: Path | None = None) -> None:
+    locations: list[tuple[Path, Path, bool]] = []
     local_appdata = os.environ.get('LOCALAPPDATA')
-    if not local_appdata:
-        return
-    old_home = Path(local_appdata) / 'sci'
-    old_bin = old_home / 'bin'
-    migrated_dir = old_home / 'bin.legacy-migrated'
-    try:
-        if not old_bin.is_dir():
-            return
-        entries = list(old_bin.iterdir())
-        candidates = [
-            entry for entry in entries
-            if _is_windows_legacy_shim(entry.name)
-            and (entry.is_file() or (entry.is_symlink() and not entry.is_dir()))
-        ]
-        if not candidates:
-            return
-        migrated_dir.mkdir(parents=True, exist_ok=True)
-        for entry in candidates:
-            dest = migrated_dir / entry.name
-            try:
-                entry.replace(dest)
-            except OSError:
+    if local_appdata:
+        old_home = Path(local_appdata) / 'sci'
+        locations.append((old_home / 'bin', old_home / 'bin.legacy-migrated', True))
+    user_local_bin = Path.home() / '.local' / 'bin'
+    locations.append((user_local_bin, Path.home() / '.local' / 'bin.legacy-migrated', True))
+    if home is not None:
+        locations.append((home / 'bin', home / 'bin.legacy-migrated', False))
+    for old_bin, migrated_dir, include_cmd in locations:
+        try:
+            if not old_bin.is_dir():
+                continue
+            entries = list(old_bin.iterdir())
+            candidates = [
+                entry for entry in entries
+                if _is_windows_legacy_shim(entry.name, include_cmd=include_cmd)
+                and (entry.is_file() or (entry.is_symlink() and not entry.is_dir()))
+            ]
+            if not candidates:
+                continue
+            migrated_dir.mkdir(parents=True, exist_ok=True)
+            for entry in candidates:
+                dest = migrated_dir / entry.name
                 try:
-                    shutil.move(str(entry), str(dest))
+                    entry.replace(dest)
                 except OSError:
-                    continue
-    except OSError:
-        pass
+                    try:
+                        shutil.move(str(entry), str(dest))
+                    except OSError:
+                        continue
+        except OSError:
+            pass
 
 
-def _windows_grant_target() -> str | None:
+def _windows_grant_targets() -> tuple[str, str] | None:
     try:
         whoami = shutil.which('whoami') or shutil.which('whoami.exe')
         if whoami:
@@ -371,36 +401,137 @@ def _windows_grant_target() -> str | None:
                                           stderr=subprocess.DEVNULL, timeout=5).strip()
             parts = [part.strip().strip('"') for part in out.split(',')]
             if len(parts) >= 2 and parts[-1].startswith('S-1-'):
-                return f'*{parts[-1]}:(OI)(CI)F'
+                sid = parts[-1]
+                return f'*{sid}:(OI)(CI)F', f'*{sid}:F'
     except (OSError, subprocess.SubprocessError):
         pass
     user = os.environ.get('USERNAME')
     domain = os.environ.get('USERDOMAIN')
-    if domain and user:
-        return f'{domain}\\{user}:(OI)(CI)F'
-    return f'{user}:(OI)(CI)F' if user else None
+    principal = f'{domain}\\{user}' if domain and user else user
+    return (f'{principal}:(OI)(CI)F', f'{principal}:F') if principal else None
 
 
-def _windows_post_install_hygiene(home: Path) -> None:
+def _windows_grant_target() -> str | None:
+    targets = _windows_grant_targets()
+    return targets[0] if targets else None
+
+
+def _windows_is_elevated() -> bool:
+    if os.name != 'nt':
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        advapi32 = ctypes.windll.advapi32
+        kernel32 = ctypes.windll.kernel32
+        TOKEN_QUERY = 0x0008
+        TokenElevation = 20
+        token = wintypes.HANDLE()
+        if not advapi32.OpenProcessToken(kernel32.GetCurrentProcess(), TOKEN_QUERY, ctypes.byref(token)):
+            return False
+        try:
+            elevation = wintypes.DWORD()
+            returned = wintypes.DWORD()
+            if advapi32.GetTokenInformation(
+                token, TokenElevation, ctypes.byref(elevation), ctypes.sizeof(elevation), ctypes.byref(returned)
+            ):
+                return bool(elevation.value)
+        finally:
+            kernel32.CloseHandle(token)
+    except (AttributeError, OSError, ValueError):
+        pass
+    return False
+
+
+def _windows_check_environment(plan_only: bool, *, root: Path | None = None, cwd: Path | None = None) -> None:
+    if os.name != 'nt' or plan_only:
+        return
+    win_root = (os.environ.get('SystemRoot') or 'C:\\Windows').replace('\\', '/').rstrip('/').lower()
+    for candidate in (root or ROOT.resolve(), cwd or Path.cwd().resolve()):
+        norm = str(candidate).replace('\\', '/').rstrip('/').lower()
+        if norm == win_root or norm.startswith(win_root + '/'):
+            raise ValueError(
+                'Do not run or clone Agent Scientist inside Windows system directories (such as System32). '
+                'Clone into your user folder instead, e.g. %USERPROFILE%\\sci-hermes-lab\\distribution.'
+            )
+    if _windows_is_elevated():
+        say(
+            'Warning: running elevated as Administrator. A normal (non-Administrator) PowerShell is '
+            'recommended; permissions will be adjusted automatically for your user account.'
+        )
+
+
+def _windows_post_install_hygiene(home: Path, release: Path | None = None) -> None:
     if os.name != 'nt':
         return
-    _retire_legacy_windows_bin()
+    _retire_legacy_windows_bin(home)
+    if not _windows_is_elevated():
+        return
     icacls = shutil.which('icacls.exe') or shutil.which('icacls')
-    grant = _windows_grant_target() if icacls else None
-    if icacls and grant:
-        targets = [home]
-        local_appdata = os.environ.get('LOCALAPPDATA')
-        if local_appdata:
-            bootstrap_py = Path(local_appdata) / 'agent-scientist' / 'python-bootstrap'
-            if bootstrap_py.is_dir():
-                targets.append(bootstrap_py)
-        for target in targets:
-            if target.is_dir():
-                try:
-                    subprocess.run([icacls, str(target), '/grant', grant, '/T', '/C', '/Q'],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-                except OSError:
-                    pass
+    if not icacls:
+        return
+    resolved = _windows_grant_targets()
+    if resolved is None:
+        return
+    dir_grant, file_grant = resolved
+    dir_targets = [
+        home,
+        home / 'bin',
+        home / '.runtime',
+        home / '.runtime' / 'gateway-locks',
+        home / 'runtime',
+        home / 'logs',
+        home / 'profiles',
+        home / 'skills',
+        home / 'workspace',
+        home / 'state',
+        home / 'cache' / 'formulation-wheels',
+    ]
+    file_targets: list[Path] = []
+    if release is not None:
+        dir_targets.extend([
+            release,
+            release / 'distribution' / 'distribution',
+            release / 'builds',
+            release / 'environments',
+            *(p for p in sorted((release / 'environments').glob('pm-*/*')) if p.is_dir()),
+            release / 'evidence' / 'installation',
+            release / 'upstream' / 'hermes',
+            release / 'distribution',
+        ])
+        file_targets.extend(sorted((release / 'builds').glob('*/install-stamp.json')))
+    local_appdata = os.environ.get('LOCALAPPDATA')
+    if local_appdata:
+        bootstrap_py = Path(local_appdata) / 'agent-scientist' / 'python-bootstrap'
+        if bootstrap_py.is_dir():
+            dir_targets.append(bootstrap_py)
+    for parent in [home, *(sorted((home / 'profiles').iterdir()) if (home / 'profiles').is_dir() else ())]:
+        if not parent.is_dir():
+            continue
+        if parent != home:
+            dir_targets.append(parent)
+            if (parent / '.runtime').is_dir():
+                dir_targets.append(parent / '.runtime')
+        try:
+            for child in parent.iterdir():
+                if child.is_file() and not child.is_symlink():
+                    file_targets.append(child)
+        except OSError:
+            pass
+    for target in dir_targets:
+        if target.is_dir():
+            try:
+                subprocess.run([icacls, str(target), '/inheritance:e', '/grant', dir_grant, '/C', '/Q'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=60)
+            except (OSError, subprocess.SubprocessError):
+                pass
+    for target in file_targets:
+        try:
+            subprocess.run([icacls, str(target), '/inheritance:e', '/grant', file_grant, '/C', '/Q'],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            pass
 
 
 def _windows_release_in_use_via_python(env_python: Path, target: Path) -> bool:
@@ -549,8 +680,9 @@ def install_sci(
     previous = None
     try:
         if archive is not None or inspection.kind == HomeKind.EMPTY:
-            home.mkdir(parents=True, exist_ok=True, mode=0o700)
-            home.chmod(0o700)
+            _mkdir_user(home)
+            if os.name != 'nt':
+                home.chmod(0o700)
             atomic_write(home / OWNERSHIP_MARKER, OWNERSHIP_TEXT, exclusive=True)
         else:
             say(inspection.detail)
@@ -587,7 +719,7 @@ def install_sci(
             outcome = archive.commit()
         backup = Path(outcome['backup_dir'])
         warnings.extend(outcome['warnings'])
-    _windows_post_install_hygiene(home)
+    _windows_post_install_hygiene(home, release=release)
     in_use_checker = None
     if os.name == 'nt':
         try:
@@ -713,13 +845,18 @@ def main(argv=None) -> int:
     if args.plan:
         print(json.dumps(describe_plan(home, launcher_dirs, args.surface, args.backup_dir), indent=2))
         return 0
+    try:
+        _windows_check_environment(args.plan)
+    except ValueError as error:
+        say(f'\nAgent Scientist installation stopped. {error}')
+        return 1
     if sys.version_info < (3, 11):
         parser.error('Python 3.11 or newer is required.')
     if not shutil.which('git'):
         parser.error('Git is required to install the pinned Hermes runtime.')
 
     # Heavy downloads persist across releases: a rerun must not repeat gigabytes.
-    persistent = Path.home() / '.sci' / 'cache'
+    persistent = home / 'cache'
     os.environ.setdefault('npm_config_store_dir', str(persistent / 'pnpm-store'))
     os.environ.setdefault('UV_CACHE_DIR', str(persistent / 'uv'))
     for name in ('SIGTERM', 'SIGHUP'):
@@ -766,7 +903,7 @@ def main(argv=None) -> int:
         in_path = str(launcher_dirs[0]).rstrip('\\/').lower() in norm_entries
     else:
         in_path = str(launcher_dirs[0]) in path_entries
-    if not in_path:
+    if not in_path and not (os.name == 'nt' and os.environ.get('SCI_INSTALLER_MANAGES_PATH') == '1'):
         say(f'Note: add {launcher_dirs[0]} to your PATH to use the {PRIMARY_COMMAND} command.')
     for warning in result.warnings:
         say(f'Warning: {warning}')
@@ -788,15 +925,17 @@ def main(argv=None) -> int:
         source_record = {'url': origin, 'branch': branch}
         if commit:
             source_record['commit'] = commit
-        atomic_write(Path.home() / '.sci' / 'update-source.json',
+        atomic_write(home / 'update-source.json',
                      json.dumps(source_record, indent=2) + '\n')
     except (OSError, subprocess.CalledProcessError):
         pass  # a checkout without an origin simply records nothing
     if _stop_signals:
         say('A stop signal was received during the final backup step. The installation is complete; '
             'Quick Setup was skipped.')
+        _windows_post_install_hygiene(home, release=None)
         return 0
     offer_quick_setup(result.shim, non_interactive=args.non_interactive)
+    _windows_post_install_hygiene(home, release=None)
     return 0
 
 

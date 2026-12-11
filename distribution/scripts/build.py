@@ -35,5 +35,8 @@ with tempfile.TemporaryDirectory(dir=build,prefix='.sci-stamp-') as temporary:
   '--commit',pin['commit'],'--branch','sci-prototype','--base-version',pin.get('base_version',pin['release'].lstrip('v')),
   '--distance',str(pin.get('distance',0)),'--source','local','--update-mechanism','external'],cwd=build,env=env,check=True)
  mark_distribution_owner(stamp_root)
- os.replace(stamp_root/'install-stamp.json',build/'install-stamp.json')
+ if os.name=='nt':
+  (build/'install-stamp.json').write_bytes((stamp_root/'install-stamp.json').read_bytes())
+ else:
+  os.replace(stamp_root/'install-stamp.json',build/'install-stamp.json')
 print(f'Built {version}. Run bin/sci-prototype --version {version} -- --help')

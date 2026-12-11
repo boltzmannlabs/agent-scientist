@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -37,7 +38,7 @@ def formulation_wheel(vendor: Path, cache: Path):
     identity, source, manifest, patch_bytes = _formulation_identity(vendor)
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True).encode('utf-8')).hexdigest()
     target = cache / 'formulation-wheels' / digest
-    target.mkdir(parents=True, exist_ok=True, mode=0o700)
+    target.mkdir(parents=True, exist_ok=True) if os.name == 'nt' else target.mkdir(parents=True, exist_ok=True, mode=0o700)
     wheel = target / ('sci_agriformulations-' + identity['version'] + '-py3-none-any.whl')
     receipt = target / 'build.json'
     if wheel.is_file() and receipt.is_file():
@@ -82,9 +83,16 @@ def formulation_wheel(vendor: Path, cache: Path):
                 content=io.StringIO(newline='');csv.writer(content,lineterminator='\n').writerows(rows)
                 info=copy.copy(original.getinfo(old_prefix+'RECORD'));info.filename=record
                 built.writestr(info,content.getvalue().encode())
-        output.chmod(0o600);os.replace(output,wheel)
+        if os.name == 'nt':
+            tmp_wheel = wheel.with_suffix('.whl.tmp')
+            shutil.copyfile(output, tmp_wheel)
+            os.replace(tmp_wheel, wheel)
+        else:
+            output.chmod(0o600);os.replace(output,wheel)
     wheel_sha=hashlib.sha256(wheel.read_bytes()).hexdigest()
     pending=receipt.with_suffix('.json.tmp')
     pending.write_text(json.dumps({**identity,'wheel_sha256':wheel_sha},indent=2)+'\n')
-    pending.chmod(0o600);os.replace(pending,receipt)
+    if os.name != 'nt':
+        pending.chmod(0o600)
+    os.replace(pending,receipt)
     return wheel,wheel_sha
