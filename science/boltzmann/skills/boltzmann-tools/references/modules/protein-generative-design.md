@@ -7,1191 +7,6 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
-## BoltzGen
-
-Generate protein, nanobody, or antibody designs with optional ligand and structural constraints.
-
-Exact job name: `boltzgen`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `protocol` | string | yes | value | `protein`, `nanobody`, `antibody`, `peptide`, `protein-small_molecule` |
-| `file_path` | string | yes | file | Upload PDB File. |
-| `protein_id` | string | yes | value | Protein ID (Single Capital Letter). |
-| `sequence_len` | integer | yes | value | Must be an integer. |
-| `num_designs` | integer | yes | value | Number of designs (minimum 1). |
-| `budget` | integer | yes | value | Budget (minimum 1). |
-| `cyclic` | boolean | yes | value | Published frontend payload builder sends a boolean, not the display string. |
-| `ligand_id` | string | no / mode-dependent | value | Ligand ID (required for protein-small_molecule). |
-| `use_ccd` | boolean | no / mode-dependent | value | Use CCD instead of SMILES. |
-| `ccd` | string | no / mode-dependent | value | CCD. |
-| `smiles` | string | no / mode-dependent | value | SMILES. |
-| `ligand_binding_types` | string | no / mode-dependent | value | Ligand Binding Types (comma separated). |
-| `advanced` | boolean | no / mode-dependent | value | Show advanced configuration options. |
-| `secondary_structure` | string | no / mode-dependent | value | Secondary Structure (Optional). |
-| `include_chains_id` | string | no / mode-dependent | value | Include Chain ID (e.g. A). |
-| `include_chains_res_index` | string | no / mode-dependent | value | Include Chain Res Index (e.g. 2..50). |
-| `atom1_list` | array | no / mode-dependent | value | Atom 1 List (e.g. [["A", 105, "SG"]]). |
-| `atom2_list` | array | no / mode-dependent | value | Atom 2 List (e.g. [["A", 105, "SG"]]). |
-| `total_len` | object | no / mode-dependent | value | Use the exact source field. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "protocol": {
-      "description": "`protein`, `nanobody`, `antibody`, `peptide`, `protein-small_molecule`",
-      "type": "string",
-      "enum": [
-        "protein",
-        "nanobody",
-        "antibody",
-        "peptide",
-        "protein-small_molecule"
-      ],
-      "x-input-kind": "value"
-    },
-    "file_path": {
-      "description": "Upload PDB File.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "protein_id": {
-      "description": "Protein ID (Single Capital Letter).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "sequence_len": {
-      "description": "Must be an integer.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "num_designs": {
-      "description": "Number of designs (minimum 1).",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "budget": {
-      "description": "Budget (minimum 1).",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "cyclic": {
-      "description": "Published frontend payload builder sends a boolean, not the display string.",
-      "type": "boolean",
-      "enum": [
-        true,
-        false
-      ],
-      "x-input-kind": "value"
-    },
-    "ligand_id": {
-      "description": "Ligand ID (required for protein-small_molecule).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "use_ccd": {
-      "description": "Use CCD instead of SMILES.",
-      "type": "boolean",
-      "x-input-kind": "value"
-    },
-    "ccd": {
-      "description": "CCD.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "smiles": {
-      "description": "SMILES.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "ligand_binding_types": {
-      "description": "Ligand Binding Types (comma separated).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "advanced": {
-      "description": "Show advanced configuration options.",
-      "type": "boolean",
-      "x-input-kind": "value"
-    },
-    "secondary_structure": {
-      "description": "Secondary Structure (Optional).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "include_chains_id": {
-      "description": "Include Chain ID (e.g. A).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "include_chains_res_index": {
-      "description": "Include Chain Res Index (e.g. 2..50).",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "atom1_list": {
-      "description": "Atom 1 List (e.g. [[\"A\", 105, \"SG\"]]).",
-      "type": "array",
-      "x-input-kind": "value"
-    },
-    "atom2_list": {
-      "description": "Atom 2 List (e.g. [[\"A\", 105, \"SG\"]]).",
-      "type": "array",
-      "x-input-kind": "value"
-    },
-    "total_len": {
-      "description": "Use the exact source field.",
-      "type": "object",
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "protocol",
-    "file_path",
-    "protein_id",
-    "sequence_len",
-    "num_designs",
-    "budget",
-    "cyclic"
-  ],
-  "additionalProperties": true,
-  "x-required-if": [
-    {
-      "when": {
-        "protocol": "protein-small_molecule"
-      },
-      "required": [
-        "ligand_id"
-      ]
-    },
-    {
-      "when": {
-        "protocol": "protein-small_molecule"
-      },
-      "required": [
-        "use_ccd"
-      ]
-    },
-    {
-      "when": {
-        "protocol": "protein-small_molecule",
-        "use_ccd": true
-      },
-      "required": [
-        "ccd"
-      ]
-    },
-    {
-      "when": {
-        "protocol": "protein-small_molecule",
-        "use_ccd": false
-      },
-      "required": [
-        "smiles"
-      ]
-    }
-  ]
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "boltzgen",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "protocol": "<user value; see protocol schema>",
-    "file_path": "<user value; see file_path schema>",
-    "protein_id": "<user value; see protein_id schema>",
-    "sequence_len": "<user value; see sequence_len schema>",
-    "num_designs": "<user value; see num_designs schema>",
-    "budget": "<user value; see budget schema>",
-    "cyclic": "<user value; see cyclic schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "file_path": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Upload PDB File."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PPI Flow Monomer
-
-Generate a single-chain monomer protein either unconditionally at a specified length or around a supplied motif.
-
-### Public interface guidance
-
-Generate single-chain protein backbones with PPIFlow using either unconditional generation at selected protein lengths or motif scaffolding around a supplied structural motif. Provide exactly one of length_subset and motif_csv_file. The sampled backbones provide structural candidates for subsequent sequence design and evaluation.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: ppiflowmonomer. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `task_name` | string | Required | value | Workflow selector. Use monomer for single-chain backbone generation. |
-| `samples_min_length` | integer | Required | value | Lower protein-length preference in amino acids. Enter a positive integer. Generated lengths are determined by length_subset or the motif CSV; this field does not independently enforce a lower bound. |
-| `samples_max_length` | integer | Required | value | Upper protein-length preference in amino acids. Enter a positive integer at least as large as samples_min_length. Generated lengths are determined by length_subset or the motif CSV; this field does not independently enforce an upper bound. |
-| `samples_num` | integer | Required | value | Number of monomer structures to sample. Enter a positive integer; the default is 5. |
-| `length_subset` | string | Conditional | value | Protein lengths in amino acids for unconditional generation, supplied as a positive integer or comma-separated integers, such as 80 or 80,100. Required when motif_csv_file is omitted. Supply exactly one of length_subset and motif_csv_file. |
-| `motif_csv_file` | string | Conditional | file | Upload a motif-scaffolding CSV with non-empty target, motif_path, length and contig columns. Required when length_subset is omitted. Supply exactly one of motif_csv_file and length_subset. Every referenced motif structure must also be accessible to the job; uploading the CSV does not upload those structures. |
-| `motif_names` | string | Optional | value | Optional selector for the motifs to scaffold. Omit the field when no selection is needed; a supplied value must not be blank. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Integration limitation: The product field motif_csv_file differs from the connector field motif_csv. No new forwarding alias is added here; use the exact connector schema and resolve unsupported UI-to-API mappings before submission.
-
-Product result guidance: A ZIP of sampled monomer PDB structures and sample_metrics.csv. Inspect the sampled structures and motif placement where applicable.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `ppiflowmonomer`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `samples_min_length` | integer | no / mode-dependent | value | Legacy length control from the earlier input form. The current monomer wrapper does not use it; set the requested length with length_subset. |
-| `samples_max_length` | integer | no / mode-dependent | value | Legacy length control from the earlier input form. The current monomer wrapper does not use it; set the requested length with length_subset. |
-| `samples_num` | integer | no / mode-dependent | value | Number of monomer structures to generate. Enter a positive integer; default is 5. |
-| `length_subset` | string / integer / array | no / mode-dependent | value | For unconditional generation, enter the desired protein length in amino acids, such as 80, [80, 100], or "80,100". Provide this or motif_csv, not both. |
-| `motif_csv` | string | no / mode-dependent | file | For motif-guided generation, upload a CSV with non-empty target, motif_path, length, and contig columns. Provide this or length_subset, not both. |
-| `motif_names` | string | no / mode-dependent | value | Optional motif name to select from the uploaded motif_csv. Used only in motif-guided generation. |
-| `generation_mode` | string | no / mode-dependent | value | Select unconditional generation or motif scaffolding in the input form. The wrapper determines the run from length_subset or motif_csv; this selector is not sent to the backend. |
-| `task_name` | string | yes | value | Must be exactly "monomer" to run PPI Flow monomer generation. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "samples_min_length": {
-      "description": "Legacy length control from the earlier input form. The current monomer wrapper does not use it; set the requested length with length_subset.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "samples_max_length": {
-      "description": "Legacy length control from the earlier input form. The current monomer wrapper does not use it; set the requested length with length_subset.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "samples_num": {
-      "description": "Number of monomer structures to generate. Enter a positive integer; default is 5.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "length_subset": {
-      "description": "For unconditional generation, enter the desired protein length in amino acids, such as 80, [80, 100], or \"80,100\". Provide this or motif_csv, not both.",
-      "type": [
-        "string",
-        "integer",
-        "array"
-      ],
-      "x-input-kind": "value",
-      "items": {
-        "type": "integer"
-      }
-    },
-    "motif_csv": {
-      "description": "For motif-guided generation, upload a CSV with non-empty target, motif_path, length, and contig columns. Provide this or length_subset, not both.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "motif_names": {
-      "description": "Optional motif name to select from the uploaded motif_csv. Used only in motif-guided generation.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "generation_mode": {
-      "description": "Select unconditional generation or motif scaffolding in the input form. The wrapper determines the run from length_subset or motif_csv; this selector is not sent to the backend.",
-      "type": "string",
-      "enum": [
-        "unconditional",
-        "motif_scaffolding"
-      ],
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "Must be exactly \"monomer\" to run PPI Flow monomer generation.",
-      "type": "string",
-      "enum": [
-        "monomer"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "task_name"
-  ],
-  "additionalProperties": true,
-  "oneOf": [
-    {
-      "required": [
-        "length_subset"
-      ]
-    },
-    {
-      "required": [
-        "motif_csv"
-      ]
-    }
-  ]
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "ppiflowmonomer",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "motif_csv": {
-    "formats": [
-      "csv"
-    ],
-    "header_case_sensitive": true,
-    "columns": [
-      "target",
-      "motif_path",
-      "contig",
-      "length"
-    ],
-    "notes": "Required only for motif scaffolding; not used for unconditional monomer generation."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PPI Flow Antibody
-
-Design antibody heavy- and light-chain CDR loops against an antigen using an antigen PDB, an antibody framework PDB, and specified antigen hotspots.
-
-### Public interface guidance
-
-Generate antibody heavy- and light-chain CDR backbone conformations against an antigen using PPIFlow. Separate antigen and antibody framework structures define the structural context. Antigen hotspots guide the interface, and CDR length ranges control the loop lengths sampled.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: ppiflowantibody. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `task_name` | string | Required | value | Workflow selector. Use antibody for paired heavy- and light-chain CDR backbone generation. |
-| `antigen_pdb` | string | Required | file | Antigen structure uploaded as a PDB file. Include the antigen chain to be targeted. |
-| `framework_pdb` | string | Required | file | Framework-only PDB containing the antibody heavy and light chains, without the antigen. Use IMGT numbering and remove the CDR residues to regenerate while preserving the original residue numbers. Numbering gaps identify H1, H2, H3, then L1, L2 and L3. Avoid unrelated gaps and insertion-code ambiguity. |
-| `antigen_chain` | string | Required | value | Identifier of the target antigen chain in antigen_pdb. The default is A; the chain must exist in the structure. |
-| `heavy_chain` | string | Required | value | Identifier of the heavy-chain framework in framework_pdb. The default is H. |
-| `light_chain` | string | Required | value | Identifier of the light-chain framework in framework_pdb. The default is L and it must differ from heavy_chain. |
-| `cdr_length` | string | Optional | value | Inclusive amino-acid length ranges for the six CDRs, written as CDR-name,min-max pairs. Default: CDRH1,5-12,CDRH2,4-17,CDRH3,5-26,CDRL1,5-12,CDRL2,3-10,CDRL3,4-13. |
-| `samples_per_target` | integer | Required | value | Number of antibody backbone designs to sample for the antigen. Enter a positive integer; the default is 5. |
-| `specified_hotspots` | string | Required | value | Required antigen interface residues, written as comma-separated chain-plus-residue identifiers such as A23,A24. Supply a non-empty selection; every selected residue must exist on antigen_chain. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Product result guidance: A ZIP containing sampled antibody–antigen PDB structures and sample_metrics.csv. The generated CDR backbones require subsequent sequence design and structural evaluation.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `ppiflowantibody`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `antigen_pdb` | string | yes | file | Upload the antigen PDB structure that the antibody should bind. |
-| `framework_pdb` | string | yes | file | Upload a framework-only PDB containing the heavy and light chains; do not include the antigen. Use IMGT numbering and remove the CDR residues to redesign, keeping the original residue numbers so each removed loop leaves a numbering gap. Gaps are assigned in order: H1, H2, H3, then L1, L2, L3. This wrapper detects jumps in integer PDB residue numbers; it does not validate IMGT numbering or interpret insertion codes, so avoid unrelated gaps. |
-| `antigen_chain` | string | no / mode-dependent | value | Chain ID of the antigen in antigen_pdb. Defaults to A and must exist in the PDB. |
-| `heavy_chain` | string | no / mode-dependent | value | Chain ID of the antibody heavy-chain framework in framework_pdb. Defaults to H. |
-| `light_chain` | string | no / mode-dependent | value | Chain ID of the antibody light-chain framework in framework_pdb. Defaults to L and must differ from heavy_chain. |
-| `cdr_length` | string | no / mode-dependent | value | Desired inclusive length ranges for CDRH1, CDRH2, CDRH3, CDRL1, CDRL2, and CDRL3, written as comma-separated CDR-name,min-max pairs. Default: CDRH1,5-12,CDRH2,4-17,CDRH3,5-26,CDRL1,5-12,CDRL2,3-10,CDRL3,4-13. |
-| `samples_per_target` | integer | no / mode-dependent | value | Number of antibody designs to generate. Positive integer; default is 5. |
-| `specified_hotspots` | string | yes | value | Required antigen interface residues in comma-separated chain-plus-residue format, for example A23,A24 (no colon). Each chain must match antigen_chain. |
-| `task_name` | string | yes | value | Must be exactly "antibody" to run PPI Flow antibody design. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "antigen_pdb": {
-      "description": "Upload the antigen PDB structure that the antibody should bind.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "framework_pdb": {
-      "description": "Upload a framework-only PDB containing the heavy and light chains; do not include the antigen. Use IMGT numbering and remove the CDR residues to redesign, keeping the original residue numbers so each removed loop leaves a numbering gap. Gaps are assigned in order: H1, H2, H3, then L1, L2, L3. This wrapper detects jumps in integer PDB residue numbers; it does not validate IMGT numbering or interpret insertion codes, so avoid unrelated gaps.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "antigen_chain": {
-      "description": "Chain ID of the antigen in antigen_pdb. Defaults to A and must exist in the PDB.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "heavy_chain": {
-      "description": "Chain ID of the antibody heavy-chain framework in framework_pdb. Defaults to H.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "light_chain": {
-      "description": "Chain ID of the antibody light-chain framework in framework_pdb. Defaults to L and must differ from heavy_chain.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "cdr_length": {
-      "description": "Desired inclusive length ranges for CDRH1, CDRH2, CDRH3, CDRL1, CDRL2, and CDRL3, written as comma-separated CDR-name,min-max pairs. Default: CDRH1,5-12,CDRH2,4-17,CDRH3,5-26,CDRL1,5-12,CDRL2,3-10,CDRL3,4-13.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "samples_per_target": {
-      "description": "Number of antibody designs to generate. Positive integer; default is 5.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "specified_hotspots": {
-      "description": "Required antigen interface residues in comma-separated chain-plus-residue format, for example A23,A24 (no colon). Each chain must match antigen_chain.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "Must be exactly \"antibody\" to run PPI Flow antibody design.",
-      "type": "string",
-      "enum": [
-        "antibody"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "antigen_pdb",
-    "framework_pdb",
-    "specified_hotspots",
-    "task_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "ppiflowantibody",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "antigen_pdb": "<user value; see antigen_pdb schema>",
-    "framework_pdb": "<user value; see framework_pdb schema>",
-    "specified_hotspots": "<user value; see specified_hotspots schema>",
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "antigen_pdb": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Uploaded antigen PDB."
-  },
-  "framework_pdb": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Uploaded antibody framework PDB."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PX Design Infer
-
-Run PXDesign backbone inference. The full pipeline uses the separate job below.
-
-### Public interface guidance
-
-Generate protein-binder backbone candidates against a target structure using PXDesign inference. Supply an mmCIF target, its author chain identifier, binder length and sample count. Optional target cropping and hotspots focus the structural context used for design.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `task` | string | Required | value | Workflow selection object. Its value identifies pxdesign-infer. Select the mode corresponding to this tool. For API requests, supply the selected value as the task_name string pxdesign-infer. |
-| `cif_path` | string | Required | file | Target structure uploaded in .cif or .mmcif format. A PDB file is not accepted for this field. |
-| `target_chain` | string | Required | value | Single-character author chain identifier of the target in the mmCIF file. Use the identifier present in the uploaded structure. For API requests, supply this identifier using the parameter name chain. |
-| `crop` | string | Optional | value | Optional target author-residue range to retain, written as start-end, for example 17-145. Omit or leave empty to retain the uncropped target. |
-| `hotspots` | string | Optional | value | Optional target author-residue numbers to focus the interface, written as comma-separated positive integers such as 40,99,107. The residues must belong to target_chain. |
-| `binder_length` | integer | Required | value | Desired binder length in amino acids. Enter an integer from 10 through 300. |
-| `n_samples` | integer | Required | value | Number of design samples to request. Enter an integer from 1 through 10000. The number of candidates passing later evaluation may be smaller. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Product-interface limits (not overrides of connector validation): Binder length: 10–300 amino acids. Sample count: 1–10000. Both values must be integers.
-
-Integration limitation: The product fields task and target_chain differ from the connector fields task_name and chain. This guide does not verify or add forwarding aliases; use the exact connector schema.
-
-Product result guidance: An archive of generated binder structures. This mode provides backbone candidates for subsequent sequence design and evaluation.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `pxdesigninfer`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `cif_path` | string | yes | file | Uploaded target CIF path |
-| `chain` | string | yes | value | Target chain identifier |
-| `binder_length` | integer | yes | value | 10-300 |
-| `n_samples` | integer | yes | value | 1-10000 |
-| `crop` | string | no / mode-dependent | value | Optional residue range, e.g. `17-145` |
-| `hotspots` | string | no / mode-dependent | value | Comma-separated target residue numbers |
-| `task_name` | string | yes | value |  |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "cif_path": {
-      "description": "Uploaded target CIF path",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "chain": {
-      "description": "Target chain identifier",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "binder_length": {
-      "description": "10-300",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "n_samples": {
-      "description": "1-10000",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "crop": {
-      "description": "Optional residue range, e.g. `17-145`",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "hotspots": {
-      "description": "Comma-separated target residue numbers",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "",
-      "type": "string",
-      "enum": [
-        "pxdesign-infer"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "cif_path",
-    "chain",
-    "binder_length",
-    "n_samples",
-    "task_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "pxdesigninfer",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "cif_path": "<user value; see cif_path schema>",
-    "chain": "<user value; see chain schema>",
-    "binder_length": "<user value; see binder_length schema>",
-    "n_samples": "<user value; see n_samples schema>",
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "cif_path": {
-    "formats": [
-      "cif"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Uploaded target CIF path"
-  }
-}
-```
-
-### Input limits
-
-```json
-{
-  "fields": {
-    "binder_length": {
-      "minimum": 10,
-      "maximum": 300
-    },
-    "n_samples": {
-      "minimum": 1,
-      "maximum": 10000
-    }
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PPI Flow Protein
-
-Generate de novo protein binders for a target chain in a PDB structure, using either an existing binder chain or target hotspots to guide the interface.
-
-### Public interface guidance
-
-Generate protein-binder backbone structures against a target chain with PPIFlow. Define the target interface using an existing binder chain or selected antigen hotspots, then specify binder length bounds and the number of samples. The output provides structural candidates for downstream sequence design.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: ppiflowprotein. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `task_name` | string | Required | value | Workflow selector. Use protein for protein-binder backbone generation. |
-| `input_pdb` | string | Required | file | Target PDB structure. Include an existing binder chain when using binder_chain; otherwise specify target interface residues with specified_hotspots. |
-| `target_chain` | string | Required | value | Identifier of the target protein chain in input_pdb. The default is A and the chain must exist in the structure. |
-| `binder_chain` | string | Optional | value | Identifier of an existing binder chain in input_pdb. Supply this or specified_hotspots to define the interface. |
-| `samples_min_length` | integer | Required | value | Minimum generated binder length in amino acids. Enter a positive integer; the default is 50. |
-| `samples_max_length` | integer | Required | value | Maximum generated binder length in amino acids. Enter a positive integer at least as large as samples_min_length; the default is 100. |
-| `samples_per_target` | integer | Required | value | Number of binder backbones to sample for the target. Enter a positive integer; the default is 5. |
-| `specified_hotspots` | string | Optional | value | Target interface residues in comma-separated chain-plus-residue format, for example A23,A24, without colons. Residues must belong to target_chain. Supply this or binder_chain. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Product result guidance: A ZIP of generated binder PDB structures and sample_metrics.csv. Assess the sampled interface, backbone geometry and actual output count before selecting candidates.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `ppiflowprotein`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `input_pdb` | string | yes | file | Upload the target PDB structure. Include a binder chain if using binder_chain; otherwise identify the target interface with specified_hotspots. |
-| `target_chain` | string | no / mode-dependent | value | Chain ID of the target protein in input_pdb. Defaults to A and must exist in the PDB. |
-| `binder_chain` | string | no / mode-dependent | value | Optional chain ID of an existing binder in input_pdb. Supply this or specified_hotspots to guide the design. |
-| `samples_min_length` | integer | no / mode-dependent | value | Minimum length of each generated binder sequence, in amino acids. Positive integer; default is 50. |
-| `samples_max_length` | integer | no / mode-dependent | value | Maximum length of each generated binder sequence, in amino acids. Positive integer; default is 100 and must be at least samples_min_length. |
-| `samples_per_target` | integer | no / mode-dependent | value | Number of binder designs to generate for this target. Positive integer; default is 5. |
-| `specified_hotspots` | string | no / mode-dependent | value | Optional comma-separated target residues in chain-plus-residue format, for example A23,A24 (no colon). Use residues from target_chain; supply this or binder_chain. |
-| `task_name` | string | yes | value | Must be exactly "protein" to run PPI Flow protein-binder design. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "input_pdb": {
-      "description": "Upload the target PDB structure. Include a binder chain if using binder_chain; otherwise identify the target interface with specified_hotspots.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "target_chain": {
-      "description": "Chain ID of the target protein in input_pdb. Defaults to A and must exist in the PDB.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "binder_chain": {
-      "description": "Optional chain ID of an existing binder in input_pdb. Supply this or specified_hotspots to guide the design.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "samples_min_length": {
-      "description": "Minimum length of each generated binder sequence, in amino acids. Positive integer; default is 50.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "samples_max_length": {
-      "description": "Maximum length of each generated binder sequence, in amino acids. Positive integer; default is 100 and must be at least samples_min_length.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "samples_per_target": {
-      "description": "Number of binder designs to generate for this target. Positive integer; default is 5.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "specified_hotspots": {
-      "description": "Optional comma-separated target residues in chain-plus-residue format, for example A23,A24 (no colon). Use residues from target_chain; supply this or binder_chain.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "Must be exactly \"protein\" to run PPI Flow protein-binder design.",
-      "type": "string",
-      "enum": [
-        "protein"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "input_pdb",
-    "task_name"
-  ],
-  "additionalProperties": true,
-  "anyOf": [
-    {
-      "required": [
-        "binder_chain"
-      ]
-    },
-    {
-      "required": [
-        "specified_hotspots"
-      ]
-    }
-  ]
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "ppiflowprotein",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "input_pdb": "<user value; see input_pdb schema>",
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "input_pdb": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Upload target/complex PDB."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PPI Flow Nanobody
-
-Design nanobody CDR loops against an antigen using an antigen PDB, a nanobody framework PDB, and specified antigen hotspots.
-
-### Public interface guidance
-
-Generate nanobody CDR backbone conformations against an antigen using PPIFlow. Supply the antigen structure, a heavy-chain framework with the intended CDR numbering gaps, and antigen hotspots. CDR length ranges guide the loop structures sampled within the framework.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: ppiflownanobody. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `task_name` | string | Required | value | Workflow selector. Use nanobody for heavy-chain-only CDR backbone generation. |
-| `antigen_pdb` | string | Required | file | Antigen PDB structure containing the chain to be targeted. |
-| `framework_pdb` | string | Required | file | Framework-only PDB containing the VH/VHH chain selected by heavy_chain, without antigen or a light chain. Use IMGT numbering and remove the CDR residues to regenerate while preserving residue numbers. Numbering gaps identify H1, H2 and H3 in order; avoid unrelated gaps and insertion-code ambiguity. |
-| `antigen_chain` | string | Required | value | Identifier of the antigen chain in antigen_pdb. The default is A and the chain must exist. |
-| `heavy_chain` | string | Required | value | Identifier of the nanobody framework chain in framework_pdb. The default is H. |
-| `cdr_length` | string | Optional | value | Inclusive amino-acid length ranges for CDRH1, CDRH2 and CDRH3, written as CDR-name,min-max pairs. Default: CDRH1,8-8,CDRH2,8-8,CDRH3,9-21. |
-| `samples_per_target` | integer | Required | value | Number of nanobody backbone designs to sample. Enter a positive integer; the default is 5. |
-| `specified_hotspots` | string | Required | value | Required antigen interface residues in comma-separated chain-plus-number form, such as A23,A24. Supply a non-empty selection. Each residue must exist on antigen_chain. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Product result guidance: A ZIP of sampled nanobody–antigen PDB structures and sample_metrics.csv. The loop backbones require subsequent sequence design and evaluation.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `ppiflownanobody`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `antigen_pdb` | string | yes | file | Upload the antigen PDB structure that the nanobody should bind. |
-| `framework_pdb` | string | yes | file | Upload a framework-only PDB containing the nanobody VH/VHH chain selected by heavy_chain; do not include the antigen or a light chain. Use IMGT numbering and remove the CDR residues to redesign, keeping the original residue numbers so each removed loop leaves a numbering gap. Gaps are assigned in order: H1, H2, H3. This wrapper detects jumps in integer PDB residue numbers; it does not validate IMGT numbering or interpret insertion codes, so avoid unrelated gaps. |
-| `antigen_chain` | string | no / mode-dependent | value | Chain ID of the antigen in antigen_pdb. Defaults to A and must exist in the PDB. |
-| `heavy_chain` | string | no / mode-dependent | value | Chain ID of the nanobody framework in framework_pdb. Defaults to H. |
-| `cdr_length` | string | no / mode-dependent | value | Desired inclusive length ranges for CDRH1, CDRH2, and CDRH3, written as comma-separated CDR-name,min-max pairs. Default: CDRH1,8-8,CDRH2,8-8,CDRH3,9-21. |
-| `samples_per_target` | integer | no / mode-dependent | value | Number of nanobody designs to generate. Positive integer; default is 5. |
-| `specified_hotspots` | string | yes | value | Required antigen interface residues in comma-separated chain-plus-residue format, for example A23,A24 (no colon). Each chain must match antigen_chain. |
-| `task_name` | string | yes | value | Must be exactly "nanobody" to run PPI Flow nanobody design. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "antigen_pdb": {
-      "description": "Upload the antigen PDB structure that the nanobody should bind.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "framework_pdb": {
-      "description": "Upload a framework-only PDB containing the nanobody VH/VHH chain selected by heavy_chain; do not include the antigen or a light chain. Use IMGT numbering and remove the CDR residues to redesign, keeping the original residue numbers so each removed loop leaves a numbering gap. Gaps are assigned in order: H1, H2, H3. This wrapper detects jumps in integer PDB residue numbers; it does not validate IMGT numbering or interpret insertion codes, so avoid unrelated gaps.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "antigen_chain": {
-      "description": "Chain ID of the antigen in antigen_pdb. Defaults to A and must exist in the PDB.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "heavy_chain": {
-      "description": "Chain ID of the nanobody framework in framework_pdb. Defaults to H.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "cdr_length": {
-      "description": "Desired inclusive length ranges for CDRH1, CDRH2, and CDRH3, written as comma-separated CDR-name,min-max pairs. Default: CDRH1,8-8,CDRH2,8-8,CDRH3,9-21.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "samples_per_target": {
-      "description": "Number of nanobody designs to generate. Positive integer; default is 5.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "specified_hotspots": {
-      "description": "Required antigen interface residues in comma-separated chain-plus-residue format, for example A23,A24 (no colon). Each chain must match antigen_chain.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "Must be exactly \"nanobody\" to run PPI Flow nanobody design.",
-      "type": "string",
-      "enum": [
-        "nanobody"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "antigen_pdb",
-    "framework_pdb",
-    "specified_hotspots",
-    "task_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "ppiflownanobody",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "antigen_pdb": "<user value; see antigen_pdb schema>",
-    "framework_pdb": "<user value; see framework_pdb schema>",
-    "specified_hotspots": "<user value; see specified_hotspots schema>",
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "antigen_pdb": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Upload antigen PDB."
-  },
-  "framework_pdb": {
-    "formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Upload nanobody framework PDB."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## PX Design Pipeline
-
-These added mode contracts come from the public submit-job documentation and the supplied experiment notebook. Schema coverage is not a live execution or terminal-output claim. Do not guess a diagnostics collection for a new job.
-
-### Public interface guidance
-
-Run the PXDesign binder-design pipeline from a target mmCIF structure. Select the target chain, binder length and sample count, with optional target cropping and hotspots. This workflow continues beyond backbone inference through the configured design and evaluation stages.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `task` | string | Required | value | Workflow selection object. Its value identifies pxdesign-pipeline. Select the mode corresponding to this tool. For API requests, supply the selected value as the task_name string pxdesign-pipeline. |
-| `cif_path` | string | Required | file | Target structure uploaded in .cif or .mmcif format. A PDB file is not accepted for this field. |
-| `target_chain` | string | Required | value | Single-character author chain identifier of the target in the mmCIF file. Use the identifier present in the uploaded structure. For API requests, supply this identifier using the parameter name chain. |
-| `crop` | string | Optional | value | Optional target author-residue range to retain, written as start-end, for example 17-145. Omit or leave empty to retain the uncropped target. |
-| `hotspots` | string | Optional | value | Optional target author-residue numbers to focus the interface, written as comma-separated positive integers such as 40,99,107. The residues must belong to target_chain. |
-| `binder_length` | integer | Required | value | Desired binder length in amino acids. Enter an integer from 10 through 300. |
-| `n_samples` | integer | Required | value | Number of design samples to request. Enter an integer from 1 through 10000. The number of candidates passing later evaluation may be smaller. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Integration limitation: The product fields task and target_chain differ from the connector fields task_name and chain. This guide does not verify or add forwarding aliases; use the exact connector schema.
-
-Product result guidance: Packaged design artifacts, including the sequences, structures and scoring outputs produced by the completed stages. Check the available metrics before selecting candidates.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `pxdesignpipeline`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `cif_path` | string | yes | file | Upload the target CIF structure. |
-| `chain` | string | yes | value | Target chain; alias `target_chain`. |
-| `binder_length` | integer | yes | value | 10-300. |
-| `n_samples` | integer | yes | value | 1-10000. |
-| `crop` | string | no / mode-dependent | value | Optional residue range, e.g. `17-145`. |
-| `hotspots` | string | no / mode-dependent | value | Optional comma-separated target residues. |
-| `task_name` | string | yes | value |  |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "cif_path": {
-      "description": "Upload the target CIF structure.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "chain": {
-      "description": "Target chain; alias `target_chain`.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "binder_length": {
-      "description": "10-300.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "n_samples": {
-      "description": "1-10000.",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "crop": {
-      "description": "Optional residue range, e.g. `17-145`.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "hotspots": {
-      "description": "Optional comma-separated target residues.",
-      "type": "string",
-      "x-input-kind": "value"
-    },
-    "task_name": {
-      "description": "",
-      "type": "string",
-      "enum": [
-        "pxdesign-pipeline"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "cif_path",
-    "chain",
-    "binder_length",
-    "n_samples",
-    "task_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "pxdesignpipeline",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "cif_path": "<user value; see cif_path schema>",
-    "chain": "<user value; see chain schema>",
-    "binder_length": "<user value; see binder_length schema>",
-    "n_samples": "<user value; see n_samples schema>",
-    "task_name": "<user value; see task_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "cif_path": {
-    "formats": [
-      "cif"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Upload the target CIF structure."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
 ## BindCraft2
 
 BindCraft2 designs protein binders against supplied targets using a native campaign settings file, sequence optimization, ProteinMPNN redesign and structural filtering. Use it to configure a binder campaign with target structures and optional modality, length and search-budget overrides. The requested final-design count is an acceptance goal; the trajectory limit may be reached with fewer or zero passing designs.
@@ -1529,6 +344,1601 @@ For mode-dependent fields, include the fields required by the selected schema br
 ### Execution notices
 
 - The native CIF annotations determine design regions and conditioned chains; there is no separate chain-name field.
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## BoltzGen 0.3.2
+
+BoltzGen 0.3.2 is an all-atom generative design pipeline for de novo proteins, peptides, cyclic peptides, nanobodies, antibodies, and small-molecule binders, returning ranked structures and analysis tables in boltzgen.zip.
+
+Exact job name: `boltzgen_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `protein_id` | string | no / mode-dependent | value | Chain identifier assigned to the de novo designed protein chain. Requires sequence_len when set. |
+| `sequence_len` | see schema | no / mode-dependent | value | Length or inclusive range of the designed chain (e.g. 80 or '80-120'). Required when protein_id is set. |
+| `cyclic` | boolean | no / mode-dependent | value | Applies cyclic N-to-C backbone topology to the designed chain when true. |
+| `secondary_structure` | see schema | no / mode-dependent | value | Optional native secondary-structure conditioning specification. |
+| `ligand_id` | string | no / mode-dependent | value | Entity identifier for an optional small-molecule ligand (requires exactly one of ccd or smiles). |
+| `ccd` | string | no / mode-dependent | value | CCD three-letter ligand code (mutually exclusive with smiles). |
+| `smiles` | string | no / mode-dependent | value | SMILES string defining the ligand structure (mutually exclusive with ccd). |
+| `file_path` | string | no / mode-dependent | file | Optional uploaded storage key of a target PDB or mmCIF structure. |
+| `include_chains` | array | no / mode-dependent | value | List of target chain selector objects specifying chains/residues from file_path. |
+| `scaffold_paths` | array | no / mode-dependent | file | Uploaded storage keys of native BoltzGen scaffold YAML descriptors (required when protein_id is omitted). |
+| `atom1_list` | array | no / mode-dependent | value | List of covalent bond first-atom endpoint triples (must match atom2_list length). |
+| `atom2_list` | array | no / mode-dependent | value | List of covalent bond second-atom endpoint triples (must match atom1_list length). |
+| `total_len` | object | no / mode-dependent | value | Optional overall length constraint with positive integers min and max (min <= max). |
+| `protocol` | string | no / mode-dependent | value | Native BoltzGen design and filtering protocol. |
+| `num_designs` | integer | no / mode-dependent | value | Number of initial diffusion designs sampled before filtering (>= budget). |
+| `budget` | integer | no / mode-dependent | value | Target number of diversity-selected final designs retained (<= num_designs). |
+| `num_workers` | integer | no / mode-dependent | value | Number of PyTorch data-loader worker processes (>=0). |
+| `inverse_fold_num_sequences` | integer | no / mode-dependent | value | Number of sequences sampled by inverse folding per diffusion backbone (>=1). |
+| `use_kernels` | string | no / mode-dependent | value | Controls use of accelerated equivariant CUDA kernels. |
+| `diffusion_batch_size` | integer / null | no / mode-dependent | value | Explicit batch size for diffusion sampling, or null for adaptive sizing. |
+| `ligand_binding_types` | see schema | no / mode-dependent | value | Optional ligand-binding atom conditioning using u/b/n flags or binding/not_binding ranges. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "protein_id": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Chain identifier assigned to the de novo designed protein chain. Requires sequence_len when set."
+    },
+    "sequence_len": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "x-input-kind": "value",
+      "description": "Length or inclusive range of the designed chain (e.g. 80 or '80-120'). Required when protein_id is set."
+    },
+    "cyclic": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false,
+      "description": "Applies cyclic N-to-C backbone topology to the designed chain when true."
+    },
+    "secondary_structure": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        }
+      ],
+      "x-input-kind": "value",
+      "description": "Optional native secondary-structure conditioning specification."
+    },
+    "ligand_id": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Entity identifier for an optional small-molecule ligand (requires exactly one of ccd or smiles)."
+    },
+    "ccd": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "CCD three-letter ligand code (mutually exclusive with smiles)."
+    },
+    "smiles": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "SMILES string defining the ligand structure (mutually exclusive with ccd)."
+    },
+    "file_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Optional uploaded storage key of a target PDB or mmCIF structure."
+    },
+    "include_chains": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "object"
+      },
+      "description": "List of target chain selector objects specifying chains/residues from file_path."
+    },
+    "scaffold_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "description": "Uploaded storage keys of native BoltzGen scaffold YAML descriptors (required when protein_id is omitted)."
+    },
+    "atom1_list": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      },
+      "description": "List of covalent bond first-atom endpoint triples (must match atom2_list length)."
+    },
+    "atom2_list": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      },
+      "description": "List of covalent bond second-atom endpoint triples (must match atom1_list length)."
+    },
+    "total_len": {
+      "type": "object",
+      "x-input-kind": "value",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false,
+      "description": "Optional overall length constraint with positive integers min and max (min <= max)."
+    },
+    "protocol": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "protein-anything",
+      "enum": [
+        "protein-anything",
+        "peptide-anything",
+        "protein-small_molecule",
+        "nanobody-anything",
+        "antibody-anything",
+        "protein-redesign",
+        "protein",
+        "peptide",
+        "antibody",
+        "nanobody"
+      ],
+      "description": "Native BoltzGen design and filtering protocol."
+    },
+    "num_designs": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 10,
+      "minimum": 1,
+      "description": "Number of initial diffusion designs sampled before filtering (>= budget)."
+    },
+    "budget": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 2,
+      "minimum": 1,
+      "description": "Target number of diversity-selected final designs retained (<= num_designs)."
+    },
+    "num_workers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "description": "Number of PyTorch data-loader worker processes (>=0)."
+    },
+    "inverse_fold_num_sequences": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "description": "Number of sequences sampled by inverse folding per diffusion backbone (>=1)."
+    },
+    "use_kernels": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "description": "Controls use of accelerated equivariant CUDA kernels."
+    },
+    "diffusion_batch_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1,
+      "description": "Explicit batch size for diffusion sampling, or null for adaptive sizing."
+    },
+    "ligand_binding_types": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object"
+        }
+      ],
+      "x-input-kind": "value",
+      "description": "Optional ligand-binding atom conditioning using u/b/n flags or binding/not_binding ranges."
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "protein_id",
+        "sequence_len"
+      ]
+    },
+    {
+      "required": [
+        "scaffold_paths"
+      ],
+      "properties": {
+        "scaffold_paths": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "if": {
+    "required": [
+      "ligand_id"
+    ]
+  },
+  "then": {
+    "oneOf": [
+      {
+        "required": [
+          "ccd"
+        ]
+      },
+      {
+        "required": [
+          "smiles"
+        ]
+      }
+    ]
+  }
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "boltzgen_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "file_path": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Target PDB or mmCIF structure."
+  },
+  "scaffold_paths": {
+    "formats": [
+      "yaml",
+      "yml"
+    ],
+    "notes": "Array of uploaded BoltzGen scaffold YAML descriptor keys."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_designs": {
+      "minimum": 1
+    },
+    "budget": {
+      "minimum": 1
+    },
+    "num_workers": {
+      "minimum": 0
+    },
+    "inverse_fold_num_sequences": {
+      "minimum": 1
+    },
+    "diffusion_batch_size": {
+      "minimum": 1
+    }
+  },
+  "relations": [
+    {
+      "left": "budget",
+      "operator": "<=",
+      "right": "num_designs"
+    }
+  ],
+  "notes": "Additional documented constraints: len(atom1_list) == len(atom2_list); total_len.min <= total_len.max."
+}
+```
+
+### Execution notices
+
+- Supply protein_id with sequence_len, or supply nonempty scaffold_paths.
+- If ligand_id is set, supply exactly one of ccd or smiles.
+- Enforce budget <= num_designs and len(atom1_list) == len(atom2_list).
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PPIFlow (Protein Binder)
+
+PPIFlow generates de novo protein backbones via SE(3) flow matching (protein binder design mode). Outputs backbones and metadata in ppiflow.zip.
+
+Exact job name: `ppiflowprotein_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_pdb` | string | yes | file | Uploaded storage key of the target protein PDB. |
+| `target_chain` | string | no / mode-dependent | value | Target chain identifier in input_pdb. |
+| `binder_chain` | string | no / mode-dependent | value | Optional existing binder chain identifier in input_pdb. |
+| `specified_hotspots` | string | no / mode-dependent | value | Optional native PPIFlow hotspot residue specification. |
+| `samples_min_length` | integer | no / mode-dependent | value | Minimum generated binder length (>=1, <= samples_max_length). |
+| `samples_max_length` | integer | no / mode-dependent | value | Maximum generated binder length (>=1, >= samples_min_length). |
+| `samples_per_target` | integer | no / mode-dependent | value | Number of binder backbone samples per target (>=1). |
+| `samples_num` | integer | no / mode-dependent | value | Number of monomer backbones per length in length_subset (>=1). |
+| `length_subset` | array | no / mode-dependent | value | List of monomer residue lengths for monomer mode. |
+| `sample_hotspot_rate_min` | number | no / mode-dependent | value | Minimum fraction of target interface residues sampled as hotspots (0..1). |
+| `sample_hotspot_rate_max` | number | no / mode-dependent | value | Maximum fraction of target interface residues sampled as hotspots (0..1). |
+| `name` | string | no / mode-dependent | value | Safe run label used to name the staged target entry and output files. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_pdb": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the target protein PDB."
+    },
+    "target_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "A",
+      "description": "Target chain identifier in input_pdb."
+    },
+    "binder_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "description": "Optional existing binder chain identifier in input_pdb."
+    },
+    "specified_hotspots": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Optional native PPIFlow hotspot residue specification."
+    },
+    "samples_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "description": "Minimum generated binder length (>=1, <= samples_max_length)."
+    },
+    "samples_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Maximum generated binder length (>=1, >= samples_min_length)."
+    },
+    "samples_per_target": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of binder backbone samples per target (>=1)."
+    },
+    "samples_num": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of monomer backbones per length in length_subset (>=1)."
+    },
+    "length_subset": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "List of monomer residue lengths for monomer mode."
+    },
+    "sample_hotspot_rate_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.2,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Minimum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "sample_hotspot_rate_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Maximum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "name": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "target",
+      "description": "Safe run label used to name the staged target entry and output files."
+    }
+  },
+  "required": [
+    "input_pdb"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "ppiflowprotein_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_pdb": "<user value; see input_pdb schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_pdb": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Target protein structure in PDB format."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "samples_min_length": {
+      "minimum": 1
+    },
+    "samples_max_length": {
+      "minimum": 1
+    },
+    "samples_per_target": {
+      "minimum": 1
+    },
+    "samples_num": {
+      "minimum": 1
+    },
+    "sample_hotspot_rate_min": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sample_hotspot_rate_max": {
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "relations": [
+    {
+      "left": "samples_min_length",
+      "operator": "<=",
+      "right": "samples_max_length"
+    },
+    {
+      "left": "sample_hotspot_rate_min",
+      "operator": "<=",
+      "right": "sample_hotspot_rate_max"
+    }
+  ]
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PPIFlow (Nanobody Binder)
+
+PPIFlow generates de novo protein backbones via SE(3) flow matching (nanobody CDR/framework binder design mode). Outputs backbones and metadata in ppiflow.zip.
+
+Exact job name: `ppiflownanobody_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_pdb` | string | yes | file | Uploaded storage key of the target antigen PDB. |
+| `framework_pdb` | string | yes | file | Uploaded storage key of the nanobody framework PDB. |
+| `antigen_chain` | string | no / mode-dependent | value | Antigen chain identifier in input_pdb. |
+| `heavy_chain` | string | no / mode-dependent | value | Heavy-chain identifier in framework_pdb. |
+| `binder_chain` | string | no / mode-dependent | value | Optional existing binder chain identifier in input_pdb. |
+| `specified_hotspots` | string | no / mode-dependent | value | Optional native PPIFlow hotspot residue specification. |
+| `cdr_length` | string | no / mode-dependent | value | Optional native nanobody CDR length specification. |
+| `samples_min_length` | integer | no / mode-dependent | value | Minimum generated binder length (>=1, <= samples_max_length). |
+| `samples_max_length` | integer | no / mode-dependent | value | Maximum generated binder length (>=1, >= samples_min_length). |
+| `samples_per_target` | integer | no / mode-dependent | value | Number of binder backbone samples per target (>=1). |
+| `samples_num` | integer | no / mode-dependent | value | Number of monomer backbones per length in length_subset (>=1). |
+| `length_subset` | array | no / mode-dependent | value | List of monomer residue lengths for monomer mode. |
+| `sample_hotspot_rate_min` | number | no / mode-dependent | value | Minimum fraction of target interface residues sampled as hotspots (0..1). |
+| `sample_hotspot_rate_max` | number | no / mode-dependent | value | Maximum fraction of target interface residues sampled as hotspots (0..1). |
+| `name` | string | no / mode-dependent | value | Safe run label used to name the staged target entry and output files. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_pdb": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the target antigen PDB."
+    },
+    "framework_pdb": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the nanobody framework PDB."
+    },
+    "antigen_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "A",
+      "description": "Antigen chain identifier in input_pdb."
+    },
+    "heavy_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "H",
+      "description": "Heavy-chain identifier in framework_pdb."
+    },
+    "binder_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "description": "Optional existing binder chain identifier in input_pdb."
+    },
+    "specified_hotspots": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Optional native PPIFlow hotspot residue specification."
+    },
+    "cdr_length": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Optional native nanobody CDR length specification."
+    },
+    "samples_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "description": "Minimum generated binder length (>=1, <= samples_max_length)."
+    },
+    "samples_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Maximum generated binder length (>=1, >= samples_min_length)."
+    },
+    "samples_per_target": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of binder backbone samples per target (>=1)."
+    },
+    "samples_num": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of monomer backbones per length in length_subset (>=1)."
+    },
+    "length_subset": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "List of monomer residue lengths for monomer mode."
+    },
+    "sample_hotspot_rate_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.2,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Minimum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "sample_hotspot_rate_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Maximum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "name": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "target",
+      "description": "Safe run label used to name the staged target entry and output files."
+    }
+  },
+  "required": [
+    "input_pdb",
+    "framework_pdb"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "ppiflownanobody_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_pdb": "<user value; see input_pdb schema>",
+    "framework_pdb": "<user value; see framework_pdb schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_pdb": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Target antigen PDB."
+  },
+  "framework_pdb": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Nanobody framework PDB."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "samples_min_length": {
+      "minimum": 1
+    },
+    "samples_max_length": {
+      "minimum": 1
+    },
+    "samples_per_target": {
+      "minimum": 1
+    },
+    "samples_num": {
+      "minimum": 1
+    },
+    "sample_hotspot_rate_min": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sample_hotspot_rate_max": {
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "relations": [
+    {
+      "left": "samples_min_length",
+      "operator": "<=",
+      "right": "samples_max_length"
+    },
+    {
+      "left": "sample_hotspot_rate_min",
+      "operator": "<=",
+      "right": "sample_hotspot_rate_max"
+    }
+  ]
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PPIFlow (Antibody Binder)
+
+PPIFlow generates de novo protein backbones via SE(3) flow matching (full antibody CDR/framework binder design mode). Outputs backbones and metadata in ppiflow.zip.
+
+Exact job name: `ppiflowantibody_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_pdb` | string | yes | file | Uploaded storage key of the target antigen PDB. |
+| `framework_pdb` | string | yes | file | Uploaded storage key of the antibody framework PDB. |
+| `antigen_chain` | string | no / mode-dependent | value | Antigen chain identifier in input_pdb. |
+| `heavy_chain` | string | no / mode-dependent | value | Heavy-chain identifier in framework_pdb. |
+| `light_chain` | string | no / mode-dependent | value | Light-chain identifier in framework_pdb. |
+| `binder_chain` | string | no / mode-dependent | value | Optional existing binder chain identifier in input_pdb. |
+| `specified_hotspots` | string | no / mode-dependent | value | Optional native PPIFlow hotspot residue specification. |
+| `cdr_length` | string | no / mode-dependent | value | Optional native antibody CDR length specification. |
+| `samples_min_length` | integer | no / mode-dependent | value | Minimum generated binder length (>=1, <= samples_max_length). |
+| `samples_max_length` | integer | no / mode-dependent | value | Maximum generated binder length (>=1, >= samples_min_length). |
+| `samples_per_target` | integer | no / mode-dependent | value | Number of binder backbone samples per target (>=1). |
+| `samples_num` | integer | no / mode-dependent | value | Number of monomer backbones per length in length_subset (>=1). |
+| `length_subset` | array | no / mode-dependent | value | List of monomer residue lengths for monomer mode. |
+| `sample_hotspot_rate_min` | number | no / mode-dependent | value | Minimum fraction of target interface residues sampled as hotspots (0..1). |
+| `sample_hotspot_rate_max` | number | no / mode-dependent | value | Maximum fraction of target interface residues sampled as hotspots (0..1). |
+| `name` | string | no / mode-dependent | value | Safe run label used to name the staged target entry and output files. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_pdb": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the target antigen PDB."
+    },
+    "framework_pdb": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the antibody framework PDB."
+    },
+    "antigen_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "A",
+      "description": "Antigen chain identifier in input_pdb."
+    },
+    "heavy_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "H",
+      "description": "Heavy-chain identifier in framework_pdb."
+    },
+    "light_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "default": "L",
+      "description": "Light-chain identifier in framework_pdb."
+    },
+    "binder_chain": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "description": "Optional existing binder chain identifier in input_pdb."
+    },
+    "specified_hotspots": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Optional native PPIFlow hotspot residue specification."
+    },
+    "cdr_length": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Optional native antibody CDR length specification."
+    },
+    "samples_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "description": "Minimum generated binder length (>=1, <= samples_max_length)."
+    },
+    "samples_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Maximum generated binder length (>=1, >= samples_min_length)."
+    },
+    "samples_per_target": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of binder backbone samples per target (>=1)."
+    },
+    "samples_num": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of monomer backbones per length in length_subset (>=1)."
+    },
+    "length_subset": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "List of monomer residue lengths for monomer mode."
+    },
+    "sample_hotspot_rate_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.2,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Minimum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "sample_hotspot_rate_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Maximum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "name": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "target",
+      "description": "Safe run label used to name the staged target entry and output files."
+    }
+  },
+  "required": [
+    "input_pdb",
+    "framework_pdb"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "ppiflowantibody_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_pdb": "<user value; see input_pdb schema>",
+    "framework_pdb": "<user value; see framework_pdb schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_pdb": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Target antigen PDB."
+  },
+  "framework_pdb": {
+    "formats": [
+      "pdb"
+    ],
+    "notes": "Antibody framework PDB."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "samples_min_length": {
+      "minimum": 1
+    },
+    "samples_max_length": {
+      "minimum": 1
+    },
+    "samples_per_target": {
+      "minimum": 1
+    },
+    "samples_num": {
+      "minimum": 1
+    },
+    "sample_hotspot_rate_min": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sample_hotspot_rate_max": {
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "relations": [
+    {
+      "left": "samples_min_length",
+      "operator": "<=",
+      "right": "samples_max_length"
+    },
+    {
+      "left": "sample_hotspot_rate_min",
+      "operator": "<=",
+      "right": "sample_hotspot_rate_max"
+    }
+  ]
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PPIFlow (Monomer)
+
+PPIFlow generates de novo protein backbones via SE(3) flow matching (unconditional monomer backbone generation mode). Outputs backbones and metadata in ppiflow.zip.
+
+Exact job name: `ppiflowmonomer_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `samples_min_length` | integer | no / mode-dependent | value | Minimum generated binder length (>=1, <= samples_max_length). |
+| `samples_max_length` | integer | no / mode-dependent | value | Maximum generated binder length (>=1, >= samples_min_length). |
+| `samples_per_target` | integer | no / mode-dependent | value | Number of binder backbone samples per target (>=1). |
+| `samples_num` | integer | no / mode-dependent | value | Number of monomer backbones per length in length_subset (>=1). |
+| `sample_hotspot_rate_min` | number | no / mode-dependent | value | Minimum fraction of target interface residues sampled as hotspots (0..1). |
+| `sample_hotspot_rate_max` | number | no / mode-dependent | value | Maximum fraction of target interface residues sampled as hotspots (0..1). |
+| `name` | string | no / mode-dependent | value | Safe run label used to name the staged target entry and output files. |
+| `length_subset` | array | yes | value | Nonempty list of monomer residue lengths to generate. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "samples_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "description": "Minimum generated binder length (>=1, <= samples_max_length)."
+    },
+    "samples_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Maximum generated binder length (>=1, >= samples_min_length)."
+    },
+    "samples_per_target": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of binder backbone samples per target (>=1)."
+    },
+    "samples_num": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of monomer backbones per length in length_subset (>=1)."
+    },
+    "sample_hotspot_rate_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.2,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Minimum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "sample_hotspot_rate_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Maximum fraction of target interface residues sampled as hotspots (0..1)."
+    },
+    "name": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "target",
+      "description": "Safe run label used to name the staged target entry and output files."
+    },
+    "length_subset": {
+      "type": "array",
+      "x-input-kind": "value",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "description": "Nonempty list of monomer residue lengths to generate."
+    }
+  },
+  "required": [
+    "length_subset"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "ppiflowmonomer_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "length_subset": "<user value; see length_subset schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "samples_min_length": {
+      "minimum": 1
+    },
+    "samples_max_length": {
+      "minimum": 1
+    },
+    "samples_per_target": {
+      "minimum": 1
+    },
+    "samples_num": {
+      "minimum": 1
+    },
+    "sample_hotspot_rate_min": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sample_hotspot_rate_max": {
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "relations": [
+    {
+      "left": "samples_min_length",
+      "operator": "<=",
+      "right": "samples_max_length"
+    },
+    {
+      "left": "sample_hotspot_rate_min",
+      "operator": "<=",
+      "right": "sample_hotspot_rate_max"
+    }
+  ]
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PXDesign (Infer)
+
+PXDesign (direct diffusion inference mode) generates de novo protein binders conditioned on a target mmCIF structure. Returns pxdesign.zip.
+
+Exact job name: `pxdesigninfer_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `cif_path` | string | yes | file | Uploaded storage key of the target protein structure in mmCIF format. |
+| `chain` | string | yes | value | Author chain identifier within cif_path designating the target chain. |
+| `binder_length` | integer | no / mode-dependent | value | Residue count of the designed protein binder (>=1). |
+| `n_samples` | integer | no / mode-dependent | value | Number of diffusion binder samples generated per run (>=1). |
+| `crop` | array | no / mode-dependent | value | Optional inclusive [start, end] author-numbered residue range to crop target chain (empty or length 2, start <= end). |
+| `hotspots` | array | no / mode-dependent | value | Optional list of target hotspot residue numbers in author numbering. |
+| `dtype` | string | no / mode-dependent | value | Numerical precision for diffusion inference. |
+| `n_steps` | integer | no / mode-dependent | value | Number of diffusion integration steps per sample (>=1). |
+| `eta_min` | number | no / mode-dependent | value | Lower bound of diffusion noise schedule parameter eta (>=0). |
+| `eta_max` | number | no / mode-dependent | value | Upper bound of diffusion noise schedule parameter eta (>=0). |
+| `eta_type` | string | no / mode-dependent | value | Noise schedule type (fixed to const). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cif_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the target protein structure in mmCIF format."
+    },
+    "chain": {
+      "type": "string",
+      "x-input-kind": "value",
+      "minLength": 1,
+      "description": "Author chain identifier within cif_path designating the target chain."
+    },
+    "binder_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Residue count of the designed protein binder (>=1)."
+    },
+    "n_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of diffusion binder samples generated per run (>=1)."
+    },
+    "crop": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 2,
+      "description": "Optional inclusive [start, end] author-numbered residue range to crop target chain (empty or length 2, start <= end)."
+    },
+    "hotspots": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer"
+      },
+      "description": "Optional list of target hotspot residue numbers in author numbering."
+    },
+    "dtype": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "bf16",
+      "enum": [
+        "fp32",
+        "bf16"
+      ],
+      "description": "Numerical precision for diffusion inference."
+    },
+    "n_steps": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 400,
+      "minimum": 1,
+      "description": "Number of diffusion integration steps per sample (>=1)."
+    },
+    "eta_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0,
+      "description": "Lower bound of diffusion noise schedule parameter eta (>=0)."
+    },
+    "eta_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0,
+      "description": "Upper bound of diffusion noise schedule parameter eta (>=0)."
+    },
+    "eta_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "const",
+      "enum": [
+        "const"
+      ],
+      "description": "Noise schedule type (fixed to const)."
+    }
+  },
+  "required": [
+    "cif_path",
+    "chain"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "pxdesigninfer_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "cif_path": "<user value; see cif_path schema>",
+    "chain": "<user value; see chain schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "cif_path": {
+    "formats": [
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Target protein structure in mmCIF format."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "binder_length": {
+      "minimum": 1
+    },
+    "n_samples": {
+      "minimum": 1
+    },
+    "n_steps": {
+      "minimum": 1
+    },
+    "eta_min": {
+      "minimum": 0
+    },
+    "eta_max": {
+      "minimum": 0
+    }
+  }
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PXDesign (Pipeline)
+
+PXDesign (multi-stage sampling, inverse-folding, and ranking pipeline mode) generates and ranks de novo protein binders on a target mmCIF. Returns pxdesign.zip.
+
+Exact job name: `pxdesignpipeline_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `cif_path` | string | yes | file | Uploaded storage key of the target protein structure in mmCIF format. |
+| `chain` | string | yes | value | Author chain identifier within cif_path designating the target chain. |
+| `binder_length` | integer | no / mode-dependent | value | Residue count of the designed protein binder (>=1). |
+| `n_samples` | integer | no / mode-dependent | value | Number of diffusion binder samples generated per run (>=1). |
+| `crop` | array | no / mode-dependent | value | Optional inclusive [start, end] author-numbered residue range to crop target chain (empty or length 2, start <= end). |
+| `hotspots` | array | no / mode-dependent | value | Optional list of target hotspot residue numbers in author numbering. |
+| `dtype` | string | no / mode-dependent | value | Numerical precision for diffusion inference. |
+| `n_steps` | integer | no / mode-dependent | value | Number of diffusion integration steps per sample (>=1). |
+| `eta_min` | number | no / mode-dependent | value | Lower bound of diffusion noise schedule parameter eta (>=0). |
+| `eta_max` | number | no / mode-dependent | value | Upper bound of diffusion noise schedule parameter eta (>=0). |
+| `eta_type` | string | no / mode-dependent | value | Noise schedule type (fixed to const). |
+| `preset` | string | no / mode-dependent | value | Pipeline sampling and ranking preset. |
+| `N_max_runs` | integer | no / mode-dependent | value | Maximum number of pipeline rounds executed (>=1). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "cif_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the target protein structure in mmCIF format."
+    },
+    "chain": {
+      "type": "string",
+      "x-input-kind": "value",
+      "minLength": 1,
+      "description": "Author chain identifier within cif_path designating the target chain."
+    },
+    "binder_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "description": "Residue count of the designed protein binder (>=1)."
+    },
+    "n_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "description": "Number of diffusion binder samples generated per run (>=1)."
+    },
+    "crop": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 2,
+      "description": "Optional inclusive [start, end] author-numbered residue range to crop target chain (empty or length 2, start <= end)."
+    },
+    "hotspots": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [],
+      "items": {
+        "type": "integer"
+      },
+      "description": "Optional list of target hotspot residue numbers in author numbering."
+    },
+    "dtype": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "bf16",
+      "enum": [
+        "fp32",
+        "bf16"
+      ],
+      "description": "Numerical precision for diffusion inference."
+    },
+    "n_steps": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 400,
+      "minimum": 1,
+      "description": "Number of diffusion integration steps per sample (>=1)."
+    },
+    "eta_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0,
+      "description": "Lower bound of diffusion noise schedule parameter eta (>=0)."
+    },
+    "eta_max": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0,
+      "description": "Upper bound of diffusion noise schedule parameter eta (>=0)."
+    },
+    "eta_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "const",
+      "enum": [
+        "const"
+      ],
+      "description": "Noise schedule type (fixed to const)."
+    },
+    "preset": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "preview",
+      "enum": [
+        "preview",
+        "extended",
+        "custom"
+      ],
+      "description": "Pipeline sampling and ranking preset."
+    },
+    "N_max_runs": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "description": "Maximum number of pipeline rounds executed (>=1)."
+    }
+  },
+  "required": [
+    "cif_path",
+    "chain"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "pxdesignpipeline_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "cif_path": "<user value; see cif_path schema>",
+    "chain": "<user value; see chain schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "cif_path": {
+    "formats": [
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Target protein structure in mmCIF format."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "binder_length": {
+      "minimum": 1
+    },
+    "n_samples": {
+      "minimum": 1
+    },
+    "n_steps": {
+      "minimum": 1
+    },
+    "eta_min": {
+      "minimum": 0
+    },
+    "eta_max": {
+      "minimum": 0
+    },
+    "N_max_runs": {
+      "minimum": 1
+    }
+  }
+}
+```
 
 ### Results
 

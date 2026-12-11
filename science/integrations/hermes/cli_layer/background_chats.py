@@ -18,6 +18,13 @@ from plugins.boltzmann.host import get_home
 
 FRAME_LIMIT = 128 * 1024
 _REPLY_TIMEOUTS = {"status": 30, "start": 60}
+# The wait for a starting service (see _await_start).
+_START_NOTICE_AFTER = 15  # seconds before the first "still starting" notice
+_START_NOTICE_EVERY = 30  # seconds between notices
+_START_POLL = 0.2
+_START_STALLED_AFTER = 180  # seconds without CPU or I/O work before a start counts as hung
+_START_BUDGET = 15 * 60  # seconds any single start may take
+_STOP_GRACE = 5  # seconds between asking the startup process to stop and killing it
 
 
 class BackgroundServiceTimeout(RuntimeError):
@@ -157,6 +164,64 @@ def _server_uses_older_release(record):
     return not command or Path(command[0]).parent != Path(sys.executable).parent
 
 
+def _work_done(pid):
+    """What the starting process has done so far: CPU time, bytes read, bytes written.
+    None once it is gone."""
+    try:
+        process = psutil.Process(pid)
+        times = process.cpu_times()
+        counters = process.io_counters()
+    except (psutil.Error, OSError):
+        return None
+    return times.user + times.system, counters.read_bytes, counters.write_bytes
+
+
+def _stop(child):
+    child.terminate()
+    try:
+        child.wait(timeout=_STOP_GRACE)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+
+
+def _await_start(child, home, root):
+    """Wait for a starting service to answer.
+
+    The wait follows the process rather than a fixed clock. The first start after a reboot
+    reads the whole runtime from a cold disk, which can take minutes; a fixed deadline used to
+    kill that healthy start and report a failure on every attempt until the cache happened to
+    warm. The wait ends when the service answers, when the process exits, when the process
+    stops doing work, or at the overall budget. The startup process is stopped only then.
+    """
+    started = time.monotonic()
+    last_progress = started
+    next_notice = started + _START_NOTICE_AFTER
+    done = _work_done(child.pid)
+    while True:
+        if child.poll() is not None:
+            raise RuntimeError(f"Background service failed to start. See {root / 'service.log'}.")
+        if read_server(home):
+            request("status", home=home)
+            return True
+        now = time.monotonic()
+        fresh = _work_done(child.pid)
+        if fresh is not None and fresh != done:
+            done, last_progress = fresh, now
+        stalled = now - last_progress >= _START_STALLED_AFTER
+        if stalled or now - started >= _START_BUDGET:
+            _stop(child)
+            waited = (f"no progress for {int(now - last_progress)} seconds" if stalled
+                      else f"{int(now - started)} seconds elapsed")
+            raise RuntimeError(f"Background service startup gave up after {waited}; its startup "
+                               f"process was stopped. See {root / 'service.log'}.")
+        if now >= next_notice:
+            print(f"Still starting the background chat service ({int(now - started)} s). The first start "
+                  "after a reboot can take a few minutes while the disk cache is cold.", flush=True)
+            next_notice = now + _START_NOTICE_EVERY
+        time.sleep(_START_POLL)
+
+
 def ensure_server(home=None):
     from hermes_cli.active_sessions import _FileLock
     home, root, _ = locations(home)
@@ -190,21 +255,7 @@ def ensure_server(home=None):
                 child = subprocess.Popen(command, cwd=repo, env=env, stdin=subprocess.DEVNULL,
                                          stdout=log, stderr=log, close_fds=True,
                                          creationflags=windows_detach_flags_without_breakaway())
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            if child.poll() is not None:
-                raise RuntimeError(f"Background service failed to start. See {root / 'service.log'}.")
-            if read_server(home):
-                request("status", home=home)
-                return True
-            time.sleep(0.1)
-        child.terminate()
-        try:
-            child.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            child.kill()
-            child.wait()
-        raise RuntimeError("Background service startup timed out; its startup process was stopped.")
+        return _await_start(child, home, root)
 
 
 def find_view_worker(session_id, home=None):

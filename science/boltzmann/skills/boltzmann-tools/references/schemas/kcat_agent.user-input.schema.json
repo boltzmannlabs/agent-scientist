@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/kcat_agent.user-input.schema.json",
+  "title": "Kcat/Km (kcat_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for Kcat/Km (/v6/new_boltzyme_tools/kcat).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv with required plural headers 'sequences' and 'smiles' (case-insensitive) plus optional seq_id, assay_temperature_c, assay_ph, ec_number."
+    },
+    "entries": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Inline non-empty array (1..10000) of {sequences/sequence, smiles, optional seq_id, assay_temperature_c, assay_ph, ec_number} objects. Alias: records.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-allow-empty": true
+          },
+          "sequences": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sequence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "assay_temperature_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -50.0,
+            "maximum": 150.0
+          },
+          "assay_ph": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0.0,
+            "maximum": 14.0
+          },
+          "ec_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-allow-empty": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "prediction_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Target kinetic parameter: 'kcat' (s^-1), 'km' (mM), or 'both'.",
+      "enum": [
+        "kcat",
+        "km",
+        "both"
+      ],
+      "default": "kcat"
+    },
+    "assay_temperature_c": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": -50.0,
+      "maximum": 150.0
+    },
+    "assay_ph": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "ec_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "include_context_columns": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "max_rows": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 10000,
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Encoder batch size (1..256) for non-MoLFormer encoders (MoLFormer remains locked to 1 for determinism).",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 256
+    },
+    "include_unimol_check": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "strict_finite": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "fail_on_partial_invalid": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cpu",
+        "cuda"
+      ],
+      "default": "cpu"
+    },
+    "sort_output": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "output_format": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Output serialization: 'csv', 'json', or 'both'.",
+      "enum": [
+        "csv",
+        "json",
+        "both"
+      ],
+      "default": "csv"
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "entries"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "records": "entries"
+  },
+  "x-unsupported-options": [
+    "KCAT_MODEL_ROOT",
+    "KCAT_RELEASE_ROOT",
+    "PRODUCT_BASE",
+    "deterministic_eval",
+    "feature_contract",
+    "max_length",
+    "model_version",
+    "out_dir",
+    "prefer_fp16",
+    "source_name",
+    "use_flash_attn"
+  ]
+}

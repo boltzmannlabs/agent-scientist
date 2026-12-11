@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/usalign_agent.user-input.schema.json",
+  "title": "US-align (usalign_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for US-align (/v6/new_boltzyme_tools/usalign).",
+  "type": "object",
+  "properties": {
+    "structure1_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for Structure 1 (.pdb, .ent, .pdb1, .cif, .mmcif, optional .gz/.bz2, or .zip batch). Alias: wt_path."
+    },
+    "structure2_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for Structure 2 (.pdb, .ent, .pdb1, .cif, .mmcif, optional .gz/.bz2, or .zip batch). Alias: input_path."
+    },
+    "structures_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for a .zip archive of structures (requires all_vs_all=true or mm=4)."
+    },
+    "structure1_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "description": "Explicit list (1..64) of Structure 1 storage keys.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "structure2_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "description": "Explicit list (1..64) of Structure 2 storage keys.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "structures_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "description": "Explicit list (2..64) of structure storage keys (requires all_vs_all=true or mm=4).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Explicit list (1..256) of {structure1_path/wt_path, structure2_path/input_path, optional pair_id} objects.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "structure1_path": {
+            "type": "string"
+          },
+          "structure2_path": {
+            "type": "string"
+          },
+          "wt_path": {
+            "type": "string"
+          },
+          "input_path": {
+            "type": "string"
+          },
+          "pair_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "init_alignment_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Optional FASTA initial alignment (.fasta, .fa, .aln, .txt; maps to -i; mm=0 only)."
+    },
+    "final_alignment_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Optional FASTA final alignment (.fasta, .fa, .aln, .txt; maps to -I; mm=0 only)."
+    },
+    "chainmap_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Optional tab-separated 2-column chain mapping (.txt, .tsv; mm=1 only)."
+    },
+    "all_vs_all": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "mm": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Alignment mode: 0=monomer, 1=multimer/oligomer, 2=chains-to-oligomer, 3=circular permutation, 4=MSTA, 5=fNS, 6=sNS, 7=flexible.",
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "default": 0
+    },
+    "cp": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "TMscore": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Scoring/alignment mode: 0=sequence-independent, 1=monomer by residue index, 2=complex by residue index+chain, 5=seq-dependent glocal, 6=complex optimal chain map+residue index, 7=seq-dependent complex.",
+      "enum": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7
+      ],
+      "default": 0
+    },
+    "seq": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "mol": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "prot",
+        "protein",
+        "RNA",
+        "DNA"
+      ],
+      "default": "auto"
+    },
+    "ter": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        null
+      ],
+      "default": null
+    },
+    "split": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        2,
+        null
+      ],
+      "default": null
+    },
+    "het": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        2
+      ],
+      "default": 0
+    },
+    "atom": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "auto",
+      "x-preserve-whitespace": true
+    },
+    "infmt1": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "enum": [
+        -1,
+        0,
+        1,
+        3
+      ],
+      "default": -1
+    },
+    "infmt2": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "enum": [
+        -1,
+        0,
+        1,
+        3
+      ],
+      "default": -1
+    },
+    "chain1": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "string"
+      }
+    },
+    "chain2": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "string"
+      }
+    },
+    "model1": {
+      "type": [
+        "string",
+        "integer",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": [
+          "integer",
+          "string"
+        ]
+      }
+    },
+    "model2": {
+      "type": [
+        "string",
+        "integer",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": [
+          "integer",
+          "string"
+        ]
+      }
+    },
+    "fast": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "se": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "mirror": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1
+      ],
+      "default": 0
+    },
+    "a": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        "F",
+        "T",
+        "f",
+        "t",
+        "0",
+        "1",
+        "-1",
+        "-2",
+        0,
+        1,
+        -1,
+        -2
+      ],
+      "default": "F"
+    },
+    "d": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1e-06,
+      "maximum": 1000.0
+    },
+    "u": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1e-06,
+      "maximum": 1000000.0
+    },
+    "TMcut": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": -1.0,
+      "minimum": -1.0,
+      "maximum": 1.0
+    },
+    "closeK": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 100
+    },
+    "hinge": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 9,
+      "minimum": 1,
+      "maximum": 9
+    },
+    "afp": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "TMpass": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.85,
+      "minimum": 1e-06,
+      "maximum": 1.0
+    },
+    "outfmt": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "enum": [
+        -1,
+        0,
+        1,
+        2
+      ],
+      "default": 0
+    },
+    "full": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "do": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "o": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Export superposed full-atom PDB/CIF + PyMOL scripts into outputs.zip (-o).",
+      "default": false
+    },
+    "rasmol": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "chimerax": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "m": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Export 3D rotation matrix & translation vector into outputs.zip (-m).",
+      "default": false
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "structure1_path",
+        "structure2_path"
+      ]
+    },
+    {
+      "required": [
+        "structure1_paths",
+        "structure2_paths"
+      ]
+    },
+    {
+      "required": [
+        "structures_path"
+      ]
+    },
+    {
+      "required": [
+        "structures_paths"
+      ]
+    },
+    {
+      "required": [
+        "pairs"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "wt_path": "structure1_path",
+    "input_path": "structure2_path",
+    "byresi": "TMscore",
+    "tmscore": "TMscore",
+    "L": "u",
+    "output_superposed": "o",
+    "output_matrix": "m"
+  },
+  "x-unsupported-options": [
+    "binary_path",
+    "dir",
+    "dir1",
+    "dir2",
+    "dirpair",
+    "h",
+    "help",
+    "out_dir",
+    "output_dir",
+    "suffix",
+    "tmp_dir",
+    "v",
+    "verbose",
+    "version",
+    "work_dir"
+  ]
+}

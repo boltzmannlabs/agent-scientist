@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/ligand_mpnn_agent.user-input.schema.json",
+  "title": "ligand_mpnn_agent USER_INPUT_FILE Scientific Request Schema",
+  "description": "Complete machine-readable schema for the uploaded USER_INPUT_FILE JSON payload of ligand_mpnn_agent (TASK_NAME=ligand_mpnn, 100.123.45.72/library/ligandmpnn:v6). Source: NEW_BOLTZYME_TOOLS_BATCH2/ligand_mpnn/USER_INPUT.txt.",
+  "type": "object",
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".zip"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .cif, .mmcif, or .zip (up to 64 structures in a .zip)."
+    },
+    "model_type": {
+      "type": "string",
+      "enum": [
+        "ligand_mpnn",
+        "protein_mpnn",
+        "soluble_mpnn",
+        "global_label_membrane_mpnn",
+        "per_residue_label_membrane_mpnn"
+      ],
+      "default": "ligand_mpnn",
+      "x-input-kind": "value",
+      "description": "LigandMPNN model family (defaults to soluble_mpnn when TASK_NAME=solublempnn)."
+    },
+    "checkpoint_variant": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "ligandmpnn_v_32_005_25",
+        "ligandmpnn_v_32_010_25",
+        "ligandmpnn_v_32_020_25",
+        "ligandmpnn_v_32_030_25",
+        "proteinmpnn_v_48_002",
+        "proteinmpnn_v_48_010",
+        "proteinmpnn_v_48_020",
+        "proteinmpnn_v_48_030",
+        "solublempnn_v_48_002",
+        "solublempnn_v_48_010",
+        "solublempnn_v_48_020",
+        "solublempnn_v_48_030",
+        "global_label_membrane_mpnn_v_48_020",
+        "per_residue_label_membrane_mpnn_v_48_020",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Safe checkpoint variant matching model_type (null resolves to default checkpoint for model_type)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": 0,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..2147483647 (0 = random seed in upstream)."
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 1e-06,
+      "maximum": 10.0,
+      "default": 0.1,
+      "x-input-kind": "value",
+      "description": "Sampling temperature in [1e-6, 10.0]."
+    },
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Sequences per batch (1..64; constraint: batch_size * number_of_batches <= 1024)."
+    },
+    "number_of_batches": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Number of batches (1..128; constraint: batch_size * number_of_batches <= 1024)."
+    },
+    "chains_to_design": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 4 } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Comma-separated chain IDs or list (1-4 alphanumeric chars each, no duplicates; e.g., 'A,B' or ['A', 'B'])."
+    },
+    "parse_these_chains_only": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 4 } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Restrict structure parsing to specified chain IDs."
+    },
+    "fixed_residues": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Space-separated or list of residue IDs matching <chain><resnum>[icode] (e.g., 'A12 A13 B5'). Mutually exclusive with redesigned_residues."
+    },
+    "redesigned_residues": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Only redesign these residue IDs; all others fixed. Mutually exclusive with fixed_residues."
+    },
+    "bias_AA": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -1000.0,
+            "maximum": 1000.0
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Global AA bias as 'A:-1.0,P:2.3' or {'A': -1.0, 'P': 2.3}; valid AAs ACDEFGHIKLMNPQRSTVWYX; finite float in [-1000.0, 1000.0]."
+    },
+    "bias_AA_per_residue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        }
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Per-residue AA bias map, e.g., {'A12': {'G': -0.3, 'H': 0.8}}; finite floats in [-1000.0, 1000.0]."
+    },
+    "omit_AA": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 1 } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Amino acids to exclude globally (e.g., 'CM' or ['C', 'M']); valid AAs ACDEFGHIKLMNPQRSTVWYX."
+    },
+    "omit_AA_per_residue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Per-residue AA exclusion map, e.g., {'A12': 'CP'}."
+    },
+    "symmetry_residues": {
+      "type": "string",
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Pipe-separated groups of comma-separated residues (e.g., 'A12,B12|A13,B13'). Requires matching symmetry_weights."
+    },
+    "symmetry_weights": {
+      "type": "string",
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Matching pipe/comma-separated finite floats (e.g., '1.0,1.0|1.0,1.0')."
+    },
+    "homo_oligomer": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Automatic equal-weight homo-oligomer symmetry linking across identical chains."
+    },
+    "ligand_mpnn_use_atom_context": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Include ligand / non-protein atomic context."
+    },
+    "ligand_mpnn_use_side_chain_context": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include fixed-residue side-chain atoms as context."
+    },
+    "ligand_mpnn_cutoff_for_score": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "default": 8.0,
+      "x-input-kind": "value",
+      "description": "Angstrom cutoff (0.0..100.0) for ligand confidence score."
+    },
+    "transmembrane_buried": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Buried residue IDs for per_residue_label_membrane_mpnn."
+    },
+    "transmembrane_interface": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Interface residue IDs for per_residue_label_membrane_mpnn."
+    },
+    "global_transmembrane_label": {
+      "type": "integer",
+      "enum": [
+        0,
+        1
+      ],
+      "default": 0,
+      "x-input-kind": "value",
+      "description": "0 (soluble) or 1 (transmembrane) for global_label_membrane_mpnn."
+    },
+    "pack_side_chains": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Run LigandMPNN side-chain packer (writes packed/*.pdb)."
+    },
+    "number_of_packs_per_design": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 4,
+      "x-input-kind": "value",
+      "description": "Packing samples per designed sequence (1..16)."
+    },
+    "sc_num_denoising_steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 3,
+      "x-input-kind": "value",
+      "description": "Side-chain packer denoising steps (1..20)."
+    },
+    "sc_num_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 16,
+      "x-input-kind": "value",
+      "description": "Mixture samples per denoising step (1..64)."
+    },
+    "repack_everything": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Repack fixed residues as well as redesigned residues."
+    },
+    "pack_with_ligand_context": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Condition side-chain packing on ligand atoms."
+    },
+    "force_hetatm": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Write ligand atoms as HETATM in packed PDBs."
+    },
+    "save_stats": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Save raw probability/decoding tensors to stats/*.pt."
+    },
+    "fasta_seq_separation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1,
+      "default": ":",
+      "x-input-kind": "value",
+      "description": "Single non-whitespace printable character chain separator in FASTA outputs (e.g., ':', '/')."
+    },
+    "zero_indexed": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Start output sample numbering at 0 instead of 1."
+    },
+    "parse_atoms_with_zero_occupancy": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include zero-occupancy PDB atoms during parsing."
+    }
+  }
+}

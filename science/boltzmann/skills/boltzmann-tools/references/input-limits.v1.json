@@ -2,20 +2,6 @@
   "schema": "boltzmann-input-limits.v1",
   "policy": "Only source-backed hard limits are encoded. Defaults and recommendations are not hard limits.",
   "tools": {
-    "Ligand_MPNN": {
-      "fields": {
-        "num_sequences": {
-          "minimum": 1
-        }
-      }
-    },
-    "Function_Based_Enzyme_Generation": {
-      "fields": {
-        "n_samples": {
-          "minimum": 1
-        }
-      }
-    },
     "ligand_pharmacophore": {
       "source": "contract_sources/legacy-v1/boltchem_tools.md: Tool 9 Input Contract",
       "fields": {
@@ -41,39 +27,11 @@
         }
       }
     },
-    "AntiBMPNN": {
-      "fields": {
-        "generation_count": {
-          "minimum": 1,
-          "maximum": 10000
-        }
-      }
-    },
-    "pxdesigninfer": {
-      "fields": {
-        "binder_length": {
-          "minimum": 10,
-          "maximum": 300
-        },
-        "n_samples": {
-          "minimum": 1,
-          "maximum": 10000
-        }
-      }
-    },
     "Genzyme_Generation": {
       "fields": {
         "num_structures": {
           "minimum": 1,
           "maximum": 100000
-        }
-      }
-    },
-    "Placer": {
-      "fields": {
-        "no_of_samples": {
-          "minimum": 10,
-          "maximum": 100
         }
       }
     },
@@ -148,23 +106,6 @@
         }
       ]
     },
-    "peptiverse": {
-      "fields": {
-        "properties": {
-          "min_items": 1
-        }
-      }
-    },
-    "ipsae-protein": {
-      "fields": {
-        "pae_cutoff": {
-          "exclusive_minimum": 0
-        },
-        "dist_cutoff": {
-          "exclusive_minimum": 0
-        }
-      }
-    },
     "Property_Prediction": {
       "any_of_nonempty": [
         [
@@ -172,46 +113,6 @@
           "custom_models"
         ]
       ]
-    },
-    "deepallo": {
-      "fields": {
-        "chain_id": {
-          "min_length": 1,
-          "max_length": 1
-        }
-      },
-      "structure": {
-        "minimum_standard_residues": 11,
-        "models": 1
-      }
-    },
-    "enzycontrol": {
-      "fields": {
-        "chain_id": {
-          "min_length": 1,
-          "max_length": 1
-        },
-        "motif_residues": {
-          "min_items": 1,
-          "unique": true,
-          "pattern": "^-?[0-9]+[A-Za-z]?$"
-        },
-        "n_samples": {
-          "minimum": 1
-        },
-        "seed": {
-          "minimum": 0,
-          "maximum": 4294967295
-        }
-      },
-      "structure": {
-        "minimum_standard_residues": 2,
-        "maximum_standard_residues": 2000,
-        "models": 1
-      },
-      "smiles": {
-        "maximum_atoms_including_hydrogens": 128
-      }
     },
     "Catalytic_Geometry": {
       "files": {
@@ -288,153 +189,6 @@
         }
       },
       "fields": {}
-    },
-    "Mol_Probity": {
-      "ligand_bundle": {
-        "schema": "molprobity-ligand-bundle.v1",
-        "maximum_manifest_bytes": 1048576,
-        "maximum_dictionary_bytes": 1048576,
-        "maximum_dictionaries": 64,
-        "maximum_bindings_per_candidate": 256,
-        "maximum_dictionary_atoms": 2048,
-        "maximum_archive_members": 1000,
-        "maximum_structure_bytes": 52428800,
-        "maximum_expanded_bytes": 2147483648,
-        "maximum_compression_ratio": 200,
-        "schemas": [
-          "molprobity-ligand-bundle.v1",
-          "molprobity-ligand-bundle.v2"
-        ],
-        "maximum_generation_heavy_atoms": 128,
-        "maximum_generated_dictionaries": 16,
-        "generator_timeout_seconds": 300
-      },
-      "fields": {},
-      "files": {
-        "quality_thresholds": {
-          "maximum_bytes": 1048576
-        }
-      },
-      "thresholds": {
-        "max_clashscore": {
-          "type": "number",
-          "minimum": 0
-        },
-        "max_ramachandran_outlier_percent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "min_ramachandran_favored_percent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "max_rotamer_outlier_percent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "max_cbeta_outliers": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max_cablam_outlier_percent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "max_cablam_disfavored_percent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "max_bond_outliers": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max_angle_outliers": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max_cis_nonproline": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max_twisted_peptides": {
-          "type": "integer",
-          "minimum": 0
-        }
-      },
-      "nested_fields": {
-        "percentage_thresholds": {
-          "minimum": 0,
-          "maximum": 100
-        },
-        "count_thresholds": {
-          "minimum": 0
-        },
-        "max_clashscore": {
-          "minimum": 0
-        }
-      }
-    },
-    "Enzyme_RFD3": {
-      "fields": {
-        "min_length": {
-          "minimum": 1,
-          "maximum": 512
-        },
-        "max_length": {
-          "minimum": 1,
-          "maximum": 512
-        },
-        "n_samples": {
-          "minimum": 1,
-          "maximum": 1000
-        },
-        "seed": {
-          "minimum": 0,
-          "maximum": 4294967295
-        }
-      },
-      "cross_field": [
-        "min_length <= max_length",
-        "max_length >= number of motif residues",
-        "diffusion_batch_size * n_batches == n_samples when both supplied",
-        "contig plus unindexed motifs <= 512 residues",
-        "partial_t and num_timesteps must leave at least two noise levels"
-      ],
-      "nested_fields": {
-        "diffusion_batch_size": {
-          "minimum": 1,
-          "maximum": 2
-        },
-        "n_batches": {
-          "minimum": 1
-        },
-        "num_timesteps": {
-          "minimum": 2,
-          "maximum": 500
-        },
-        "n_recycle": {
-          "minimum": 1,
-          "maximum": 5
-        },
-        "partial_t": {
-          "exclusive_minimum": 0
-        },
-        "angle_constraint_max": {
-          "maximum": 180
-        }
-      },
-      "relations": [
-        {
-          "left": "min_length",
-          "operator": "<=",
-          "right": "max_length"
-        }
-      ]
     },
     "anarci_agent": {
       "fields": {
@@ -575,6 +329,1432 @@
         "seed": {
           "minimum": 0,
           "maximum": 4294967295
+        }
+      }
+    },
+    "posebusters_agent": {
+      "fields": {},
+      "relations": [
+        {
+          "left": "USER_INPUT_FILE:config.modules[].parameters.search_distance",
+          "operator": ">=",
+          "right": "USER_INPUT_FILE:config.modules[].parameters.max_distance"
+        }
+      ],
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; referenced files <= 40 MiB each, <= 128 MiB total unique staged inputs; pose array/batch/table <= 32 entries; top_n 1..1000 and <= 1000 total selected poses per request; config.modules 1..32; loading.*.index 0..999; identity.inchi_options <= 100 chars; distance_geometry tolerances [0,1]; flatness.threshold_flatness >= 0 and flat_systems 1..16; energy_ratio.ensemble_number_conformations 1..100; volume_overlap.clash_cutoff [0,1]; rmsd.rmsd_threshold >= 0; sucos.sucos_threshold [0,1]; other custom numeric parameters capped at magnitude 1,000,000."
+    },
+    "plip_agent": {
+      "fields": {},
+      "relations": [
+        {
+          "left": "USER_INPUT_FILE:water_bridge_mindist",
+          "operator": "<",
+          "right": "USER_INPUT_FILE:water_bridge_maxdist"
+        },
+        {
+          "left": "USER_INPUT_FILE:water_bridge_omega_min",
+          "operator": "<",
+          "right": "USER_INPUT_FILE:water_bridge_omega_max"
+        },
+        {
+          "left": "USER_INPUT_FILE:halogen_angle_dev",
+          "operator": "<",
+          "right": "USER_INPUT_FILE:halogen_acc_angle"
+        },
+        {
+          "left": "USER_INPUT_FILE:halogen_angle_dev",
+          "operator": "<",
+          "right": "USER_INPUT_FILE:halogen_don_angle"
+        }
+      ],
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; max 32 structure/region comparisons, 40 MiB per input, 128 MiB total unique staged inputs; model 1..9999; chain lists <= 32 unique single-char IDs; regions 1..16 pairs, residue numbers 1..9999 (<= 500 per chain); name 1..48 chars; distance thresholds >0 (hbond_dist_max >0.5) and <=10 Angstrom; angle thresholds in (0, 180) degrees."
+    },
+    "easifa2_agent": {
+      "fields": {},
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; max_length integer >= 1 (native ESM per-chain context capped at 1022 residues); multichain structures natively exclude chains shorter than 10 residues (recorded in coverage); rxn_smiles must contain exactly one '>>' separator."
+    },
+    "bioemu2_agent": {
+      "fields": {},
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; num_samples >= 1; batch_size >= 1; num_steps >= 1; seed in [-2^63, 2^64-1]; lag_time_ns > 0; entity asym_ids <= 4 chars each; sampler_options: step_scale > 0, noise_scale >= 0, resampling_interval >= 1, resampling_group_size >= 2, fk_lambda >= 0, num_gd_steps >= 0, ess_threshold in [0,1], beta_power >= 0, gamma_0 >= 0, gamma_min >= 0; edm_fkc requires exactly one active resampling_interval or ess_threshold and weight_update=guidance requires reheat=sigma."
+    },
+    "rfd4_enzymes_agent": {
+      "fields": {},
+      "relations": [
+        {
+          "left": "USER_INPUT_FILE:save_trajectory_every",
+          "operator": "<=",
+          "right": "USER_INPUT_FILE:nsteps"
+        },
+        {
+          "left": "USER_INPUT_FILE:search.checkpoints[].rewards[].clip.min",
+          "operator": "<=",
+          "right": "USER_INPUT_FILE:search.checkpoints[].rewards[].clip.max"
+        }
+      ],
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; input_files 1..16; max 256 MiB total structure inputs; max 512 MiB output archive; num_replicates 1..32 and max 32 total selected designs per job; batch_size 1..8; seed and search.resume_seed in [-2^53, 2^53]; metrics_tags <= 12; subset_to_examples 1..32; n_recycle 0..12; nsteps 20..200; guidance_w in [0, 4]; save_trajectory_every 0..200 (<= nsteps); partial_trajectory_fraction_steps in (0, 1]; partial_t_backbone and partial_t_latent in (0, 1); search.beam_width and n_branch 1..16; search.checkpoints 1..8 steps; checkpoint metrics/rewards/continuation_criteria and save_criteria <= 32 entries each; aggregate threshold metric lists 1..64 keys."
+    },
+    "hyinv_agent": {
+      "fields": {},
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; structure PDB <= 64 MiB and <= 16384 selected residues; chains <= 64 alphanumeric chars; fixed_positions <= 4096 chars; num_designs 1..256; seed in [-2^53, 2^53]; rounds 1..64; batch_size 1..4096 (effective batch bounded by max(1, min(batch_size, floor(16384/residues)))); draft_temperature and rewrite_temperature in (0, 20]."
+    },
+    "artios_agent": {
+      "fields": {},
+      "notes": "USER_INPUT_FILE JSON <= 256 KiB; num_samples 1..32; num_sequences 1..512; batch_size 1..64; structures 1..32 files and <= 64 resolved targets; sample_diffusion.N_step and trajectory_step_stride 1..2000; sampling.n_sweeps 1..10000; sampling.ensemble_size 1..256; sampling window/interval integers 1..1024; sampling temperature/temperature_init/dt in (0, 1000]; energy_bias/group_energy_bias leaves in [-1000, 1000]; net_charge_target_per_residue in [-1, 1]; annealing/aromatic/charged fractions in [0, 1]; motif_depth.inference_value in [-1, 1000]; rasa.inference_value in [-1, 1]; scaffold design length 1..2000, total residues <= 2000, Potts tokens <= 2048 by deployment defaults; seed 0..2^63-1 (Potts) or 0..4294967295 (scaffold/sequence_design); model 1..10000."
+    },
+    "tmol_agent": {
+      "fields": {
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 32
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "model": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "residue_start": {
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "residue_end": {
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "missing_density_distance_threshold": {
+          "minimum": 0.0,
+          "maximum": 20.0
+        },
+        "ligand_ph": {
+          "minimum": 0.0,
+          "maximum": 14.0
+        },
+        "n_anneal_trajectories": {
+          "minimum": 4,
+          "maximum": 1024
+        },
+        "chi_sample_expanded_limit": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "chi_sample_limit": {
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "max_iter": {
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "lr": {
+          "minimum": 0.0001,
+          "maximum": 10.0
+        },
+        "atol": {
+          "minimum": 0.0,
+          "maximum": 1000.0
+        },
+        "rtol": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "gradtol": {
+          "minimum": 0.0,
+          "maximum": 1000.0
+        },
+        "history_size": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "patience": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "constraint_weight": {
+          "minimum": 0.0,
+          "maximum": 1000.0
+        },
+        "num_repeats": {
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "relations": [
+        {
+          "left": "chi_sample_expanded_limit",
+          "operator": "<=",
+          "right": "chi_sample_limit"
+        }
+      ],
+      "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Zip archives are limited to 64 structures / 256 MiB expanded; score_weights values must lie in [-1000.0, 1000.0]; relax_schedule allows 1..32 entries with float values in [0.0, 10.0]."
+    },
+    "ligand_mpnn_agent": {
+      "fields": {
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "temperature": {
+          "minimum": 1e-06,
+          "maximum": 10.0
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "number_of_batches": {
+          "minimum": 1,
+          "maximum": 128
+        },
+        "ligand_mpnn_cutoff_for_score": {
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "number_of_packs_per_design": {
+          "minimum": 1,
+          "maximum": 16
+        },
+        "sc_num_denoising_steps": {
+          "minimum": 1,
+          "maximum": 20
+        },
+        "sc_num_samples": {
+          "minimum": 1,
+          "maximum": 64
+        }
+      },
+      "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Zip archives are limited to 64 structures; batch_size * number_of_batches <= 1024; bias_AA and bias_AA_per_residue values must lie in [-1000.0, 1000.0]."
+    },
+    "placer_agent": {
+      "fields": {
+        "nsamples": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "no_of_samples": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "fixed_ligand_noise": {
+          "minimum": 0.0,
+          "maximum": 100.0
+        }
+      },
+      "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Covalent bond lengths in bonds must be finite and > 0."
+    },
+    "cfpgen_agent": {
+      "fields": {
+        "num_samples": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "num_seqs": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "max_iter": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "sampling_timesteps": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "temperature": {
+          "minimum": 0.0,
+          "maximum": 5.0
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. seq_length / seq_lens integer or [min_len, max_len] bounds must lie in [1, 1022]; motif_sequence total length must lie in [1, 1022] and all motif_positions must be < min(seq_length)."
+    },
+    "rfd3_agent": {
+      "fields": {
+        "min_length": {
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "max_length": {
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "n_samples": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "partial_t": {
+          "exclusive_minimum": 0.0,
+          "maximum": 160.0
+        },
+        "diffusion_batch_size": {
+          "minimum": 1,
+          "maximum": 4
+        },
+        "n_batches": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "relations": [
+        {
+          "left": "min_length",
+          "operator": "<=",
+          "right": "max_length"
+        }
+      ],
+      "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. diffusion_batch_size * n_batches <= 1000; n_samples must be divisible by diffusion_batch_size / n_batches; cyclic_chains accepts at most 1 chain ID; ori_token requires exact length 3; symmetry supports C/D point groups up to 10 transforms; inference_sampler bounds are encoded in schemas/rfd3_agent.user-input.schema.json."
+    },
+    "usalign_agent": {
+      "fields": {
+        "d": {
+          "minimum": 1e-06,
+          "maximum": 1000.0
+        },
+        "u": {
+          "minimum": 1e-06,
+          "maximum": 1000000.0
+        },
+        "TMcut": {
+          "minimum": -1.0,
+          "maximum": 1.0
+        },
+        "closeK": {
+          "minimum": 0,
+          "maximum": 100
+        },
+        "hinge": {
+          "minimum": 1,
+          "maximum": 9
+        },
+        "TMpass": {
+          "minimum": 1e-06,
+          "maximum": 1.0
+        }
+      },
+      "notes": "Documented hard bounds enforced by the US-align v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "p2rank_agent": {
+      "fields": {
+        "min_score": {
+          "minimum": 0.0,
+          "maximum": 1000000.0
+        },
+        "min_probability": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "top_k": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "threads": {
+          "minimum": 1,
+          "maximum": 16
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "solvent_radius": {
+          "minimum": 0.5,
+          "maximum": 5.0
+        },
+        "tessellation": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "point_min_distfrom_protein": {
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "point_max_distfrom_pocket": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "grid_cell_edge": {
+          "minimum": 0.2,
+          "maximum": 10.0
+        },
+        "grid_cutoff_radius": {
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "sampling_multiplier": {
+          "minimum": 1,
+          "maximum": 20
+        },
+        "surface_additional_cutoff": {
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "use_kdtree_cutout_sphere_thrashold": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "score_point_limit": {
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "pred_point_threshold": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "pred_min_cluster_size": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "pred_clustering_dist": {
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "extended_pocket_cutoff": {
+          "minimum": 0.0,
+          "maximum": 15.0
+        },
+        "pred_protein_surface_cutoff": {
+          "minimum": 0.5,
+          "maximum": 15.0
+        },
+        "balance_density_radius": {
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "point_score_pow": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "loaded_pockets_limit": {
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "residue_score_extra_dist": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "residue_point_score_pow": {
+          "minimum": -10.0,
+          "maximum": 10.0
+        },
+        "residue_score_sum_to_avg": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "residue_score_threshold": {
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "protrusion_radius": {
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "neighbourhood_radius": {
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "min_ligand_atoms": {
+          "minimum": 1,
+          "maximum": 200
+        },
+        "ligand_clustering_distance": {
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "ligand_protein_contact_distance": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "ligc_prot_dist": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "positive_point_ligand_distance": {
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "neutral_points_margin": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "ligand_induced_volume_cutoff": {
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "smoothing_radius": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "avg_pow": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "weight_power": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "weight_sigma": {
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "weight_dist_param": {
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "conserv_cloud_radius": {
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "conservation_exponent": {
+          "minimum": 1,
+          "maximum": 10
+        },
+        "ss_cloud_radius": {
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "feat_asa_neigh_radius": {
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "feat_asa_probe_radius": {
+          "minimum": 0.5,
+          "maximum": 5.0
+        },
+        "feat_asa_probe_radius2": {
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "feat_crang_contact_dist": {
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "feat_pmass_natoms": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "feat_pmass_nsasp": {
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "feat_pmass_radius": {
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "feat_stmotif_radius": {
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "pair_hist_bins": {
+          "minimum": 1,
+          "maximum": 50
+        },
+        "pair_hist_radius": {
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "pair_hist_subsample_limit": {
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "protr_hist_bins": {
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "notes": "Documented hard bounds enforced by the P2Rank v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "actseek_agent": {
+      "fields": {
+        "random_seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "threshold": {
+          "minimum": 0.0001,
+          "maximum": 100.0
+        },
+        "threshold_combinations": {
+          "minimum": 0.0001,
+          "maximum": 100.0
+        },
+        "aa_surrounding": {
+          "minimum": 0,
+          "maximum": 100
+        },
+        "aa_surrounding_threshold": {
+          "minimum": 0.0001,
+          "maximum": 100.0
+        },
+        "threshold_others": {
+          "minimum": 0.0001,
+          "maximum": 100.0
+        },
+        "iterations": {
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "first_in_file": {
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "max_protein": {
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "radius": {
+          "minimum": 0.1,
+          "maximum": 100.0
+        },
+        "max_cores": {
+          "minimum": 1,
+          "maximum": 32
+        }
+      },
+      "notes": "Documented hard bounds enforced by the ActSeek v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "pep_prop_agent": {
+      "fields": {
+        "toxicity_threshold": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "toxicity_mc_samples": {
+          "minimum": 1,
+          "maximum": 500
+        },
+        "allergenicity_threshold": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "allergenicity_mc_samples": {
+          "minimum": 1,
+          "maximum": 500
+        },
+        "antigenicity_threshold": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "antigenicity_mc_samples": {
+          "minimum": 1,
+          "maximum": 500
+        },
+        "epitope_window_size": {
+          "minimum": 3,
+          "maximum": 51
+        },
+        "epitope_threshold": {
+          "minimum": -10.0,
+          "maximum": 10.0
+        },
+        "epitope_min_length": {
+          "minimum": 1,
+          "maximum": 100
+        },
+        "esm_batch_size": {
+          "minimum": 1,
+          "maximum": 256
+        },
+        "esm_repr_layer": {
+          "minimum": 1,
+          "maximum": 6
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "notes": "Documented hard bounds enforced by the PEP_PROP v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "pep_patch_agent": {
+      "fields": {
+        "stride": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "pH": {
+          "minimum": 0.0,
+          "maximum": 14.0
+        },
+        "probe_radius": {
+          "minimum": 0.01,
+          "maximum": 2.0
+        },
+        "gauss_shift": {
+          "minimum": 0.0001,
+          "maximum": 10.0
+        },
+        "gauss_scale": {
+          "minimum": 0.05,
+          "maximum": 10.0
+        },
+        "n_patches": {
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "size_cutoff": {
+          "minimum": 0.0,
+          "maximum": 1000000.0
+        },
+        "blur_rad": {
+          "minimum": 0.05,
+          "maximum": 5.0
+        },
+        "sh_rad": {
+          "minimum": 0.05,
+          "maximum": 5.0
+        },
+        "rmax": {
+          "minimum": 0.05,
+          "maximum": 2.0
+        },
+        "solv_rad": {
+          "minimum": 0.01,
+          "maximum": 2.0
+        },
+        "grid_spacing": {
+          "minimum": 0.01,
+          "maximum": 0.5
+        },
+        "rcut": {
+          "minimum": 0.05,
+          "maximum": 5.0
+        },
+        "alpha": {
+          "minimum": 0.1,
+          "maximum": 200.0
+        },
+        "blur_sigma": {
+          "minimum": 0.01,
+          "maximum": 5.0
+        },
+        "patch_min": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "hydrophobic_patch_cutoff": {
+          "minimum": 0.0,
+          "maximum": 10.0
+        }
+      },
+      "notes": "Documented hard bounds enforced by the PepPatch v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "mol_probity_agent": {
+      "fields": {
+        "batch_workers": {
+          "minimum": 1,
+          "maximum": 8
+        },
+        "validator_timeout": {
+          "minimum": 30,
+          "maximum": 3600
+        },
+        "model_index": {
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "nonbonded_distance_cutoff": {
+          "minimum": 0.5,
+          "maximum": 50.0
+        },
+        "b_factor_cutoff": {
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "clash_cutoff": {
+          "minimum": 0.0,
+          "maximum": 5.0
+        },
+        "probe_radius": {
+          "minimum": 0.05,
+          "maximum": 2.0
+        },
+        "probe_density": {
+          "minimum": 1.0,
+          "maximum": 100.0
+        },
+        "reduce_preference_magnitude": {
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "reduce_non_flip_preference": {
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "dpi": {
+          "minimum": 72,
+          "maximum": 600
+        },
+        "plot_contour_inner": {
+          "minimum": 1,
+          "maximum": 99
+        },
+        "plot_contour_outer": {
+          "minimum": 1,
+          "maximum": 99
+        },
+        "acedrg_initial_conformers": {
+          "minimum": 1,
+          "maximum": 20
+        },
+        "acedrg_final_conformers": {
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "notes": "Documented hard bounds enforced by the MolProbity v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "plm_sol_agent": {
+      "fields": {
+        "threshold": {
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_length": {
+          "minimum": 9,
+          "maximum": 10000
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "head_batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "notes": "Documented hard bounds enforced by the PLM_Sol v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "clean_agent": {
+      "fields": {
+        "p_value": {
+          "minimum": 1e-07,
+          "maximum": 1.0
+        },
+        "nk_random": {
+          "minimum": 1,
+          "maximum": 50
+        },
+        "top_k": {
+          "minimum": 1,
+          "maximum": 20
+        },
+        "max_ecs": {
+          "minimum": 1,
+          "maximum": 10
+        },
+        "toks_per_batch": {
+          "minimum": 256,
+          "maximum": 16384
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 128
+        },
+        "truncation_seq_length": {
+          "minimum": 1,
+          "maximum": 1022
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "notes": "Documented hard bounds enforced by the CLEAN v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "catpred_agent": {
+      "fields": {
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 512
+        },
+        "precision_digits": {
+          "minimum": 0,
+          "maximum": 12
+        },
+        "num_workers": {
+          "minimum": 0,
+          "maximum": 8
+        },
+        "esm_batch_size": {
+          "minimum": 1,
+          "maximum": 64
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "notes": "Documented hard bounds enforced by the CatPred v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "enz_prop_agent": {
+      "fields": {
+        "tm_batch_size": {
+          "minimum": 1,
+          "maximum": 128
+        },
+        "tm_max_length": {
+          "minimum": 16,
+          "maximum": 2048
+        },
+        "ph_batch_size": {
+          "minimum": 1,
+          "maximum": 32
+        },
+        "esm2_batch_size": {
+          "minimum": 1,
+          "maximum": 128
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "notes": "Documented hard bounds enforced by the ENZ_PROP v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "kcat_agent": {
+      "fields": {
+        "assay_temperature_c": {
+          "minimum": -50.0,
+          "maximum": 150.0
+        },
+        "assay_ph": {
+          "minimum": 0.0,
+          "maximum": 14.0
+        },
+        "max_rows": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "batch_size": {
+          "minimum": 1,
+          "maximum": 256
+        }
+      },
+      "notes": "Documented hard bounds enforced by the Kcat/Km v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+    },
+    "Multimer_Structure_Prediction_agent": {
+      "fields": {
+        "sequences": {
+          "min_items": 2
+        },
+        "num_models": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "num_recycle": {
+          "minimum": 0
+        },
+        "num_seeds": {
+          "minimum": 1
+        },
+        "random_seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "num_ensemble": {
+          "minimum": 1
+        },
+        "stop_at_score": {
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "Protein_Structure_Prediction_agent": {
+      "fields": {
+        "sequences": {
+          "min_items": 1
+        },
+        "num_models": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "num_recycle": {
+          "minimum": 0
+        },
+        "num_seeds": {
+          "minimum": 1
+        },
+        "random_seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "num_ensemble": {
+          "minimum": 1
+        },
+        "stop_at_score": {
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "AntiBMPNN_agent": {
+      "fields": {
+        "chains_to_design": {
+          "min_items": 1,
+          "unique_items": true
+        },
+        "generation_count": {
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "sampling_temperature": {
+          "exclusive_minimum": 0
+        },
+        "backbone_noise": {
+          "minimum": 0
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "boltzgen_agent": {
+      "fields": {
+        "num_designs": {
+          "minimum": 1
+        },
+        "budget": {
+          "minimum": 1
+        },
+        "num_workers": {
+          "minimum": 0
+        },
+        "inverse_fold_num_sequences": {
+          "minimum": 1
+        },
+        "diffusion_batch_size": {
+          "minimum": 1
+        }
+      },
+      "relations": [
+        {
+          "left": "budget",
+          "operator": "<=",
+          "right": "num_designs"
+        }
+      ],
+      "notes": "Additional documented constraints: len(atom1_list) == len(atom2_list); total_len.min <= total_len.max."
+    },
+    "cyclic_binder_agent": {
+      "fields": {
+        "binder_len": {
+          "minimum": 3,
+          "maximum": 100,
+          "format": "numeric_string"
+        },
+        "num_models": {
+          "minimum": 1,
+          "maximum": 5
+        },
+        "learning_rate": {
+          "exclusive_minimum": 0
+        },
+        "num_recycles": {
+          "minimum": 0
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "notes": "If binder_seq is provided, its length must equal the integer value of binder_len."
+    },
+    "Evobind_agent": {
+      "fields": {
+        "seq_length": {
+          "minimum": 0
+        },
+        "num_peptides": {
+          "minimum": 2
+        },
+        "max_recycles": {
+          "minimum": 0
+        },
+        "random_seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "CDR_Generator_agent": {
+      "fields": {
+        "n_samples": {
+          "minimum": 1
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "igdesign_agent": {
+      "fields": {
+        "lmdesign_num_decoding_orders": {
+          "minimum": 1
+        },
+        "lmdesign_num_pmpnn_seqs": {
+          "minimum": 1
+        },
+        "lmdesign_num_lm_seqs": {
+          "minimum": 1
+        },
+        "lmdesign_pmpnn_logit_temperature": {
+          "minimum": 1e-06
+        },
+        "lmdesign_output_logit_temperature": {
+          "minimum": 1e-06
+        },
+        "num_batches": {
+          "minimum": 1
+        },
+        "random_seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "ipsae-protein_agent": {
+      "fields": {
+        "pae_cutoff": {
+          "exclusive_minimum": 0
+        },
+        "dist_cutoff": {
+          "exclusive_minimum": 0
+        }
+      }
+    },
+    "MegaDock_agent": {
+      "fields": {
+        "num_decoys": {
+          "minimum": 1
+        },
+        "num_predictions": {
+          "minimum": 1
+        },
+        "threads": {
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "relations": [
+        {
+          "left": "num_decoys",
+          "operator": "<=",
+          "right": "num_predictions"
+        }
+      ]
+    },
+    "peptiverse_agent": {
+      "file_size_mib": 100,
+      "rows": {
+        "minimum": 1,
+        "maximum": 5000
+      },
+      "sequences_max_length": 1020,
+      "smiles_max_chars": 5000,
+      "smiles_max_tokens": 512,
+      "fields": {
+        "properties": {
+          "min_items": 1,
+          "unique_items": true
+        }
+      }
+    },
+    "ppiflowprotein_agent": {
+      "fields": {
+        "samples_min_length": {
+          "minimum": 1
+        },
+        "samples_max_length": {
+          "minimum": 1
+        },
+        "samples_per_target": {
+          "minimum": 1
+        },
+        "samples_num": {
+          "minimum": 1
+        },
+        "sample_hotspot_rate_min": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sample_hotspot_rate_max": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "relations": [
+        {
+          "left": "samples_min_length",
+          "operator": "<=",
+          "right": "samples_max_length"
+        },
+        {
+          "left": "sample_hotspot_rate_min",
+          "operator": "<=",
+          "right": "sample_hotspot_rate_max"
+        }
+      ]
+    },
+    "ppiflownanobody_agent": {
+      "fields": {
+        "samples_min_length": {
+          "minimum": 1
+        },
+        "samples_max_length": {
+          "minimum": 1
+        },
+        "samples_per_target": {
+          "minimum": 1
+        },
+        "samples_num": {
+          "minimum": 1
+        },
+        "sample_hotspot_rate_min": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sample_hotspot_rate_max": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "relations": [
+        {
+          "left": "samples_min_length",
+          "operator": "<=",
+          "right": "samples_max_length"
+        },
+        {
+          "left": "sample_hotspot_rate_min",
+          "operator": "<=",
+          "right": "sample_hotspot_rate_max"
+        }
+      ]
+    },
+    "ppiflowantibody_agent": {
+      "fields": {
+        "samples_min_length": {
+          "minimum": 1
+        },
+        "samples_max_length": {
+          "minimum": 1
+        },
+        "samples_per_target": {
+          "minimum": 1
+        },
+        "samples_num": {
+          "minimum": 1
+        },
+        "sample_hotspot_rate_min": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sample_hotspot_rate_max": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "relations": [
+        {
+          "left": "samples_min_length",
+          "operator": "<=",
+          "right": "samples_max_length"
+        },
+        {
+          "left": "sample_hotspot_rate_min",
+          "operator": "<=",
+          "right": "sample_hotspot_rate_max"
+        }
+      ]
+    },
+    "ppiflowmonomer_agent": {
+      "fields": {
+        "samples_min_length": {
+          "minimum": 1
+        },
+        "samples_max_length": {
+          "minimum": 1
+        },
+        "samples_per_target": {
+          "minimum": 1
+        },
+        "samples_num": {
+          "minimum": 1
+        },
+        "sample_hotspot_rate_min": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sample_hotspot_rate_max": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "relations": [
+        {
+          "left": "samples_min_length",
+          "operator": "<=",
+          "right": "samples_max_length"
+        },
+        {
+          "left": "sample_hotspot_rate_min",
+          "operator": "<=",
+          "right": "sample_hotspot_rate_max"
+        }
+      ]
+    },
+    "Prodigy_agent": {
+      "fields": {
+        "distance_cutoff": {
+          "exclusive_minimum": 0
+        },
+        "acc_threshold": {
+          "minimum": 0,
+          "maximum": 1
+        },
+        "temperature": {
+          "exclusive_minimum": -273.15
+        }
+      }
+    },
+    "pxdesigninfer_agent": {
+      "fields": {
+        "binder_length": {
+          "minimum": 1
+        },
+        "n_samples": {
+          "minimum": 1
+        },
+        "n_steps": {
+          "minimum": 1
+        },
+        "eta_min": {
+          "minimum": 0
+        },
+        "eta_max": {
+          "minimum": 0
+        }
+      }
+    },
+    "pxdesignpipeline_agent": {
+      "fields": {
+        "binder_length": {
+          "minimum": 1
+        },
+        "n_samples": {
+          "minimum": 1
+        },
+        "n_steps": {
+          "minimum": 1
+        },
+        "eta_min": {
+          "minimum": 0
+        },
+        "eta_max": {
+          "minimum": 0
+        },
+        "N_max_runs": {
+          "minimum": 1
+        }
+      }
+    },
+    "rfdiffusion_proteinmpnn_agent": {
+      "fields": {
+        "num_sequences": {
+          "minimum": 1
+        },
+        "diffuser_t": {
+          "minimum": 15
+        },
+        "final_step": {
+          "minimum": 1
+        },
+        "seqs_per_struct": {
+          "minimum": 1
+        },
+        "temperature": {
+          "minimum": 1e-06
+        }
+      },
+      "relations": [
+        {
+          "left": "final_step",
+          "operator": "<=",
+          "right": "diffuser_t"
+        }
+      ],
+      "notes": "When antibody_type == \"nanobody\", design_loops must not include L1, L2, or L3."
+    },
+    "rf2_agent": {
+      "fields": {
+        "num_sequences": {
+          "minimum": 1
+        },
+        "diffuser_t": {
+          "minimum": 15
+        },
+        "final_step": {
+          "minimum": 1
+        },
+        "seqs_per_struct": {
+          "minimum": 1
+        },
+        "temperature": {
+          "minimum": 1e-06
+        }
+      },
+      "relations": [
+        {
+          "left": "final_step",
+          "operator": "<=",
+          "right": "diffuser_t"
+        }
+      ]
+    },
+    "stability-binding-ddg_agent": {
+      "fields": {
+        "mc_samples": {
+          "minimum": 1
+        },
+        "trials": {
+          "minimum": 1
+        },
+        "seed": {
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "noise_level": {
+          "minimum": 0
+        },
+        "batch_size": {
+          "minimum": 1
+        },
+        "num_mutations": {
+          "minimum": 1
+        }
+      }
+    },
+    "Thermal_MPNN_agent": {
+      "fields": {
+        "batch_size": {
+          "minimum": 1
+        },
+        "distance": {
+          "exclusive_minimum": 0
         }
       }
     }

@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/pep_prop_agent.user-input.schema.json",
+  "title": "PEP_PROP (pep_prop_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for PEP_PROP (/v6/new_boltzyme_tools/pep_prop).",
+  "type": "object",
+  "properties": {
+    "dataPath": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for input sequence file (.csv with sequences/Sequence column, or .fasta/.fa/.faa/.txt). Aliases: input_path, input_file."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline peptide sequences (list of amino-acid strings or FASTA/sequence string; mutually exclusive with dataPath)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of peptide IDs matching inline sequences list length.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "property_name": {
+      "type": [
+        "array",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Subset of ['Allergenicity', 'Antigenicity', 'Toxicity', 'Epitope'] (list or single string).",
+      "default": null
+    },
+    "run_toxicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_allergenicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_antigenicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_epitope": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "toxicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "allergenicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "antigenicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "filter_by_reference": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "When true, filter output rows against configured target reference classes (0 or 1; 10 disables).",
+      "default": false
+    },
+    "toxicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "toxicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "toxicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "allergenicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain",
+        "CNN_Uncertain",
+        "LSTM_Uncertain",
+        "XGBoost"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "allergenicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "allergenicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "antigenicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "antigenicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "antigenicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "epitope_method": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Linear B-cell epitope scoring scale: Chou-Fasman, Emini, Karplus-Schulz, Kolaskar-Tongaonkar, Parker, or Bepipred (aliases Bepipred-1.0, BepiPred-1.0).",
+      "enum": [
+        "Chou-Fasman",
+        "Emini",
+        "Karplus-Schulz",
+        "Kolaskar-Tongaonkar",
+        "Parker",
+        "Bepipred",
+        "Bepipred-1.0",
+        "BepiPred-1.0"
+      ],
+      "default": "Chou-Fasman"
+    },
+    "epitope_window_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 3,
+      "maximum": 51
+    },
+    "epitope_threshold": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": -10.0,
+      "maximum": 10.0
+    },
+    "epitope_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "include_probabilities": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "esm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 256
+    },
+    "esm_repr_layer": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 6
+    },
+    "mc_dropout_training_mode": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "dataPath"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "input_path": "dataPath",
+    "input_file": "dataPath",
+    "antigenictiy_reference": "antigenicity_reference"
+  },
+  "x-unsupported-options": [
+    "model_base_path",
+    "output_dir",
+    "plot",
+    "predict_structures",
+    "swissprot"
+  ]
+}

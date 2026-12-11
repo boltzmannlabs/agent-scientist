@@ -1,0 +1,557 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BioEmu-2 USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for BioEmu-2 0.1.0rc0 equilibrium sampling, structure prediction, conformation propagation, or Boltz conversion.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "task": {
+      "type": "string",
+      "enum": [
+        "sample-equilibrium",
+        "predict-structure",
+        "propagate",
+        "convert-boltz"
+      ],
+      "default": "sample-equilibrium",
+      "description": "BioEmu-2 execution task. convert-boltz accepts task and boltz only."
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Inline native molecular system definition (entities, bonds, optional asym_id_to_author_id and contacts).",
+      "required": [
+        "entities"
+      ],
+      "properties": {
+        "entities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entity_type",
+              "asym_ids"
+            ],
+            "properties": {
+              "entity_type": {
+                "type": "string",
+                "enum": [
+                  "protein",
+                  "rna",
+                  "dna",
+                  "ligand",
+                  "branched"
+                ]
+              },
+              "asym_ids": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4
+                    }
+                  }
+                ]
+              },
+              "sequence": {
+                "type": "string"
+              },
+              "mods": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "res_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "ccd_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "inchi": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "ccd_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "smiles": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "inchi": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mon_seq": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "res_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "ccd_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "inchi": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "bonds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "atom1",
+              "atom2"
+            ],
+            "properties": {
+              "atom1": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "res_name",
+                  "res_id",
+                  "asym_id"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "res_name": {
+                    "type": "string"
+                  },
+                  "res_id": {
+                    "type": "integer"
+                  },
+                  "asym_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "atom2": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "res_name",
+                  "res_id",
+                  "asym_id"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "res_name": {
+                    "type": "string"
+                  },
+                  "res_id": {
+                    "type": "integer"
+                  },
+                  "asym_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "bond_type": {
+                "type": "string",
+                "enum": [
+                  "single",
+                  "double",
+                  "triple",
+                  "aromatic",
+                  "other_or_unk"
+                ],
+                "default": "single"
+              }
+            }
+          }
+        },
+        "asym_id_to_author_id": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "contacts": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token1",
+              "token2",
+              "max_distance"
+            ],
+            "properties": {
+              "token1": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "asym_id",
+                  "res_id"
+                ],
+                "properties": {
+                  "asym_id": {
+                    "type": "string"
+                  },
+                  "res_id": {
+                    "type": "integer"
+                  },
+                  "atom_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "token2": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "asym_id",
+                  "res_id"
+                ],
+                "properties": {
+                  "asym_id": {
+                    "type": "string"
+                  },
+                  "res_id": {
+                    "type": "integer"
+                  },
+                  "atom_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "max_distance": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Uploaded CIF/mmCIF object key used to import a molecular system."
+    },
+    "pdb_id": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 4,
+      "description": "Four-character public PDB ID fetched from RCSB."
+    },
+    "boltz": {
+      "type": "object",
+      "description": "Native Boltz input definition (required for task=convert-boltz; convert-boltz accepts task and boltz only)."
+    },
+    "num_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 8,
+      "description": "Requested conformations (default 8 for sampling/prediction; required for propagate without x0_xtc; must be omitted with x0_xtc)."
+    },
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional positive batch size (native automatic default equals requested sample count or input trajectory frame count)."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": -9223372036854775808,
+      "maximum": 18446744073709551615,
+      "default": null,
+      "description": "Optional RNG seed (null/omission leaves RNG unseeded; PyTorch range -2^63..2^64-1)."
+    },
+    "num_steps": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 200,
+      "description": "Native denoising step count (default 200)."
+    },
+    "sampler": {
+      "type": "string",
+      "enum": [
+        "edm",
+        "edm_gd",
+        "edm_fk",
+        "edm_fkc"
+      ],
+      "default": "edm",
+      "description": "Native sampler preset."
+    },
+    "sampler_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional sampler-specific overrides (only fields supported by the selected sampler are accepted).",
+      "properties": {
+        "step_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "noise_scale": {
+          "type": "number",
+          "minimum": 0
+        },
+        "resampling_interval": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "resampling_group_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 2
+        },
+        "fk_lambda": {
+          "type": "number",
+          "minimum": 0
+        },
+        "num_gd_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ess_threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "weight_update": {
+          "type": "string",
+          "enum": [
+            "guidance",
+            "smc"
+          ]
+        },
+        "beta_power": {
+          "type": "number",
+          "minimum": 0
+        },
+        "reheat": {
+          "type": "string",
+          "enum": [
+            "sigma",
+            "gamma"
+          ]
+        },
+        "gamma_0": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gamma_min": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "potentials": {
+      "type": "array",
+      "description": "Optional native steering potential objects (requires steering sampler: edm_gd, edm_fk, or edm_fkc). Each object specifies type or _target_ under bioemu2.denoising.steering.potentials plus native constructor kwargs/parameters.",
+      "items": {
+        "type": "object"
+      }
+    },
+    "physicality_filter": {
+      "type": "string",
+      "enum": [
+        "no_filter",
+        "no_violations",
+        "high_quality",
+        "high_quality_per_residue"
+      ],
+      "default": "high_quality"
+    },
+    "precision": {
+      "type": "string",
+      "enum": [
+        "bf16-mixed",
+        "32-true"
+      ],
+      "default": "bf16-mixed"
+    },
+    "matmul_precision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "highest",
+        "high",
+        "medium",
+        null
+      ],
+      "default": "high"
+    },
+    "checkpoint": {
+      "type": "string",
+      "enum": [
+        "bioemu2-preview"
+      ],
+      "default": "bioemu2-preview"
+    },
+    "msa": {
+      "description": "Uploaded A3M object key (for one unique protein sequence) or chain-ID-to-A3M-key mapping. Mutually exclusive with msa_source.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "x-input-kind": "file"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file"
+          }
+        }
+      ]
+    },
+    "msa_source": {
+      "type": "string",
+      "enum": [
+        "colabfold",
+        "query"
+      ],
+      "default": "colabfold",
+      "description": "MSA retrieval mode; mutually exclusive with msa."
+    },
+    "use_env": {
+      "type": "boolean",
+      "default": true,
+      "description": "ColabFold environmental sequence database option (valid only for colabfold retrieval)."
+    },
+    "pairing_strategy": {
+      "type": "string",
+      "enum": [
+        "greedy",
+        "complete"
+      ],
+      "default": "greedy",
+      "description": "ColabFold pairing strategy (valid only for colabfold retrieval)."
+    },
+    "x0_cif": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Required uploaded starting CIF/mmCIF object key for task=propagate."
+    },
+    "x0_xtc": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Optional uploaded starting XTC trajectory object key for task=propagate."
+    },
+    "lag_time_ns": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Required finite positive lag time in nanoseconds for task=propagate."
+    },
+    "assembly_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": "1",
+      "description": "Public PDB assembly ID (null imports asymmetric unit); valid only with pdb_id."
+    },
+    "auth_asym_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Author-chain IDs to import from pdb_id; alternative to label_asym_ids."
+    },
+    "label_asym_ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "Label-chain IDs to import from pdb_id; alternative to auth_asym_ids."
+    },
+    "include_ligands": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include ligands during structure/pdb_id import."
+    },
+    "exclude_ligands": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "CCD codes to omit during structure/pdb_id import."
+    }
+  }
+}

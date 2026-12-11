@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PLIP USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for PLIP 3.0.1 protein-ligand, peptide, and selected-region interaction profiling. Supply exactly one input form: structure, pdb_id, structure_text, or batch.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "structure": {
+      "description": "Uploaded PDB object key or array of 1-32 PDB keys. Max 40 MiB per input, 128 MiB total unique staged inputs.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "x-input-kind": "file"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file"
+          }
+        }
+      ]
+    },
+    "pdb_id": {
+      "description": "Four-character public PDB ID or array of 1-32 IDs fetched from RCSB HTTPS.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          }
+        }
+      ]
+    },
+    "structure_text": {
+      "description": "Inline PDB file contents string or array of 1-32 strings (subject to 256 KiB JSON limit).",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "batch": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "description": "1-32 batch rows, each with exactly one of structure, pdb_id, or structure_text. Root scientific options apply to all.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "structure": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file"
+          },
+          "pdb_id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          },
+          "structure_text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "structure"
+            ]
+          },
+          {
+            "required": [
+              "pdb_id"
+            ]
+          },
+          {
+            "required": [
+              "structure_text"
+            ]
+          }
+        ]
+      }
+    },
+    "model": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999,
+      "default": 1,
+      "description": "Exact PDB MODEL label."
+    },
+    "breakcomposite": {
+      "type": "boolean",
+      "default": false,
+      "description": "Treat covalently linked ligand fragments separately."
+    },
+    "altlocation": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include native alternate atom locations."
+    },
+    "nofix": {
+      "type": "boolean",
+      "default": false,
+      "description": "Disable native PDB fixing."
+    },
+    "nofixfile": {
+      "type": "boolean",
+      "default": false,
+      "description": "Disable writing fixed PDB files."
+    },
+    "nopdbcanmap": {
+      "type": "boolean",
+      "default": false,
+      "description": "Disable native canonical/PDB atom-order mapping."
+    },
+    "dnareceptor": {
+      "type": "boolean",
+      "default": false,
+      "description": "Treat nucleic acids as receptor."
+    },
+    "keepmod": {
+      "type": "boolean",
+      "default": false,
+      "description": "Keep modified residues as ligands."
+    },
+    "nohydro": {
+      "type": "boolean",
+      "default": false,
+      "description": "Do not add polar hydrogens."
+    },
+    "peptides": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_]$"
+      },
+      "description": "Unique single-character chain IDs treated as peptide ligands. Mutually exclusive with inter, intra, chains, regions."
+    },
+    "inter": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_]$"
+      },
+      "description": "Native alias for peptides."
+    },
+    "intra": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]$",
+      "description": "Single chain ID for intrachain contacts."
+    },
+    "chains": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[receptor_chain_ids, ligand_chain_ids], disjoint lists of unique chain IDs (max 32). Empty receptor array allows native receptor inference.",
+      "items": {
+        "type": "array",
+        "maxItems": 32,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]$"
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "1-16 [ligand_region_map, optional_receptor_region_map] pairs. Maps chain IDs to unique positive residue numbers (1-9999, <=500 per chain).",
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 2,
+        "items": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9999
+            }
+          }
+        }
+      }
+    },
+    "xml": {
+      "type": "boolean",
+      "default": true,
+      "description": "Deliver XML interaction report. At least one of xml/txt must be true."
+    },
+    "txt": {
+      "type": "boolean",
+      "default": true,
+      "description": "Deliver native text/RST interaction report. At least one of xml/txt must be true."
+    },
+    "gzip": {
+      "type": "boolean",
+      "default": false,
+      "description": "Gzip each delivered report."
+    },
+    "name": {
+      "type": "string",
+      "default": "report",
+      "minLength": 1,
+      "maxLength": 48,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$",
+      "description": "Report filename stem."
+    },
+    "aromatic_planarity": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 5.0,
+      "description": "Degrees."
+    },
+    "hydroph_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 4.0,
+      "description": "Angstrom."
+    },
+    "hbond_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0.5,
+      "maximum": 10.0,
+      "default": 4.1,
+      "description": "Angstrom."
+    },
+    "hbond_don_angle_min": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 100.0,
+      "description": "Degrees."
+    },
+    "pistack_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 5.5,
+      "description": "Angstrom."
+    },
+    "pistack_ang_dev": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 30.0,
+      "description": "Degrees."
+    },
+    "pistack_offset_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 2.0,
+      "description": "Angstrom."
+    },
+    "pication_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 6.0,
+      "description": "Angstrom."
+    },
+    "saltbridge_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 5.5,
+      "description": "Angstrom."
+    },
+    "halogen_dist_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 4.0,
+      "description": "Angstrom."
+    },
+    "halogen_acc_angle": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 120.0,
+      "description": "Degrees."
+    },
+    "halogen_don_angle": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 165.0,
+      "description": "Degrees."
+    },
+    "halogen_angle_dev": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 30.0,
+      "description": "Degrees; must be smaller than both effective halogen_acc_angle and halogen_don_angle."
+    },
+    "water_bridge_mindist": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 2.5,
+      "description": "Angstrom; must be less than water_bridge_maxdist."
+    },
+    "water_bridge_maxdist": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10.0,
+      "default": 4.1,
+      "description": "Angstrom; must be greater than water_bridge_mindist and <= 10."
+    },
+    "water_bridge_omega_min": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 71.0,
+      "description": "Degrees; must be less than water_bridge_omega_max."
+    },
+    "water_bridge_omega_max": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 140.0,
+      "description": "Degrees; must be greater than water_bridge_omega_min and < 180."
+    },
+    "water_bridge_theta_min": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 180,
+      "default": 100.0,
+      "description": "Degrees."
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "structure"
+      ]
+    },
+    {
+      "required": [
+        "pdb_id"
+      ]
+    },
+    {
+      "required": [
+        "structure_text"
+      ]
+    },
+    {
+      "required": [
+        "batch"
+      ]
+    }
+  ]
+}

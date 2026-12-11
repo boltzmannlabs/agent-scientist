@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/cfpgen_agent.user-input.schema.json",
+  "title": "cfpgen_agent USER_INPUT_FILE Scientific Request Schema",
+  "description": "Complete machine-readable schema for the uploaded USER_INPUT_FILE JSON payload of cfpgen_agent (TASK_NAME=cfpgen, 100.123.45.72/library/cfpgen:v6). Source: NEW_BOLTZYME_TOOLS_BATCH2/cfpgen/USER_INPUT.txt.",
+  "type": "object",
+  "required": [],
+  "additionalProperties": false,
+  "properties": {
+    "model_mode": {
+      "type": "string",
+      "enum": [
+        "enzyme",
+        "general"
+      ],
+      "default": "enzyme",
+      "x-input-kind": "value",
+      "description": "Model mode: 'enzyme' (cfpgen-650m-enzyme, supports EC + GO + IPR + motif) or 'general' (cfpgen-650m, supports GO + IPR + motif; EC rejected)."
+    },
+    "ec_numbers": {
+      "oneOf": [
+        { "type": "string", "pattern": "^\\d+(?:\\.(?:\\d+|-)){3}$" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^\\d+(?:\\.(?:\\d+|-)){3}$" }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Enzyme mode only (rejected in model_mode='general'). Format ^\\d+(?:\\.(?:\\d+|-)){3}$ with trailing '-' wildcard only in positions 2-4. Empty list rejected."
+    },
+    "go_terms": {
+      "oneOf": [
+        { "type": "string", "pattern": "^GO:\\d{7}$" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^GO:\\d{7}$" }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Gene Ontology terms (^GO:\\d{7}$). Deduplicated; every ID must exist in selected model's go_mapping.pkl. Empty list rejected."
+    },
+    "interpro_ids": {
+      "oneOf": [
+        { "type": "string", "pattern": "^IPR\\d{6}$" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^IPR\\d{6}$" }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "InterPro domain IDs (^IPR\\d{6}$). Deduplicated; every ID must exist in selected model's ipr_mapping.pkl. Empty list rejected."
+    },
+    "motif_sequence": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 1022, "pattern": "^[ACDEFGHIKLMNPQRSTVWY]+$" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1, "pattern": "^[ACDEFGHIKLMNPQRSTVWY]+$" }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Uppercase 20 standard amino acids (1..1022 total residues). Must be supplied together with motif_positions."
+    },
+    "motif_positions": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 1021 } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "0-indexed inclusive range(s) ('10-14' or ['1-4', '8-10']) or explicit 0-indexed integer list ([15, 16, 17, 45]). Non-overlapping, unique, all indices < min(seq_length). Must be supplied together with motif_sequence."
+    },
+    "seq_length": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 1022 },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1, "maximum": 1022 }
+        }
+      ],
+      "x-input-kind": "value",
+      "x-aliases": [
+        "seq_lens"
+      ],
+      "x-mode-defaults": {
+        "enzyme": [300, 500],
+        "general": [200, 400]
+      },
+      "description": "Single exact integer in [1, 1022] or [min_len, max_len] 2-element list with 1 <= min_len <= max_len <= 1022. Defaults: [300, 500] (enzyme) / [200, 400] (general)."
+    },
+    "seq_lens": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 1022 },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1, "maximum": 1022 }
+        }
+      ],
+      "x-input-kind": "value",
+      "x-alias-of": "seq_length",
+      "description": "Alias for seq_length (cannot be supplied simultaneously with seq_length)."
+    },
+    "num_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "num_seqs"
+      ],
+      "description": "Number of sequences to generate (1..64)."
+    },
+    "num_seqs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "x-input-kind": "value",
+      "x-alias-of": "num_samples",
+      "description": "Alias for num_samples (cannot be supplied simultaneously with num_samples)."
+    },
+    "max_iter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 100,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "sampling_timesteps"
+      ],
+      "description": "Number of iterative diffusion refinement steps (1..1000)."
+    },
+    "sampling_timesteps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-input-kind": "value",
+      "x-alias-of": "max_iter",
+      "description": "Alias for max_iter (cannot be supplied simultaneously with max_iter)."
+    },
+    "sampling_strategy": {
+      "type": "string",
+      "enum": [
+        "gumbel_argmax",
+        "vanilla",
+        "argmax"
+      ],
+      "default": "gumbel_argmax",
+      "x-input-kind": "value",
+      "description": "Masked diffusion decoding strategy."
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 5.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "Sampling temperature in [0.0, 5.0] (applied when sampling_strategy='vanilla'; 0.0 falls back to greedy argmax)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 42,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..4294967295 (2^32 - 1)."
+    },
+    "output_format": {
+      "type": "string",
+      "enum": [
+        "csv",
+        "tsv",
+        "fasta"
+      ],
+      "default": "csv",
+      "x-input-kind": "value",
+      "description": "Primary sequence file format in outputs.zip (alongside sequences_metrics.csv, settings.json, run.json)."
+    }
+  }
+}

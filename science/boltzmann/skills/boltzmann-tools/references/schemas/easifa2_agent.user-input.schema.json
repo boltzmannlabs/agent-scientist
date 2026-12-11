@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasIFA-2 USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for EasIFA 2.0 enzyme residue site prediction. Supply exactly one structure (structure or enzyme_structure), one sequence (sequence or enzyme_sequence), or a nonempty batch.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Alias for enzyme_structure: uploaded PDB object key."
+    },
+    "enzyme_structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Canonical uploaded PDB object key."
+    },
+    "sequence": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+      "description": "Alias for enzyme_sequence."
+    },
+    "enzyme_sequence": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+      "description": "Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022)."
+    },
+    "rxn_smiles": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit)."
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional nonempty input identifier preserved with the result (defaults to 1-based input index)."
+    },
+    "batch": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Nonempty array of ordered input entries, each supplying either structure/enzyme_structure or sequence/enzyme_sequence, with optional rxn_smiles and id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "structure": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file",
+            "description": "Alias for enzyme_structure: uploaded PDB object key."
+          },
+          "enzyme_structure": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file",
+            "description": "Canonical uploaded PDB object key."
+          },
+          "sequence": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+            "description": "Alias for enzyme_sequence."
+          },
+          "enzyme_sequence": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+            "description": "Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022)."
+          },
+          "rxn_smiles": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit)."
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional nonempty input identifier preserved with the result (defaults to 1-based input index)."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "structure"
+            ]
+          },
+          {
+            "required": [
+              "enzyme_structure"
+            ]
+          },
+          {
+            "required": [
+              "sequence"
+            ]
+          },
+          {
+            "required": [
+              "enzyme_sequence"
+            ]
+          }
+        ]
+      }
+    },
+    "model_to_use": {
+      "description": "Optional native EasIFA 2.0 model family restriction (null/omitted makes all four families available).",
+      "default": null,
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "all_features",
+            "wo_structures",
+            "wo_reactions",
+            "wo_rxn_structures"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "all_features",
+              "wo_structures",
+              "wo_reactions",
+              "wo_rxn_structures"
+            ]
+          }
+        }
+      ]
+    },
+    "max_length": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Maximum sequence or native per-chain residue count. Native ESM context is capped at 1022."
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "structure"
+      ]
+    },
+    {
+      "required": [
+        "enzyme_structure"
+      ]
+    },
+    {
+      "required": [
+        "sequence"
+      ]
+    },
+    {
+      "required": [
+        "enzyme_sequence"
+      ]
+    },
+    {
+      "required": [
+        "batch"
+      ]
+    }
+  ]
+}

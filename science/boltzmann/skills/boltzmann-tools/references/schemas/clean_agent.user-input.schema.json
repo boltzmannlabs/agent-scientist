@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/clean_agent.user-input.schema.json",
+  "title": "CLEAN (clean_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for CLEAN (/v6/new_boltzyme_tools/clean).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Required storage key for .csv (sequences/Sequence + optional seq_id/ID/Entry) or .fasta/.fa/.faa (<= 64 MiB, <= 5,000 sequences)."
+    },
+    "inference_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "EC calling mode: 'maxsep' (maximum separation multi-EC), 'pvalue' (random-nk empirical p-value), or 'topk' (fixed top-K).",
+      "enum": [
+        "maxsep",
+        "pvalue",
+        "topk"
+      ],
+      "default": "maxsep"
+    },
+    "train_data": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Pretrained split checkpoint ('split100' installed on live NFS; schema allows split100/70/50/30/10).",
+      "enum": [
+        "split100",
+        "split70",
+        "split50",
+        "split30",
+        "split10"
+      ],
+      "default": "split100"
+    },
+    "first_grad": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_max_grad": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "p_value": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1e-05,
+      "minimum": 1e-07,
+      "maximum": 1.0
+    },
+    "nk_random": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "top_k": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 20
+    },
+    "max_ecs": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "top_1_only": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "If true, truncate to single top-1 EC prediction; false enables multi-EC calling.",
+      "default": false
+    },
+    "report_gmm_probability": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "If true, report calibrated GMM ensemble probabilities in [0, 1]; if false, report raw Euclidean distances.",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ],
+      "default": "auto"
+    },
+    "toks_per_batch": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 4096,
+      "minimum": 256,
+      "maximum": 16384
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "truncation_seq_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1022,
+      "minimum": 1,
+      "maximum": 1022
+    },
+    "seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1234,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "input_path"
+  ],
+  "x-unsupported-options": [
+    "PRODUCT_BASE",
+    "TORCH_HOME",
+    "dot",
+    "esm_model",
+    "esm_script",
+    "esm_type",
+    "gmm",
+    "hidden_dim",
+    "include",
+    "model_location",
+    "model_name",
+    "nogpu",
+    "out_dim",
+    "out_dir",
+    "output_dir",
+    "pretrained",
+    "report_metrics",
+    "repr_layers",
+    "steps",
+    "test_data",
+    "upper_bound",
+    "weighted"
+  ]
+}

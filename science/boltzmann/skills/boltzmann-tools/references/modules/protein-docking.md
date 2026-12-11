@@ -7,29 +7,47 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
-## MegaDock
+## PLACER
 
-Run rigid protein–protein docking with the active MEGADOCK-GPU v2 backend.
+PLACER (Protein-Ligand Atomistic Conformational Ensemble Resolver) predicts conformational ensembles of ligands and protein active-site sidechains using an SE(3)-equivariant graph neural network, supporting holo/multi-ligand docking, apo sidechain prediction, covalent bonds, mutations, and custom CCD definitions.
 
 ### Public interface guidance
 
-Dock protein ligands against a receptor structure using MEGADOCK-GPU rigid-body docking. The FFT-grid search samples relative protein orientations and positions. Supply one receptor PDB and a ZIP of ligand PDB files.
+PLACER (Protein-Ligand Atomistic Conformational Ensemble Resolver) predicts conformational ensembles of ligands and protein active-site sidechains using an SE(3)-equivariant graph neural network (DGL + SE3Transformer). Supports holo docking, multi-ligand docking, apo sidechain prediction (use_sm=false), covalent bonds, mutations, and custom inline/uploaded residue_json CCD definitions.
 
 This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: MegaDock. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `ligand_path` | string | Required | file | ZIP of protein ligand PDB structures with finite atom coordinates. Ligands are proteins, not small molecules. Use unique PDB filenames across the archive, including files in subdirectories. |
-| `receptor_path` | string | Required | file | Receptor protein PDB with valid atom coordinates. Each usable ligand is docked against this structure. |
+| `ifile` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Backend-authorized storage object key ending in .pdb, .ent, .cif, or .cif.gz with nonempty filename stem. PDB inputs must use distinct chain IDs for protein (ATOM) and non-water ligand (HETATM) records. |
+| `input_file_path` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Alias for ifile (cannot be supplied simultaneously with ifile). |
+| `nsamples` | integer | False | value | Number of conformational samples to generate (1..1000). |
+| `no_of_samples` | integer | False | value | Alias for nsamples (cannot be supplied simultaneously with nsamples). |
+| `rerank` | string\|null | False | value | Metric used to rank output CSV rows and PDB models. |
+| `suffix` | string\|null | False | value | Safe filename suffix appended to output files ([A-Za-z0-9._-]{1,80}; no '/', '\', or '..'). |
+| `cautious` | boolean | False | value | Skip prediction if output CSV already exists (--cautious). |
+| `predict_ligand` | union | False | value | Ligand(s) to predict (<name3>, <name3-resno>, or <chain-name3-resno>). All other ligands remain fixed. |
+| `predict_multi` | boolean | False | value | Predict and score all allowed ligands simultaneously. |
+| `fixed_ligand` | union | False | value | Ligand(s) to keep fixed (<name3>, <name3-resno>, or <chain-name3-resno>). |
+| `fixed_ligand_noise` | number\|null | False | value | Coordinate noise added to fixed ligands (finite float in 0.0..100.0). |
+| `exclude_common_ligands` | boolean | False | value | Exclude common solvents and crystallography additives (AF3 list). |
+| `target_res` | string\|null | False | value | Crop center protein residue (<chain-resno> or <chain-resno-name3>). Required for apo structures without ligands. |
+| `use_sm` | boolean | False | value | true emits --use_sm (holo); false emits --no-use_sm (apo). |
+| `ligand_file` | union | False | file | One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity. |
+| `ignore_ligand_hydrogens` | boolean | False | value | Ignore hydrogen mismatches between input structure and ligand_file. |
+| `mutate` | union | False | value | Residue mutations (<resno><chain>:<name3>, e.g., ['5A:TRP', '6A:GLY'] or ['128A:75I']). |
+| `residue_json` | union | False | file_or_value | Custom residue CCD definitions: either an uploaded .json storage key OR an inline dict {name3: {sdf, atom_id, leaving, pdbx_align}}. |
+| `bonds` | union | False | value | Covalent bond constraints (CH-RESNO-NAME3-ATOM:CH-RESNO-NAME3-ATOM:BONDLEN with finite bondlen > 0). |
+| `crop_centers` | union | False | value | Atom names (CH-RESNO-NAME3-ATOM, e.g., 'B-200-HEM-FE') used to center the crop sphere. |
+| `corruption_centers` | union | False | value | Atom names (CH-RESNO-NAME3-ATOM) used as ligand corruption centers. |
 
 An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
 
-Product result guidance: Docking decoy structures and run outputs for the usable ligand inputs. Docking scores rank predicted poses and are not measured binding energies.
+Product result guidance: placer_output.zip containing <stem>[_<suffix>].csv (ranked/scored conformational ensemble metrics: pRMSD, pLDDT, PDE), <stem>[_<suffix>]_model.pdb (multi-MODEL conformational ensemble PDB), and run.json.
 
 A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
 
-Exact job name: `MegaDock`.
+Exact job name: `placer_agent`.
 
 ### Inputs
 
@@ -37,8 +55,467 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `ligand_path` | string | yes | file | ZIP containing ligand PDB structures. |
-| `receptor_path` | string | yes | file | One receptor PDB structure. |
+| `ifile` | string | no / mode-dependent | file | Backend-authorized storage object key ending in .pdb, .ent, .cif, or .cif.gz with nonempty filename stem. PDB inputs must use distinct chain IDs for protein (ATOM) and non-water ligand (HETATM) records. |
+| `input_file_path` | string | no / mode-dependent | file | Alias for ifile (cannot be supplied simultaneously with ifile). |
+| `nsamples` | integer | no / mode-dependent | value | Number of conformational samples to generate (1..1000). |
+| `no_of_samples` | integer | no / mode-dependent | value | Alias for nsamples (cannot be supplied simultaneously with nsamples). |
+| `rerank` | string / null | no / mode-dependent | value | Metric used to rank output CSV rows and PDB models. |
+| `suffix` | string / null | no / mode-dependent | value | Safe filename suffix appended to output files ([A-Za-z0-9._-]{1,80}; no '/', '\', or '..'). |
+| `cautious` | boolean | no / mode-dependent | value | Skip prediction if output CSV already exists (--cautious). |
+| `predict_ligand` | see schema | no / mode-dependent | value | Ligand(s) to predict (<name3>, <name3-resno>, or <chain-name3-resno>). All other ligands remain fixed. |
+| `predict_multi` | boolean | no / mode-dependent | value | Predict and score all allowed ligands simultaneously. |
+| `fixed_ligand` | see schema | no / mode-dependent | value | Ligand(s) to keep fixed (<name3>, <name3-resno>, or <chain-name3-resno>). |
+| `fixed_ligand_noise` | number / null | no / mode-dependent | value | Coordinate noise added to fixed ligands (finite float in 0.0..100.0). |
+| `exclude_common_ligands` | boolean | no / mode-dependent | value | Exclude common solvents and crystallography additives (AF3 list). |
+| `target_res` | string / null | no / mode-dependent | value | Crop center protein residue (<chain-resno> or <chain-resno-name3>). Required for apo structures without ligands. |
+| `use_sm` | boolean | no / mode-dependent | value | true emits --use_sm (holo); false emits --no-use_sm (apo). |
+| `ligand_file` | see schema | no / mode-dependent | file | One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity. |
+| `ignore_ligand_hydrogens` | boolean | no / mode-dependent | value | Ignore hydrogen mismatches between input structure and ligand_file. |
+| `mutate` | see schema | no / mode-dependent | value | Residue mutations (<resno><chain>:<name3>, e.g., ['5A:TRP', '6A:GLY'] or ['128A:75I']). |
+| `residue_json` | see schema | no / mode-dependent | file_or_value | Custom residue CCD definitions: either an uploaded .json storage key OR an inline dict {name3: {sdf, atom_id, leaving, pdbx_align}}. |
+| `bonds` | see schema | no / mode-dependent | value | Covalent bond constraints (CH-RESNO-NAME3-ATOM:CH-RESNO-NAME3-ATOM:BONDLEN with finite bondlen > 0). |
+| `crop_centers` | see schema | no / mode-dependent | value | Atom names (CH-RESNO-NAME3-ATOM, e.g., 'B-200-HEM-FE') used to center the crop sphere. |
+| `corruption_centers` | see schema | no / mode-dependent | value | Atom names (CH-RESNO-NAME3-ATOM) used as ligand corruption centers. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ifile": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".cif.gz"
+      ],
+      "x-aliases": [
+        "input_file_path"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .ent, .cif, or .cif.gz with nonempty filename stem. PDB inputs must use distinct chain IDs for protein (ATOM) and non-water ligand (HETATM) records."
+    },
+    "input_file_path": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".cif.gz"
+      ],
+      "x-alias-of": "ifile",
+      "description": "Alias for ifile (cannot be supplied simultaneously with ifile)."
+    },
+    "nsamples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 10,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "no_of_samples"
+      ],
+      "description": "Number of conformational samples to generate (1..1000)."
+    },
+    "no_of_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-input-kind": "value",
+      "x-alias-of": "nsamples",
+      "description": "Alias for nsamples (cannot be supplied simultaneously with nsamples)."
+    },
+    "rerank": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "prmsd",
+        "plddt",
+        "plddt_pde",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Metric used to rank output CSV rows and PDB models."
+    },
+    "suffix": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9._-]{1,80}$",
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Safe filename suffix appended to output files ([A-Za-z0-9._-]{1,80}; no '/', '\\', or '..')."
+    },
+    "cautious": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Skip prediction if output CSV already exists (--cautious)."
+    },
+    "predict_ligand": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Ligand(s) to predict (<name3>, <name3-resno>, or <chain-name3-resno>). All other ligands remain fixed."
+    },
+    "predict_multi": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Predict and score all allowed ligands simultaneously."
+    },
+    "fixed_ligand": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Ligand(s) to keep fixed (<name3>, <name3-resno>, or <chain-name3-resno>)."
+    },
+    "fixed_ligand_noise": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Coordinate noise added to fixed ligands (finite float in 0.0..100.0)."
+    },
+    "exclude_common_ligands": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Exclude common solvents and crystallography additives (AF3 list)."
+    },
+    "target_res": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Crop center protein residue (<chain-resno> or <chain-resno-name3>). Required for apo structures without ligands."
+    },
+    "use_sm": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "true emits --use_sm (holo); false emits --no-use_sm (apo)."
+    },
+    "ligand_file": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".sdf",
+        ".mol2"
+      ],
+      "description": "One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity."
+    },
+    "ignore_ligand_hydrogens": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Ignore hydrogen mismatches between input structure and ligand_file."
+    },
+    "mutate": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Residue mutations (<resno><chain>:<name3>, e.g., ['5A:TRP', '6A:GLY'] or ['128A:75I'])."
+    },
+    "residue_json": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "sdf",
+              "atom_id",
+              "leaving",
+              "pdbx_align"
+            ],
+            "properties": {
+              "sdf": {
+                "type": "string"
+              },
+              "atom_id": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "leaving": {
+                "type": "array",
+                "items": {
+                  "type": "boolean"
+                }
+              },
+              "pdbx_align": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "file_or_value",
+      "x-allowed-extensions": [
+        ".json"
+      ],
+      "description": "Custom residue CCD definitions: either an uploaded .json storage key OR an inline dict {name3: {sdf, atom_id, leaving, pdbx_align}}."
+    },
+    "bonds": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Covalent bond constraints (CH-RESNO-NAME3-ATOM:CH-RESNO-NAME3-ATOM:BONDLEN with finite bondlen > 0)."
+    },
+    "crop_centers": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom names (CH-RESNO-NAME3-ATOM, e.g., 'B-200-HEM-FE') used to center the crop sphere."
+    },
+    "corruption_centers": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom names (CH-RESNO-NAME3-ATOM) used as ligand corruption centers."
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "ifile"
+      ]
+    },
+    {
+      "required": [
+        "input_file_path"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "placer_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_file_path": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Alias for input_path."
+  },
+  "ligand_file": {
+    "notes": "One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "nsamples": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "no_of_samples": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "fixed_ligand_noise": {
+      "minimum": 0.0,
+      "maximum": 100.0
+    }
+  },
+  "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Covalent bond lengths in bonds must be finite and > 0."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "label": "historical-sample-handoff",
+    "source": "NEW_BOLTZYME_TOOLS_BATCH2/placer/inputs/input.json",
+    "experimentData": {
+      "USER_INPUT_FILE": "<storage-key-for-uploaded-input.json>"
+    },
+    "user_input_file_payload": {
+      "ifile": "<storage-key-for-dnHEM1.pdb>",
+      "nsamples": 10,
+      "rerank": "prmsd",
+      "suffix": "hem_sample",
+      "ligand_file": [
+        "HEM:<storage-key-for-HEM.mol2>"
+      ]
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## MEGADOCK v02 (GPU)
+
+MEGADOCK v02 performs GPU-accelerated FFT rigid-body protein-protein docking using shape complementarity, electrostatics, and desolvation scoring. Outputs docked poses and scores in megadockv02.zip.
+
+Exact job name: `MegaDock_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `ligand_path` | string | yes | file | Uploaded storage key of a single ligand PDB or a ZIP archive of ligand PDBs. |
+| `receptor_path` | string | yes | file | Uploaded storage key of the receptor protein PDB structure. |
+| `num_decoys` | integer | no / mode-dependent | value | Number of top-ranked docked PDB poses written per ligand (<= num_predictions). |
+| `num_predictions` | integer | no / mode-dependent | value | Number of top-scoring rigid-body solutions retained before decoy extraction (>= num_decoys). |
+| `threads` | integer | no / mode-dependent | value | OpenMP CPU threads alongside GPU FFT docking (1..4). |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -51,21 +528,43 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "ligand_path": {
-      "description": "ZIP containing ligand PDB structures.",
       "type": "string",
-      "x-input-kind": "file"
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of a single ligand PDB or a ZIP archive of ligand PDBs."
     },
     "receptor_path": {
-      "description": "One receptor PDB structure.",
       "type": "string",
-      "x-input-kind": "file"
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the receptor protein PDB structure."
+    },
+    "num_decoys": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 10,
+      "minimum": 1,
+      "description": "Number of top-ranked docked PDB poses written per ligand (<= num_predictions)."
+    },
+    "num_predictions": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 2000,
+      "minimum": 1,
+      "description": "Number of top-scoring rigid-body solutions retained before decoy extraction (>= num_decoys)."
+    },
+    "threads": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 4,
+      "description": "OpenMP CPU threads alongside GPU FFT docking (1..4)."
     }
   },
   "required": [
     "ligand_path",
     "receptor_path"
   ],
-  "additionalProperties": true
+  "additionalProperties": false
 }
 ```
 
@@ -74,7 +573,7 @@ Only local files require a new upload. Never infer input mode from a field name.
 Shape only: replace placeholders with the user's values. This is not a runnable sample.
 ```json
 {
-  "job_name": "MegaDock",
+  "job_name": "MegaDock_agent",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
     "ligand_path": "<user value; see ligand_path schema>",
@@ -91,138 +590,16 @@ For mode-dependent fields, include the fields required by the selected schema br
 {
   "ligand_path": {
     "formats": [
+      "pdb",
       "zip"
     ],
-    "member_formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "ZIP containing ligand PDB structures."
+    "notes": "Single ligand PDB or ZIP archive of ligand PDB structures."
   },
   "receptor_path": {
     "formats": [
       "pdb"
     ],
-    "header_case_sensitive": true,
-    "notes": "One receptor PDB structure."
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## Placer
-
-Place a named ligand in a protein structure, generate candidate poses, and rank the poses by a supported confidence metric.
-
-Exact job name: `Placer`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `input_file_path` | string | yes | file | Uploaded .pdb or .cif path. The native PDB parser requires protein and non-water ligand chains to be distinct. Prepare a reviewed copy with separate ligand chain labels and matching predict_ligand; do not silently relabel or change coordinates. |
-| `rerank` | string | yes | value | Exact value `prmsd`, `plddt`, or `plddt_pde`. |
-| `suffix` | string | yes | value | Ligand identifier appended to outputs; must match `^[A-Z]+-[A-Z]+-\d+$`, for example `D-LDP-501`. |
-| `predict_ligand` | string | yes | value | Exact ligand identifier in the input structure, including chain ID, 3-letter ligand name, and residue number; same format as `suffix`. |
-| `no_of_samples` | integer | yes | value | Number of poses; minimum 10 and maximum 100. Send an integer, not a string. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "input_file_path": {
-      "description": "Uploaded .pdb or .cif path. The native PDB parser requires protein and non-water ligand chains to be distinct. Prepare a reviewed copy with separate ligand chain labels and matching predict_ligand; do not silently relabel or change coordinates.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "rerank": {
-      "description": "Exact value `prmsd`, `plddt`, or `plddt_pde`.",
-      "type": "string",
-      "enum": [
-        "prmsd",
-        "plddt",
-        "plddt_pde"
-      ],
-      "x-input-kind": "value"
-    },
-    "suffix": {
-      "description": "Ligand identifier appended to outputs; must match `^[A-Z]+-[A-Z]+-\\d+$`, for example `D-LDP-501`.",
-      "type": "string",
-      "x-input-kind": "value",
-      "pattern": "^[A-Z]+-[A-Z]+-[0-9]+$"
-    },
-    "predict_ligand": {
-      "description": "Exact ligand identifier in the input structure, including chain ID, 3-letter ligand name, and residue number; same format as `suffix`.",
-      "type": "string",
-      "x-input-kind": "value",
-      "pattern": "^[A-Z]+-[A-Z]+-[0-9]+$"
-    },
-    "no_of_samples": {
-      "description": "Number of poses; minimum 10 and maximum 100. Send an integer, not a string.",
-      "type": "integer",
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "input_file_path",
-    "rerank",
-    "suffix",
-    "predict_ligand",
-    "no_of_samples"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "Placer",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "input_file_path": "<user value; see input_file_path schema>",
-    "rerank": "<user value; see rerank schema>",
-    "suffix": "<user value; see suffix schema>",
-    "predict_ligand": "<user value; see predict_ligand schema>",
-    "no_of_samples": "<user value; see no_of_samples schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "input_file_path": {
-    "formats": [
-      "pdb",
-      "cif"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Platform path returned by `file_upload`; filename must end in `.pdb` or `.cif`.",
-    "structure_profile": "protein_structure",
-    "ligand_field": "predict_ligand",
-    "pdb_separate_ligand_chains": true,
-    "validation_context": [
-      "predict_ligand"
-    ]
+    "notes": "Receptor protein PDB structure."
   }
 }
 ```
@@ -232,11 +609,24 @@ For mode-dependent fields, include the fields required by the selected schema br
 ```json
 {
   "fields": {
-    "no_of_samples": {
-      "minimum": 10,
-      "maximum": 100
+    "num_decoys": {
+      "minimum": 1
+    },
+    "num_predictions": {
+      "minimum": 1
+    },
+    "threads": {
+      "minimum": 1,
+      "maximum": 4
     }
-  }
+  },
+  "relations": [
+    {
+      "left": "num_decoys",
+      "operator": "<=",
+      "right": "num_predictions"
+    }
+  ]
 }
 ```
 

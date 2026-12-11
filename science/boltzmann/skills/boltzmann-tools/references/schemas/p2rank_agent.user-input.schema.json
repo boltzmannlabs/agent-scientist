@@ -1,0 +1,1590 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/p2rank_agent.user-input.schema.json",
+  "title": "P2Rank (p2rank_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for P2Rank (/v6/new_boltzyme_tools/p2rank).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for a structure (.pdb/.ent/.cif/.mmcif/.bcif with optional .gz/.zst) or .zip batch archive (up to 64 structures / 256 MiB expanded)."
+    },
+    "input_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "description": "Batch list of 1..64 structure storage keys (mutually exclusive with input_path).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prediction_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Optional pocket prediction storage key for rescore / eval-rescore paired with input_path."
+    },
+    "prediction_paths": {
+      "type": "array",
+      "x-input-kind": "file",
+      "description": "Optional 1-to-1 batch list of pocket prediction storage keys paired with input_paths.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "command": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "P2Rank command: predict, rescore, eval-predict, or eval-rescore.",
+      "enum": [
+        "predict",
+        "rescore",
+        "eval-predict",
+        "eval-rescore"
+      ],
+      "default": "predict"
+    },
+    "config": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Official P2Rank configuration name (predict: default, alphafold, conservation_hmm, alphafold_conservation_hmm; rescore: default_rescore, rescore_2024, rescore_conservation).",
+      "enum": [
+        "default",
+        "alphafold",
+        "conservation_hmm",
+        "alphafold_conservation_hmm",
+        "default_rescore",
+        "rescore_2024",
+        "rescore_conservation"
+      ],
+      "default": "default"
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Optional bundled model override from the 7 bundled models, or null to use config's model.",
+      "enum": [
+        "default",
+        "alphafold",
+        "conservation_hmm",
+        "alphafold_conservation_hmm",
+        "default_rescore",
+        "rescore_2024",
+        "rescore_conservation",
+        null
+      ],
+      "default": null
+    },
+    "chain": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Chain selection string or list (e.g. 'A', 'A,B', ['A','B'], '*', or null for all chains). Alias: chains.",
+      "default": null,
+      "items": {
+        "type": "string"
+      }
+    },
+    "prediction_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        "fpocket",
+        "concavity",
+        "sitehound",
+        "metapocket2",
+        "lise",
+        "deepsite",
+        "puresnet",
+        "p2rank",
+        null
+      ],
+      "default": null
+    },
+    "min_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Wrapper post-filter keeping pockets with score >= min_score.",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 1000000.0
+    },
+    "min_probability": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Wrapper post-filter keeping pockets with calibrated probability >= min_probability.",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "top_k": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Wrapper post-filter keeping top K pockets per structure.",
+      "default": null,
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "extra_params": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "properties": {
+        "threads": {
+          "type": "integer",
+          "default": 4,
+          "minimum": 1,
+          "maximum": 16
+        },
+        "seed": {
+          "type": "integer",
+          "default": 42,
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "randomize_seed": {
+          "type": "boolean",
+          "default": false
+        },
+        "parallel": {
+          "type": "boolean",
+          "default": true
+        },
+        "fail_fast": {
+          "type": "boolean",
+          "default": false
+        },
+        "point_sampler": {
+          "type": "string",
+          "enum": [
+            "SurfacePointSampler",
+            "GridPointSampler",
+            "RandomPointSampler"
+          ],
+          "default": "SurfacePointSampler"
+        },
+        "point_sampling_strategy": {
+          "type": "string",
+          "enum": [
+            "surface",
+            "grid",
+            "random"
+          ],
+          "default": "surface"
+        },
+        "solvent_radius": {
+          "type": "number",
+          "default": 1.6,
+          "minimum": 0.5,
+          "maximum": 5.0
+        },
+        "tessellation": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "point_min_distfrom_protein": {
+          "type": "number",
+          "default": 2.5,
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "point_max_distfrom_pocket": {
+          "type": "number",
+          "default": 4.5,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "grid_cell_edge": {
+          "type": "number",
+          "default": 2.0,
+          "minimum": 0.2,
+          "maximum": 10.0
+        },
+        "grid_cutoff_radius": {
+          "type": "number",
+          "default": 3.4,
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "sampling_multiplier": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 20
+        },
+        "surface_additional_cutoff": {
+          "type": "number",
+          "default": 2.5,
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "use_optimized_surface": {
+          "type": "boolean",
+          "default": true
+        },
+        "use_kdtree_cutout_sphere_thrashold": {
+          "type": "integer",
+          "default": 150,
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "strict_inner_points": {
+          "type": "boolean",
+          "default": false
+        },
+        "score_point_limit": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "predictions": {
+          "type": "boolean",
+          "default": true
+        },
+        "pred_point_threshold": {
+          "type": "number",
+          "default": 0.35,
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "pred_min_cluster_size": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "pred_clustering_dist": {
+          "type": "number",
+          "default": 3.0,
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "extended_pocket_cutoff": {
+          "type": "number",
+          "default": 3.5,
+          "minimum": 0.0,
+          "maximum": 15.0
+        },
+        "pred_protein_surface_cutoff": {
+          "type": "number",
+          "default": 3.5,
+          "minimum": 0.5,
+          "maximum": 15.0
+        },
+        "balance_density": {
+          "type": "boolean",
+          "default": false
+        },
+        "balance_density_radius": {
+          "type": "number",
+          "default": 2.0,
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "point_score_pow": {
+          "type": "number",
+          "default": 2.0,
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "use_only_positive_score": {
+          "type": "boolean",
+          "default": true
+        },
+        "score_pockets_by": {
+          "type": "string",
+          "enum": [
+            "p2rank",
+            "zscore",
+            "proba"
+          ],
+          "default": "p2rank"
+        },
+        "loaded_pockets_limit": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "predict_residues": {
+          "type": "boolean",
+          "default": false
+        },
+        "label_residues": {
+          "type": "boolean",
+          "default": true
+        },
+        "residue_score_extra_dist": {
+          "type": "number",
+          "default": 2.0,
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "residue_point_score_pow": {
+          "type": "number",
+          "default": -1.0,
+          "minimum": -10.0,
+          "maximum": 10.0
+        },
+        "residue_score_only_exposed": {
+          "type": "boolean",
+          "default": false
+        },
+        "residue_score_sum_to_avg": {
+          "type": "number",
+          "default": 0.0,
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "residue_score_threshold": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "residue_score_transform": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "ZSCORE",
+            "PROBA"
+          ],
+          "default": "NONE"
+        },
+        "rescorer": {
+          "type": "string",
+          "enum": [
+            "ModelBasedRescorer",
+            "IdentityRescorer",
+            "PLBIndexRescorer",
+            "PocketVolumeRescorer",
+            "RandomRescorer"
+          ],
+          "default": "ModelBasedRescorer"
+        },
+        "plb_rescorer_atomic": {
+          "type": "boolean",
+          "default": false
+        },
+        "protrusion_radius": {
+          "type": "number",
+          "default": 10.0,
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "neighbourhood_radius": {
+          "type": "number",
+          "default": 6.0,
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "ignore_het_groups": {
+          "type": "array",
+          "default": [
+            "HOH",
+            "DOD",
+            "WAT",
+            "NAG",
+            "MAN",
+            "UNK",
+            "GLC",
+            "ABA",
+            "MPD",
+            "GOL",
+            "SO4",
+            "PO4"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "min_ligand_atoms": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 200
+        },
+        "ligand_clustering_distance": {
+          "type": "number",
+          "default": 1.7,
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "ligand_protein_contact_distance": {
+          "type": "number",
+          "default": 4.0,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "ligc_prot_dist": {
+          "type": "number",
+          "default": 5.5,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "positive_point_ligand_distance": {
+          "type": "number",
+          "default": 2.6,
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "neutral_points_margin": {
+          "type": "number",
+          "default": 5.5,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "positive_def_ligtypes": {
+          "type": "array",
+          "default": [
+            "relevant"
+          ],
+          "items": {
+            "type": "string",
+            "enum": [
+              "relevant",
+              "ignored",
+              "small",
+              "distant"
+            ]
+          }
+        },
+        "ligand_derived_point_labeling": {
+          "type": "boolean",
+          "default": true
+        },
+        "ligand_induced_volume_cutoff": {
+          "type": "number",
+          "default": 2.5,
+          "minimum": 0.1,
+          "maximum": 10.0
+        },
+        "deep_surrounding": {
+          "type": "boolean",
+          "default": false
+        },
+        "smooth_representation": {
+          "type": "boolean",
+          "default": false
+        },
+        "smoothing_radius": {
+          "type": "number",
+          "default": 4.5,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "average_feat_vectors": {
+          "type": "boolean",
+          "default": false
+        },
+        "avg_pow": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "avg_weighted": {
+          "type": "boolean",
+          "default": false
+        },
+        "weight_power": {
+          "type": "number",
+          "default": 2.0,
+          "minimum": 0.0,
+          "maximum": 10.0
+        },
+        "weight_sigma": {
+          "type": "number",
+          "default": 2.2,
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "weight_dist_param": {
+          "type": "number",
+          "default": 4.5,
+          "minimum": 0.1,
+          "maximum": 20.0
+        },
+        "weight_function": {
+          "type": "string",
+          "enum": [
+            "INV",
+            "GAUSS",
+            "EXP",
+            "FLAT"
+          ],
+          "default": "INV"
+        },
+        "conserv_cloud_radius": {
+          "type": "number",
+          "default": 10.0,
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "conservation_exponent": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 10
+        },
+        "load_conservation": {
+          "type": "boolean",
+          "default": false
+        },
+        "fail_on_conserv_seq_mismatch": {
+          "type": "boolean",
+          "default": false
+        },
+        "ss_cloud_radius": {
+          "type": "number",
+          "default": 10.0,
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "feat_asa_neigh_radius": {
+          "type": "number",
+          "default": 6.0,
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "feat_asa_probe_radius": {
+          "type": "number",
+          "default": 1.4,
+          "minimum": 0.5,
+          "maximum": 5.0
+        },
+        "feat_asa_probe_radius2": {
+          "type": "number",
+          "default": 3.0,
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "feat_crang_contact_dist": {
+          "type": "number",
+          "default": 3.0,
+          "minimum": 0.5,
+          "maximum": 10.0
+        },
+        "feat_pmass_natoms": {
+          "type": "integer",
+          "default": 70,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "feat_pmass_nsasp": {
+          "type": "integer",
+          "default": 40,
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "feat_pmass_radius": {
+          "type": "number",
+          "default": 11.0,
+          "minimum": 1.0,
+          "maximum": 30.0
+        },
+        "feat_stmotif_radius": {
+          "type": "number",
+          "default": 4.0,
+          "minimum": 0.5,
+          "maximum": 20.0
+        },
+        "feat_stmotif_useradius": {
+          "type": "boolean",
+          "default": true
+        },
+        "pair_hist_bins": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 50
+        },
+        "pair_hist_deep": {
+          "type": "boolean",
+          "default": true
+        },
+        "pair_hist_normalize": {
+          "type": "boolean",
+          "default": false
+        },
+        "pair_hist_radius": {
+          "type": "number",
+          "default": 6.0,
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "pair_hist_smooth": {
+          "type": "boolean",
+          "default": false
+        },
+        "pair_hist_subsample_limit": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "protr_hist_bins": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 50
+        },
+        "protr_hist_cumulative": {
+          "type": "boolean",
+          "default": false
+        },
+        "protr_hist_relative": {
+          "type": "boolean",
+          "default": false
+        },
+        "zscoretp_transformer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "{models_dir}/_score_transform/default_ZscoreTpTransformer.json"
+        },
+        "probatp_transformer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "{models_dir}/_score_transform/default_ProbabilityScoreTransformer.json"
+        },
+        "zscoretp_res_transformer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "{models_dir}/_score_transform/residue/default_ZscoreTpTransformer.json"
+        },
+        "probatp_res_transformer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "{models_dir}/_score_transform/residue/default_ProbabilityScoreTransformer.json"
+        },
+        "visualizations": {
+          "type": "boolean",
+          "default": true
+        },
+        "vis_renderers": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "default": [
+            "pymol",
+            "chimerax"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "vis_all_surface": {
+          "type": "boolean",
+          "default": false
+        },
+        "vis_copy_proteins": {
+          "type": "boolean",
+          "default": true
+        },
+        "vis_generate_proteins": {
+          "type": "boolean",
+          "default": true
+        },
+        "vis_highlight_ligands": {
+          "type": "boolean",
+          "default": false
+        },
+        "eval_tolerances": {
+          "type": "array",
+          "default": [
+            0,
+            1,
+            2,
+            4,
+            10,
+            99
+          ],
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          }
+        },
+        "stats_collect_predictions": {
+          "type": "boolean",
+          "default": true
+        },
+        "stats_curves": {
+          "type": "boolean",
+          "default": false
+        },
+        "output_only_stats": {
+          "type": "boolean",
+          "default": false
+        },
+        "log_cases": {
+          "type": "boolean",
+          "default": true
+        },
+        "apoholo_use_for_eval": {
+          "type": "boolean",
+          "default": false
+        },
+        "identify_peptides_by_labeling": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "threads": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "CPU worker threads (1..16).",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 16
+    },
+    "seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 42,
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "randomize_seed": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "parallel": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "fail_fast": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "point_sampler": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "SurfacePointSampler",
+        "GridPointSampler",
+        "RandomPointSampler"
+      ],
+      "default": "SurfacePointSampler"
+    },
+    "point_sampling_strategy": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "surface",
+        "grid",
+        "random"
+      ],
+      "default": "surface"
+    },
+    "solvent_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.6,
+      "minimum": 0.5,
+      "maximum": 5.0
+    },
+    "tessellation": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 5
+    },
+    "point_min_distfrom_protein": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0.1,
+      "maximum": 10.0
+    },
+    "point_max_distfrom_pocket": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.5,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "grid_cell_edge": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.0,
+      "minimum": 0.2,
+      "maximum": 10.0
+    },
+    "grid_cutoff_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.4,
+      "minimum": 0.5,
+      "maximum": 10.0
+    },
+    "sampling_multiplier": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 20
+    },
+    "surface_additional_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0.1,
+      "maximum": 10.0
+    },
+    "use_optimized_surface": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_kdtree_cutout_sphere_thrashold": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 150,
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "strict_inner_points": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "score_point_limit": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "predictions": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "pred_point_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.35,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "pred_min_cluster_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "pred_clustering_dist": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.0,
+      "minimum": 0.1,
+      "maximum": 20.0
+    },
+    "extended_pocket_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.5,
+      "minimum": 0.0,
+      "maximum": 15.0
+    },
+    "pred_protein_surface_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.5,
+      "minimum": 0.5,
+      "maximum": 15.0
+    },
+    "balance_density": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "balance_density_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.0,
+      "minimum": 0.1,
+      "maximum": 10.0
+    },
+    "point_score_pow": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "use_only_positive_score": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "score_pockets_by": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "p2rank",
+        "zscore",
+        "proba"
+      ],
+      "default": "p2rank"
+    },
+    "loaded_pockets_limit": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "predict_residues": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "label_residues": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "residue_score_extra_dist": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "residue_point_score_pow": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": -1.0,
+      "minimum": -10.0,
+      "maximum": 10.0
+    },
+    "residue_score_only_exposed": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "residue_score_sum_to_avg": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "residue_score_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.0,
+      "minimum": 0.0,
+      "maximum": 100.0
+    },
+    "residue_score_transform": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "NONE",
+        "ZSCORE",
+        "PROBA"
+      ],
+      "default": "NONE"
+    },
+    "rescorer": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ModelBasedRescorer",
+        "IdentityRescorer",
+        "PLBIndexRescorer",
+        "PocketVolumeRescorer",
+        "RandomRescorer"
+      ],
+      "default": "ModelBasedRescorer"
+    },
+    "plb_rescorer_atomic": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "protrusion_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 10.0,
+      "minimum": 1.0,
+      "maximum": 30.0
+    },
+    "neighbourhood_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 6.0,
+      "minimum": 1.0,
+      "maximum": 20.0
+    },
+    "ignore_het_groups": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        "HOH",
+        "DOD",
+        "WAT",
+        "NAG",
+        "MAN",
+        "UNK",
+        "GLC",
+        "ABA",
+        "MPD",
+        "GOL",
+        "SO4",
+        "PO4"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "min_ligand_atoms": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 200
+    },
+    "ligand_clustering_distance": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.7,
+      "minimum": 0.1,
+      "maximum": 10.0
+    },
+    "ligand_protein_contact_distance": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "ligc_prot_dist": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 5.5,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "positive_point_ligand_distance": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.6,
+      "minimum": 0.5,
+      "maximum": 10.0
+    },
+    "neutral_points_margin": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 5.5,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "positive_def_ligtypes": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        "relevant"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "relevant",
+          "ignored",
+          "small",
+          "distant"
+        ]
+      }
+    },
+    "ligand_derived_point_labeling": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "ligand_induced_volume_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.5,
+      "minimum": 0.1,
+      "maximum": 10.0
+    },
+    "deep_surrounding": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "smooth_representation": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "smoothing_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.5,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "average_feat_vectors": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "avg_pow": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "avg_weighted": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "weight_power": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "weight_sigma": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 2.2,
+      "minimum": 0.1,
+      "maximum": 20.0
+    },
+    "weight_dist_param": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.5,
+      "minimum": 0.1,
+      "maximum": 20.0
+    },
+    "weight_function": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "INV",
+        "GAUSS",
+        "EXP",
+        "FLAT"
+      ],
+      "default": "INV"
+    },
+    "conserv_cloud_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 10.0,
+      "minimum": 1.0,
+      "maximum": 30.0
+    },
+    "conservation_exponent": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "load_conservation": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "fail_on_conserv_seq_mismatch": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "ss_cloud_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 10.0,
+      "minimum": 1.0,
+      "maximum": 30.0
+    },
+    "feat_asa_neigh_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 6.0,
+      "minimum": 1.0,
+      "maximum": 20.0
+    },
+    "feat_asa_probe_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.4,
+      "minimum": 0.5,
+      "maximum": 5.0
+    },
+    "feat_asa_probe_radius2": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.0,
+      "minimum": 0.5,
+      "maximum": 10.0
+    },
+    "feat_crang_contact_dist": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 3.0,
+      "minimum": 0.5,
+      "maximum": 10.0
+    },
+    "feat_pmass_natoms": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 70,
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "feat_pmass_nsasp": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 40,
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "feat_pmass_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 11.0,
+      "minimum": 1.0,
+      "maximum": 30.0
+    },
+    "feat_stmotif_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.5,
+      "maximum": 20.0
+    },
+    "feat_stmotif_useradius": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "pair_hist_bins": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "pair_hist_deep": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "pair_hist_normalize": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "pair_hist_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 6.0,
+      "minimum": 1.0,
+      "maximum": 20.0
+    },
+    "pair_hist_smooth": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "pair_hist_subsample_limit": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "protr_hist_bins": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "protr_hist_cumulative": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "protr_hist_relative": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "zscoretp_transformer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": "{models_dir}/_score_transform/default_ZscoreTpTransformer.json"
+    },
+    "probatp_transformer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": "{models_dir}/_score_transform/default_ProbabilityScoreTransformer.json"
+    },
+    "zscoretp_res_transformer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": "{models_dir}/_score_transform/residue/default_ZscoreTpTransformer.json"
+    },
+    "probatp_res_transformer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": "{models_dir}/_score_transform/residue/default_ProbabilityScoreTransformer.json"
+    },
+    "visualizations": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Generate PyMOL/ChimeraX visualization scripts.",
+      "default": true
+    },
+    "vis_renderers": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "default": [
+        "pymol",
+        "chimerax"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "vis_all_surface": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "vis_copy_proteins": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "vis_generate_proteins": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "vis_highlight_ligands": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "eval_tolerances": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        0,
+        1,
+        2,
+        4,
+        10,
+        99
+      ],
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    "stats_collect_predictions": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "stats_curves": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "output_only_stats": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "log_cases": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "apoholo_use_for_eval": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "identify_peptides_by_labeling": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "input_paths"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "chains": "chain"
+  },
+  "x-unsupported-options": [
+    "apoholo_use_for_train",
+    "atom_table_feat_keep_sgn",
+    "atom_table_feat_pow",
+    "atom_table_features",
+    "balance_class_weights",
+    "cache_datasets",
+    "check_vectors",
+    "classifier",
+    "classifier_train_stats",
+    "clear_prim_caches",
+    "clear_sec_caches",
+    "collect_eval_vectors",
+    "collect_only_once",
+    "conservation_dirs",
+    "crossval_threads",
+    "dataset_base_dir",
+    "delete_models",
+    "delete_vectors",
+    "electrostatics_dirs",
+    "extra_features",
+    "false_positive_cost",
+    "feat_aa_properties",
+    "feat_csv_columns",
+    "feat_csv_directories",
+    "feat_csv_ignore_missing",
+    "feat_propensity_tables",
+    "feat_stmotif_motifs",
+    "feature_filters",
+    "feature_importances",
+    "features",
+    "folds",
+    "fpocket_command",
+    "fpocket_keep_output",
+    "hopt_cache_labeled_points",
+    "hopt_max_iterations",
+    "hopt_objective",
+    "hopt_optimizer",
+    "hopt_python_command",
+    "hopt_spearmint_dir",
+    "hopt_train_only_once",
+    "inner_classifier",
+    "installDir",
+    "log_level",
+    "log_scores_to_file",
+    "log_to_console",
+    "log_to_file",
+    "loop",
+    "mask_unknown_residues",
+    "max_train_instances",
+    "meta_classifier_iterations",
+    "out_file",
+    "out_format",
+    "out_prefix_date",
+    "out_subdir",
+    "output_base_dir",
+    "ploop_delete_runs",
+    "ploop_zip_runs",
+    "r_generate_plots",
+    "r_plot_stddevs",
+    "r_threads",
+    "residue_table_features",
+    "rf_bagsize",
+    "rf_batch_prediction",
+    "rf_depth",
+    "rf_ensure_leaves_normalized",
+    "rf_features",
+    "rf_flatten",
+    "rf_flatten_as_legacy",
+    "rf_threads",
+    "rf_trees",
+    "sample_negatives_from_decoys",
+    "selected_stats",
+    "stdout_timestamp",
+    "subsampl_high_protrusion_negatives",
+    "subsample",
+    "supersample",
+    "target_class_ratio",
+    "target_class_weight_ratio",
+    "train_lig_cutoff",
+    "train_pockets",
+    "train_protein_limit",
+    "train_random_rotated_copies",
+    "train_score_transformers",
+    "train_score_transformers_for_residues",
+    "train_tessellation",
+    "train_tessellation_negatives",
+    "zip_log_file",
+    "zip_visualizations"
+  ]
+}

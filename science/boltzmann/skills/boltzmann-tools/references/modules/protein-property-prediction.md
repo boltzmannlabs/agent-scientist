@@ -148,242 +148,6 @@ Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
 
-## Enzymes
-
-Predict one or more supported properties for enzyme sequences supplied in a CSV file.
-
-Exact job name: `Enzymes`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `dataPath` | string | yes | file | CSV with exact case-sensitive Seq_id and Sequences headers. Sequence_ID is not accepted by the frontend credit checker; offer a reviewed copy instead of silently renaming columns. |
-| `property_name` | array | yes | value | One or more exact backend property identifiers from the fixed mapping below. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "dataPath": {
-      "description": "CSV with exact case-sensitive Seq_id and Sequences headers. Sequence_ID is not accepted by the frontend credit checker; offer a reviewed copy instead of silently renaming columns.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "property_name": {
-      "description": "One or more exact backend property identifiers from the fixed mapping below.",
-      "type": "array",
-      "items": {
-        "enum": [
-          "pHPred",
-          "enzyme_solubility",
-          "tmPred_enzymes",
-          "function_prediction",
-          "substrate_pred"
-        ],
-        "type": "string"
-      },
-      "x-input-kind": "value",
-      "minItems": 1
-    }
-  },
-  "required": [
-    "dataPath",
-    "property_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "Enzymes",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "dataPath": "<user value; see dataPath schema>",
-    "property_name": "<user value; see property_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "dataPath": {
-    "formats": [
-      "csv"
-    ],
-    "columns": [
-      "Seq_id",
-      "Sequences"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Use exact Seq_id and Sequences headers, matching the ENZ_PROP frontend credit checker. Sequence_ID is not an accepted alias. For an existing differently named column, offer a reviewed copy; never silently rewrite the original. Structural validation does not establish scientific correctness or guarantee credit calculation.",
-    "evidence": "https://app.boltzmann.co/static/js/main.5b329b08.js (ENZ_PROP requiredfields; inspected 2026-10-19)",
-    "semantic_values": {
-      "Sequences": {
-        "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZUO",
-        "whitespace": "preserve",
-        "case_sensitive": true
-      }
-    },
-    "semantic_values_by_field": {
-      "property_name": {
-        "substrate_pred": {
-          "SMILES": {
-            "smiles": true
-          }
-        }
-      }
-    },
-    "validation_context": [
-      "property_name"
-    ],
-    "aliases": {
-      "SMILES": [
-        "smiles",
-        "Smiles"
-      ]
-    },
-    "forbidden_columns": [
-      "sequence",
-      "smile"
-    ]
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## Kinetic Kcat
-
-Predict enzyme kcat or Km values from sequence-substrate pairs.
-
-Exact job name: `kcat_km`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `input_path` | string | yes | file | Uploaded CSV with exact case-sensitive seq_id, Sequences and smiles headers. The 2026-10-29 request was accepted but worker validation failed on a missing run label, not a reported CSV-header error. |
-| `job_name` | string | no / mode-dependent | value | Worker run label, not the routing name kcat_km. Omit to use the confirmed experiment_name automatically. Explicit values must be 1-100 characters; invalid values are not replaced. |
-| `prediction_type` | string | yes | value | values: `kcat, km` |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "input_path": {
-      "description": "Uploaded CSV with exact case-sensitive seq_id, Sequences and smiles headers. The 2026-10-29 request was accepted but worker validation failed on a missing run label, not a reported CSV-header error.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "job_name": {
-      "description": "Worker run label, not the routing name kcat_km. Omit to use the confirmed experiment_name automatically. Explicit values must be 1-100 characters; invalid values are not replaced.",
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100,
-      "x-input-kind": "value"
-    },
-    "prediction_type": {
-      "description": "values: `kcat, km`",
-      "type": "string",
-      "enum": [
-        "kcat",
-        "km"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "input_path",
-    "prediction_type"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "kcat_km",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "input_path": "<user value; see input_path schema>",
-    "prediction_type": "<user value; see prediction_type schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "input_path": {
-    "formats": [
-      "csv"
-    ],
-    "header_case_sensitive": true,
-    "columns": [
-      "seq_id",
-      "Sequences",
-      "smiles"
-    ],
-    "notes": "Use the exact source field.",
-    "semantic_values": {
-      "Sequences": {
-        "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZJUO",
-        "whitespace": "remove",
-        "case_sensitive": false
-      },
-      "smiles": {
-        "smiles": true
-      }
-    },
-    "forbidden_columns": [
-      "sequence",
-      "smile"
-    ]
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
 ## Peptide Property Prediction
 
 Peptide Property Prediction
@@ -483,30 +247,35 @@ Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
 
-## Peptiverse
+## EasIFA-2
 
-Predict selected peptide-related properties for records supplied through an uploaded CSV.
+Predicts enzyme residue functional site labels (non-site, BINDING, ACT_SITE, SITE) from a protein structure or amino-acid sequence, optionally conditioned on a reaction SMILES, using pinned EasIFA 2.0 model families.
 
 ### Public interface guidance
 
-Predict peptide properties from amino-acid sequences or peptide SMILES using PeptiVerse. Sequence models cover hemolysis, non-fouling, solubility, penetrance and half-life. SMILES inputs additionally support toxicity, PAMPA permeability and Caco-2 permeability models.
+Predict enzyme active-site, binding-site, and general functional-site residue annotations with EasIFA 2.0. Automatically selects the matching native model family (all_features, wo_structures, wo_reactions, or wo_rxn_structures) based on whether a PDB structure or amino-acid sequence and optional reaction SMILES are provided.
 
 This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `input_path` | string | Required | file | UTF-8 or UTF-8-sig CSV with exactly one column named sequences or smiles. Header matching is case-insensitive; omit surrounding spaces and extra columns. Limits: 1–5000 rows, at most 5000 characters per value and at most 100 MiB per file. |
-| `properties` | array | Required | value | Properties to predict. For sequences: hemolysis, nf, solubility, permeability_penetrance and halflife. For SMILES, toxicity, permeability_pampa and permeability_caco2 are also available. Select at least one property supported by the input format. For API requests, send a non-empty JSON array of property names, such as ["hemolysis","solubility"]. |
+| `structure` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Alias for enzyme_structure: uploaded PDB object key. |
+| `enzyme_structure` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Canonical uploaded PDB object key. |
+| `sequence` | string | False | value | (Conditionally required per oneOf/anyOf input mode) Alias for enzyme_sequence. |
+| `enzyme_sequence` | string | False | value | (Conditionally required per oneOf/anyOf input mode) Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022). |
+| `batch` | array | False | value | (Conditionally required per oneOf/anyOf input mode) Nonempty array of ordered input entries, each supplying either structure/enzyme_structure or sequence/enzyme_sequence, with optional rxn_smiles and id. |
+| `rxn_smiles` | string | False | value | Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit). |
+| `id` | string | False | value | Optional nonempty input identifier preserved with the result (defaults to 1-based input index). |
+| `model_to_use` | union | False | value | Optional native EasIFA 2.0 model family restriction (null/omitted makes all four families available). |
+| `max_length` | integer | False | value | Maximum sequence or native per-chain residue count. Native ESM context is capped at 1022. |
 
 An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
 
-Product-interface limits (not overrides of connector validation): CSV: 1–5000 rows, at most 5000 characters per value and at most 100 MiB. Select at least one property supported by the input representation.
-
-Product result guidance: A CSV retaining the input sequence or SMILES column and adding the selected numeric property scores. Binding-affinity prediction and exported classifier labels are not provided.
+Product result guidance: Returns easifa_annotation.json containing per-residue labels (0=non-site, 1=BINDING, 2=ACT_SITE, 3=SITE) and 4-class probabilities, coverage metadata (including native exclusions for chains shorter than 10 residues), and actual available/loaded/used model families. Computational annotations only, not experimental validation.
 
 A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
 
-Exact job name: `peptiverse`.
+Exact job name: `easifa2_agent`.
 
 ### Inputs
 
@@ -514,8 +283,847 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `input_path` | string | yes | file | Exactly one UTF-8/UTF-8-sig data column: sequences (aliases sequence/seq) OR smiles (alias smile); no extra columns. Named pasted data can be built into this CSV. |
-| `properties` | array | yes | value | One or more exact identifiers from the supplied platform list. |
+| `structure` | string | no / mode-dependent | file | Alias for enzyme_structure: uploaded PDB object key. |
+| `enzyme_structure` | string | no / mode-dependent | file | Canonical uploaded PDB object key. |
+| `sequence` | string | no / mode-dependent | value | Alias for enzyme_sequence. |
+| `enzyme_sequence` | string | no / mode-dependent | value | Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022). |
+| `rxn_smiles` | string | no / mode-dependent | value | Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit). |
+| `id` | string | no / mode-dependent | value | Optional nonempty input identifier preserved with the result (defaults to 1-based input index). |
+| `batch` | array | no / mode-dependent | value | Nonempty array of ordered input entries, each supplying either structure/enzyme_structure or sequence/enzyme_sequence, with optional rxn_smiles and id. |
+| `model_to_use` | see schema | no / mode-dependent | value | Optional native EasIFA 2.0 model family restriction (null/omitted makes all four families available). |
+| `max_length` | integer | no / mode-dependent | value | Maximum sequence or native per-chain residue count. Native ESM context is capped at 1022. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Alias for enzyme_structure: uploaded PDB object key."
+    },
+    "enzyme_structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Canonical uploaded PDB object key."
+    },
+    "sequence": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+      "description": "Alias for enzyme_sequence.",
+      "x-input-kind": "value"
+    },
+    "enzyme_sequence": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+      "description": "Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022).",
+      "x-input-kind": "value"
+    },
+    "rxn_smiles": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit).",
+      "x-input-kind": "value"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional nonempty input identifier preserved with the result (defaults to 1-based input index).",
+      "x-input-kind": "value"
+    },
+    "batch": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Nonempty array of ordered input entries, each supplying either structure/enzyme_structure or sequence/enzyme_sequence, with optional rxn_smiles and id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "structure": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file",
+            "description": "Alias for enzyme_structure: uploaded PDB object key."
+          },
+          "enzyme_structure": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file",
+            "description": "Canonical uploaded PDB object key."
+          },
+          "sequence": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+            "description": "Alias for enzyme_sequence."
+          },
+          "enzyme_sequence": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[ACDEFGHIKLMNPQRSTVWYXBZUOJ]+$",
+            "description": "Uppercase amino-acid sequence (accepted alphabet ACDEFGHIKLMNPQRSTVWYXBZUOJ; native ESM per-chain limit 1022)."
+          },
+          "rxn_smiles": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Optional reactants>>products reaction SMILES (exactly one >> separator, validated with RDKit)."
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional nonempty input identifier preserved with the result (defaults to 1-based input index)."
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "structure"
+            ]
+          },
+          {
+            "required": [
+              "enzyme_structure"
+            ]
+          },
+          {
+            "required": [
+              "sequence"
+            ]
+          },
+          {
+            "required": [
+              "enzyme_sequence"
+            ]
+          }
+        ]
+      },
+      "x-input-kind": "value"
+    },
+    "model_to_use": {
+      "description": "Optional native EasIFA 2.0 model family restriction (null/omitted makes all four families available).",
+      "default": null,
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "all_features",
+            "wo_structures",
+            "wo_reactions",
+            "wo_rxn_structures"
+          ]
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "all_features",
+              "wo_structures",
+              "wo_reactions",
+              "wo_rxn_structures"
+            ]
+          }
+        }
+      ],
+      "x-input-kind": "value"
+    },
+    "max_length": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "description": "Maximum sequence or native per-chain residue count. Native ESM context is capped at 1022.",
+      "x-input-kind": "value"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "structure"
+      ]
+    },
+    {
+      "required": [
+        "enzyme_structure"
+      ]
+    },
+    {
+      "required": [
+        "sequence"
+      ]
+    },
+    {
+      "required": [
+        "enzyme_sequence"
+      ]
+    },
+    {
+      "required": [
+        "batch"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "easifa2_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "structure": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Optional uploaded enzyme structure (.pdb, .cif, .mmcif)."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {},
+  "notes": "USER_INPUT_FILE JSON <= 256 KiB; max_length integer >= 1 (native ESM per-chain context capped at 1022 residues); multichain structures natively exclude chains shorter than 10 residues (recorded in coverage); rxn_smiles must contain exactly one '>>' separator."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "job_name": "easifa2_agent",
+    "experiment_data": {
+      "USER_INPUT_FILE": "<actual storage reference returned by upload>"
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PEP_PROP
+
+Peptide sequence property prediction and linear B-cell epitope scoring using ESM-2 (8M) sequence embeddings, Monte Carlo uncertainty classifier heads, and IEDB propensity scales.
+
+### Public interface guidance
+
+Evaluate peptide sequences for sequence-level classification properties (Toxicity, Allergenicity, Antigenicity) with calibrated probability/uncertainty estimation and linear B-cell Epitope scoring (Chou-Fasman, Emini, Karplus-Schulz, Kolaskar-Tongaonkar, Parker, or Bepipred-1.0). Accepts uploaded CSV/FASTA/text sequence files or inline sequence lists, with optional reference-class filtering and configurable thresholds, MC sample counts, and window parameters.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `dataPath` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Storage key for input sequence file (.csv with sequences/Sequence column, or .fasta/.fa/.faa/.txt). Aliases: input_path, input_file. |
+| `sequences` | array\|string | False | value | (Conditionally required per oneOf/anyOf input mode) Inline peptide sequences (list of amino-acid strings or FASTA/sequence string; mutually exclusive with dataPath). |
+| `sequence_ids` | array | False | value | Optional list of peptide IDs matching inline sequences list length. |
+| `property_name` | array\|string\|null | False | value | Subset of ['Allergenicity', 'Antigenicity', 'Toxicity', 'Epitope'] (list or single string). |
+| `run_toxicity` | boolean | False | value |  |
+| `run_allergenicity` | boolean | False | value |  |
+| `run_antigenicity` | boolean | False | value |  |
+| `run_epitope` | boolean | False | value |  |
+| `toxicity_reference` | integer\|null | False | value |  |
+| `allergenicity_reference` | integer\|null | False | value |  |
+| `antigenicity_reference` | integer\|null | False | value |  |
+| `filter_by_reference` | boolean | False | value | When true, filter output rows against configured target reference classes (0 or 1; 10 disables). |
+| `toxicity_model` | string | False | value |  |
+| `toxicity_threshold` | number | False | value |  |
+| `toxicity_mc_samples` | integer | False | value |  |
+| `allergenicity_model` | string | False | value |  |
+| `allergenicity_threshold` | number | False | value |  |
+| `allergenicity_mc_samples` | integer | False | value |  |
+| `antigenicity_model` | string | False | value |  |
+| `antigenicity_threshold` | number | False | value |  |
+| `antigenicity_mc_samples` | integer | False | value |  |
+| `epitope_method` | string | False | value | Linear B-cell epitope scoring scale: Chou-Fasman, Emini, Karplus-Schulz, Kolaskar-Tongaonkar, Parker, or Bepipred (aliases Bepipred-1.0, BepiPred-1.0). |
+| `epitope_window_size` | integer\|null | False | value |  |
+| `epitope_threshold` | number\|null | False | value |  |
+| `epitope_min_length` | integer | False | value |  |
+| `include_probabilities` | boolean | False | value |  |
+| `esm_batch_size` | integer | False | value |  |
+| `esm_repr_layer` | integer | False | value |  |
+| `mc_dropout_training_mode` | boolean | False | value |  |
+| `seed` | integer\|null | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: output.csv (storage path <namespace>/<user_id>/Vaccines/PEP_PROP/<experiment_id>/output.csv) containing per-peptide module predictions, probability/uncertainty columns, and optional reference filter flags, plus companion Epitope_full.csv, Epitope_filtered.csv, and summary JSON when Epitope scoring is enabled.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `pep_prop_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `dataPath` | string | no / mode-dependent | file | Storage key for input sequence file (.csv with sequences/Sequence column, or .fasta/.fa/.faa/.txt). Aliases: input_path, input_file. |
+| `sequences` | array / string | no / mode-dependent | value | Inline peptide sequences (list of amino-acid strings or FASTA/sequence string; mutually exclusive with dataPath). |
+| `sequence_ids` | array | no / mode-dependent | value | Optional list of peptide IDs matching inline sequences list length. |
+| `property_name` | array / string / null | no / mode-dependent | value | Subset of ['Allergenicity', 'Antigenicity', 'Toxicity', 'Epitope'] (list or single string). |
+| `run_toxicity` | boolean | no / mode-dependent | value |  |
+| `run_allergenicity` | boolean | no / mode-dependent | value |  |
+| `run_antigenicity` | boolean | no / mode-dependent | value |  |
+| `run_epitope` | boolean | no / mode-dependent | value |  |
+| `toxicity_reference` | integer / null | no / mode-dependent | value |  |
+| `allergenicity_reference` | integer / null | no / mode-dependent | value |  |
+| `antigenicity_reference` | integer / null | no / mode-dependent | value |  |
+| `filter_by_reference` | boolean | no / mode-dependent | value | When true, filter output rows against configured target reference classes (0 or 1; 10 disables). |
+| `toxicity_model` | string | no / mode-dependent | value |  |
+| `toxicity_threshold` | number | no / mode-dependent | value |  |
+| `toxicity_mc_samples` | integer | no / mode-dependent | value |  |
+| `allergenicity_model` | string | no / mode-dependent | value |  |
+| `allergenicity_threshold` | number | no / mode-dependent | value |  |
+| `allergenicity_mc_samples` | integer | no / mode-dependent | value |  |
+| `antigenicity_model` | string | no / mode-dependent | value |  |
+| `antigenicity_threshold` | number | no / mode-dependent | value |  |
+| `antigenicity_mc_samples` | integer | no / mode-dependent | value |  |
+| `epitope_method` | string | no / mode-dependent | value | Linear B-cell epitope scoring scale: Chou-Fasman, Emini, Karplus-Schulz, Kolaskar-Tongaonkar, Parker, or Bepipred (aliases Bepipred-1.0, BepiPred-1.0). |
+| `epitope_window_size` | integer / null | no / mode-dependent | value |  |
+| `epitope_threshold` | number / null | no / mode-dependent | value |  |
+| `epitope_min_length` | integer | no / mode-dependent | value |  |
+| `include_probabilities` | boolean | no / mode-dependent | value |  |
+| `esm_batch_size` | integer | no / mode-dependent | value |  |
+| `esm_repr_layer` | integer | no / mode-dependent | value |  |
+| `mc_dropout_training_mode` | boolean | no / mode-dependent | value |  |
+| `seed` | integer / null | no / mode-dependent | value |  |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "dataPath": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for input sequence file (.csv with sequences/Sequence column, or .fasta/.fa/.faa/.txt). Aliases: input_path, input_file."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline peptide sequences (list of amino-acid strings or FASTA/sequence string; mutually exclusive with dataPath)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of peptide IDs matching inline sequences list length.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "property_name": {
+      "type": [
+        "array",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Subset of ['Allergenicity', 'Antigenicity', 'Toxicity', 'Epitope'] (list or single string).",
+      "default": null
+    },
+    "run_toxicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_allergenicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_antigenicity": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "run_epitope": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "toxicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "allergenicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "antigenicity_reference": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "enum": [
+        0,
+        1,
+        10,
+        null
+      ],
+      "default": null
+    },
+    "filter_by_reference": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "When true, filter output rows against configured target reference classes (0 or 1; 10 disables).",
+      "default": false
+    },
+    "toxicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "toxicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "toxicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "allergenicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain",
+        "CNN_Uncertain",
+        "LSTM_Uncertain",
+        "XGBoost"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "allergenicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "allergenicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "antigenicity_model": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "ResNet_Uncertain"
+      ],
+      "default": "ResNet_Uncertain"
+    },
+    "antigenicity_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "antigenicity_mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 500
+    },
+    "epitope_method": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Linear B-cell epitope scoring scale: Chou-Fasman, Emini, Karplus-Schulz, Kolaskar-Tongaonkar, Parker, or Bepipred (aliases Bepipred-1.0, BepiPred-1.0).",
+      "enum": [
+        "Chou-Fasman",
+        "Emini",
+        "Karplus-Schulz",
+        "Kolaskar-Tongaonkar",
+        "Parker",
+        "Bepipred",
+        "Bepipred-1.0",
+        "BepiPred-1.0"
+      ],
+      "default": "Chou-Fasman"
+    },
+    "epitope_window_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 3,
+      "maximum": 51
+    },
+    "epitope_threshold": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": -10.0,
+      "maximum": 10.0
+    },
+    "epitope_min_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 100
+    },
+    "include_probabilities": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "esm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 256
+    },
+    "esm_repr_layer": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 6
+    },
+    "mc_dropout_training_mode": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "dataPath"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "pep_prop_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "dataPath": {
+    "formats": [
+      "csv",
+      "fasta",
+      "fa"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Uploaded sequence table (.csv with Seq_id,Sequences or .fasta/.fa)."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "toxicity_threshold": {
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "toxicity_mc_samples": {
+      "minimum": 1,
+      "maximum": 500
+    },
+    "allergenicity_threshold": {
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "allergenicity_mc_samples": {
+      "minimum": 1,
+      "maximum": 500
+    },
+    "antigenicity_threshold": {
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "antigenicity_mc_samples": {
+      "minimum": 1,
+      "maximum": 500
+    },
+    "epitope_window_size": {
+      "minimum": 3,
+      "maximum": 51
+    },
+    "epitope_threshold": {
+      "minimum": -10.0,
+      "maximum": 10.0
+    },
+    "epitope_min_length": {
+      "minimum": 1,
+      "maximum": 100
+    },
+    "esm_batch_size": {
+      "minimum": 1,
+      "maximum": 256
+    },
+    "esm_repr_layer": {
+      "minimum": 1,
+      "maximum": 6
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "notes": "Documented hard bounds enforced by the PEP_PROP v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PepPatch
+
+Protein electrostatic (APBS/PDB2PQR/PROPKA) and hydrophobic surface patch analysis with complex ligand support and 3D PLY/NPZ/CSV exports.
+
+### Public interface guidance
+
+Compute electrostatic (APBS/PDB2PQR/PROPKA) and hydrophobic surface patches on proteins or manifested protein-ligand complexes using liedllab/surface_analyses. Supports dual, electrostatic-only, and hydrophobic-only modes, batch ZIP archives (1..64 PDBs), optional trajectory/precomputed DX/reference superposition inputs, antibody CDR annotation, and CSV/PLY/NPZ/Markdown exports.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | True | file | Required storage key for .pdb, .ent, .zip (single PDB, manifested complex, or 1..64 PDB batch), or .parm7 (hydrophobic trajectory mode). |
+| `dx_path` | string\|null | False | file |  |
+| `ref_path` | string\|null | False | file |  |
+| `protein_ref_path` | string\|null | False | file |  |
+| `trajectory_path` | string\|null | False | file |  |
+| `atom_propensities` | string\|array\|null | False | file_or_value |  |
+| `scale_file` | string\|null | False | file |  |
+| `mode` | string | False | value | Analysis mode: dual (electrostatic + hydrophobic), electrostatic, or hydrophobic. |
+| `batch_mode` | boolean | False | value |  |
+| `stride` | integer | False | value |  |
+| `forcefield` | string | False | value | PDB2PQR forcefield: AMBER, CHARMM, PARSE, PEOEPB, SWANSON, TYL06 (manifested complexes require AMBER). Alias: ff. |
+| `pH` | number\|null | False | value | Optional PROPKA titration pH (0.0..14.0). Alias: ph. |
+| `neutraln` | boolean | False | value |  |
+| `neutralc` | boolean | False | value |  |
+| `ion_species` | array\|null | False | value |  |
+| `probe_radius` | number | False | value |  |
+| `surface_type` | string | False | value |  |
+| `gauss_shift` | number | False | value |  |
+| `gauss_scale` | number | False | value |  |
+| `patch_cutoff` | array | False | value |  |
+| `integral_cutoff` | array | False | value |  |
+| `n_patches` | integer | False | value |  |
+| `size_cutoff` | number | False | value |  |
+| `check_cdrs` | boolean | False | value |  |
+| `pos_patch_cmap` | string | False | value |  |
+| `neg_patch_cmap` | string | False | value |  |
+| `ply_cmap` | string | False | value |  |
+| `scale` | string\|null | False | value | Hydrophobic scale: eisenberg, eisenberg_atomic, crippen, rdkit-crippen, wimley-white, csv, file, or null (auto). |
+| `smiles` | string\|null | False | value |  |
+| `surftype` | string | False | value |  |
+| `group_heavy` | boolean | False | value |  |
+| `surfscore` | boolean | False | value |  |
+| `sap` | boolean | False | value |  |
+| `blur_rad` | number | False | value |  |
+| `sh` | boolean | False | value |  |
+| `sh_rad` | number | False | value |  |
+| `potential` | boolean | False | value |  |
+| `rmax` | number | False | value |  |
+| `solv_rad` | number | False | value |  |
+| `grid_spacing` | number | False | value |  |
+| `rcut` | number | False | value |  |
+| `alpha` | number | False | value |  |
+| `blur_sigma` | number | False | value |  |
+| `patches` | boolean | False | value |  |
+| `patch_min` | number | False | value |  |
+| `hydrophobic_patch_cutoff` | number | False | value |  |
+| `ply_out` | boolean | False | value | Write PyMOL .ply surface mesh files. |
+| `ply_clim` | array\|null | False | value |  |
+| `hydrophobic_ply_cmap` | string\|null | False | value |  |
+| `hydrophobic_ply_clim` | array\|null | False | value |  |
+| `write_npz` | boolean | False | value | Include electrostatic_surface.npz / hydrophobic_surface.npz. |
+| `write_patch_residues` | boolean | False | value | Include electrostatic_patch_residues.csv. |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: outputs.zip containing electrostatic_patches.csv, electrostatic_patch_residues.csv, electrostatic-{pos,neg,potential}.ply, electrostatic_surface.npz, electrostatic_apbs.in, electrostatic.log, hydrophobic_patches.csv, hydrophobic_patch_residues.csv, hydrophobic*.ply, hydrophobic_surface.npz, analysis_report.md, analysis_metadata.json, and run.json.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `pep_patch_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Required storage key for .pdb, .ent, .zip (single PDB, manifested complex, or 1..64 PDB batch), or .parm7 (hydrophobic trajectory mode). |
+| `dx_path` | string / null | no / mode-dependent | file |  |
+| `ref_path` | string / null | no / mode-dependent | file |  |
+| `protein_ref_path` | string / null | no / mode-dependent | file |  |
+| `trajectory_path` | string / null | no / mode-dependent | file |  |
+| `atom_propensities` | string / array / null | no / mode-dependent | file_or_value |  |
+| `scale_file` | string / null | no / mode-dependent | file |  |
+| `mode` | string | no / mode-dependent | value | Analysis mode: dual (electrostatic + hydrophobic), electrostatic, or hydrophobic. |
+| `batch_mode` | boolean | no / mode-dependent | value |  |
+| `stride` | integer | no / mode-dependent | value |  |
+| `forcefield` | string | no / mode-dependent | value | PDB2PQR forcefield: AMBER, CHARMM, PARSE, PEOEPB, SWANSON, TYL06 (manifested complexes require AMBER). Alias: ff. |
+| `pH` | number / null | no / mode-dependent | value | Optional PROPKA titration pH (0.0..14.0). Alias: ph. |
+| `neutraln` | boolean | no / mode-dependent | value |  |
+| `neutralc` | boolean | no / mode-dependent | value |  |
+| `ion_species` | array / null | no / mode-dependent | value |  |
+| `probe_radius` | number | no / mode-dependent | value |  |
+| `surface_type` | string | no / mode-dependent | value |  |
+| `gauss_shift` | number | no / mode-dependent | value |  |
+| `gauss_scale` | number | no / mode-dependent | value |  |
+| `patch_cutoff` | array | no / mode-dependent | value |  |
+| `integral_cutoff` | array | no / mode-dependent | value |  |
+| `n_patches` | integer | no / mode-dependent | value |  |
+| `size_cutoff` | number | no / mode-dependent | value |  |
+| `check_cdrs` | boolean | no / mode-dependent | value |  |
+| `pos_patch_cmap` | string | no / mode-dependent | value |  |
+| `neg_patch_cmap` | string | no / mode-dependent | value |  |
+| `ply_cmap` | string | no / mode-dependent | value |  |
+| `scale` | string / null | no / mode-dependent | value | Hydrophobic scale: eisenberg, eisenberg_atomic, crippen, rdkit-crippen, wimley-white, csv, file, or null (auto). |
+| `smiles` | string / null | no / mode-dependent | value |  |
+| `surftype` | string | no / mode-dependent | value |  |
+| `group_heavy` | boolean | no / mode-dependent | value |  |
+| `surfscore` | boolean | no / mode-dependent | value |  |
+| `sap` | boolean | no / mode-dependent | value |  |
+| `blur_rad` | number | no / mode-dependent | value |  |
+| `sh` | boolean | no / mode-dependent | value |  |
+| `sh_rad` | number | no / mode-dependent | value |  |
+| `potential` | boolean | no / mode-dependent | value |  |
+| `rmax` | number | no / mode-dependent | value |  |
+| `solv_rad` | number | no / mode-dependent | value |  |
+| `grid_spacing` | number | no / mode-dependent | value |  |
+| `rcut` | number | no / mode-dependent | value |  |
+| `alpha` | number | no / mode-dependent | value |  |
+| `blur_sigma` | number | no / mode-dependent | value |  |
+| `patches` | boolean | no / mode-dependent | value |  |
+| `patch_min` | number | no / mode-dependent | value |  |
+| `hydrophobic_patch_cutoff` | number | no / mode-dependent | value |  |
+| `ply_out` | boolean | no / mode-dependent | value | Write PyMOL .ply surface mesh files. |
+| `ply_clim` | array / null | no / mode-dependent | value |  |
+| `hydrophobic_ply_cmap` | string / null | no / mode-dependent | value |  |
+| `hydrophobic_ply_clim` | array / null | no / mode-dependent | value |  |
+| `write_npz` | boolean | no / mode-dependent | value | Include electrostatic_surface.npz / hydrophobic_surface.npz. |
+| `write_patch_residues` | boolean | no / mode-dependent | value | Include electrostatic_patch_residues.csv. |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -528,14 +1136,2145 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "input_path": {
-      "description": "Exactly one UTF-8/UTF-8-sig data column: sequences (aliases sequence/seq) OR smiles (alias smile); no extra columns. Named pasted data can be built into this CSV.",
       "type": "string",
+      "x-input-kind": "file",
+      "description": "Required storage key for .pdb, .ent, .zip (single PDB, manifested complex, or 1..64 PDB batch), or .parm7 (hydrophobic trajectory mode)."
+    },
+    "dx_path": {
+      "type": [
+        "string",
+        "null"
+      ],
       "x-input-kind": "file"
     },
-    "properties": {
-      "description": "One or more exact identifiers from the supplied platform list.",
-      "type": "array",
+    "ref_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "protein_ref_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "trajectory_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "atom_propensities": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "file_or_value",
       "items": {
+        "type": "number"
+      }
+    },
+    "scale_file": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Analysis mode: dual (electrostatic + hydrophobic), electrostatic, or hydrophobic.",
+      "enum": [
+        "dual",
+        "electrostatic",
+        "hydrophobic"
+      ],
+      "default": "dual"
+    },
+    "batch_mode": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "stride": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "forcefield": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "PDB2PQR forcefield: AMBER, CHARMM, PARSE, PEOEPB, SWANSON, TYL06 (manifested complexes require AMBER). Alias: ff.",
+      "enum": [
+        "AMBER",
+        "CHARMM",
+        "PARSE",
+        "PEOEPB",
+        "SWANSON",
+        "TYL06"
+      ],
+      "default": "AMBER"
+    },
+    "pH": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Optional PROPKA titration pH (0.0..14.0). Alias: ph.",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "neutraln": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "neutralc": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "ion_species": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": [
+          "number",
+          "object"
+        ],
+        "properties": {
+          "charge": {
+            "type": "number",
+            "minimum": -10.0,
+            "maximum": 10.0
+          },
+          "concentration": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 10.0
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10.0
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "probe_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.14,
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "surface_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "sas",
+        "ses",
+        "gauss"
+      ],
+      "default": "sas"
+    },
+    "gauss_shift": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.1,
+      "minimum": 0.0001,
+      "maximum": 10.0
+    },
+    "gauss_scale": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.0,
+      "minimum": 0.05,
+      "maximum": 10.0
+    },
+    "patch_cutoff": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        2.0,
+        -2.0
+      ],
+      "items": {
+        "type": "number",
+        "minimum": -100.0,
+        "maximum": 100.0
+      }
+    },
+    "integral_cutoff": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        0.3,
+        -0.3
+      ],
+      "items": {
+        "type": "number",
+        "minimum": -100.0,
+        "maximum": 100.0
+      }
+    },
+    "n_patches": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": -1000,
+      "maximum": 1000
+    },
+    "size_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 1000000.0
+    },
+    "check_cdrs": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "pos_patch_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "tab20c"
+    },
+    "neg_patch_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "tab20c"
+    },
+    "ply_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "coolwarm_r"
+    },
+    "scale": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Hydrophobic scale: eisenberg, eisenberg_atomic, crippen, rdkit-crippen, wimley-white, csv, file, or null (auto).",
+      "enum": [
+        "eisenberg",
+        "eisenberg_atomic",
+        "crippen",
+        "rdkit-crippen",
+        "wimley-white",
+        "csv",
+        "file",
+        null
+      ],
+      "default": null
+    },
+    "smiles": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "surftype": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "normal",
+        "sc_norm",
+        "atom_norm"
+      ],
+      "default": "normal"
+    },
+    "group_heavy": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "surfscore": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sap": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "blur_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "sh": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sh_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.8,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "potential": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "rmax": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.3,
+      "minimum": 0.05,
+      "maximum": 2.0
+    },
+    "solv_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.14,
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "grid_spacing": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.05,
+      "minimum": 0.01,
+      "maximum": 0.5
+    },
+    "rcut": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "alpha": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 15.0,
+      "minimum": 0.1,
+      "maximum": 200.0
+    },
+    "blur_sigma": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.6,
+      "minimum": 0.01,
+      "maximum": 5.0
+    },
+    "patches": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "patch_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.12,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "hydrophobic_patch_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "ply_out": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Write PyMOL .ply surface mesh files.",
+      "default": false
+    },
+    "ply_clim": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "number",
+        "minimum": -10000.0,
+        "maximum": 10000.0
+      }
+    },
+    "hydrophobic_ply_cmap": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "hydrophobic_ply_clim": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "number",
+        "minimum": -10000.0,
+        "maximum": 10000.0
+      }
+    },
+    "write_npz": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Include electrostatic_surface.npz / hydrophobic_surface.npz.",
+      "default": true
+    },
+    "write_patch_residues": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Include electrostatic_patch_residues.csv.",
+      "default": true
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "pep_patch_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "pdb",
+      "ent",
+      "pqr"
+    ],
+    "notes": "Alias for pdb_path."
+  },
+  "ref_path": {
+    "formats": [
+      "pdb",
+      "ent"
+    ],
+    "notes": "Optional reference structure for alignment."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "stride": {
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "pH": {
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "probe_radius": {
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "gauss_shift": {
+      "minimum": 0.0001,
+      "maximum": 10.0
+    },
+    "gauss_scale": {
+      "minimum": 0.05,
+      "maximum": 10.0
+    },
+    "n_patches": {
+      "minimum": -1000,
+      "maximum": 1000
+    },
+    "size_cutoff": {
+      "minimum": 0.0,
+      "maximum": 1000000.0
+    },
+    "blur_rad": {
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "sh_rad": {
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "rmax": {
+      "minimum": 0.05,
+      "maximum": 2.0
+    },
+    "solv_rad": {
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "grid_spacing": {
+      "minimum": 0.01,
+      "maximum": 0.5
+    },
+    "rcut": {
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "alpha": {
+      "minimum": 0.1,
+      "maximum": 200.0
+    },
+    "blur_sigma": {
+      "minimum": 0.01,
+      "maximum": 5.0
+    },
+    "patch_min": {
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "hydrophobic_patch_cutoff": {
+      "minimum": 0.0,
+      "maximum": 10.0
+    }
+  },
+  "notes": "Documented hard bounds enforced by the PepPatch v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PLM_Sol
+
+Protein solubility prediction in E. coli using ProtT5-XL-UniRef50 embeddings and PLM_Sol biLSTM/TextCNN.
+
+### Public interface guidance
+
+Predict E. coli protein solubility probabilities and binary solubility calls using ProtT5-XL-UniRef50 embeddings and the PLM_Sol model. Accepts uploaded CSV/FASTA/text files or inline sequences (up to 5,000), configurable classification threshold, sequence length handling, batching/precision options, and optional biophysical sequence properties. Supports prediction_type='S', 'SU', or 'US' (rejects usability-only 'U' with exit 2).
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Storage key for .csv (column sequences/Sequence/seq + optional seq_id/ID) or .fasta/.fa/.faa/.txt. Aliases: fasta_path, input_file, dataPath. |
+| `sequences` | array\|string | False | value | (Conditionally required per oneOf/anyOf input mode) Inline sequence string, FASTA string, list of sequences, or list of {seq_id, sequence} objects (max 5,000; mutually exclusive with input_path). |
+| `sequence_ids` | array | False | value | Optional list of sequence IDs matching inline sequences string array. |
+| `threshold` | number | False | value | Binary solubility probability threshold in [0.0, 1.0]. |
+| `prediction_type` | string | False | value | Compatibility mode: 'S' (solubility), 'SU'/'US' (solubility with compatibility note). 'U' is rejected. |
+| `max_length` | integer | False | value |  |
+| `truncate_long_sequences` | boolean | False | value |  |
+| `replace_nonstandard_aa` | boolean | False | value |  |
+| `uppercase_sequences` | boolean | False | value |  |
+| `batch_size` | integer | False | value |  |
+| `head_batch_size` | integer | False | value |  |
+| `device` | string | False | value |  |
+| `precision` | string | False | value | Inference precision: 'fp16' (CUDA only) or 'fp32'. |
+| `seed` | integer\|null | False | value |  |
+| `return_probabilities` | boolean | False | value |  |
+| `sort_by_solubility` | boolean | False | value |  |
+| `include_sequence_properties` | boolean | False | value |  |
+| `include_embeddings_summary` | boolean | False | value |  |
+| `save_embeddings` | boolean | False | value |  |
+| `soluble_label` | string | False | value |  |
+| `insoluble_label` | string | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: outputs.zip (alongside standalone results.csv and summary.json) containing results.csv (Seq_id, Sequence, solubility_probability, predicted_solubility, predicted_solubility_label, length, truncated, optional biophysical properties), summary.json, and run.json.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `plm_sol_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | no / mode-dependent | file | Storage key for .csv (column sequences/Sequence/seq + optional seq_id/ID) or .fasta/.fa/.faa/.txt. Aliases: fasta_path, input_file, dataPath. |
+| `sequences` | array / string | no / mode-dependent | value | Inline sequence string, FASTA string, list of sequences, or list of {seq_id, sequence} objects (max 5,000; mutually exclusive with input_path). |
+| `sequence_ids` | array | no / mode-dependent | value | Optional list of sequence IDs matching inline sequences string array. |
+| `threshold` | number | no / mode-dependent | value | Binary solubility probability threshold in [0.0, 1.0]. |
+| `prediction_type` | string | no / mode-dependent | value | Compatibility mode: 'S' (solubility), 'SU'/'US' (solubility with compatibility note). 'U' is rejected. |
+| `max_length` | integer | no / mode-dependent | value |  |
+| `truncate_long_sequences` | boolean | no / mode-dependent | value |  |
+| `replace_nonstandard_aa` | boolean | no / mode-dependent | value |  |
+| `uppercase_sequences` | boolean | no / mode-dependent | value |  |
+| `batch_size` | integer | no / mode-dependent | value |  |
+| `head_batch_size` | integer | no / mode-dependent | value |  |
+| `device` | string | no / mode-dependent | value |  |
+| `precision` | string | no / mode-dependent | value | Inference precision: 'fp16' (CUDA only) or 'fp32'. |
+| `seed` | integer / null | no / mode-dependent | value |  |
+| `return_probabilities` | boolean | no / mode-dependent | value |  |
+| `sort_by_solubility` | boolean | no / mode-dependent | value |  |
+| `include_sequence_properties` | boolean | no / mode-dependent | value |  |
+| `include_embeddings_summary` | boolean | no / mode-dependent | value |  |
+| `save_embeddings` | boolean | no / mode-dependent | value |  |
+| `soluble_label` | string | no / mode-dependent | value |  |
+| `insoluble_label` | string | no / mode-dependent | value |  |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (column sequences/Sequence/seq + optional seq_id/ID) or .fasta/.fa/.faa/.txt. Aliases: fasta_path, input_file, dataPath."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline sequence string, FASTA string, list of sequences, or list of {seq_id, sequence} objects (max 5,000; mutually exclusive with input_path)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of sequence IDs matching inline sequences string array.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Binary solubility probability threshold in [0.0, 1.0].",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "prediction_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Compatibility mode: 'S' (solubility), 'SU'/'US' (solubility with compatibility note). 'U' is rejected.",
+      "enum": [
+        "S",
+        "SU",
+        "US",
+        "U"
+      ],
+      "default": "S"
+    },
+    "max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 6000,
+      "minimum": 9,
+      "maximum": 10000
+    },
+    "truncate_long_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "replace_nonstandard_aa": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "uppercase_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "head_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ],
+      "default": "auto"
+    },
+    "precision": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Inference precision: 'fp16' (CUDA only) or 'fp32'.",
+      "enum": [
+        "fp16",
+        "fp32"
+      ],
+      "default": "fp16"
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "return_probabilities": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "sort_by_solubility": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "include_sequence_properties": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "include_embeddings_summary": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "save_embeddings": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "soluble_label": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "soluble"
+    },
+    "insoluble_label": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "insoluble"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "plm_sol_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "csv",
+      "fasta",
+      "fa",
+      "faa"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Optional uploaded .fasta or .csv (Seq_id,Sequences) file; alternative to inline sequences."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "threshold": {
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "max_length": {
+      "minimum": 9,
+      "maximum": 10000
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "head_batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "notes": "Documented hard bounds enforced by the PLM_Sol v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## CLEAN
+
+Contrastive learning enzyme function (EC number) prediction supporting multi-EC maximum_separation, empirical p-value, and top-K inference with ESM-1b.
+
+### Public interface guidance
+
+Predict Enzyme Commission (EC) numbers for protein sequences using CLEAN contrastive learning over ESM-1b embeddings. Supports true multi-EC maximum_separation (`maxsep`), empirical p-value (`pvalue`), and fixed top-K (`topk`) modes, calibrated GMM ensemble probabilities, and optional `top_1_only=true` single-EC truncation.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | True | file | Required storage key for .csv (sequences/Sequence + optional seq_id/ID/Entry) or .fasta/.fa/.faa (<= 64 MiB, <= 5,000 sequences). |
+| `inference_mode` | string | False | value | EC calling mode: 'maxsep' (maximum separation multi-EC), 'pvalue' (random-nk empirical p-value), or 'topk' (fixed top-K). |
+| `train_data` | string | False | value | Pretrained split checkpoint ('split100' installed on live NFS; schema allows split100/70/50/30/10). |
+| `first_grad` | boolean | False | value |  |
+| `use_max_grad` | boolean | False | value |  |
+| `p_value` | number | False | value |  |
+| `nk_random` | integer | False | value |  |
+| `top_k` | integer | False | value |  |
+| `max_ecs` | integer\|null | False | value |  |
+| `top_1_only` | boolean | False | value | If true, truncate to single top-1 EC prediction; false enables multi-EC calling. |
+| `report_gmm_probability` | boolean | False | value | If true, report calibrated GMM ensemble probabilities in [0, 1]; if false, report raw Euclidean distances. |
+| `device` | string | False | value |  |
+| `toks_per_batch` | integer | False | value |  |
+| `batch_size` | integer\|null | False | value |  |
+| `truncation_seq_length` | integer | False | value |  |
+| `seed` | integer | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: <experiment_id>.csv (storage path <namespace>/<user_id>/Clean/clean/<experiment_id>.csv) containing Seq_id, EC_pred, pred_probability, ec_predictions, multi_ec, ec_count, and sequences (preserving any extra input CSV columns).
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `clean_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Required storage key for .csv (sequences/Sequence + optional seq_id/ID/Entry) or .fasta/.fa/.faa (<= 64 MiB, <= 5,000 sequences). |
+| `inference_mode` | string | no / mode-dependent | value | EC calling mode: 'maxsep' (maximum separation multi-EC), 'pvalue' (random-nk empirical p-value), or 'topk' (fixed top-K). |
+| `train_data` | string | no / mode-dependent | value | Pretrained split checkpoint ('split100' installed on live NFS; schema allows split100/70/50/30/10). |
+| `first_grad` | boolean | no / mode-dependent | value |  |
+| `use_max_grad` | boolean | no / mode-dependent | value |  |
+| `p_value` | number | no / mode-dependent | value |  |
+| `nk_random` | integer | no / mode-dependent | value |  |
+| `top_k` | integer | no / mode-dependent | value |  |
+| `max_ecs` | integer / null | no / mode-dependent | value |  |
+| `top_1_only` | boolean | no / mode-dependent | value | If true, truncate to single top-1 EC prediction; false enables multi-EC calling. |
+| `report_gmm_probability` | boolean | no / mode-dependent | value | If true, report calibrated GMM ensemble probabilities in [0, 1]; if false, report raw Euclidean distances. |
+| `device` | string | no / mode-dependent | value |  |
+| `toks_per_batch` | integer | no / mode-dependent | value |  |
+| `batch_size` | integer / null | no / mode-dependent | value |  |
+| `truncation_seq_length` | integer | no / mode-dependent | value |  |
+| `seed` | integer | no / mode-dependent | value |  |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Required storage key for .csv (sequences/Sequence + optional seq_id/ID/Entry) or .fasta/.fa/.faa (<= 64 MiB, <= 5,000 sequences)."
+    },
+    "inference_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "EC calling mode: 'maxsep' (maximum separation multi-EC), 'pvalue' (random-nk empirical p-value), or 'topk' (fixed top-K).",
+      "enum": [
+        "maxsep",
+        "pvalue",
+        "topk"
+      ],
+      "default": "maxsep"
+    },
+    "train_data": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Pretrained split checkpoint ('split100' installed on live NFS; schema allows split100/70/50/30/10).",
+      "enum": [
+        "split100",
+        "split70",
+        "split50",
+        "split30",
+        "split10"
+      ],
+      "default": "split100"
+    },
+    "first_grad": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_max_grad": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "p_value": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1e-05,
+      "minimum": 1e-07,
+      "maximum": 1.0
+    },
+    "nk_random": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 50
+    },
+    "top_k": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 20
+    },
+    "max_ecs": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1,
+      "maximum": 10
+    },
+    "top_1_only": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "If true, truncate to single top-1 EC prediction; false enables multi-EC calling.",
+      "default": false
+    },
+    "report_gmm_probability": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "If true, report calibrated GMM ensemble probabilities in [0, 1]; if false, report raw Euclidean distances.",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ],
+      "default": "auto"
+    },
+    "toks_per_batch": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 4096,
+      "minimum": 256,
+      "maximum": 16384
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "truncation_seq_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1022,
+      "minimum": 1,
+      "maximum": 1022
+    },
+    "seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1234,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "clean_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "fasta",
+      "fa",
+      "csv"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Optional uploaded FASTA or CSV file; alternative to inline sequences."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "p_value": {
+      "minimum": 1e-07,
+      "maximum": 1.0
+    },
+    "nk_random": {
+      "minimum": 1,
+      "maximum": 50
+    },
+    "top_k": {
+      "minimum": 1,
+      "maximum": 20
+    },
+    "max_ecs": {
+      "minimum": 1,
+      "maximum": 10
+    },
+    "toks_per_batch": {
+      "minimum": 256,
+      "maximum": 16384
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 128
+    },
+    "truncation_seq_length": {
+      "minimum": 1,
+      "maximum": 1022
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "notes": "Documented hard bounds enforced by the CLEAN v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## CatPred
+
+Enzyme kinetic parameter prediction (kcat [s^-1], Km [mM], Ki [mM]) with aleatoric and epistemic uncertainty quantification using CatPred and GPU-accelerated ESM2-650M.
+
+### Public interface guidance
+
+Predict enzyme-substrate kinetic parameters (kcat in s^-1, Km in mM, and Ki in mM) with MVE (aleatoric + epistemic) or ensemble uncertainty estimates using CatPred production ensembles and deduplicated GPU ESM2-650M embeddings. Accepts CSV/FASTA files or inline JSON entries/pairs (up to 10,000 rows).
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Storage key for .csv (sequences, smiles, optional seq_id/ID) or .fasta/.fa (paired with smiles or pairs); <= 64 MiB, <= 10,000 rows. |
+| `entries` | array | False | value | (Conditionally required per oneOf/anyOf input mode) Inline list (1..10000) of {sequence, smiles, optional seq_id/id} objects. |
+| `pairs` | array | False | value | (Conditionally required per oneOf/anyOf input mode) List (1..10000) of {smiles, optional seq_id/id/sequence} objects. |
+| `smiles` | string\|array | False | value | Single SMILES string or per-sequence SMILES list; valid only with .fasta/.fa input_path. |
+| `modes` | array | False | value | Non-empty subset of ['kcat', 'km', 'ki'] (units: kcat s^-1, km mM, ki mM). |
+| `prediction_type` | string\|null | False | value |  |
+| `batch_size` | integer | False | value |  |
+| `uncertainty_method` | string | False | value | 'mve' (total/aleatoric/epistemic decomposition) or 'ensemble' (ensemble SD). |
+| `individual_ensemble_predictions` | boolean | False | value |  |
+| `use_gpu` | boolean | False | value |  |
+| `device` | string | False | value |  |
+| `no_cuda` | boolean | False | value |  |
+| `sort_kcat_fragments` | boolean | False | value |  |
+| `precision_digits` | integer | False | value |  |
+| `quiet` | boolean | False | value |  |
+| `ensemble_folds` | array\|null | False | value |  |
+| `ensemble_models` | array\|null | False | value |  |
+| `num_workers` | integer | False | value |  |
+| `esm_batch_size` | integer | False | value |  |
+| `no_cache_mol` | boolean | False | value |  |
+| `seed` | integer\|null | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: <experiment_id>_Cat_Pred_output.csv (storage path <namespace>/<user_id>/catpred/<experiment_id>_Cat_Pred_output.csv) containing per-(sequence, substrate) kcat/km/ki predictions and MVE/ensemble uncertainty columns (plus optional per-model predictions).
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `catpred_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | no / mode-dependent | file | Storage key for .csv (sequences, smiles, optional seq_id/ID) or .fasta/.fa (paired with smiles or pairs); <= 64 MiB, <= 10,000 rows. |
+| `entries` | array | no / mode-dependent | value | Inline list (1..10000) of {sequence, smiles, optional seq_id/id} objects. |
+| `pairs` | array | no / mode-dependent | value | List (1..10000) of {smiles, optional seq_id/id/sequence} objects. |
+| `smiles` | string / array | no / mode-dependent | value | Single SMILES string or per-sequence SMILES list; valid only with .fasta/.fa input_path. |
+| `modes` | array | no / mode-dependent | value | Non-empty subset of ['kcat', 'km', 'ki'] (units: kcat s^-1, km mM, ki mM). |
+| `prediction_type` | string / null | no / mode-dependent | value |  |
+| `batch_size` | integer | no / mode-dependent | value |  |
+| `uncertainty_method` | string | no / mode-dependent | value | 'mve' (total/aleatoric/epistemic decomposition) or 'ensemble' (ensemble SD). |
+| `individual_ensemble_predictions` | boolean | no / mode-dependent | value |  |
+| `use_gpu` | boolean | no / mode-dependent | value |  |
+| `device` | string | no / mode-dependent | value |  |
+| `no_cuda` | boolean | no / mode-dependent | value |  |
+| `sort_kcat_fragments` | boolean | no / mode-dependent | value |  |
+| `precision_digits` | integer | no / mode-dependent | value |  |
+| `quiet` | boolean | no / mode-dependent | value |  |
+| `ensemble_folds` | array / null | no / mode-dependent | value |  |
+| `ensemble_models` | array / null | no / mode-dependent | value |  |
+| `num_workers` | integer | no / mode-dependent | value |  |
+| `esm_batch_size` | integer | no / mode-dependent | value |  |
+| `no_cache_mol` | boolean | no / mode-dependent | value |  |
+| `seed` | integer / null | no / mode-dependent | value |  |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (sequences, smiles, optional seq_id/ID) or .fasta/.fa (paired with smiles or pairs); <= 64 MiB, <= 10,000 rows."
+    },
+    "entries": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Inline list (1..10000) of {sequence, smiles, optional seq_id/id} objects.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string"
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "List (1..10000) of {smiles, optional seq_id/id/sequence} objects.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "smiles": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "smiles": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "Single SMILES string or per-sequence SMILES list; valid only with .fasta/.fa input_path.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "modes": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Non-empty subset of ['kcat', 'km', 'ki'] (units: kcat s^-1, km mM, ki mM).",
+      "default": [
+        "kcat",
+        "km",
+        "ki"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "prediction_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 512
+    },
+    "uncertainty_method": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "'mve' (total/aleatoric/epistemic decomposition) or 'ensemble' (ensemble SD).",
+      "default": "mve"
+    },
+    "individual_ensemble_predictions": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_gpu": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "auto"
+    },
+    "no_cuda": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sort_kcat_fragments": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "precision_digits": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 12
+    },
+    "quiet": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "ensemble_folds": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
+    },
+    "ensemble_models": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
+    },
+    "num_workers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 8
+    },
+    "esm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "no_cache_mol": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "entries"
+      ]
+    },
+    {
+      "required": [
+        "pairs"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "catpred_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "csv"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Optional uploaded CSV with plural headers sequences,smiles (optional id/pdbpath); alternative to inline entries/pairs."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 512
+    },
+    "precision_digits": {
+      "minimum": 0,
+      "maximum": 12
+    },
+    "num_workers": {
+      "minimum": 0,
+      "maximum": 8
+    },
+    "esm_batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "notes": "Documented hard bounds enforced by the CatPred v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## ENZ_PROP
+
+Multi-property enzyme profiler predicting melting temperature (TemBERTure), optimum pH (EpHod), solubility, function, and substrate interaction properties.
+
+### Public interface guidance
+
+Predict enzyme properties across up to five modules: melting temperature and thermophilicity (`tmPred_enzymes` via 3-replica TemBERTure ProtBERT-BFD + AdapterBERT ensemble and optional TemBERTure_CLS), optimum pH (`pHPred` via EpHod ESM-1v + RLAT + SVR ensemble), `enzyme_solubility`, `function_prediction`, and `substrate_pred` (requires SMILES). Accepts uploaded CSV/FASTA/text files or inline sequences.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `dataPath` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Storage key for .csv (sequences/sequence + optional seq_id, plus smiles when substrate_pred is requested) or .fasta/.fa/.faa/.txt. Aliases: input_path, input_file. |
+| `sequences` | array\|string | False | value | (Conditionally required per oneOf/anyOf input mode) Inline amino-acid sequences (list of strings or FASTA/sequence string; mutually exclusive with dataPath). |
+| `sequence_ids` | array | False | value | Optional list of sequence IDs matching inline sequences list. |
+| `smiles` | array\|string | False | value | Substrate SMILES string or list matching inline sequences (required for substrate_pred with inline/FASTA sequences). |
+| `property_name` | array\|string\|null | False | value | Subset of ['tmPred_enzymes', 'pHPred', 'enzyme_solubility', 'function_prediction', 'substrate_pred']. Alias: properties. |
+| `tm_mode` | string | False | value | TemBERTure mode: 'regression', 'classification', or 'both'. |
+| `tm_replicas` | array | False | value | Non-empty subset of TemBERTure replicas [1, 2, 3]. |
+| `tm_batch_size` | integer | False | value |  |
+| `tm_max_length` | integer | False | value |  |
+| `ph_predictor` | string | False | value | EpHod predictor head: 'ensemble', 'rlat', or 'svr'. |
+| `ph_batch_size` | integer | False | value |  |
+| `ph_truncate_long_sequences` | boolean | False | value |  |
+| `include_rlat_attention_summary` | boolean | False | value |  |
+| `save_rlat_attention_weights` | boolean | False | value |  |
+| `esm2_batch_size` | integer | False | value |  |
+| `include_details` | boolean | False | value |  |
+| `seed` | integer\|null | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: <experiment_id>_pred.csv (storage path <namespace>/<user_id>/Enzymes/ENZ_PROP/<experiment_id>_pred.csv) with requested property columns and detailed sub-model outputs (tm_c, tm_std_c, tm_replica_1..3, thermophilic_class, ph_opt, ph_rlat_pred, ph_svr_pred, rlat_attention_weights_summary), plus summary_json and optional attention_weights.zip.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `enz_prop_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `dataPath` | string | no / mode-dependent | file | Storage key for .csv (sequences/sequence + optional seq_id, plus smiles when substrate_pred is requested) or .fasta/.fa/.faa/.txt. Aliases: input_path, input_file. |
+| `sequences` | array / string | no / mode-dependent | value | Inline amino-acid sequences (list of strings or FASTA/sequence string; mutually exclusive with dataPath). |
+| `sequence_ids` | array | no / mode-dependent | value | Optional list of sequence IDs matching inline sequences list. |
+| `smiles` | array / string | no / mode-dependent | value | Substrate SMILES string or list matching inline sequences (required for substrate_pred with inline/FASTA sequences). |
+| `property_name` | array / string / null | no / mode-dependent | value | Subset of ['tmPred_enzymes', 'pHPred', 'enzyme_solubility', 'function_prediction', 'substrate_pred']. Alias: properties. |
+| `tm_mode` | string | no / mode-dependent | value | TemBERTure mode: 'regression', 'classification', or 'both'. |
+| `tm_replicas` | array | no / mode-dependent | value | Non-empty subset of TemBERTure replicas [1, 2, 3]. |
+| `tm_batch_size` | integer | no / mode-dependent | value |  |
+| `tm_max_length` | integer | no / mode-dependent | value |  |
+| `ph_predictor` | string | no / mode-dependent | value | EpHod predictor head: 'ensemble', 'rlat', or 'svr'. |
+| `ph_batch_size` | integer | no / mode-dependent | value |  |
+| `ph_truncate_long_sequences` | boolean | no / mode-dependent | value |  |
+| `include_rlat_attention_summary` | boolean | no / mode-dependent | value |  |
+| `save_rlat_attention_weights` | boolean | no / mode-dependent | value |  |
+| `esm2_batch_size` | integer | no / mode-dependent | value |  |
+| `include_details` | boolean | no / mode-dependent | value |  |
+| `seed` | integer / null | no / mode-dependent | value |  |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "dataPath": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (sequences/sequence + optional seq_id, plus smiles when substrate_pred is requested) or .fasta/.fa/.faa/.txt. Aliases: input_path, input_file."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline amino-acid sequences (list of strings or FASTA/sequence string; mutually exclusive with dataPath)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of sequence IDs matching inline sequences list.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "smiles": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Substrate SMILES string or list matching inline sequences (required for substrate_pred with inline/FASTA sequences)."
+    },
+    "property_name": {
+      "type": [
+        "array",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Subset of ['tmPred_enzymes', 'pHPred', 'enzyme_solubility', 'function_prediction', 'substrate_pred']. Alias: properties.",
+      "default": [
+        "tmPred_enzymes",
+        "pHPred"
+      ]
+    },
+    "tm_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "TemBERTure mode: 'regression', 'classification', or 'both'.",
+      "enum": [
+        "regression",
+        "classification",
+        "both"
+      ],
+      "default": "regression"
+    },
+    "tm_replicas": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Non-empty subset of TemBERTure replicas [1, 2, 3].",
+      "default": [
+        1,
+        2,
+        3
+      ],
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      }
+    },
+    "tm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "tm_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 512,
+      "minimum": 16,
+      "maximum": 2048
+    },
+    "ph_predictor": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "EpHod predictor head: 'ensemble', 'rlat', or 'svr'.",
+      "enum": [
+        "ensemble",
+        "rlat",
+        "svr"
+      ],
+      "default": "ensemble"
+    },
+    "ph_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 32
+    },
+    "ph_truncate_long_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "include_rlat_attention_summary": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "save_rlat_attention_weights": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "esm2_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "include_details": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "dataPath"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "enz_prop_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "dataPath": {
+    "formats": [
+      "csv",
+      "fasta",
+      "fa"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Uploaded CSV with exact headers Seq_id,Sequences (or FASTA); alternative to inline sequences."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "tm_batch_size": {
+      "minimum": 1,
+      "maximum": 128
+    },
+    "tm_max_length": {
+      "minimum": 16,
+      "maximum": 2048
+    },
+    "ph_batch_size": {
+      "minimum": 1,
+      "maximum": 32
+    },
+    "esm2_batch_size": {
+      "minimum": 1,
+      "maximum": 128
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "notes": "Documented hard bounds enforced by the ENZ_PROP v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## Kcat/Km
+
+Deterministic multi-encoder XGBoost prediction of enzyme turnover number (kcat [s^-1]) and Michaelis constant (Km [mM]) from enzyme sequences and substrate SMILES.
+
+### Public interface guidance
+
+Predict enzyme turnover number (kcat in s^-1), Michaelis constant (Km in mM), or both using the deterministic-v2 multi-encoder XGBoost ensemble (6 protein encoders + 4 substrate encoders). Accepts uploaded CSV files with strict plural headers (`sequences`, `smiles`) or inline JSON `entries` (up to 10,000 rows), with optional assay temperature, pH, and EC number context.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | False | file | Storage key for .csv with required plural headers 'sequences' and 'smiles' (case-insensitive) plus optional seq_id, assay_temperature_c, assay_ph, ec_number. |
+| `entries` | array | False | value | (Conditionally required per oneOf/anyOf input mode) Inline non-empty array (1..10000) of {sequences/sequence, smiles, optional seq_id, assay_temperature_c, assay_ph, ec_number} objects. Alias: records. |
+| `prediction_type` | string | False | value | Target kinetic parameter: 'kcat' (s^-1), 'km' (mM), or 'both'. |
+| `assay_temperature_c` | number\|null | False | value |  |
+| `assay_ph` | number\|null | False | value |  |
+| `ec_number` | string\|null | False | value |  |
+| `include_context_columns` | boolean | False | value |  |
+| `max_rows` | integer | False | value |  |
+| `batch_size` | integer | False | value | Encoder batch size (1..256) for non-MoLFormer encoders (MoLFormer remains locked to 1 for determinism). |
+| `include_unimol_check` | boolean | False | value |  |
+| `strict_finite` | boolean | False | value |  |
+| `fail_on_partial_invalid` | boolean | False | value |  |
+| `device` | string | False | value |  |
+| `sort_output` | boolean | False | value |  |
+| `output_format` | string | False | value | Output serialization: 'csv', 'json', or 'both'. |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: <prediction_type>_predictions.csv (storage path <namespace>/<user_id>/kcat_km/kcat_km/<experiment_id>/<prediction_type>_predictions.csv) with predicted kcat (s^-1) and/or km (mM) and optional assay context columns, plus companion predictions JSON when output_format='both' or 'json'.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `kcat_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | no / mode-dependent | file | Storage key for .csv with required plural headers 'sequences' and 'smiles' (case-insensitive) plus optional seq_id, assay_temperature_c, assay_ph, ec_number. |
+| `entries` | array | no / mode-dependent | value | Inline non-empty array (1..10000) of {sequences/sequence, smiles, optional seq_id, assay_temperature_c, assay_ph, ec_number} objects. Alias: records. |
+| `prediction_type` | string | no / mode-dependent | value | Target kinetic parameter: 'kcat' (s^-1), 'km' (mM), or 'both'. |
+| `assay_temperature_c` | number / null | no / mode-dependent | value |  |
+| `assay_ph` | number / null | no / mode-dependent | value |  |
+| `ec_number` | string / null | no / mode-dependent | value |  |
+| `include_context_columns` | boolean | no / mode-dependent | value |  |
+| `max_rows` | integer | no / mode-dependent | value |  |
+| `batch_size` | integer | no / mode-dependent | value | Encoder batch size (1..256) for non-MoLFormer encoders (MoLFormer remains locked to 1 for determinism). |
+| `include_unimol_check` | boolean | no / mode-dependent | value |  |
+| `strict_finite` | boolean | no / mode-dependent | value |  |
+| `fail_on_partial_invalid` | boolean | no / mode-dependent | value |  |
+| `device` | string | no / mode-dependent | value |  |
+| `sort_output` | boolean | no / mode-dependent | value |  |
+| `output_format` | string | no / mode-dependent | value | Output serialization: 'csv', 'json', or 'both'. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv with required plural headers 'sequences' and 'smiles' (case-insensitive) plus optional seq_id, assay_temperature_c, assay_ph, ec_number."
+    },
+    "entries": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Inline non-empty array (1..10000) of {sequences/sequence, smiles, optional seq_id, assay_temperature_c, assay_ph, ec_number} objects. Alias: records.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-allow-empty": true
+          },
+          "sequences": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sequence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "assay_temperature_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -50.0,
+            "maximum": 150.0
+          },
+          "assay_ph": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0.0,
+            "maximum": 14.0
+          },
+          "ec_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "x-allow-empty": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "prediction_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Target kinetic parameter: 'kcat' (s^-1), 'km' (mM), or 'both'.",
+      "enum": [
+        "kcat",
+        "km",
+        "both"
+      ],
+      "default": "kcat"
+    },
+    "assay_temperature_c": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": -50.0,
+      "maximum": 150.0
+    },
+    "assay_ph": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "ec_number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "include_context_columns": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "max_rows": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 10000,
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Encoder batch size (1..256) for non-MoLFormer encoders (MoLFormer remains locked to 1 for determinism).",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 256
+    },
+    "include_unimol_check": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "strict_finite": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "fail_on_partial_invalid": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cpu",
+        "cuda"
+      ],
+      "default": "cpu"
+    },
+    "sort_output": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "output_format": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Output serialization: 'csv', 'json', or 'both'.",
+      "enum": [
+        "csv",
+        "json",
+        "both"
+      ],
+      "default": "csv"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "entries"
+      ]
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "kcat_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "csv"
+    ],
+    "header_case_sensitive": true,
+    "notes": "Optional uploaded CSV with plural headers sequences,smiles; alternative to inline entries/pairs."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "assay_temperature_c": {
+      "minimum": -50.0,
+      "maximum": 150.0
+    },
+    "assay_ph": {
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "max_rows": {
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 256
+    }
+  },
+  "notes": "Documented hard bounds enforced by the Kcat/Km v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
+}
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## PeptiVerse
+
+PeptiVerse predicts therapeutic and ADMET properties (hemolysis, non-fouling, solubility, cell-penetration, half-life, plus toxicity/PAMPA/Caco-2 for SMILES) for peptides and peptide-like molecules. Returns peptiverse_results.csv and peptiverse.zip.
+
+Exact job name: `peptiverse_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Uploaded 1-column CSV ('sequences' up to 1020 aa, or 'smiles' up to 5000 chars / 512 tokens; 1..5000 rows; <=100 MiB). |
+| `properties` | array | yes | value | Distinct property predictors to evaluate (toxicity/permeability_pampa/permeability_caco2 require SMILES). |
+| `device` | string | no / mode-dependent | value | Execution device for predictor inference. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "pattern": "\\.csv$",
+      "description": "Uploaded 1-column CSV ('sequences' up to 1020 aa, or 'smiles' up to 5000 chars / 512 tokens; 1..5000 rows; <=100 MiB)."
+    },
+    "properties": {
+      "type": "array",
+      "x-input-kind": "value",
+      "items": {
+        "type": "string",
         "enum": [
           "hemolysis",
           "nf",
@@ -545,17 +3284,28 @@ Only local files require a new upload. Never infer input mode from a field name.
           "toxicity",
           "permeability_pampa",
           "permeability_caco2"
-        ],
-        "type": "string"
+        ]
       },
-      "x-input-kind": "value"
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Distinct property predictors to evaluate (toxicity/permeability_pampa/permeability_caco2 require SMILES)."
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "cpu",
+      "enum": [
+        "cpu",
+        "cuda"
+      ],
+      "description": "Execution device for predictor inference."
     }
   },
   "required": [
     "input_path",
     "properties"
   ],
-  "additionalProperties": true
+  "additionalProperties": false
 }
 ```
 
@@ -564,7 +3314,7 @@ Only local files require a new upload. Never infer input mode from a field name.
 Shape only: replace placeholders with the user's values. This is not a runnable sample.
 ```json
 {
-  "job_name": "peptiverse",
+  "job_name": "peptiverse_agent",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
     "input_path": "<user value; see input_path schema>",
@@ -583,38 +3333,7 @@ For mode-dependent fields, include the fields required by the selected schema br
     "formats": [
       "csv"
     ],
-    "extra_columns": false,
-    "csv_variants": [
-      {
-        "columns": [
-          "sequences"
-        ],
-        "aliases": {
-          "sequences": [
-            "sequence",
-            "seq"
-          ]
-        },
-        "values": {
-          "sequences": "protein"
-        }
-      },
-      {
-        "columns": [
-          "smiles"
-        ],
-        "aliases": {
-          "smiles": [
-            "smile"
-          ]
-        },
-        "values": {
-          "smiles": "smiles"
-        }
-      }
-    ],
-    "header_case_sensitive": false,
-    "notes": "Exactly one UTF-8/UTF-8-sig data column: sequences (aliases sequence/seq) OR smiles (alias smile); no extra columns. Named pasted data can be built into this CSV."
+    "notes": "One-column CSV with header 'sequences' (<=1020 aa) or 'smiles' (<=5000 chars, native 512-token limit); 1..5000 rows; <=100 MiB."
   }
 }
 ```
@@ -623,123 +3342,18 @@ For mode-dependent fields, include the fields required by the selected schema br
 
 ```json
 {
+  "file_size_mib": 100,
+  "rows": {
+    "minimum": 1,
+    "maximum": 5000
+  },
+  "sequences_max_length": 1020,
+  "smiles_max_chars": 5000,
+  "smiles_max_tokens": 512,
   "fields": {
     "properties": {
-      "min_items": 1
-    }
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## Vaccines
-
-Screen peptide sequences for vaccine-related antigenicity, allergenicity, and toxicity.
-
-Exact job name: `Vaccines`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `dataPath` | string | yes | file | Uploaded CSV containing an exact case-sensitive Sequences column, matching the reported server error. Positive submission with this header has not yet been verified by these tests. |
-| `property_name` | array | yes | value | Any of `Allergenicity`, `Antigenicity`, `Toxicity`, `Epitope` |
-| `toxicity_reference` | integer | no / mode-dependent | value | Accepted by the API; product source says backend currently ignores it |
-| `allergenicity_reference` | integer | no / mode-dependent | value | Accepted by the API; product source says backend currently ignores it |
-| `antigenictiy_reference` | integer | no / mode-dependent | value | Preserve this backend misspelling; currently ignored |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "dataPath": {
-      "description": "Uploaded CSV containing an exact case-sensitive Sequences column, matching the reported server error. Positive submission with this header has not yet been verified by these tests.",
-      "type": "string",
-      "x-input-kind": "file"
-    },
-    "property_name": {
-      "description": "Any of `Allergenicity`, `Antigenicity`, `Toxicity`, `Epitope`",
-      "type": "array",
-      "items": {
-        "enum": [
-          "Toxicity",
-          "Allergenicity",
-          "Antigenicity",
-          "Epitope"
-        ],
-        "type": "string"
-      },
-      "x-input-kind": "value",
-      "minItems": 1
-    },
-    "toxicity_reference": {
-      "description": "Accepted by the API; product source says backend currently ignores it",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "allergenicity_reference": {
-      "description": "Accepted by the API; product source says backend currently ignores it",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "antigenictiy_reference": {
-      "description": "Preserve this backend misspelling; currently ignored",
-      "type": "integer",
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "dataPath",
-    "property_name"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "Vaccines",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "dataPath": "<user value; see dataPath schema>",
-    "property_name": "<user value; see property_name schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "dataPath": {
-    "formats": [
-      "csv"
-    ],
-    "header_case_sensitive": true,
-    "columns": [
-      "Sequences"
-    ],
-    "notes": "Uploaded CSV containing a `Sequences` column Property-specific alphabets differ (including Epitope lowercase handling); only the documented header/shape is enforced here, and sequence semantics remain explicitly unchecked. Property-specific alphabets differ (including Epitope lowercase handling); only the documented header/shape is enforced here, and sequence semantics remain explicitly unchecked.",
-    "values": {
-      "Sequences": "protein"
+      "min_items": 1,
+      "unique_items": true
     }
   }
 }

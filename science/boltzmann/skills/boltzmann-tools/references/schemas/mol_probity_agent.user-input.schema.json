@@ -1,0 +1,598 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/mol_probity_agent.user-input.schema.json",
+  "title": "MolProbity (mol_probity_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for MolProbity (/v6/new_boltzyme_tools/mol_probity_v6).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Required storage key for .pdb/.ent/.cif/.mmcif (optionally .gz) or .zip structure/ligand bundle."
+    },
+    "validators": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Validator list or single name: molprobity (expands to core 7), ramalyze, rotalyze, clashscore, cbetadev, omegalyze, cablam, bonds_angles, rama_z, reduce.",
+      "default": [
+        "molprobity"
+      ],
+      "x-case-insensitive": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "molprobity",
+          "ramalyze",
+          "rotalyze",
+          "clashscore",
+          "clashscore2",
+          "cbetadev",
+          "omegalyze",
+          "cablam",
+          "bonds_angles",
+          "mp_validate_bonds",
+          "rama_z",
+          "reduce"
+        ],
+        "x-case-insensitive": true
+      }
+    },
+    "execution_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "measurement_only (metrics without pass/fail thresholds) or validation (requires non-empty quality_thresholds).",
+      "enum": [
+        "measurement_only",
+        "validation"
+      ],
+      "default": "measurement_only",
+      "x-case-insensitive": true
+    },
+    "quality_thresholds": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file_or_value",
+      "description": "Inline dict or .json storage key of validation thresholds (required when execution_mode='validation').",
+      "default": null,
+      "properties": {
+        "max_clashscore": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_ramachandran_outlier_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "min_ramachandran_favored_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "max_rotamer_outlier_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "max_cbeta_outliers": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_cablam_outlier_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "max_cablam_disfavored_percent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "max_bond_outliers": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_angle_outliers": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_cis_nonproline": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_twisted_peptides": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        },
+        "max_abs_rama_z": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    },
+    "batch_workers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 8
+    },
+    "validator_timeout": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 600,
+      "minimum": 30,
+      "maximum": 3600
+    },
+    "model_index": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 9999
+    },
+    "outliers_only": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "nonbonded_distance_cutoff": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0.5,
+      "maximum": 50.0
+    },
+    "keep_hydrogens": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "nuclear": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "do_flips": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "b_factor_cutoff": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 1000
+    },
+    "condensed_probe": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "fast_clashscore": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "clash_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.4,
+      "minimum": 0.0,
+      "maximum": 5.0
+    },
+    "probe_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.25,
+      "minimum": 0.05,
+      "maximum": 2.0
+    },
+    "probe_density": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 16.0,
+      "minimum": 1.0,
+      "maximum": 100.0
+    },
+    "reduce_hydrogens": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "reduce_approach": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "add",
+        "remove"
+      ],
+      "default": "add"
+    },
+    "reduce_n_terminal_charge": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "residue_one",
+        "first_in_chain",
+        "no_charge"
+      ],
+      "default": "residue_one"
+    },
+    "reduce_preference_magnitude": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.0,
+      "minimum": 0.0,
+      "maximum": 100.0
+    },
+    "reduce_non_flip_preference": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 100.0
+    },
+    "reduce_skip_bond_fix_up": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "reduce_alt_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "export_reduced_structures": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "cbetadev_apply_phi_psi_correction": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "cbetadev_exclude_d_peptides": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "omegalyze_nontrans_only": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "use_cdl": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "ramachandran_plot": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Enable Top8000 Ramachandran plot rendering (requires ramalyze or molprobity in validators).",
+      "default": false
+    },
+    "ramachandran_plot_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Plot layout: all, general, glycine, proline, pre_proline, ile_val, grid_4panel, grid_6panel, all_individual, or cctbx.",
+      "enum": [
+        "all",
+        "general",
+        "glycine",
+        "proline",
+        "pre_proline",
+        "ile_val",
+        "grid_4panel",
+        "grid_6panel",
+        "all_individual",
+        "cctbx",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "default": "all",
+      "x-case-insensitive": true
+    },
+    "plot_format": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "png",
+        "svg",
+        "pdf",
+        "eps",
+        "ps"
+      ],
+      "default": "png",
+      "x-case-insensitive": true
+    },
+    "dpi": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 150,
+      "minimum": 72,
+      "maximum": 600
+    },
+    "plot_colormap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "Blues",
+        "Greys",
+        "Purples",
+        "Greens",
+        "Oranges",
+        "Reds",
+        "YlOrBr",
+        "YlOrRd",
+        "OrRd",
+        "PuRd",
+        "RdPu",
+        "BuPu",
+        "GnBu",
+        "PuBu",
+        "YlGnBu",
+        "PuBuGn",
+        "BuGn",
+        "YlGn"
+      ],
+      "default": "Blues"
+    },
+    "plot_show_contours": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "plot_show_labels": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "plot_contour_inner": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 96,
+      "minimum": 1,
+      "maximum": 99
+    },
+    "plot_contour_outer": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 15,
+      "minimum": 1,
+      "maximum": 99
+    },
+    "export_dihedral_csv": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "ligand_manifest": {
+      "type": [
+        "object",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file_or_value",
+      "description": "Inline dict or .json storage key for molprobity-ligand-bundle.v1/.v2 custom ligand restraints.",
+      "default": null,
+      "properties": {
+        "schema": {
+          "type": "string",
+          "enum": [
+            "molprobity-ligand-bundle.v1",
+            "molprobity-ligand-bundle.v2"
+          ]
+        },
+        "structures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "ligands": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "generate_dictionary": {
+                      "type": "boolean"
+                    },
+                    "dictionary": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "component_id": {
+                      "type": "string"
+                    },
+                    "chain_id": {
+                      "type": "string"
+                    },
+                    "residue_number": {
+                      "type": "integer",
+                      "minimum": -999999,
+                      "maximum": 999999
+                    },
+                    "insertion_code": {
+                      "type": "string",
+                      "x-allow-empty": true
+                    },
+                    "smiles": {
+                      "type": "string"
+                    },
+                    "atom_mapping": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ligand_bindings": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline list of custom ligand binding definitions (mutually exclusive with ligand_manifest).",
+      "default": null,
+      "items": {
+        "type": "object",
+        "properties": {
+          "generate_dictionary": {
+            "type": "boolean"
+          },
+          "dictionary": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "component_id": {
+            "type": "string"
+          },
+          "chain_id": {
+            "type": "string"
+          },
+          "residue_number": {
+            "type": "integer",
+            "minimum": -999999,
+            "maximum": 999999
+          },
+          "insertion_code": {
+            "type": "string",
+            "x-allow-empty": true
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "atom_mapping": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "allow_acedrg_generation": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "acedrg_initial_conformers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 5,
+      "minimum": 1,
+      "maximum": 20
+    },
+    "acedrg_final_conformers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 5
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "input_path"
+  ],
+  "x-aliases": {
+    "plot_dpi": "dpi"
+  },
+  "x-unsupported-options": [
+    "acedrg_bin",
+    "acedrg_keep_charges",
+    "dataPath",
+    "data_version",
+    "ener_lib_cif",
+    "file_name",
+    "json",
+    "json_filename",
+    "model",
+    "out_dir",
+    "output_prefix",
+    "path",
+    "wxplot"
+  ]
+}

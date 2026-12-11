@@ -90,3 +90,105 @@ out of a Boltzmann payload. SCI documents it in
 `nvidia_rfd4_proteina` MCP connection under `/capabilities` → **MCP connections** with two tools:
 `validate_rfd4_proteina_config` (local dry-run validation) and `generate_rfd4_proteina_designs`
 (live submission to NVIDIA's hosted API, saving returned mmCIF structures to the profile workspace).
+
+## AlphaFold Multimer (ColabFold) — `Multimer_Structure_Prediction_agent`
+
+Upstream repository: [https://github.com/sokrypton/ColabFold.git](https://github.com/sokrypton/ColabFold.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## AlphaFold Monomer (ColabFold) — `Protein_Structure_Prediction_agent`
+
+Upstream repository: [https://github.com/sokrypton/ColabFold.git](https://github.com/sokrypton/ColabFold.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## AntiBMPNN — `AntiBMPNN_agent`
+
+Upstream repository: [https://github.com/zeysun/AntiBMPNN.git](https://github.com/zeysun/AntiBMPNN.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## BoltzGen 0.3.2 — `boltzgen_agent`
+
+Upstream repository: [https://github.com/HannesStark/boltzgen.git](https://github.com/HannesStark/boltzgen.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## Cyclic Binder Design (ColabDesign) — `cyclic_binder_agent`
+
+Upstream repository: [https://github.com/ohuelab/ColabDesign-cyclic-binder.git](https://github.com/ohuelab/ColabDesign-cyclic-binder.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## EvoBind — `Evobind_agent`
+
+Upstream repository: [https://github.com/patrickbryant1/EvoBind.git](https://github.com/patrickbryant1/EvoBind.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## EvoDiff (Antibody CDR Generator) — `CDR_Generator_agent`
+
+Upstream repository: [https://github.com/microsoft/evodiff.git](https://github.com/microsoft/evodiff.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## IgDesign — `igdesign_agent`
+
+Upstream repository: [https://github.com/AbSciBio/igdesign.git](https://github.com/AbSciBio/igdesign.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## ipSAE-Protein — `ipsae-protein_agent`
+
+Upstream repository: [https://github.com/DunbrackLab/IPSAE.git](https://github.com/DunbrackLab/IPSAE.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## MEGADOCK v02 (GPU) — `MegaDock_agent`
+
+Upstream repository: [https://github.com/akiyamalab/MEGADOCK.git](https://github.com/akiyamalab/MEGADOCK.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## PeptiVerse — `peptiverse_agent`
+
+Upstream repository: [https://huggingface.co/ChatterjeeLab/PeptiVerse](https://huggingface.co/ChatterjeeLab/PeptiVerse).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## PPIFlow (Protein, Nanobody, Antibody, Monomer) — `ppiflowprotein_agent`
+
+Upstream repository: [https://github.com/Mingchenchen/PPIFlow.git](https://github.com/Mingchenchen/PPIFlow.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## PRODIGY — `Prodigy_agent`
+
+Upstream repository: [https://github.com/haddocking/prodigy.git](https://github.com/haddocking/prodigy.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## PXDesign (Infer & Pipeline) — `pxdesigninfer_agent`
+
+Upstream repository: [https://github.com/bytedance/PXDesign.git](https://github.com/bytedance/PXDesign.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## RFantibody (RFdiffusion+ProteinMPNN & RoseTTAFold2) — `rfdiffusion_proteinmpnn_agent`
+
+Upstream repository: [https://github.com/RosettaCommons/RFantibody.git](https://github.com/RosettaCommons/RFantibody.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## StaB-ddG — `stability-binding-ddg_agent`
+
+Upstream repository: [https://github.com/LDeng0205/StaB-ddG.git](https://github.com/LDeng0205/StaB-ddG.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.
+
+## ThermoMPNN-D — `Thermal_MPNN_agent`
+
+Upstream repository: [https://github.com/Kuhlman-Lab/ThermoMPNN-D.git](https://github.com/Kuhlman-Lab/ThermoMPNN-D.git).
+
+Use this repository for additional scientific-method and native-format questions. Its native CLI and configuration options are not automatically Boltzmann API fields; the exact wrapper schema in `tool-contracts.v1.json` controls submissions.

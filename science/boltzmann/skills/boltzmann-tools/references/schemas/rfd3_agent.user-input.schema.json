@@ -1,0 +1,572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/rfd3_agent.user-input.schema.json",
+  "title": "rfd3_agent USER_INPUT_FILE Scientific Request Schema",
+  "description": "Complete machine-readable schema for the uploaded USER_INPUT_FILE JSON payload of rfd3_agent (TASK_NAME=rfd3, 100.123.45.72/library/rfd3:v6, RosettaCommons Foundry v1.0.0). Source: NEW_BOLTZYME_TOOLS_BATCH2/rfd3/USER_INPUT.txt.",
+  "type": "object",
+  "required": [],
+  "additionalProperties": false,
+  "properties": {
+    "input_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": null,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".pdb.gz",
+        ".cif.gz",
+        ".mmcif.gz"
+      ],
+      "x-aliases": [
+        "input"
+      ],
+      "description": "Storage object key ending in .pdb, .cif, .mmcif, .pdb.gz, .cif.gz, or .mmcif.gz. Required for structure-conditioned modes (contig, unindex, motif_residues, partial_t, ligand)."
+    },
+    "input": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".pdb.gz",
+        ".cif.gz",
+        ".mmcif.gz"
+      ],
+      "x-alias-of": "input_path",
+      "description": "Alias for input_path."
+    },
+    "motif_residues": {
+      "oneOf": [
+        { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Nonempty list of ChainResNum labels (e.g., ['A108', 'A139', 'A152', 'A156']). Enables enzyme unindexed motif scaffolding, fixed-identity verification, and enzyme defaults."
+    },
+    "min_length": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1024,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Minimum design length (1..1024). Requires max_length; mutually exclusive with length."
+    },
+    "max_length": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1024,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Maximum design length (min_length..1024). Requires min_length; mutually exclusive with length."
+    },
+    "n_samples": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Total samples to generate (1..1000; effective 1 when omitted alongside diffusion_batch_size/n_batches; must be divisible by diffusion_batch_size / n_batches)."
+    },
+    "geometry_constraints": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "atoms",
+              "min",
+              "max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "distance",
+                  "angle"
+                ]
+              },
+              "atoms": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": ["residue", "atom"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "residue": { "type": "string" },
+                        "atom": { "type": "string" }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": ["ligand", "atom"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "ligand": { "type": "string" },
+                        "atom": { "type": "string" }
+                      }
+                    }
+                  ]
+                }
+              },
+              "min": { "type": "number" },
+              "max": { "type": "number" }
+            }
+          }
+        },
+        { "type": "null" }
+      ],
+      "default": [],
+      "x-input-kind": "value",
+      "description": "Post-generation distance (2 atoms) or angle (3 atoms) checks on output coordinates; non-passing candidates trigger QualityRejected and sequential retries up to 3 rounds."
+    },
+    "contig": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Contig pattern string (e.g., '40-120,/0,E6-155'); requires input_path."
+    },
+    "unindex": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Contig string (e.g., 'A15-20,/0,B6-10') or selection dict."
+    },
+    "length": {
+      "oneOf": [
+        { "type": "integer", "minimum": 1, "maximum": 1024 },
+        { "type": "string" },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "'N' or 'min-max' (1..1024); mutually exclusive with min_length/max_length and partial_t."
+    },
+    "ligand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Comma-separated CCD component codes ('NAI,ACT') or ChainResNum selectors; checked against CCD templates & charges."
+    },
+    "allow_ligand_on_existing_chain": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Foundry v1.0.0 flag permitting ligand chains shared with input chains."
+    },
+    "cyclic_chains": {
+      "oneOf": [
+        { "type": "array", "maxItems": 1, "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "At most one chain ID for N-to-C cyclic peptide encoding; mutually exclusive with partial_t and symmetry."
+    },
+    "select_fixed_atoms": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "'ALL', 'TIP', 'BKBN', comma-separated atom names, or '' (unfixed). Native default true."
+    },
+    "select_unfixed_sequence": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Bool/str/dict controlling mutable sequence positions. Native default false."
+    },
+    "select_buried": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA buried conditioning selection."
+    },
+    "select_partially_buried": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA partially buried conditioning selection."
+    },
+    "select_exposed": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA exposed conditioning selection."
+    },
+    "select_hbond_donor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom-level H-bond donor dict (nonempty atom specs)."
+    },
+    "select_hbond_acceptor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom-level H-bond acceptor dict (nonempty atom specs)."
+    },
+    "select_hotspots": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string" },
+        { "type": "object", "additionalProperties": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "PPI hotspot residue/atom selection."
+    },
+    "redesign_motif_sidechains": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Fixes only N,CA,C,O backbone on motifs and enables motif sequence redesign."
+    },
+    "ori_token": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Exact 3-element [x, y, z] origin token; supersedes infer_ori_strategy."
+    },
+    "infer_ori_strategy": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "com",
+        "hotspots",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Origin inference strategy: 'com' or 'hotspots' ('hotspots' requires nonempty select_hotspots)."
+    },
+    "plddt_enhanced": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "High-pLDDT conditioning flag."
+    },
+    "is_non_loopy": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Non-loopy conditioning flag."
+    },
+    "partial_t": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0.0,
+      "maximum": 160.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Partial diffusion noise level (0.0 < partial_t <= 160.0 A); mutually exclusive with length, cyclic_chains, and de novo contig segments."
+    },
+    "symmetry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "is_symmetric_motif": { "type": ["boolean", "null"], "default": null },
+            "is_unsym_motif": { "type": ["string", "null"], "default": null }
+          }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Symmetry config {id, is_symmetric_motif, is_unsym_motif}; C/D point groups up to 10 transforms."
+    },
+    "diffusion_batch_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 4,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Diffusion batch size (1..4; effective 1 when omitted)."
+    },
+    "n_batches": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Number of diffusion batches (1..1000; constraint: diffusion_batch_size * n_batches <= 1000)."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..4294967295 (2^32 - 1); random if omitted; incremented on quality retry rounds."
+    },
+    "inference_mode": {
+      "type": "string",
+      "enum": [
+        "fast",
+        "legacy"
+      ],
+      "default": "fast",
+      "x-input-kind": "value",
+      "description": "'fast' (compiled/accelerated v1.0.0 default) or 'legacy' (eager fallback)."
+    },
+    "low_memory_mode": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Trades speed for lower peak memory in attention tokenization."
+    },
+    "dump_trajectories": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Packages _denoised_model_ / _noisy_model_ CIFs under trajectories/ without counting them as designs."
+    },
+    "align_trajectory_structures": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Aligns frames in dumped diffusion trajectories."
+    },
+    "inference_sampler": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "additionalProperties": false,
+      "description": "Nested inference_sampler configuration (19 exposed fields; defaults from sampling-defaults.json).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["default", "symmetry"],
+          "default": "default",
+          "description": "Sampler kind ('default' or 'symmetry'; forced 'symmetry' when symmetry is set)."
+        },
+        "cfg_features": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string" },
+          "default": ["active_donor", "active_acceptor", "ref_atomwise_rasa"],
+          "description": "Unique nonempty subset of CFG feature names."
+        },
+        "use_classifier_free_guidance": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable classifier-free guidance (cannot be true when symmetry is enabled)."
+        },
+        "cfg_t_max": {
+          "type": ["number", "null"],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": null,
+          "description": "Maximum t for CFG (0.0..1000.0 or null)."
+        },
+        "cfg_scale": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 20.0,
+          "default": 1.5,
+          "description": "Classifier-free guidance scale (0.0..20.0)."
+        },
+        "center_option": {
+          "type": "string",
+          "enum": ["all", "motif", "diffuse"],
+          "default": "all",
+          "description": "Centering option during sampling."
+        },
+        "s_trans": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 1.0,
+          "description": "Translation noise scale (0.0..100.0)."
+        },
+        "allow_realignment": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow motif realignment during sampling."
+        },
+        "n_recycle": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "maximum": 5,
+          "default": null,
+          "description": "Number of recycles (1..5 or null)."
+        },
+        "num_timesteps": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 500,
+          "default": 200,
+          "description": "Number of diffusion timesteps (2..500)."
+        },
+        "step_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 20.0,
+          "default": 1.5,
+          "description": "Diffusion step scale (0.0 < step_scale <= 20.0)."
+        },
+        "noise_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 10.0,
+          "default": 1.003,
+          "description": "Diffusion noise scale (0.0 < noise_scale <= 10.0)."
+        },
+        "p": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 100.0,
+          "default": 7,
+          "description": "Noise schedule exponent p (0.0 < p <= 100.0)."
+        },
+        "gamma_0": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10.0,
+          "default": 0.6,
+          "description": "Stochasticity gamma_0 (0.0..10.0; must be > 0.5 when symmetry is active)."
+        },
+        "gamma_min": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 1.0,
+          "description": "Minimum noise level for stochasticity (0.0..1000.0)."
+        },
+        "s_jitter_origin": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "description": "Origin jitter scale (0.0..100.0)."
+        },
+        "fraction_of_steps_to_fix_motif": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.0,
+          "description": "Fraction of steps to fix motif coordinates (0.0..1.0)."
+        },
+        "insert_motif_at_end": {
+          "type": "boolean",
+          "default": true,
+          "description": "Insert motif coordinates at the end of sampling."
+        },
+        "sym_step_frac": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.9,
+          "description": "Symmetry enforcement step fraction (0.0..1.0; forwarded only when symmetry is enabled)."
+        }
+      }
+    }
+  }
+}

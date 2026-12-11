@@ -7,94 +7,6 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
-## Function-Based Enzyme Generation
-
-Function-Based Enzyme Generation
-
-Exact job name: `Function_Based_Enzyme_Generation`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `label` | string | yes | value | EC number a.b.c.d. |
-| `n_samples` | integer | yes | value | Number of sequences |
-| `file_format` | string | no / mode-dependent | value | `"csv"` (default) |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "label": {
-      "description": "EC number a.b.c.d.",
-      "type": "string",
-      "x-input-kind": "value",
-      "pattern": "\\S"
-    },
-    "n_samples": {
-      "description": "Number of sequences",
-      "type": "integer",
-      "x-input-kind": "value"
-    },
-    "file_format": {
-      "description": "`\"csv\"` (default)",
-      "type": "string",
-      "enum": [
-        "csv"
-      ],
-      "x-input-kind": "value"
-    }
-  },
-  "required": [
-    "label",
-    "n_samples"
-  ],
-  "additionalProperties": true
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "Function_Based_Enzyme_Generation",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "label": "<user value; see label schema>",
-    "n_samples": "<user value; see n_samples schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### Input limits
-
-```json
-{
-  "fields": {
-    "n_samples": {
-      "minimum": 1
-    }
-  }
-}
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
 ## Genzyme Generation
 
 Generate candidate enzyme structures conditioned on substrate and product SMILES.
@@ -198,13 +110,58 @@ Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
 
-## Enzyme DeepAllo
+## RFD4-Enzymes
 
-Predict up to three allosteric pockets on a selected PDB chain.
+Generates protein sequences and all-atom structures conditioned on annotated structures or native condition specifications using the pinned RFD4-Proteina general-release checkpoint (native execution).
 
-[Product description and result interpretation](../enzyme-tools-guide.md#enzyme-deepallo)
+### Public interface guidance
 
-Exact job name: `deepallo`.
+Generate de novo or conditioned protein sequences and all-atom structures with RFD4-Proteina (general-release checkpoint, native execution). Accepts either an uploaded native condition-spec (.json/.yaml/.yml or single annotated structure) or 1-16 annotated structure files (.cif/.bcif/.mmjson, optionally .gz/.gzip/.zst; plain PDB is not accepted as root input). Supports replicate/batch generation, offline-safe metrics, recycle schedules or fixed recycle depth, classifier-free guidance (guidance_w), inverse folding, partial diffusion, per-modality sampler overrides, and beam/reward search with state save/resume.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_spec` | string | False | file | (Conditionally required per oneOf/anyOf input mode) Uploaded native condition-spec (.json, .yaml, .yml) or single annotated structure (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst) object key. |
+| `input_files` | array | False | value | 1-16 annotated structure object keys (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst; plain PDB is not accepted as root input; unique native logical stems required). |
+| `num_replicates` | integer\|string | False | value | Designs per selected example (max 32 total selected designs per job). |
+| `batch_size` | integer\|string | False | value | Native design batch size. |
+| `seed` | integer\|null\|string | False | value | Optional RNG seed within [-2^53, 2^53]. |
+| `metrics_tags` | array | False | value | Up to 12 offline-safe native metric groups. |
+| `subset_to_examples` | union | False | value | Optional 1-32 original CIF logical stems or condition-spec example keys. |
+| `skip_existing` | boolean | False | value |  |
+| `torch_deterministic` | boolean | False | value |  |
+| `prevalidate_inputs` | boolean | False | value |  |
+| `delete_failing_pre_oracle` | boolean | False | value |  |
+| `compress_outputs` | boolean | False | value |  |
+| `save_chain_of_interest` | boolean | False | value |  |
+| `precision` | string | False | value |  |
+| `nn` | object | False | value |  |
+| `recycle_strategy` | string | False | value | Native Hydra recycle preset group (60 steps). Do not combine with n_recycle or nsteps != 60. |
+| `n_recycle` | integer\|string | False | value | Explicit fixed recycle depth; mutually exclusive with recycle_strategy. |
+| `condition_on_recycle_remaining` | boolean | False | value |  |
+| `nsteps` | integer\|string | False | value | Integration steps. |
+| `guidance_w` | number\|string | False | value | Classifier-free guidance weight (1=no CFG; values != 1 require motif/CATH-conditioned input). |
+| `condition_decoder_on_sequence_prediction` | boolean | False | value |  |
+| `save_trajectory_every` | integer\|string | False | value | 0 disables snapshots; otherwise 1..nsteps (capped at 200). |
+| `bb_ca_only_trajectories` | boolean | False | value |  |
+| `dump_noisy_trajectories` | boolean | False | value |  |
+| `inverse_folding` | boolean | False | value | Hold backbone fixed and redesign sequence; cannot combine with active partial diffusion. |
+| `inverse_folding_method` | string | False | value |  |
+| `partial_trajectory_fraction_steps` | number\|null\|string | False | value | Fraction in (0,1] selecting native trajectory tail (alternative to explicit partial_t_*). |
+| `partial_t_backbone` | number\|null\|string | False | value |  |
+| `partial_t_latent` | number\|null\|string | False | value |  |
+| `couple_partial_t` | boolean | False | value |  |
+| `sampler` | object | False | value |  |
+| `search` | object | False | value |  |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: Returns outputs.zip containing generated CIF structures, metrics CSVs, and run artifacts/logs (plus optional trajectory/state files). Native metric outcomes and pre-oracle filters are reported separately from job completion; outputs are computational and do not guarantee experimental binding or catalysis.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `rfd4_enzymes_agent`.
 
 ### Inputs
 
@@ -212,8 +169,38 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `input_path` | string | yes | file | Relative storage path to one PDB file. |
-| `chain_id` | string | yes | value | Exactly one case-sensitive chain character. |
+| `input_spec` | string | no / mode-dependent | file | Uploaded native condition-spec (.json, .yaml, .yml) or single annotated structure (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst) object key. |
+| `input_files` | array | no / mode-dependent | value | 1-16 annotated structure object keys (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst; plain PDB is not accepted as root input; unique native logical stems required). |
+| `num_replicates` | integer / string | no / mode-dependent | value | Designs per selected example (max 32 total selected designs per job). |
+| `batch_size` | integer / string | no / mode-dependent | value | Native design batch size. |
+| `seed` | integer / null / string | no / mode-dependent | value | Optional RNG seed within [-2^53, 2^53]. |
+| `metrics_tags` | array | no / mode-dependent | value | Up to 12 offline-safe native metric groups. |
+| `subset_to_examples` | see schema | no / mode-dependent | value | Optional 1-32 original CIF logical stems or condition-spec example keys. |
+| `skip_existing` | boolean | no / mode-dependent | value |  |
+| `torch_deterministic` | boolean | no / mode-dependent | value |  |
+| `prevalidate_inputs` | boolean | no / mode-dependent | value |  |
+| `delete_failing_pre_oracle` | boolean | no / mode-dependent | value |  |
+| `compress_outputs` | boolean | no / mode-dependent | value |  |
+| `save_chain_of_interest` | boolean | no / mode-dependent | value |  |
+| `precision` | string | no / mode-dependent | value |  |
+| `nn` | object | no / mode-dependent | value |  |
+| `recycle_strategy` | string | no / mode-dependent | value | Native Hydra recycle preset group (60 steps). Do not combine with n_recycle or nsteps != 60. |
+| `n_recycle` | integer / string | no / mode-dependent | value | Explicit fixed recycle depth; mutually exclusive with recycle_strategy. |
+| `condition_on_recycle_remaining` | boolean | no / mode-dependent | value |  |
+| `nsteps` | integer / string | no / mode-dependent | value | Integration steps. |
+| `guidance_w` | number / string | no / mode-dependent | value | Classifier-free guidance weight (1=no CFG; values != 1 require motif/CATH-conditioned input). |
+| `condition_decoder_on_sequence_prediction` | boolean | no / mode-dependent | value |  |
+| `save_trajectory_every` | integer / string | no / mode-dependent | value | 0 disables snapshots; otherwise 1..nsteps (capped at 200). |
+| `bb_ca_only_trajectories` | boolean | no / mode-dependent | value |  |
+| `dump_noisy_trajectories` | boolean | no / mode-dependent | value |  |
+| `inverse_folding` | boolean | no / mode-dependent | value | Hold backbone fixed and redesign sequence; cannot combine with active partial diffusion. |
+| `inverse_folding_method` | string | no / mode-dependent | value |  |
+| `partial_trajectory_fraction_steps` | number / null / string | no / mode-dependent | value | Fraction in (0,1] selecting native trajectory tail (alternative to explicit partial_t_*). |
+| `partial_t_backbone` | number / null / string | no / mode-dependent | value |  |
+| `partial_t_latent` | number / null / string | no / mode-dependent | value |  |
+| `couple_partial_t` | boolean | no / mode-dependent | value |  |
+| `sampler` | object | no / mode-dependent | value |  |
+| `search` | object | no / mode-dependent | value |  |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -225,795 +212,955 @@ Only local files require a new upload. Never infer input mode from a field name.
 {
   "type": "object",
   "properties": {
-    "input_path": {
+    "input_spec": {
       "type": "string",
-      "description": "Relative storage path to one PDB file.",
-      "x-input-kind": "file"
-    },
-    "chain_id": {
-      "type": "string",
-      "description": "Exactly one case-sensitive chain character.",
-      "x-input-kind": "value",
       "minLength": 1,
-      "maxLength": 1
-    }
-  },
-  "required": [
-    "input_path",
-    "chain_id"
-  ],
-  "additionalProperties": false
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "deepallo",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "input_path": "<user value; see input_path schema>",
-    "chain_id": "<user value; see chain_id schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "input_path": {
-    "formats": [
-      "pdb"
-    ],
-    "content_format": "pdb",
-    "notes": "Exactly one model; requested case-sensitive chain must exist; >10 standard amino-acid residues with CA. No ambiguous alternate locations.",
-    "structure_profile": "deepallo",
-    "validation_context": [
-      "chain_id"
-    ]
-  }
-}
-```
-
-### Input limits
-
-```json
-{
-  "fields": {
-    "chain_id": {
-      "min_length": 1,
-      "max_length": 1
-    }
-  },
-  "structure": {
-    "minimum_standard_residues": 11,
-    "models": 1
-  }
-}
-```
-
-### Recorded payload example
-
-Reference only; use current user inputs and upload references.
-```json
-[
-  {
-    "job_name": "deepallo",
-    "experiment_name": "DeepAllo reference check",
-    "experiment_data": {
-      "input_path": "REPLACE_WITH_UPLOADED_PATH/enzyme.pdb",
-      "chain_id": "A"
-    }
-  }
-]
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## EnzyControl
-
-Generate enzyme backbones from a chain, motif residue labels and substrate SMILES.
-
-[Product description and result interpretation](../enzyme-tools-guide.md#enzycontrol)
-
-Exact job name: `enzycontrol`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `pdb_path` | string | yes | file | Relative storage path to one PDB file. |
-| `chain_id` | string | yes | value | Exactly one case-sensitive chain character. |
-| `motif_residues` | array | yes | value | Residue labels within the selected chain, e.g. 25 or 26A. |
-| `smiles` | string | yes | value | Nonempty substrate SMILES; maximum 128 atoms including hydrogens. |
-| `n_samples` | integer | no / mode-dependent | value | Optional; runtime defaults to 1. |
-| `seed` | integer | yes | value | Required by live FastAPI even though local runtime can generate one; 0-4294967295. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "pdb_path": {
-      "type": "string",
-      "description": "Relative storage path to one PDB file.",
-      "x-input-kind": "file"
+      "x-input-kind": "file",
+      "description": "Uploaded native condition-spec (.json, .yaml, .yml) or single annotated structure (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst) object key."
     },
-    "chain_id": {
-      "type": "string",
-      "description": "Exactly one case-sensitive chain character.",
-      "x-input-kind": "value",
-      "minLength": 1,
-      "maxLength": 1
-    },
-    "motif_residues": {
+    "input_files": {
       "type": "array",
       "minItems": 1,
-      "uniqueItems": true,
+      "maxItems": 16,
+      "description": "1-16 annotated structure object keys (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst; plain PDB is not accepted as root input; unique native logical stems required).",
       "items": {
         "type": "string",
-        "pattern": "^-?[0-9]+[A-Za-z]?$"
+        "minLength": 1,
+        "x-input-kind": "file"
       },
-      "description": "Residue labels within the selected chain, e.g. 25 or 26A.",
       "x-input-kind": "value"
     },
-    "smiles": {
-      "type": "string",
-      "description": "Nonempty substrate SMILES; maximum 128 atoms including hydrogens.",
-      "x-input-kind": "value",
-      "minLength": 1
-    },
-    "n_samples": {
-      "type": "integer",
-      "description": "Optional; runtime defaults to 1.",
-      "x-input-kind": "value",
-      "minimum": 1
-    },
-    "seed": {
-      "type": "integer",
-      "description": "Required by live FastAPI even though local runtime can generate one; 0-4294967295.",
-      "x-input-kind": "value",
-      "minimum": 0,
-      "maximum": 4294967295
-    }
-  },
-  "required": [
-    "pdb_path",
-    "chain_id",
-    "motif_residues",
-    "smiles",
-    "seed"
-  ],
-  "additionalProperties": false
-}
-```
-
-### Submission envelope
-
-Shape only: replace placeholders with the user's values. This is not a runnable sample.
-```json
-{
-  "job_name": "enzycontrol",
-  "experiment_name": "<optional; generated if omitted>",
-  "experiment_data": {
-    "pdb_path": "<user value; see pdb_path schema>",
-    "chain_id": "<user value; see chain_id schema>",
-    "motif_residues": "<user value; see motif_residues schema>",
-    "smiles": "<user value; see smiles schema>",
-    "seed": "<user value; see seed schema>"
-  }
-}
-```
-
-For mode-dependent fields, include the fields required by the selected schema branch.
-
-### File checks
-
-```json
-{
-  "pdb_path": {
-    "formats": [
-      "pdb"
-    ],
-    "content_format": "pdb",
-    "notes": "Exactly one model; selected chain 2-2000 standard residues, finite N/CA/C coordinates; motif labels present and at least one non-motif residue.",
-    "structure_profile": "enzycontrol",
-    "validation_context": [
-      "chain_id",
-      "motif_residues"
-    ]
-  }
-}
-```
-
-### Input limits
-
-```json
-{
-  "fields": {
-    "chain_id": {
-      "min_length": 1,
-      "max_length": 1
-    },
-    "motif_residues": {
-      "min_items": 1,
-      "unique": true,
-      "pattern": "^-?[0-9]+[A-Za-z]?$"
-    },
-    "n_samples": {
-      "minimum": 1
-    },
-    "seed": {
-      "minimum": 0,
-      "maximum": 4294967295
-    }
-  },
-  "structure": {
-    "minimum_standard_residues": 2,
-    "maximum_standard_residues": 2000,
-    "models": 1
-  },
-  "smiles": {
-    "maximum_atoms_including_hydrogens": 128
-  }
-}
-```
-
-### Execution notices
-
-- Live FastAPI requires seed; local runtime and older handoff call it optional. Do not omit until API reconciles.
-
-### Recorded payload example
-
-Reference only; use current user inputs and upload references.
-```json
-[
-  {
-    "job_name": "enzycontrol",
-    "experiment_name": "AgentScientist_EnzyControl_CALB_reference",
-    "experiment_data": {
-      "pdb_path": "REPLACE_WITH_UPLOADED_PATH/1TCA.pdb",
-      "chain_id": "A",
-      "motif_residues": [
-        "105",
-        "187",
-        "224"
+    "num_replicates": {
+      "type": [
+        "integer",
+        "string"
       ],
-      "smiles": "CCCC(=O)Oc1ccc([N+](=O)[O-])cc1",
-      "n_samples": 10,
-      "seed": 123
-    }
-  }
-]
-```
-
-### Results
-
-Accepted is not completed. Poll the returned job ID without resubmitting.
-Preserve every returned artifact link; download and inspect requested outputs before reporting success.
-Report actual service errors and incomplete outputs. Refresh status for expired links.
-
-## Enzyme RFD3
-
-Generate enzyme scaffolds; retain review-only quality rejects separately from passing designs.
-
-[Product description and result interpretation](../enzyme-tools-guide.md#enzyme-rfd3)
-
-Exact job name: `Enzyme_RFD3`.
-
-### Inputs
-
-Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `input_path` | string | yes | file | Uploaded .pdb or .cif structure path. |
-| `motif_residues` | array | yes | value | Motif labels such as A108. |
-| `ligand` | string | yes | value | One or more distinct uppercase component codes, comma-separated; not SMILES. |
-| `min_length` | integer | yes | value | Minimum scaffold length. |
-| `max_length` | integer | yes | value | Maximum scaffold length; >= min_length. |
-| `n_samples` | integer | no / mode-dependent | value | Optional at the connector boundary; request preparation supplies integer 1 only when omitted, before validation and submission. |
-| `seed` | integer | no / mode-dependent | value | Optional; 0-4294967295; omit for random seed. |
-| `job_name` | string | no / mode-dependent | value | Inner experiment display name. Request preparation copies the confirmed experiment_name here only when omitted; an explicit nonblank label is preserved. Outer routing job_name remains Enzyme_RFD3. |
-| `task_name` | string | no / mode-dependent | value | Request preparation supplies rfd3 only when omitted; explicitly invalid values are rejected. This is not the routing job name. |
-| `advanced_settings_enabled` | string | no / mode-dependent | value | Wire value is the literal string "true"/"false". Preparation converts JSON booleans and trims/lowercases strings; supplies "false" only when omitted. Explicitly disabling removes documented stale advanced controls, never unsupported fields. |
-| `advanced_settings` | object | no / mode-dependent | value | Applied only when advanced_settings_enabled is "true". Preparation omits documented null/blank optional fields and converts documented boolean flags to wire strings. Explicit "false" discards documented stale controls; a missing toggle with nonempty controls is rejected. Unknown fields are never discarded to bypass validation. |
-
-Input kinds: `value` is inline data; `file` requires a platform file reference;
-`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
-Only local files require a new upload. Never infer input mode from a field name.
-
-### Exact request schema
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "input_path": {
-      "type": "string",
-      "description": "Uploaded .pdb or .cif structure path.",
-      "x-input-kind": "file"
-    },
-    "motif_residues": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^[A-Za-z][1-9][0-9]*$"
-      },
-      "description": "Motif labels such as A108.",
+      "minimum": 1,
+      "maximum": 32,
+      "default": 1,
+      "description": "Designs per selected example (max 32 total selected designs per job).",
       "x-input-kind": "value"
     },
-    "ligand": {
-      "type": "string",
-      "description": "One or more distinct uppercase component codes, comma-separated; not SMILES.",
-      "x-input-kind": "value",
-      "pattern": "^[A-Z0-9]+(?:,[A-Z0-9]+)*$"
-    },
-    "min_length": {
-      "type": "integer",
-      "description": "Minimum scaffold length.",
-      "x-input-kind": "value",
+    "batch_size": {
+      "type": [
+        "integer",
+        "string"
+      ],
       "minimum": 1,
-      "maximum": 512
-    },
-    "max_length": {
-      "type": "integer",
-      "description": "Maximum scaffold length; >= min_length.",
-      "x-input-kind": "value",
-      "minimum": 1,
-      "maximum": 512
-    },
-    "n_samples": {
-      "type": "integer",
-      "description": "Optional at the connector boundary; request preparation supplies integer 1 only when omitted, before validation and submission.",
-      "x-input-kind": "value",
-      "minimum": 1,
-      "maximum": 1000
+      "maximum": 8,
+      "default": 1,
+      "description": "Native design batch size.",
+      "x-input-kind": "value"
     },
     "seed": {
-      "type": "integer",
-      "description": "Optional; 0-4294967295; omit for random seed.",
-      "x-input-kind": "value",
-      "minimum": 0,
-      "maximum": 4294967295
+      "type": [
+        "integer",
+        "null",
+        "string"
+      ],
+      "minimum": -9007199254740992,
+      "maximum": 9007199254740992,
+      "default": null,
+      "description": "Optional RNG seed within [-2^53, 2^53].",
+      "x-input-kind": "value"
     },
-    "job_name": {
-      "type": "string",
-      "description": "Inner experiment display name. Request preparation copies the confirmed experiment_name here only when omitted; an explicit nonblank label is preserved. Outer routing job_name remains Enzyme_RFD3.",
-      "x-input-kind": "value",
-      "minLength": 1,
-      "pattern": "\\S"
+    "metrics_tags": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "default": [],
+      "items": {
+        "type": "string",
+        "enum": [
+          "design",
+          "small_molecule_only",
+          "has_small_molecule",
+          "hotspot_conditioning",
+          "rasa_conditioning",
+          "centroid_conditioning",
+          "interchain_interactions",
+          "3d_coordinate_conditioning",
+          "unindexed",
+          "internal_coordinate_conditioning",
+          "cms",
+          "partial_diffusion",
+          "no_ligand",
+          "ligand_clash_filter",
+          "motif_rmsd_filter",
+          "insertion_rmsd_filter"
+        ]
+      },
+      "description": "Up to 12 offline-safe native metric groups.",
+      "x-input-kind": "value"
     },
-    "task_name": {
+    "subset_to_examples": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Optional 1-32 original CIF logical stems or condition-spec example keys.",
+      "x-input-kind": "value"
+    },
+    "skip_existing": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value"
+    },
+    "torch_deterministic": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "prevalidate_inputs": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "delete_failing_pre_oracle": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value"
+    },
+    "compress_outputs": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "save_chain_of_interest": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "precision": {
       "type": "string",
-      "description": "Request preparation supplies rfd3 only when omitted; explicitly invalid values are rejected. This is not the routing job name.",
-      "x-input-kind": "value",
       "enum": [
-        "rfd3"
-      ]
+        "32-true",
+        "bf16-mixed",
+        "bf16-true"
+      ],
+      "default": "bf16-mixed",
+      "x-input-kind": "value"
     },
-    "advanced_settings_enabled": {
-      "type": "string",
-      "description": "Wire value is the literal string \"true\"/\"false\". Preparation converts JSON booleans and trims/lowercases strings; supplies \"false\" only when omitted. Explicitly disabling removes documented stale advanced controls, never unsupported fields.",
-      "x-input-kind": "value",
-      "enum": [
-        "true",
-        "false"
-      ]
-    },
-    "advanced_settings": {
+    "nn": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "contig": {
-          "type": "string",
-          "description": "Native RFD3 contig; indexed motif/range syntax; do not invent residue mapping.",
-          "x-input-kind": "value"
-        },
-        "select_fixed_atoms": {
-          "description": "Map motif/ligand IDs to ALL, TIP, BKBN or comma-separated atom names; \"true\" fixes ALL; \"false\" uses defaults.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string",
-              "enum": [
-                "true",
-                "false"
-              ]
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "select_unfixed_sequence": {
-          "description": "Residue selection string or map of selection keys to atom-name strings; omit empty selections.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "select_buried": {
-          "description": "Residue selection string or map of selection keys to atom-name strings; omit empty selections.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "select_partially_buried": {
-          "description": "Residue selection string or map of selection keys to atom-name strings; omit empty selections.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "select_exposed": {
-          "description": "Residue selection string or map of selection keys to atom-name strings; omit empty selections.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "select_hbond_donor": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Atom-selection map.",
-          "x-input-kind": "value"
-        },
-        "select_hbond_acceptor": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          },
-          "description": "Atom-selection map.",
-          "x-input-kind": "value"
-        },
-        "select_hotspots": {
-          "description": "Residue selection string or map of selection keys to atom-name strings; omit empty selections.",
-          "x-input-kind": "value",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "object",
-              "additionalProperties": {
-                "type": "string"
-              }
-            }
-          ]
-        },
-        "redesign_motif_sidechains": {
-          "type": "string",
-          "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-          "x-input-kind": "value",
+        "tri_mult_backend": {
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
-            "true",
-            "false"
-          ]
+            "torch",
+            "cuequivariance",
+            null
+          ],
+          "default": null
         },
-        "ori_token": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3,
-          "description": "Explicit [x,y,z] origin; takes precedence over infer_ori_strategy when both are supplied.",
-          "x-input-kind": "value"
-        },
-        "infer_ori_strategy": {
-          "type": "string",
-          "description": "Origin inference when ori_token is absent. Only active hotspots inference requires a meaningful select_hotspots selection.",
-          "x-input-kind": "value",
+        "attention_type": {
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
-            "com",
-            "hotspots"
-          ]
-        },
-        "plddt_enhanced": {
-          "type": "string",
-          "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-          "x-input-kind": "value",
-          "enum": [
-            "true",
-            "false"
-          ]
-        },
-        "is_non_loopy": {
-          "type": "string",
-          "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-          "x-input-kind": "value",
-          "enum": [
-            "true",
-            "false"
-          ]
-        },
-        "partial_t": {
-          "type": "number",
-          "description": "Strictly positive partial-diffusion t; changes workflow/length semantics. Omitted when null/blank during preparation; numeric zero remains invalid.",
-          "x-input-kind": "value",
-          "exclusiveMinimum": 0
-        },
-        "allow_ligand_on_existing_chain": {
-          "type": "string",
-          "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-          "x-input-kind": "value",
-          "enum": [
-            "true",
-            "false"
-          ]
-        },
-        "geometry_constraints": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "description": "Distance or angle.",
-                "x-input-kind": "value",
-                "enum": [
-                  "distance",
-                  "angle"
-                ]
-              },
-              "atoms": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "residue": {
-                      "type": "string",
-                      "description": "Selected motif residue, e.g. A108.",
-                      "x-input-kind": "value"
-                    },
-                    "ligand": {
-                      "type": "string",
-                      "description": "Selected ligand component code.",
-                      "x-input-kind": "value"
-                    },
-                    "atom": {
-                      "type": "string",
-                      "description": "Case-sensitive atom name.",
-                      "x-input-kind": "value"
-                    }
-                  },
-                  "required": [
-                    "atom"
-                  ],
-                  "oneOf": [
-                    {
-                      "required": [
-                        "residue"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "ligand"
-                      ]
-                    }
-                  ],
-                  "additionalProperties": false
-                },
-                "description": "2 atoms for distance; 3 for angle (middle is vertex).",
-                "x-input-kind": "value"
-              },
-              "min": {
-                "type": "number",
-                "description": "Minimum; nonnegative.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max": {
-                "type": "number",
-                "description": "Maximum; angle maximum at most 180.",
-                "x-input-kind": "value",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "type",
-              "atoms",
-              "min",
-              "max"
-            ],
-            "additionalProperties": false
-          },
-          "description": "Output geometry constraints; only distance and angle.",
-          "x-input-kind": "value"
-        },
-        "diffusion_batch_size": {
-          "type": "integer",
-          "description": "1-2; with n_batches product must equal n_samples.",
-          "x-input-kind": "value",
-          "minimum": 1,
-          "maximum": 2
-        },
-        "n_batches": {
-          "type": "integer",
-          "description": "Positive; with diffusion_batch_size product must equal n_samples. When only n_batches is supplied, n_samples / n_batches must be an integer from 1 to 2.",
-          "x-input-kind": "value",
-          "minimum": 1
-        },
-        "inference_sampler": {
-          "type": "object",
-          "properties": {
-            "num_timesteps": {
-              "type": "integer",
-              "description": "2-500; default 200.",
-              "x-input-kind": "value",
-              "minimum": 2,
-              "maximum": 500
-            },
-            "n_recycle": {
-              "type": "integer",
-              "description": "1-5 if supplied; zero crashes native RFD3.",
-              "x-input-kind": "value",
-              "minimum": 1,
-              "maximum": 5
-            },
-            "step_scale": {
-              "type": "number",
-              "description": "Strictly positive; native default 1.5.",
-              "x-input-kind": "value",
-              "exclusiveMinimum": 0
-            },
-            "noise_scale": {
-              "type": "number",
-              "description": "Strictly positive; native default 1.003.",
-              "x-input-kind": "value",
-              "exclusiveMinimum": 0
-            },
-            "p": {
-              "type": "number",
-              "description": "Strictly positive; native default 7.",
-              "x-input-kind": "value",
-              "exclusiveMinimum": 0
-            },
-            "kind": {
-              "type": "string",
-              "description": "Only default is supported in this release.",
-              "x-input-kind": "value",
-              "enum": [
-                "default"
-              ]
-            },
-            "use_classifier_free_guidance": {
-              "type": "string",
-              "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-              "x-input-kind": "value",
-              "enum": [
-                "true",
-                "false"
-              ]
-            },
-            "cfg_t_max": {
-              "type": "number",
-              "description": "Nonnegative; optional.",
-              "x-input-kind": "value",
-              "minimum": 0
-            },
-            "cfg_scale": {
-              "type": "number",
-              "description": "Nonnegative; native default 1.5.",
-              "x-input-kind": "value",
-              "minimum": 0
-            },
-            "center_option": {
-              "type": "string",
-              "description": "Centering option.",
-              "x-input-kind": "value",
-              "enum": [
-                "all",
-                "motif",
-                "diffuse"
-              ]
-            },
-            "s_trans": {
-              "type": "number",
-              "description": "Nonnegative; native default 1.0.",
-              "x-input-kind": "value",
-              "minimum": 0
-            },
-            "allow_realignment": {
-              "type": "string",
-              "description": "Literal \"true\" or \"false\"; not a JSON boolean.",
-              "x-input-kind": "value",
-              "enum": [
-                "true",
-                "false"
-              ]
-            },
-            "gamma_0": {
-              "type": "number",
-              "description": "Nonnegative; native default 0.6.",
-              "x-input-kind": "value",
-              "minimum": 0
-            },
-            "gamma_min": {
-              "type": "number",
-              "description": "Nonnegative; native default 1.0.",
-              "x-input-kind": "value",
-              "minimum": 0
-            },
-            "s_jitter_origin": {
-              "type": "number",
-              "description": "Nonnegative; native default 0.0.",
-              "x-input-kind": "value",
-              "minimum": 0
-            }
-          },
-          "additionalProperties": false,
-          "description": "Optional sampler overrides; preparation omits documented null/blank optional fields and converts documented boolean flags to wire strings. Zero values are preserved and remain subject to numeric bounds; n_recycle must be at least 1.",
-          "x-input-kind": "value"
+            "torch",
+            "cuequivariance",
+            null
+          ],
+          "default": null
         }
       },
+      "x-input-kind": "value"
+    },
+    "recycle_strategy": {
+      "type": "string",
+      "enum": [
+        "thinking_low",
+        "thinking_medium",
+        "thinking_high",
+        "low/flat",
+        "low/midpeak",
+        "low/front_loaded",
+        "medium/flat",
+        "medium/midpeak",
+        "medium/front_loaded",
+        "high/flat",
+        "high/midpeak",
+        "high/front_loaded"
+      ],
+      "default": "thinking_medium",
+      "description": "Native Hydra recycle preset group (60 steps). Do not combine with n_recycle or nsteps != 60.",
+      "x-input-kind": "value"
+    },
+    "n_recycle": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 12,
+      "default": 0,
+      "description": "Explicit fixed recycle depth; mutually exclusive with recycle_strategy.",
+      "x-input-kind": "value"
+    },
+    "condition_on_recycle_remaining": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value"
+    },
+    "nsteps": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 20,
+      "maximum": 200,
+      "default": 60,
+      "description": "Integration steps.",
+      "x-input-kind": "value"
+    },
+    "guidance_w": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 4,
+      "default": 1.0,
+      "description": "Classifier-free guidance weight (1=no CFG; values != 1 require motif/CATH-conditioned input).",
+      "x-input-kind": "value"
+    },
+    "condition_decoder_on_sequence_prediction": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value"
+    },
+    "save_trajectory_every": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 200,
+      "default": 0,
+      "description": "0 disables snapshots; otherwise 1..nsteps (capped at 200).",
+      "x-input-kind": "value"
+    },
+    "bb_ca_only_trajectories": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value"
+    },
+    "dump_noisy_trajectories": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "inverse_folding": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hold backbone fixed and redesign sequence; cannot combine with active partial diffusion.",
+      "x-input-kind": "value"
+    },
+    "inverse_folding_method": {
+      "type": "string",
+      "enum": [
+        "resampled_forward_marginal"
+      ],
+      "default": "resampled_forward_marginal",
+      "x-input-kind": "value"
+    },
+    "partial_trajectory_fraction_steps": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "default": null,
+      "description": "Fraction in (0,1] selecting native trajectory tail (alternative to explicit partial_t_*).",
+      "x-input-kind": "value"
+    },
+    "partial_t_backbone": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "default": null,
+      "x-input-kind": "value"
+    },
+    "partial_t_latent": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "default": null,
+      "x-input-kind": "value"
+    },
+    "couple_partial_t": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value"
+    },
+    "sampler": {
+      "type": "object",
       "additionalProperties": false,
-      "description": "Applied only when advanced_settings_enabled is \"true\". Preparation omits documented null/blank optional fields and converts documented boolean flags to wire strings. Explicit \"false\" discards documented stale controls; a missing toggle with nonempty controls is rejected. Unknown fields are never discarded to bypass validation.",
+      "properties": {
+        "bb_ca": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sampling_mode": {
+              "type": "string",
+              "enum": [
+                "vf",
+                "sc",
+                "vf_tsr"
+              ]
+            },
+            "sc_scale_noise": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": 0
+            },
+            "t_lim_ode": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "t_lim_ode_below": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "center_every_step": {
+              "type": "boolean"
+            },
+            "tsr_k": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "tsr_sigma": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "gt_mode": {
+              "type": "string",
+              "enum": [
+                "ode",
+                "1-t/t",
+                "tan",
+                "1/t"
+              ]
+            }
+          }
+        },
+        "local_latents": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sampling_mode": {
+              "type": "string",
+              "enum": [
+                "vf",
+                "sc",
+                "vf_tsr"
+              ]
+            },
+            "sc_scale_noise": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": 0
+            },
+            "t_lim_ode": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "t_lim_ode_below": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "center_every_step": {
+              "type": "boolean"
+            },
+            "tsr_k": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "tsr_sigma": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "gt_mode": {
+              "type": "string",
+              "enum": [
+                "ode",
+                "1-t/t",
+                "tan",
+                "1/t"
+              ]
+            }
+          }
+        }
+      },
+      "x-input-kind": "value"
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beam_width": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4
+        },
+        "n_branch": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4
+        },
+        "save_rollouts": {
+          "type": "boolean",
+          "default": false
+        },
+        "save_states": {
+          "type": "boolean",
+          "default": false
+        },
+        "save_criteria": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "maxProperties": 32,
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "min_exclusive": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max_exclusive": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "min_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "max_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mean_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "default": null
+        },
+        "resume_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-input-kind": "file",
+          "default": null,
+          "description": "Individually authorized native .pt state object key (must pair with resume_seed and non-null checkpoints)."
+        },
+        "resume_seed": {
+          "type": [
+            "integer",
+            "null",
+            "string"
+          ],
+          "minimum": -9007199254740992,
+          "maximum": 9007199254740992,
+          "default": null
+        },
+        "checkpoints": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 8,
+              "propertyNames": {
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "metrics": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rewards": {
+                    "type": "object",
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "weight": {
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "default": 1.0
+                        },
+                        "normalize_by": {
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "default": 1.0
+                        },
+                        "clip": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "min": {
+                              "type": [
+                                "number",
+                                "string"
+                              ]
+                            },
+                            "max": {
+                              "type": [
+                                "number",
+                                "string"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "n_branch": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  "use_clean_prediction": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "continuation_criteria": {
+                    "type": "object",
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "max": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "min_exclusive": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "max_exclusive": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "min_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "max_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "mean_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "default": null
+        }
+      },
+      "x-input-kind": "value"
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "input_spec"
+      ],
+      "not": {
+        "required": [
+          "input_files"
+        ]
+      }
+    },
+    {
+      "required": [
+        "input_files"
+      ],
+      "not": {
+        "required": [
+          "input_spec"
+        ]
+      }
+    }
+  ]
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "rfd4_enzymes_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### Input limits
+
+```json
+{
+  "fields": {},
+  "relations": [
+    {
+      "left": "USER_INPUT_FILE:save_trajectory_every",
+      "operator": "<=",
+      "right": "USER_INPUT_FILE:nsteps"
+    },
+    {
+      "left": "USER_INPUT_FILE:search.checkpoints[].rewards[].clip.min",
+      "operator": "<=",
+      "right": "USER_INPUT_FILE:search.checkpoints[].rewards[].clip.max"
+    }
+  ],
+  "notes": "USER_INPUT_FILE JSON <= 256 KiB; input_files 1..16; max 256 MiB total structure inputs; max 512 MiB output archive; num_replicates 1..32 and max 32 total selected designs per job; batch_size 1..8; seed and search.resume_seed in [-2^53, 2^53]; metrics_tags <= 12; subset_to_examples 1..32; n_recycle 0..12; nsteps 20..200; guidance_w in [0, 4]; save_trajectory_every 0..200 (<= nsteps); partial_trajectory_fraction_steps in (0, 1]; partial_t_backbone and partial_t_latent in (0, 1); search.beam_width and n_branch 1..16; search.checkpoints 1..8 steps; checkpoint metrics/rewards/continuation_criteria and save_criteria <= 32 entries each; aggregate threshold metric lists 1..64 keys."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "job_name": "rfd4_enzymes_agent",
+    "experiment_data": {
+      "USER_INPUT_FILE": "<actual storage reference returned by upload>"
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## HyInv-2
+
+Designs amino-acid sequences for supplied protein backbones using the pinned HyInv 1.0.0 inverse-folding model.
+
+### Public interface guidance
+
+Perform protein backbone inverse folding with HyInv 1.0.0. Given an uploaded PDB backbone, optionally restricted to selected chains and fixed residue positions, generates amino-acid sequence designs using configurable draft/rewrite rounds and temperatures.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `structure` | string | True | file | Uploaded backbone PDB object key (max 64 MiB; selected structure max 16384 residues). Original basename/stem is preserved for FASTA naming. |
+| `chains` | string\|null | False | value | Concatenated unique alphanumeric native chain IDs (e.g. 'A' or 'AB'). Omission/null selects all native chains. |
+| `fixed_positions` | string\|null | False | value | Native fixed-position expression string (e.g. '12-20,45' or 'A12-20,B7'). |
+| `num_designs` | integer\|string | False | value | Number of designed sequences returned. |
+| `seed` | integer\|string | False | value | Native RNG seed within [-2^53, 2^53]. |
+| `rounds` | integer\|string | False | value | Native draft/rewrite rounds. |
+| `batch_size` | integer\|string | False | value | Requested design batch size (effective batch bounded by floor(16384/residues)). |
+| `draft_temperature` | number\|string | False | value | Native draft sampling temperature. |
+| `rewrite_temperature` | number\|string | False | value | Native rewrite sampling temperature. |
+| `fast` | string | False | value | Inference mode (off=reference; exact/bf16 require CUDA deployment). |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: Returns designs.fasta with one native FASTA record per designed sequence (multichain sequences separated by '/'). Headers preserve the input structure stem and seed. Completion does not imply experimental foldability or function.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `hyinv_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `structure` | string | yes | file | Uploaded backbone PDB object key (max 64 MiB; selected structure max 16384 residues). Original basename/stem is preserved for FASTA naming. |
+| `chains` | string / null | no / mode-dependent | value | Concatenated unique alphanumeric native chain IDs (e.g. 'A' or 'AB'). Omission/null selects all native chains. |
+| `fixed_positions` | string / null | no / mode-dependent | value | Native fixed-position expression string (e.g. '12-20,45' or 'A12-20,B7'). |
+| `num_designs` | integer / string | no / mode-dependent | value | Number of designed sequences returned. |
+| `seed` | integer / string | no / mode-dependent | value | Native RNG seed within [-2^53, 2^53]. |
+| `rounds` | integer / string | no / mode-dependent | value | Native draft/rewrite rounds. |
+| `batch_size` | integer / string | no / mode-dependent | value | Requested design batch size (effective batch bounded by floor(16384/residues)). |
+| `draft_temperature` | number / string | no / mode-dependent | value | Native draft sampling temperature. |
+| `rewrite_temperature` | number / string | no / mode-dependent | value | Native rewrite sampling temperature. |
+| `fast` | string | no / mode-dependent | value | Inference mode (off=reference; exact/bf16 require CUDA deployment). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Uploaded backbone PDB object key (max 64 MiB; selected structure max 16384 residues). Original basename/stem is preserved for FASTA naming."
+    },
+    "chains": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "default": null,
+      "description": "Concatenated unique alphanumeric native chain IDs (e.g. 'A' or 'AB'). Omission/null selects all native chains.",
+      "x-input-kind": "value"
+    },
+    "fixed_positions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 4096,
+      "default": null,
+      "description": "Native fixed-position expression string (e.g. '12-20,45' or 'A12-20,B7').",
+      "x-input-kind": "value"
+    },
+    "num_designs": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 256,
+      "default": 8,
+      "description": "Number of designed sequences returned.",
+      "x-input-kind": "value"
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": -9007199254740992,
+      "maximum": 9007199254740992,
+      "default": 0,
+      "description": "Native RNG seed within [-2^53, 2^53].",
+      "x-input-kind": "value"
+    },
+    "rounds": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 64,
+      "default": 8,
+      "description": "Native draft/rewrite rounds.",
+      "x-input-kind": "value"
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 4096,
+      "default": 64,
+      "description": "Requested design batch size (effective batch bounded by floor(16384/residues)).",
+      "x-input-kind": "value"
+    },
+    "draft_temperature": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 20.0,
+      "default": 0.6,
+      "description": "Native draft sampling temperature.",
+      "x-input-kind": "value"
+    },
+    "rewrite_temperature": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 20.0,
+      "default": 0.34,
+      "description": "Native rewrite sampling temperature.",
+      "x-input-kind": "value"
+    },
+    "fast": {
+      "type": "string",
+      "enum": [
+        "off",
+        "exact",
+        "bf16"
+      ],
+      "default": "off",
+      "description": "Inference mode (off=reference; exact/bf16 require CUDA deployment).",
       "x-input-kind": "value"
     }
   },
   "required": [
-    "input_path",
-    "motif_residues",
-    "ligand",
-    "min_length",
-    "max_length"
+    "structure"
   ],
   "additionalProperties": false
 }
@@ -1024,14 +1171,555 @@ Only local files require a new upload. Never infer input mode from a field name.
 Shape only: replace placeholders with the user's values. This is not a runnable sample.
 ```json
 {
-  "job_name": "Enzyme_RFD3",
+  "job_name": "hyinv_agent",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
-    "input_path": "<user value; see input_path schema>",
-    "motif_residues": "<user value; see motif_residues schema>",
-    "ligand": "<user value; see ligand schema>",
-    "min_length": "<user value; see min_length schema>",
-    "max_length": "<user value; see max_length schema>"
+    "structure": "<user value; see structure schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "structure": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Uploaded enzyme backbone structure (.pdb, .cif, .mmcif)."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {},
+  "notes": "USER_INPUT_FILE JSON <= 256 KiB; structure PDB <= 64 MiB and <= 16384 selected residues; chains <= 64 alphanumeric chars; fixed_positions <= 4096 chars; num_designs 1..256; seed in [-2^53, 2^53]; rounds 1..64; batch_size 1..4096 (effective batch bounded by max(1, min(batch_size, floor(16384/residues)))); draft_temperature and rewrite_temperature in (0, 20]."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "job_name": "hyinv_agent",
+    "experiment_data": {
+      "USER_INPUT_FILE": "<actual storage reference returned by upload>"
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## LigandMPNN
+
+Unified inverse-folding sequence design and side-chain packing supporting all 5 upstream LigandMPNN model families (ligand_mpnn, protein_mpnn, soluble_mpnn, global_label_membrane_mpnn, per_residue_label_membrane_mpnn) and 15 pinned checkpoints.
+
+### Public interface guidance
+
+Unified inverse-folding sequence design and side-chain packing worker supporting all 5 upstream LigandMPNN model families (ligand_mpnn, protein_mpnn, soluble_mpnn, global_label_membrane_mpnn, per_residue_label_membrane_mpnn) and 15 pinned checkpoints. Accepts .pdb, .cif/.mmcif, or .zip (up to 64 structures).
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | True | file | Backend-authorized storage object key ending in .pdb, .cif, .mmcif, or .zip (up to 64 structures in a .zip). |
+| `model_type` | string | False | value | LigandMPNN model family (defaults to soluble_mpnn when TASK_NAME=solublempnn). |
+| `checkpoint_variant` | string\|null | False | value | Safe checkpoint variant matching model_type (null resolves to default checkpoint for model_type). |
+| `seed` | integer | False | value | Random seed in 0..2147483647 (0 = random seed in upstream). |
+| `temperature` | number | False | value | Sampling temperature in [1e-6, 10.0]. |
+| `batch_size` | integer | False | value | Sequences per batch (1..64; constraint: batch_size * number_of_batches <= 1024). |
+| `number_of_batches` | integer | False | value | Number of batches (1..128; constraint: batch_size * number_of_batches <= 1024). |
+| `chains_to_design` | union | False | value | Comma-separated chain IDs or list (1-4 alphanumeric chars each, no duplicates; e.g., 'A,B' or ['A', 'B']). |
+| `parse_these_chains_only` | union | False | value | Restrict structure parsing to specified chain IDs. |
+| `fixed_residues` | union | False | value | Space-separated or list of residue IDs matching <chain><resnum>[icode] (e.g., 'A12 A13 B5'). Mutually exclusive with redesigned_residues. |
+| `redesigned_residues` | union | False | value | Only redesign these residue IDs; all others fixed. Mutually exclusive with fixed_residues. |
+| `bias_AA` | union | False | value | Global AA bias as 'A:-1.0,P:2.3' or {'A': -1.0, 'P': 2.3}; valid AAs ACDEFGHIKLMNPQRSTVWYX; finite float in [-1000.0, 1000.0]. |
+| `bias_AA_per_residue` | object\|null | False | value | Per-residue AA bias map, e.g., {'A12': {'G': -0.3, 'H': 0.8}}; finite floats in [-1000.0, 1000.0]. |
+| `omit_AA` | union | False | value | Amino acids to exclude globally (e.g., 'CM' or ['C', 'M']); valid AAs ACDEFGHIKLMNPQRSTVWYX. |
+| `omit_AA_per_residue` | object\|null | False | value | Per-residue AA exclusion map, e.g., {'A12': 'CP'}. |
+| `symmetry_residues` | string | False | value | Pipe-separated groups of comma-separated residues (e.g., 'A12,B12\|A13,B13'). Requires matching symmetry_weights. |
+| `symmetry_weights` | string | False | value | Matching pipe/comma-separated finite floats (e.g., '1.0,1.0\|1.0,1.0'). |
+| `homo_oligomer` | boolean | False | value | Automatic equal-weight homo-oligomer symmetry linking across identical chains. |
+| `ligand_mpnn_use_atom_context` | boolean | False | value | Include ligand / non-protein atomic context. |
+| `ligand_mpnn_use_side_chain_context` | boolean | False | value | Include fixed-residue side-chain atoms as context. |
+| `ligand_mpnn_cutoff_for_score` | number | False | value | Angstrom cutoff (0.0..100.0) for ligand confidence score. |
+| `transmembrane_buried` | union | False | value | Buried residue IDs for per_residue_label_membrane_mpnn. |
+| `transmembrane_interface` | union | False | value | Interface residue IDs for per_residue_label_membrane_mpnn. |
+| `global_transmembrane_label` | integer | False | value | 0 (soluble) or 1 (transmembrane) for global_label_membrane_mpnn. |
+| `pack_side_chains` | boolean | False | value | Run LigandMPNN side-chain packer (writes packed/*.pdb). |
+| `number_of_packs_per_design` | integer | False | value | Packing samples per designed sequence (1..16). |
+| `sc_num_denoising_steps` | integer | False | value | Side-chain packer denoising steps (1..20). |
+| `sc_num_samples` | integer | False | value | Mixture samples per denoising step (1..64). |
+| `repack_everything` | boolean | False | value | Repack fixed residues as well as redesigned residues. |
+| `pack_with_ligand_context` | boolean | False | value | Condition side-chain packing on ligand atoms. |
+| `force_hetatm` | boolean | False | value | Write ligand atoms as HETATM in packed PDBs. |
+| `save_stats` | boolean | False | value | Save raw probability/decoding tensors to stats/*.pt. |
+| `fasta_seq_separation` | string | False | value | Single non-whitespace printable character chain separator in FASTA outputs (e.g., ':', '/'). |
+| `zero_indexed` | boolean | False | value | Start output sample numbering at 0 instead of 1. |
+| `parse_atoms_with_zero_occupancy` | boolean | False | value | Include zero-occupancy PDB atoms during parsing. |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: outputs.zip containing seqs/<target>.fa (native + designed FASTA sequences with confidence and recovery scores), backbones/<target>_<idx>.pdb, sequence_properties.csv, optional packed/<target>_packed_<idx>_<pack>.pdb (when pack_side_chains=true), optional stats/<target>.pt (when save_stats=true), and run.json.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `ligand_mpnn_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Backend-authorized storage object key ending in .pdb, .cif, .mmcif, or .zip (up to 64 structures in a .zip). |
+| `model_type` | string | no / mode-dependent | value | LigandMPNN model family (defaults to soluble_mpnn when TASK_NAME=solublempnn). |
+| `checkpoint_variant` | string / null | no / mode-dependent | value | Safe checkpoint variant matching model_type (null resolves to default checkpoint for model_type). |
+| `seed` | integer | no / mode-dependent | value | Random seed in 0..2147483647 (0 = random seed in upstream). |
+| `temperature` | number | no / mode-dependent | value | Sampling temperature in [1e-6, 10.0]. |
+| `batch_size` | integer | no / mode-dependent | value | Sequences per batch (1..64; constraint: batch_size * number_of_batches <= 1024). |
+| `number_of_batches` | integer | no / mode-dependent | value | Number of batches (1..128; constraint: batch_size * number_of_batches <= 1024). |
+| `chains_to_design` | see schema | no / mode-dependent | value | Comma-separated chain IDs or list (1-4 alphanumeric chars each, no duplicates; e.g., 'A,B' or ['A', 'B']). |
+| `parse_these_chains_only` | see schema | no / mode-dependent | value | Restrict structure parsing to specified chain IDs. |
+| `fixed_residues` | see schema | no / mode-dependent | value | Space-separated or list of residue IDs matching <chain><resnum>[icode] (e.g., 'A12 A13 B5'). Mutually exclusive with redesigned_residues. |
+| `redesigned_residues` | see schema | no / mode-dependent | value | Only redesign these residue IDs; all others fixed. Mutually exclusive with fixed_residues. |
+| `bias_AA` | see schema | no / mode-dependent | value | Global AA bias as 'A:-1.0,P:2.3' or {'A': -1.0, 'P': 2.3}; valid AAs ACDEFGHIKLMNPQRSTVWYX; finite float in [-1000.0, 1000.0]. |
+| `bias_AA_per_residue` | object / null | no / mode-dependent | value | Per-residue AA bias map, e.g., {'A12': {'G': -0.3, 'H': 0.8}}; finite floats in [-1000.0, 1000.0]. |
+| `omit_AA` | see schema | no / mode-dependent | value | Amino acids to exclude globally (e.g., 'CM' or ['C', 'M']); valid AAs ACDEFGHIKLMNPQRSTVWYX. |
+| `omit_AA_per_residue` | object / null | no / mode-dependent | value | Per-residue AA exclusion map, e.g., {'A12': 'CP'}. |
+| `symmetry_residues` | string | no / mode-dependent | value | Pipe-separated groups of comma-separated residues (e.g., 'A12,B12\|A13,B13'). Requires matching symmetry_weights. |
+| `symmetry_weights` | string | no / mode-dependent | value | Matching pipe/comma-separated finite floats (e.g., '1.0,1.0\|1.0,1.0'). |
+| `homo_oligomer` | boolean | no / mode-dependent | value | Automatic equal-weight homo-oligomer symmetry linking across identical chains. |
+| `ligand_mpnn_use_atom_context` | boolean | no / mode-dependent | value | Include ligand / non-protein atomic context. |
+| `ligand_mpnn_use_side_chain_context` | boolean | no / mode-dependent | value | Include fixed-residue side-chain atoms as context. |
+| `ligand_mpnn_cutoff_for_score` | number | no / mode-dependent | value | Angstrom cutoff (0.0..100.0) for ligand confidence score. |
+| `transmembrane_buried` | see schema | no / mode-dependent | value | Buried residue IDs for per_residue_label_membrane_mpnn. |
+| `transmembrane_interface` | see schema | no / mode-dependent | value | Interface residue IDs for per_residue_label_membrane_mpnn. |
+| `global_transmembrane_label` | integer | no / mode-dependent | value | 0 (soluble) or 1 (transmembrane) for global_label_membrane_mpnn. |
+| `pack_side_chains` | boolean | no / mode-dependent | value | Run LigandMPNN side-chain packer (writes packed/*.pdb). |
+| `number_of_packs_per_design` | integer | no / mode-dependent | value | Packing samples per designed sequence (1..16). |
+| `sc_num_denoising_steps` | integer | no / mode-dependent | value | Side-chain packer denoising steps (1..20). |
+| `sc_num_samples` | integer | no / mode-dependent | value | Mixture samples per denoising step (1..64). |
+| `repack_everything` | boolean | no / mode-dependent | value | Repack fixed residues as well as redesigned residues. |
+| `pack_with_ligand_context` | boolean | no / mode-dependent | value | Condition side-chain packing on ligand atoms. |
+| `force_hetatm` | boolean | no / mode-dependent | value | Write ligand atoms as HETATM in packed PDBs. |
+| `save_stats` | boolean | no / mode-dependent | value | Save raw probability/decoding tensors to stats/*.pt. |
+| `fasta_seq_separation` | string | no / mode-dependent | value | Single non-whitespace printable character chain separator in FASTA outputs (e.g., ':', '/'). |
+| `zero_indexed` | boolean | no / mode-dependent | value | Start output sample numbering at 0 instead of 1. |
+| `parse_atoms_with_zero_occupancy` | boolean | no / mode-dependent | value | Include zero-occupancy PDB atoms during parsing. |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".zip"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .cif, .mmcif, or .zip (up to 64 structures in a .zip)."
+    },
+    "model_type": {
+      "type": "string",
+      "enum": [
+        "ligand_mpnn",
+        "protein_mpnn",
+        "soluble_mpnn",
+        "global_label_membrane_mpnn",
+        "per_residue_label_membrane_mpnn"
+      ],
+      "default": "ligand_mpnn",
+      "x-input-kind": "value",
+      "description": "LigandMPNN model family (defaults to soluble_mpnn when TASK_NAME=solublempnn)."
+    },
+    "checkpoint_variant": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "ligandmpnn_v_32_005_25",
+        "ligandmpnn_v_32_010_25",
+        "ligandmpnn_v_32_020_25",
+        "ligandmpnn_v_32_030_25",
+        "proteinmpnn_v_48_002",
+        "proteinmpnn_v_48_010",
+        "proteinmpnn_v_48_020",
+        "proteinmpnn_v_48_030",
+        "solublempnn_v_48_002",
+        "solublempnn_v_48_010",
+        "solublempnn_v_48_020",
+        "solublempnn_v_48_030",
+        "global_label_membrane_mpnn_v_48_020",
+        "per_residue_label_membrane_mpnn_v_48_020",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Safe checkpoint variant matching model_type (null resolves to default checkpoint for model_type)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": 0,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..2147483647 (0 = random seed in upstream)."
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 1e-06,
+      "maximum": 10.0,
+      "default": 0.1,
+      "x-input-kind": "value",
+      "description": "Sampling temperature in [1e-6, 10.0]."
+    },
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Sequences per batch (1..64; constraint: batch_size * number_of_batches <= 1024)."
+    },
+    "number_of_batches": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Number of batches (1..128; constraint: batch_size * number_of_batches <= 1024)."
+    },
+    "chains_to_design": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Comma-separated chain IDs or list (1-4 alphanumeric chars each, no duplicates; e.g., 'A,B' or ['A', 'B'])."
+    },
+    "parse_these_chains_only": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Restrict structure parsing to specified chain IDs."
+    },
+    "fixed_residues": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Space-separated or list of residue IDs matching <chain><resnum>[icode] (e.g., 'A12 A13 B5'). Mutually exclusive with redesigned_residues."
+    },
+    "redesigned_residues": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Only redesign these residue IDs; all others fixed. Mutually exclusive with fixed_residues."
+    },
+    "bias_AA": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -1000.0,
+            "maximum": 1000.0
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Global AA bias as 'A:-1.0,P:2.3' or {'A': -1.0, 'P': 2.3}; valid AAs ACDEFGHIKLMNPQRSTVWYX; finite float in [-1000.0, 1000.0]."
+    },
+    "bias_AA_per_residue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        }
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Per-residue AA bias map, e.g., {'A12': {'G': -0.3, 'H': 0.8}}; finite floats in [-1000.0, 1000.0]."
+    },
+    "omit_AA": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Amino acids to exclude globally (e.g., 'CM' or ['C', 'M']); valid AAs ACDEFGHIKLMNPQRSTVWYX."
+    },
+    "omit_AA_per_residue": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Per-residue AA exclusion map, e.g., {'A12': 'CP'}."
+    },
+    "symmetry_residues": {
+      "type": "string",
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Pipe-separated groups of comma-separated residues (e.g., 'A12,B12|A13,B13'). Requires matching symmetry_weights."
+    },
+    "symmetry_weights": {
+      "type": "string",
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Matching pipe/comma-separated finite floats (e.g., '1.0,1.0|1.0,1.0')."
+    },
+    "homo_oligomer": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Automatic equal-weight homo-oligomer symmetry linking across identical chains."
+    },
+    "ligand_mpnn_use_atom_context": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Include ligand / non-protein atomic context."
+    },
+    "ligand_mpnn_use_side_chain_context": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include fixed-residue side-chain atoms as context."
+    },
+    "ligand_mpnn_cutoff_for_score": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "default": 8.0,
+      "x-input-kind": "value",
+      "description": "Angstrom cutoff (0.0..100.0) for ligand confidence score."
+    },
+    "transmembrane_buried": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Buried residue IDs for per_residue_label_membrane_mpnn."
+    },
+    "transmembrane_interface": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "default": "",
+      "x-input-kind": "value",
+      "description": "Interface residue IDs for per_residue_label_membrane_mpnn."
+    },
+    "global_transmembrane_label": {
+      "type": "integer",
+      "enum": [
+        0,
+        1
+      ],
+      "default": 0,
+      "x-input-kind": "value",
+      "description": "0 (soluble) or 1 (transmembrane) for global_label_membrane_mpnn."
+    },
+    "pack_side_chains": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Run LigandMPNN side-chain packer (writes packed/*.pdb)."
+    },
+    "number_of_packs_per_design": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16,
+      "default": 4,
+      "x-input-kind": "value",
+      "description": "Packing samples per designed sequence (1..16)."
+    },
+    "sc_num_denoising_steps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 3,
+      "x-input-kind": "value",
+      "description": "Side-chain packer denoising steps (1..20)."
+    },
+    "sc_num_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 16,
+      "x-input-kind": "value",
+      "description": "Mixture samples per denoising step (1..64)."
+    },
+    "repack_everything": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Repack fixed residues as well as redesigned residues."
+    },
+    "pack_with_ligand_context": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Condition side-chain packing on ligand atoms."
+    },
+    "force_hetatm": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Write ligand atoms as HETATM in packed PDBs."
+    },
+    "save_stats": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Save raw probability/decoding tensors to stats/*.pt."
+    },
+    "fasta_seq_separation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1,
+      "default": ":",
+      "x-input-kind": "value",
+      "description": "Single non-whitespace printable character chain separator in FASTA outputs (e.g., ':', '/')."
+    },
+    "zero_indexed": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Start output sample numbering at 0 instead of 1."
+    },
+    "parse_atoms_with_zero_occupancy": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include zero-occupancy PDB atoms during parsing."
+    }
+  },
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "ligand_mpnn_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
   }
 }
 ```
@@ -1045,23 +1733,1387 @@ For mode-dependent fields, include the fields required by the selected schema br
   "input_path": {
     "formats": [
       "pdb",
-      "cif"
+      "cif",
+      "mmcif",
+      "zip"
     ],
-    "content_format": "enzyme_structure",
-    "notes": "Relative storage path. Selected motif residues and ligand component codes must occur in the input; atom labels are case-sensitive. ZIP not accepted by this input.",
-    "structure_profile": "Enzyme_RFD3",
-    "validation_context": [
-      "motif_residues",
-      "ligand",
-      "min_length",
-      "max_length",
-      "advanced_settings_enabled",
-      "advanced_settings.partial_t",
-      "advanced_settings.select_fixed_atoms",
-      "advanced_settings.geometry_constraints",
-      "advanced_settings.contig",
-      "advanced_settings.redesign_motif_sidechains"
-    ]
+    "notes": "Required uploaded protein/complex structure or .zip archive."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "temperature": {
+      "minimum": 1e-06,
+      "maximum": 10.0
+    },
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "number_of_batches": {
+      "minimum": 1,
+      "maximum": 128
+    },
+    "ligand_mpnn_cutoff_for_score": {
+      "minimum": 0.0,
+      "maximum": 100.0
+    },
+    "number_of_packs_per_design": {
+      "minimum": 1,
+      "maximum": 16
+    },
+    "sc_num_denoising_steps": {
+      "minimum": 1,
+      "maximum": 20
+    },
+    "sc_num_samples": {
+      "minimum": 1,
+      "maximum": 64
+    }
+  },
+  "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Zip archives are limited to 64 structures; batch_size * number_of_batches <= 1024; bias_AA and bias_AA_per_residue values must lie in [-1000.0, 1000.0]."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "label": "historical-sample-handoff",
+    "source": "NEW_BOLTZYME_TOOLS_BATCH2/ligand_mpnn/inputs/input.json",
+    "experimentData": {
+      "USER_INPUT_FILE": "<storage-key-for-uploaded-input.json>"
+    },
+    "user_input_file_payload": {
+      "input_path": "<storage-key-for-1BC8.pdb>",
+      "model_type": "ligand_mpnn",
+      "checkpoint_variant": "ligandmpnn_v_32_010_25",
+      "seed": 111,
+      "temperature": 0.1,
+      "batch_size": 2,
+      "number_of_batches": 1,
+      "chains_to_design": "C",
+      "omit_AA": "C",
+      "pack_side_chains": true,
+      "number_of_packs_per_design": 2,
+      "save_stats": true
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## CFP-Gen
+
+CFP-Gen is a conditional masked diffusion protein language model built on ESM-2 650M supporting enzyme design (EC + GO + InterPro + catalytic residue motifs) and general protein design (GO + InterPro + motifs).
+
+### Public interface guidance
+
+CFP-Gen is a conditional masked diffusion protein language model built on ESM-2 650M. Supports enzyme design (model_mode='enzyme', cfpgen-650m-enzyme, EC + GO + InterPro + catalytic residue motifs) and general protein design (model_mode='general', cfpgen-650m, GO + InterPro + motifs). All conditioning is inline in USER_INPUT_FILE; no input structure upload is required.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `model_mode` | string | False | value | Model mode: 'enzyme' (cfpgen-650m-enzyme, supports EC + GO + IPR + motif) or 'general' (cfpgen-650m, supports GO + IPR + motif; EC rejected). |
+| `ec_numbers` | union | False | value | Enzyme mode only (rejected in model_mode='general'). Format ^\d+(?:\.(?:\d+\|-)){3}$ with trailing '-' wildcard only in positions 2-4. Empty list rejected. |
+| `go_terms` | union | False | value | Gene Ontology terms (^GO:\d{7}$). Deduplicated; every ID must exist in selected model's go_mapping.pkl. Empty list rejected. |
+| `interpro_ids` | union | False | value | InterPro domain IDs (^IPR\d{6}$). Deduplicated; every ID must exist in selected model's ipr_mapping.pkl. Empty list rejected. |
+| `motif_sequence` | union | False | value | Uppercase 20 standard amino acids (1..1022 total residues). Must be supplied together with motif_positions. |
+| `motif_positions` | union | False | value | 0-indexed inclusive range(s) ('10-14' or ['1-4', '8-10']) or explicit 0-indexed integer list ([15, 16, 17, 45]). Non-overlapping, unique, all indices < min(seq_length). Must be supplied together with motif_sequence. |
+| `seq_length` | union | False | value | Single exact integer in [1, 1022] or [min_len, max_len] 2-element list with 1 <= min_len <= max_len <= 1022. Defaults: [300, 500] (enzyme) / [200, 400] (general). |
+| `seq_lens` | union | False | value | Alias for seq_length (cannot be supplied simultaneously with seq_length). |
+| `num_samples` | integer | False | value | Number of sequences to generate (1..64). |
+| `num_seqs` | integer | False | value | Alias for num_samples (cannot be supplied simultaneously with num_samples). |
+| `max_iter` | integer | False | value | Number of iterative diffusion refinement steps (1..1000). |
+| `sampling_timesteps` | integer | False | value | Alias for max_iter (cannot be supplied simultaneously with max_iter). |
+| `sampling_strategy` | string | False | value | Masked diffusion decoding strategy. |
+| `temperature` | number | False | value | Sampling temperature in [0.0, 5.0] (applied when sampling_strategy='vanilla'; 0.0 falls back to greedy argmax). |
+| `seed` | integer | False | value | Random seed in 0..4294967295 (2^32 - 1). |
+| `output_format` | string | False | value | Primary sequence file format in outputs.zip (alongside sequences_metrics.csv, settings.json, run.json). |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: outputs.zip containing sequences.<csv|tsv|fasta> (generated sequences with conditioning metadata and diffusion token scores), sequences_metrics.csv (Biopython ProtParam physicochemical properties, amino acid frequencies, and mean token scores), settings.json, and run.json.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `cfpgen_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `model_mode` | string | no / mode-dependent | value | Model mode: 'enzyme' (cfpgen-650m-enzyme, supports EC + GO + IPR + motif) or 'general' (cfpgen-650m, supports GO + IPR + motif; EC rejected). |
+| `ec_numbers` | see schema | no / mode-dependent | value | Enzyme mode only (rejected in model_mode='general'). Format ^\d+(?:\.(?:\d+\|-)){3}$ with trailing '-' wildcard only in positions 2-4. Empty list rejected. |
+| `go_terms` | see schema | no / mode-dependent | value | Gene Ontology terms (^GO:\d{7}$). Deduplicated; every ID must exist in selected model's go_mapping.pkl. Empty list rejected. |
+| `interpro_ids` | see schema | no / mode-dependent | value | InterPro domain IDs (^IPR\d{6}$). Deduplicated; every ID must exist in selected model's ipr_mapping.pkl. Empty list rejected. |
+| `motif_sequence` | see schema | no / mode-dependent | value | Uppercase 20 standard amino acids (1..1022 total residues). Must be supplied together with motif_positions. |
+| `motif_positions` | see schema | no / mode-dependent | value | 0-indexed inclusive range(s) ('10-14' or ['1-4', '8-10']) or explicit 0-indexed integer list ([15, 16, 17, 45]). Non-overlapping, unique, all indices < min(seq_length). Must be supplied together with motif_sequence. |
+| `seq_length` | see schema | no / mode-dependent | value | Single exact integer in [1, 1022] or [min_len, max_len] 2-element list with 1 <= min_len <= max_len <= 1022. Defaults: [300, 500] (enzyme) / [200, 400] (general). |
+| `seq_lens` | see schema | no / mode-dependent | value | Alias for seq_length (cannot be supplied simultaneously with seq_length). |
+| `num_samples` | integer | no / mode-dependent | value | Number of sequences to generate (1..64). |
+| `num_seqs` | integer | no / mode-dependent | value | Alias for num_samples (cannot be supplied simultaneously with num_samples). |
+| `max_iter` | integer | no / mode-dependent | value | Number of iterative diffusion refinement steps (1..1000). |
+| `sampling_timesteps` | integer | no / mode-dependent | value | Alias for max_iter (cannot be supplied simultaneously with max_iter). |
+| `sampling_strategy` | string | no / mode-dependent | value | Masked diffusion decoding strategy. |
+| `temperature` | number | no / mode-dependent | value | Sampling temperature in [0.0, 5.0] (applied when sampling_strategy='vanilla'; 0.0 falls back to greedy argmax). |
+| `seed` | integer | no / mode-dependent | value | Random seed in 0..4294967295 (2^32 - 1). |
+| `output_format` | string | no / mode-dependent | value | Primary sequence file format in outputs.zip (alongside sequences_metrics.csv, settings.json, run.json). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "model_mode": {
+      "type": "string",
+      "enum": [
+        "enzyme",
+        "general"
+      ],
+      "default": "enzyme",
+      "x-input-kind": "value",
+      "description": "Model mode: 'enzyme' (cfpgen-650m-enzyme, supports EC + GO + IPR + motif) or 'general' (cfpgen-650m, supports GO + IPR + motif; EC rejected)."
+    },
+    "ec_numbers": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.(?:\\d+|-)){3}$"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^\\d+(?:\\.(?:\\d+|-)){3}$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Enzyme mode only (rejected in model_mode='general'). Format ^\\d+(?:\\.(?:\\d+|-)){3}$ with trailing '-' wildcard only in positions 2-4. Empty list rejected."
+    },
+    "go_terms": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^GO:\\d{7}$"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^GO:\\d{7}$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Gene Ontology terms (^GO:\\d{7}$). Deduplicated; every ID must exist in selected model's go_mapping.pkl. Empty list rejected."
+    },
+    "interpro_ids": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^IPR\\d{6}$"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^IPR\\d{6}$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "InterPro domain IDs (^IPR\\d{6}$). Deduplicated; every ID must exist in selected model's ipr_mapping.pkl. Empty list rejected."
+    },
+    "motif_sequence": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1022,
+          "pattern": "^[ACDEFGHIKLMNPQRSTVWY]+$"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[ACDEFGHIKLMNPQRSTVWY]+$"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Uppercase 20 standard amino acids (1..1022 total residues). Must be supplied together with motif_positions."
+    },
+    "motif_positions": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1021
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "0-indexed inclusive range(s) ('10-14' or ['1-4', '8-10']) or explicit 0-indexed integer list ([15, 16, 17, 45]). Non-overlapping, unique, all indices < min(seq_length). Must be supplied together with motif_sequence."
+    },
+    "seq_length": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1022
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1022
+          }
+        }
+      ],
+      "x-input-kind": "value",
+      "x-aliases": [
+        "seq_lens"
+      ],
+      "x-mode-defaults": {
+        "enzyme": [
+          300,
+          500
+        ],
+        "general": [
+          200,
+          400
+        ]
+      },
+      "description": "Single exact integer in [1, 1022] or [min_len, max_len] 2-element list with 1 <= min_len <= max_len <= 1022. Defaults: [300, 500] (enzyme) / [200, 400] (general)."
+    },
+    "seq_lens": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1022
+        },
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1022
+          }
+        }
+      ],
+      "x-input-kind": "value",
+      "x-alias-of": "seq_length",
+      "description": "Alias for seq_length (cannot be supplied simultaneously with seq_length)."
+    },
+    "num_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 1,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "num_seqs"
+      ],
+      "description": "Number of sequences to generate (1..64)."
+    },
+    "num_seqs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "x-input-kind": "value",
+      "x-alias-of": "num_samples",
+      "description": "Alias for num_samples (cannot be supplied simultaneously with num_samples)."
+    },
+    "max_iter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 100,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "sampling_timesteps"
+      ],
+      "description": "Number of iterative diffusion refinement steps (1..1000)."
+    },
+    "sampling_timesteps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-input-kind": "value",
+      "x-alias-of": "max_iter",
+      "description": "Alias for max_iter (cannot be supplied simultaneously with max_iter)."
+    },
+    "sampling_strategy": {
+      "type": "string",
+      "enum": [
+        "gumbel_argmax",
+        "vanilla",
+        "argmax"
+      ],
+      "default": "gumbel_argmax",
+      "x-input-kind": "value",
+      "description": "Masked diffusion decoding strategy."
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 5.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "Sampling temperature in [0.0, 5.0] (applied when sampling_strategy='vanilla'; 0.0 falls back to greedy argmax)."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 42,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..4294967295 (2^32 - 1)."
+    },
+    "output_format": {
+      "type": "string",
+      "enum": [
+        "csv",
+        "tsv",
+        "fasta"
+      ],
+      "default": "csv",
+      "x-input-kind": "value",
+      "description": "Primary sequence file format in outputs.zip (alongside sequences_metrics.csv, settings.json, run.json)."
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "cfpgen_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "num_samples": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "num_seqs": {
+      "minimum": 1,
+      "maximum": 64
+    },
+    "max_iter": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "sampling_timesteps": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "temperature": {
+      "minimum": 0.0,
+      "maximum": 5.0
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  },
+  "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. seq_length / seq_lens integer or [min_len, max_len] bounds must lie in [1, 1022]; motif_sequence total length must lie in [1, 1022] and all motif_positions must be < min(seq_length)."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "label": "historical-sample-handoff",
+    "source": "NEW_BOLTZYME_TOOLS_BATCH2/cfpgen/inputs/input.json",
+    "experimentData": {
+      "USER_INPUT_FILE": "<storage-key-for-uploaded-input.json>"
+    },
+    "user_input_file_payload": {
+      "model_mode": "enzyme",
+      "ec_numbers": [
+        "1.1.1.1"
+      ],
+      "go_terms": [
+        "GO:0003824"
+      ],
+      "interpro_ids": [
+        "IPR013785"
+      ],
+      "motif_sequence": "GDTG",
+      "motif_positions": [
+        15,
+        16,
+        17,
+        45
+      ],
+      "seq_length": 200,
+      "num_samples": 4,
+      "max_iter": 100,
+      "sampling_strategy": "gumbel_argmax",
+      "temperature": 1.0,
+      "seed": 42,
+      "output_format": "csv"
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## Enzyme RFD3
+
+RFD3 (RosettaCommons Foundry v1.0.0) performs all-atom biomolecular design including unindexed enzyme scaffolding with optional post-generation geometry constraints, protein/peptide binder design with hotspots & CFG, symmetric oligomers (C/D groups), nucleic-acid binders, cyclic peptides, and partial diffusion.
+
+### Public interface guidance
+
+RFD3 (RosettaCommons Foundry v1.0.0) performs all-atom biomolecular design including unindexed enzyme scaffolding (with optional post-generation distance/angle geometry_constraints and allow_ligand_on_existing_chain), protein/peptide binder design with hotspots & CFG, symmetric oligomers (C/D groups), nucleic-acid binders, cyclic peptides, and partial diffusion.
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string\|null | False | file | Storage object key ending in .pdb, .cif, .mmcif, .pdb.gz, .cif.gz, or .mmcif.gz. Required for structure-conditioned modes (contig, unindex, motif_residues, partial_t, ligand). |
+| `input` | string\|null | False | file | Alias for input_path. |
+| `motif_residues` | union | False | value | Nonempty list of ChainResNum labels (e.g., ['A108', 'A139', 'A152', 'A156']). Enables enzyme unindexed motif scaffolding, fixed-identity verification, and enzyme defaults. |
+| `min_length` | integer\|null | False | value | Minimum design length (1..1024). Requires max_length; mutually exclusive with length. |
+| `max_length` | integer\|null | False | value | Maximum design length (min_length..1024). Requires min_length; mutually exclusive with length. |
+| `n_samples` | integer\|null | False | value | Total samples to generate (1..1000; effective 1 when omitted alongside diffusion_batch_size/n_batches; must be divisible by diffusion_batch_size / n_batches). |
+| `geometry_constraints` | union | False | value | Post-generation distance (2 atoms) or angle (3 atoms) checks on output coordinates; non-passing candidates trigger QualityRejected and sequential retries up to 3 rounds. |
+| `contig` | string\|null | False | value | Contig pattern string (e.g., '40-120,/0,E6-155'); requires input_path. |
+| `unindex` | union | False | value | Contig string (e.g., 'A15-20,/0,B6-10') or selection dict. |
+| `length` | union | False | value | 'N' or 'min-max' (1..1024); mutually exclusive with min_length/max_length and partial_t. |
+| `ligand` | string\|null | False | value | Comma-separated CCD component codes ('NAI,ACT') or ChainResNum selectors; checked against CCD templates & charges. |
+| `allow_ligand_on_existing_chain` | boolean | False | value | Foundry v1.0.0 flag permitting ligand chains shared with input chains. |
+| `cyclic_chains` | union | False | value | At most one chain ID for N-to-C cyclic peptide encoding; mutually exclusive with partial_t and symmetry. |
+| `select_fixed_atoms` | union | False | value | 'ALL', 'TIP', 'BKBN', comma-separated atom names, or '' (unfixed). Native default true. |
+| `select_unfixed_sequence` | union | False | value | Bool/str/dict controlling mutable sequence positions. Native default false. |
+| `select_buried` | union | False | value | RASA buried conditioning selection. |
+| `select_partially_buried` | union | False | value | RASA partially buried conditioning selection. |
+| `select_exposed` | union | False | value | RASA exposed conditioning selection. |
+| `select_hbond_donor` | object\|null | False | value | Atom-level H-bond donor dict (nonempty atom specs). |
+| `select_hbond_acceptor` | object\|null | False | value | Atom-level H-bond acceptor dict (nonempty atom specs). |
+| `select_hotspots` | union | False | value | PPI hotspot residue/atom selection. |
+| `redesign_motif_sidechains` | boolean | False | value | Fixes only N,CA,C,O backbone on motifs and enables motif sequence redesign. |
+| `ori_token` | union | False | value | Exact 3-element [x, y, z] origin token; supersedes infer_ori_strategy. |
+| `infer_ori_strategy` | string\|null | False | value | Origin inference strategy: 'com' or 'hotspots' ('hotspots' requires nonempty select_hotspots). |
+| `plddt_enhanced` | boolean | False | value | High-pLDDT conditioning flag. |
+| `is_non_loopy` | boolean\|null | False | value | Non-loopy conditioning flag. |
+| `partial_t` | number\|null | False | value | Partial diffusion noise level (0.0 < partial_t <= 160.0 A); mutually exclusive with length, cyclic_chains, and de novo contig segments. |
+| `symmetry` | union | False | value | Symmetry config {id, is_symmetric_motif, is_unsym_motif}; C/D point groups up to 10 transforms. |
+| `diffusion_batch_size` | integer\|null | False | value | Diffusion batch size (1..4; effective 1 when omitted). |
+| `n_batches` | integer\|null | False | value | Number of diffusion batches (1..1000; constraint: diffusion_batch_size * n_batches <= 1000). |
+| `seed` | integer\|null | False | value | Random seed in 0..4294967295 (2^32 - 1); random if omitted; incremented on quality retry rounds. |
+| `inference_mode` | string | False | value | 'fast' (compiled/accelerated v1.0.0 default) or 'legacy' (eager fallback). |
+| `low_memory_mode` | boolean | False | value | Trades speed for lower peak memory in attention tokenization. |
+| `dump_trajectories` | boolean | False | value | Packages _denoised_model_ / _noisy_model_ CIFs under trajectories/ without counting them as designs. |
+| `align_trajectory_structures` | boolean | False | value | Aligns frames in dumped diffusion trajectories. |
+| `inference_sampler` | object\|null | False | value | Nested inference_sampler configuration (19 exposed fields; defaults from sampling-defaults.json). |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: results.zip containing summary.csv, residue_mapping.csv, geometry_checks.json, rejections.json, manifest.json, designs/<sample>.cif, metadata/<sample>.json, optional trajectories/round_<n>/*.cif* (when dump_trajectories=true), and rejected/ + rejected_metadata/ when quality retries remain partial or rejected.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `rfd3_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string / null | no / mode-dependent | file | Storage object key ending in .pdb, .cif, .mmcif, .pdb.gz, .cif.gz, or .mmcif.gz. Required for structure-conditioned modes (contig, unindex, motif_residues, partial_t, ligand). |
+| `input` | string / null | no / mode-dependent | file | Alias for input_path. |
+| `motif_residues` | see schema | no / mode-dependent | value | Nonempty list of ChainResNum labels (e.g., ['A108', 'A139', 'A152', 'A156']). Enables enzyme unindexed motif scaffolding, fixed-identity verification, and enzyme defaults. |
+| `min_length` | integer / null | no / mode-dependent | value | Minimum design length (1..1024). Requires max_length; mutually exclusive with length. |
+| `max_length` | integer / null | no / mode-dependent | value | Maximum design length (min_length..1024). Requires min_length; mutually exclusive with length. |
+| `n_samples` | integer / null | no / mode-dependent | value | Total samples to generate (1..1000; effective 1 when omitted alongside diffusion_batch_size/n_batches; must be divisible by diffusion_batch_size / n_batches). |
+| `geometry_constraints` | see schema | no / mode-dependent | value | Post-generation distance (2 atoms) or angle (3 atoms) checks on output coordinates; non-passing candidates trigger QualityRejected and sequential retries up to 3 rounds. |
+| `contig` | string / null | no / mode-dependent | value | Contig pattern string (e.g., '40-120,/0,E6-155'); requires input_path. |
+| `unindex` | see schema | no / mode-dependent | value | Contig string (e.g., 'A15-20,/0,B6-10') or selection dict. |
+| `length` | see schema | no / mode-dependent | value | 'N' or 'min-max' (1..1024); mutually exclusive with min_length/max_length and partial_t. |
+| `ligand` | string / null | no / mode-dependent | value | Comma-separated CCD component codes ('NAI,ACT') or ChainResNum selectors; checked against CCD templates & charges. |
+| `allow_ligand_on_existing_chain` | boolean | no / mode-dependent | value | Foundry v1.0.0 flag permitting ligand chains shared with input chains. |
+| `cyclic_chains` | see schema | no / mode-dependent | value | At most one chain ID for N-to-C cyclic peptide encoding; mutually exclusive with partial_t and symmetry. |
+| `select_fixed_atoms` | see schema | no / mode-dependent | value | 'ALL', 'TIP', 'BKBN', comma-separated atom names, or '' (unfixed). Native default true. |
+| `select_unfixed_sequence` | see schema | no / mode-dependent | value | Bool/str/dict controlling mutable sequence positions. Native default false. |
+| `select_buried` | see schema | no / mode-dependent | value | RASA buried conditioning selection. |
+| `select_partially_buried` | see schema | no / mode-dependent | value | RASA partially buried conditioning selection. |
+| `select_exposed` | see schema | no / mode-dependent | value | RASA exposed conditioning selection. |
+| `select_hbond_donor` | object / null | no / mode-dependent | value | Atom-level H-bond donor dict (nonempty atom specs). |
+| `select_hbond_acceptor` | object / null | no / mode-dependent | value | Atom-level H-bond acceptor dict (nonempty atom specs). |
+| `select_hotspots` | see schema | no / mode-dependent | value | PPI hotspot residue/atom selection. |
+| `redesign_motif_sidechains` | boolean | no / mode-dependent | value | Fixes only N,CA,C,O backbone on motifs and enables motif sequence redesign. |
+| `ori_token` | see schema | no / mode-dependent | value | Exact 3-element [x, y, z] origin token; supersedes infer_ori_strategy. |
+| `infer_ori_strategy` | string / null | no / mode-dependent | value | Origin inference strategy: 'com' or 'hotspots' ('hotspots' requires nonempty select_hotspots). |
+| `plddt_enhanced` | boolean | no / mode-dependent | value | High-pLDDT conditioning flag. |
+| `is_non_loopy` | boolean / null | no / mode-dependent | value | Non-loopy conditioning flag. |
+| `partial_t` | number / null | no / mode-dependent | value | Partial diffusion noise level (0.0 < partial_t <= 160.0 A); mutually exclusive with length, cyclic_chains, and de novo contig segments. |
+| `symmetry` | see schema | no / mode-dependent | value | Symmetry config {id, is_symmetric_motif, is_unsym_motif}; C/D point groups up to 10 transforms. |
+| `diffusion_batch_size` | integer / null | no / mode-dependent | value | Diffusion batch size (1..4; effective 1 when omitted). |
+| `n_batches` | integer / null | no / mode-dependent | value | Number of diffusion batches (1..1000; constraint: diffusion_batch_size * n_batches <= 1000). |
+| `seed` | integer / null | no / mode-dependent | value | Random seed in 0..4294967295 (2^32 - 1); random if omitted; incremented on quality retry rounds. |
+| `inference_mode` | string | no / mode-dependent | value | 'fast' (compiled/accelerated v1.0.0 default) or 'legacy' (eager fallback). |
+| `low_memory_mode` | boolean | no / mode-dependent | value | Trades speed for lower peak memory in attention tokenization. |
+| `dump_trajectories` | boolean | no / mode-dependent | value | Packages _denoised_model_ / _noisy_model_ CIFs under trajectories/ without counting them as designs. |
+| `align_trajectory_structures` | boolean | no / mode-dependent | value | Aligns frames in dumped diffusion trajectories. |
+| `inference_sampler` | object / null | no / mode-dependent | value | Nested inference_sampler configuration (19 exposed fields; defaults from sampling-defaults.json). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": null,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".pdb.gz",
+        ".cif.gz",
+        ".mmcif.gz"
+      ],
+      "x-aliases": [
+        "input"
+      ],
+      "description": "Storage object key ending in .pdb, .cif, .mmcif, .pdb.gz, .cif.gz, or .mmcif.gz. Required for structure-conditioned modes (contig, unindex, motif_residues, partial_t, ligand)."
+    },
+    "input": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".cif",
+        ".mmcif",
+        ".pdb.gz",
+        ".cif.gz",
+        ".mmcif.gz"
+      ],
+      "x-alias-of": "input_path",
+      "description": "Alias for input_path."
+    },
+    "motif_residues": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Nonempty list of ChainResNum labels (e.g., ['A108', 'A139', 'A152', 'A156']). Enables enzyme unindexed motif scaffolding, fixed-identity verification, and enzyme defaults."
+    },
+    "min_length": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1024,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Minimum design length (1..1024). Requires max_length; mutually exclusive with length."
+    },
+    "max_length": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1024,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Maximum design length (min_length..1024). Requires min_length; mutually exclusive with length."
+    },
+    "n_samples": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Total samples to generate (1..1000; effective 1 when omitted alongside diffusion_batch_size/n_batches; must be divisible by diffusion_batch_size / n_batches)."
+    },
+    "geometry_constraints": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "atoms",
+              "min",
+              "max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "distance",
+                  "angle"
+                ]
+              },
+              "atoms": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 3,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "residue",
+                        "atom"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "residue": {
+                          "type": "string"
+                        },
+                        "atom": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "ligand",
+                        "atom"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "ligand": {
+                          "type": "string"
+                        },
+                        "atom": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": [],
+      "x-input-kind": "value",
+      "description": "Post-generation distance (2 atoms) or angle (3 atoms) checks on output coordinates; non-passing candidates trigger QualityRejected and sequential retries up to 3 rounds."
+    },
+    "contig": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Contig pattern string (e.g., '40-120,/0,E6-155'); requires input_path."
+    },
+    "unindex": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Contig string (e.g., 'A15-20,/0,B6-10') or selection dict."
+    },
+    "length": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "'N' or 'min-max' (1..1024); mutually exclusive with min_length/max_length and partial_t."
+    },
+    "ligand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Comma-separated CCD component codes ('NAI,ACT') or ChainResNum selectors; checked against CCD templates & charges."
+    },
+    "allow_ligand_on_existing_chain": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Foundry v1.0.0 flag permitting ligand chains shared with input chains."
+    },
+    "cyclic_chains": {
+      "oneOf": [
+        {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "At most one chain ID for N-to-C cyclic peptide encoding; mutually exclusive with partial_t and symmetry."
+    },
+    "select_fixed_atoms": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "'ALL', 'TIP', 'BKBN', comma-separated atom names, or '' (unfixed). Native default true."
+    },
+    "select_unfixed_sequence": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Bool/str/dict controlling mutable sequence positions. Native default false."
+    },
+    "select_buried": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA buried conditioning selection."
+    },
+    "select_partially_buried": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA partially buried conditioning selection."
+    },
+    "select_exposed": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "RASA exposed conditioning selection."
+    },
+    "select_hbond_donor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom-level H-bond donor dict (nonempty atom specs)."
+    },
+    "select_hbond_acceptor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom-level H-bond acceptor dict (nonempty atom specs)."
+    },
+    "select_hotspots": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "PPI hotspot residue/atom selection."
+    },
+    "redesign_motif_sidechains": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Fixes only N,CA,C,O backbone on motifs and enables motif sequence redesign."
+    },
+    "ori_token": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Exact 3-element [x, y, z] origin token; supersedes infer_ori_strategy."
+    },
+    "infer_ori_strategy": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "com",
+        "hotspots",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Origin inference strategy: 'com' or 'hotspots' ('hotspots' requires nonempty select_hotspots)."
+    },
+    "plddt_enhanced": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "High-pLDDT conditioning flag."
+    },
+    "is_non_loopy": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Non-loopy conditioning flag."
+    },
+    "partial_t": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0.0,
+      "maximum": 160.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Partial diffusion noise level (0.0 < partial_t <= 160.0 A); mutually exclusive with length, cyclic_chains, and de novo contig segments."
+    },
+    "symmetry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "is_symmetric_motif": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "default": null
+            },
+            "is_unsym_motif": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Symmetry config {id, is_symmetric_motif, is_unsym_motif}; C/D point groups up to 10 transforms."
+    },
+    "diffusion_batch_size": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 4,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Diffusion batch size (1..4; effective 1 when omitted)."
+    },
+    "n_batches": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 1000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Number of diffusion batches (1..1000; constraint: diffusion_batch_size * n_batches <= 1000)."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..4294967295 (2^32 - 1); random if omitted; incremented on quality retry rounds."
+    },
+    "inference_mode": {
+      "type": "string",
+      "enum": [
+        "fast",
+        "legacy"
+      ],
+      "default": "fast",
+      "x-input-kind": "value",
+      "description": "'fast' (compiled/accelerated v1.0.0 default) or 'legacy' (eager fallback)."
+    },
+    "low_memory_mode": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Trades speed for lower peak memory in attention tokenization."
+    },
+    "dump_trajectories": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Packages _denoised_model_ / _noisy_model_ CIFs under trajectories/ without counting them as designs."
+    },
+    "align_trajectory_structures": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Aligns frames in dumped diffusion trajectories."
+    },
+    "inference_sampler": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "additionalProperties": false,
+      "description": "Nested inference_sampler configuration (19 exposed fields; defaults from sampling-defaults.json).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "default",
+            "symmetry"
+          ],
+          "default": "default",
+          "description": "Sampler kind ('default' or 'symmetry'; forced 'symmetry' when symmetry is set)."
+        },
+        "cfg_features": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "active_donor",
+            "active_acceptor",
+            "ref_atomwise_rasa"
+          ],
+          "description": "Unique nonempty subset of CFG feature names."
+        },
+        "use_classifier_free_guidance": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable classifier-free guidance (cannot be true when symmetry is enabled)."
+        },
+        "cfg_t_max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": null,
+          "description": "Maximum t for CFG (0.0..1000.0 or null)."
+        },
+        "cfg_scale": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 20.0,
+          "default": 1.5,
+          "description": "Classifier-free guidance scale (0.0..20.0)."
+        },
+        "center_option": {
+          "type": "string",
+          "enum": [
+            "all",
+            "motif",
+            "diffuse"
+          ],
+          "default": "all",
+          "description": "Centering option during sampling."
+        },
+        "s_trans": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 1.0,
+          "description": "Translation noise scale (0.0..100.0)."
+        },
+        "allow_realignment": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow motif realignment during sampling."
+        },
+        "n_recycle": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 5,
+          "default": null,
+          "description": "Number of recycles (1..5 or null)."
+        },
+        "num_timesteps": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 500,
+          "default": 200,
+          "description": "Number of diffusion timesteps (2..500)."
+        },
+        "step_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 20.0,
+          "default": 1.5,
+          "description": "Diffusion step scale (0.0 < step_scale <= 20.0)."
+        },
+        "noise_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 10.0,
+          "default": 1.003,
+          "description": "Diffusion noise scale (0.0 < noise_scale <= 10.0)."
+        },
+        "p": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 100.0,
+          "default": 7,
+          "description": "Noise schedule exponent p (0.0 < p <= 100.0)."
+        },
+        "gamma_0": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10.0,
+          "default": 0.6,
+          "description": "Stochasticity gamma_0 (0.0..10.0; must be > 0.5 when symmetry is active)."
+        },
+        "gamma_min": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 1.0,
+          "description": "Minimum noise level for stochasticity (0.0..1000.0)."
+        },
+        "s_jitter_origin": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "default": 0.0,
+          "description": "Origin jitter scale (0.0..100.0)."
+        },
+        "fraction_of_steps_to_fix_motif": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.0,
+          "description": "Fraction of steps to fix motif coordinates (0.0..1.0)."
+        },
+        "insert_motif_at_end": {
+          "type": "boolean",
+          "default": true,
+          "description": "Insert motif coordinates at the end of sampling."
+        },
+        "sym_step_frac": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.9,
+          "description": "Symmetry enforcement step fraction (0.0..1.0; forwarded only when symmetry is enabled)."
+        }
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "rfd3_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {}
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Optional uploaded input structure for motif/ligand scaffolding."
+  },
+  "input": {
+    "formats": [
+      "pdb",
+      "cif",
+      "mmcif"
+    ],
+    "notes": "Alias for input_path."
   }
 }
 ```
@@ -1073,13 +3125,25 @@ For mode-dependent fields, include the fields required by the selected schema br
   "fields": {
     "min_length": {
       "minimum": 1,
-      "maximum": 512
+      "maximum": 1024
     },
     "max_length": {
       "minimum": 1,
-      "maximum": 512
+      "maximum": 1024
     },
     "n_samples": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "partial_t": {
+      "exclusive_minimum": 0.0,
+      "maximum": 160.0
+    },
+    "diffusion_batch_size": {
+      "minimum": 1,
+      "maximum": 4
+    },
+    "n_batches": {
       "minimum": 1,
       "maximum": 1000
     },
@@ -1088,55 +3152,16 @@ For mode-dependent fields, include the fields required by the selected schema br
       "maximum": 4294967295
     }
   },
-  "cross_field": [
-    "min_length <= max_length",
-    "max_length >= number of motif residues",
-    "diffusion_batch_size * n_batches == n_samples when both supplied",
-    "contig plus unindexed motifs <= 512 residues",
-    "partial_t and num_timesteps must leave at least two noise levels"
-  ],
-  "nested_fields": {
-    "diffusion_batch_size": {
-      "minimum": 1,
-      "maximum": 2
-    },
-    "n_batches": {
-      "minimum": 1
-    },
-    "num_timesteps": {
-      "minimum": 2,
-      "maximum": 500
-    },
-    "n_recycle": {
-      "minimum": 1,
-      "maximum": 5
-    },
-    "partial_t": {
-      "exclusive_minimum": 0
-    },
-    "angle_constraint_max": {
-      "maximum": 180
-    }
-  },
   "relations": [
     {
       "left": "min_length",
       "operator": "<=",
       "right": "max_length"
     }
-  ]
+  ],
+  "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. diffusion_batch_size * n_batches <= 1000; n_samples must be divisible by diffusion_batch_size / n_batches; cyclic_chains accepts at most 1 chain ID; ori_token requires exact length 3; symmetry supports C/D point groups up to 10 transforms; inference_sampler bounds are encoded in schemas/rfd3_agent.user-input.schema.json."
 }
 ```
-
-### Execution notices
-
-- Use n_recycle >= 1 if set; zero caused native KeyError X_L.
-- A completed job may contain only review-only rejected/ structures and no passing designs/. Inspect manifest.json and rejections.json.
-- Runtime IDs/auth are injected by Node; do not put tokenid/user_id/experiment_id in experiment_data.
-- The connector prepares a deep copy before preflight and sends that same validated payload. Missing n_samples, task_name and advanced_settings_enabled become 1, rfd3 and string false; missing inner job_name becomes the confirmed experiment_name. Explicitly invalid values are not replaced.
-- Documented optional seed/advanced/sampler null or blank placeholders are omitted, including partial_t. Meaningful zeros, string false and selections are preserved. Authorization, upload provenance and partial-validation approval are still required.
-- Earlier submissions without a worker-level job_name were accepted and then failed input validation. A reviewed direct-field test completed with an explicit nonempty experiment_data.job_name while outer job_name remained Enzyme_RFD3. Never copy runtime authentication or identity fields.
-- Reported NodeAPI HTTP 400 failures required task_name, advanced_settings_enabled and n_samples; blank partial_t caused FastAPI 422 wrapped as NodeAPI 500. Client preparation addresses these reported cases without assuming deployed frontend or backend fixes. Current backend alignment and all advanced configurations remain unverified; contig coverage and partial-diffusion noise-level compatibility still need worker validation.
 
 ### Recorded payload example
 
@@ -1144,10 +3169,13 @@ Reference only; use current user inputs and upload references.
 ```json
 [
   {
-    "job_name": "Enzyme_RFD3",
-    "experiment_name": "AgentScientist_RFD3_1mg5_reference",
-    "experiment_data": {
-      "input_path": "REPLACE_WITH_UPLOADED_PATH/RFD3_M0255_1mg5.pdb",
+    "label": "historical-sample-handoff",
+    "source": "NEW_BOLTZYME_TOOLS_BATCH2/rfd3/inputs/input.json",
+    "experimentData": {
+      "USER_INPUT_FILE": "<storage-key-for-uploaded-input.json>"
+    },
+    "user_input_file_payload": {
+      "input_path": "<storage-key-for-M0255_1mg5.pdb>",
       "motif_residues": [
         "A108",
         "A139",
@@ -1155,80 +3183,21 @@ Reference only; use current user inputs and upload references.
         "A156"
       ],
       "ligand": "NAI,ACT",
-      "min_length": 180,
-      "max_length": 200,
-      "n_samples": 1,
-      "seed": 124,
-      "task_name": "rfd3",
-      "advanced_settings_enabled": "true",
-      "advanced_settings": {
-        "contig": "40-45,A108,40-45,A139,40-45,A152,56-61,A156",
-        "select_fixed_atoms": {
-          "A108": "ND2,CG",
-          "A139": "OG,CB,CA",
-          "A152": "OH,CZ",
-          "A156": "NZ,CE,CD",
-          "NAI": "ALL",
-          "ACT": "ALL"
-        },
-        "select_unfixed_sequence": "false",
-        "redesign_motif_sidechains": "false",
-        "plddt_enhanced": "true",
-        "allow_ligand_on_existing_chain": "false",
-        "geometry_constraints": [
-          {
-            "type": "distance",
-            "atoms": [
-              {
-                "residue": "A139",
-                "atom": "OG"
-              },
-              {
-                "ligand": "ACT",
-                "atom": "C"
-              }
-            ],
-            "min": 3.45,
-            "max": 4.0
-          },
-          {
-            "type": "angle",
-            "atoms": [
-              {
-                "residue": "A139",
-                "atom": "OG"
-              },
-              {
-                "ligand": "ACT",
-                "atom": "C"
-              },
-              {
-                "ligand": "ACT",
-                "atom": "O"
-              }
-            ],
-            "min": 163.0,
-            "max": 180.0
-          }
-        ],
-        "diffusion_batch_size": 1,
-        "n_batches": 1,
-        "inference_sampler": {
-          "num_timesteps": 200,
-          "n_recycle": 1,
-          "step_scale": 1.5,
-          "noise_scale": 1.003,
-          "p": 7.0,
-          "kind": "default",
-          "use_classifier_free_guidance": "false",
-          "cfg_scale": 1.5,
-          "center_option": "all",
-          "s_trans": 1.0,
-          "allow_realignment": "false",
-          "gamma_0": 0.6,
-          "gamma_min": 1.0,
-          "s_jitter_origin": 0.0
-        }
+      "min_length": 120,
+      "max_length": 140,
+      "allow_ligand_on_existing_chain": true,
+      "n_samples": 2,
+      "seed": 45,
+      "select_fixed_atoms": {
+        "A108": "ND2,CG",
+        "A139": "OG,CB,CA",
+        "A152": "OH,CZ",
+        "A156": "NZ,CE,CD",
+        "ACT": "OXT",
+        "NAI": "ALL"
+      },
+      "inference_sampler": {
+        "num_timesteps": 50
       }
     }
   }

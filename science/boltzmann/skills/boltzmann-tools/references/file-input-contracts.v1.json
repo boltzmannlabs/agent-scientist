@@ -34,193 +34,6 @@
         }
       }
     },
-    "act_seek": {
-      "source": "operator-confirmed 2026-09-12",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded file: `.pdb`, `.zip`",
-          "structure_profile": "protein_structure"
-        },
-        "reference_path": {
-          "formats": [
-            "pdb"
-          ],
-          "residues_field": "active_sites",
-          "header_case_sensitive": true,
-          "notes": "Uploaded file: `.pdb`",
-          "structure_profile": "protein_structure",
-          "validation_context": [
-            "active_sites"
-          ]
-        }
-      }
-    },
-    "Cat_Pred": {
-      "source": "Owner-supplied CatPred submission error, 2026-10-26: Missing required column(s): Seq_id, Sequence / Sequences, SMILES in catpred.csv. Supersedes the 2026-10-13 case-insensitive upload assumption for the submission credit checker.",
-      "files": {
-        "input_path": {
-          "formats": [
-            "csv"
-          ],
-          "extra_columns": true,
-          "csv_variants": [
-            {
-              "columns": [
-                "Seq_id",
-                "Sequences",
-                "SMILES"
-              ],
-              "values": {
-                "Sequences": "protein",
-                "SMILES": "smiles"
-              }
-            }
-          ],
-          "header_case_sensitive": true,
-          "notes": "Use exact Seq_id,Sequences,SMILES headers for the inspected Node/worker intersection. The Node credit checker lists singular Sequence too, but the local worker rejects it. Sequence alphabet and SMILES are checked locally; this is not deployment or execution proof.",
-          "semantic_values": {
-            "Sequences": {
-              "alphabet": "ACDEFGHIKLMNPQRSTVWY",
-              "whitespace": "preserve",
-              "case_sensitive": true
-            },
-            "SMILES": {
-              "smiles": true
-            }
-          },
-          "forbidden_columns": [
-            "sequence",
-            "smile"
-          ]
-        }
-      }
-    },
-    "MegaDock": {
-      "source": "operator-confirmed 2026-09-12",
-      "files": {
-        "ligand_path": {
-          "formats": [
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "ZIP containing ligand PDB structures."
-        },
-        "receptor_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "One receptor PDB structure."
-        }
-      }
-    },
-    "Thermal_MPNN": {
-      "source": "operator-confirmed 2026-09-12: empty chain selects first chain",
-      "files": {
-        "zip_path": {
-          "formats": [
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "chains_field": "chain",
-          "chain_scalar": true,
-          "header_case_sensitive": true,
-          "notes": "Remote ZIP containing PDB files, including nested directories (not nested ZIPs).",
-          "structure_profile": "protein_structure",
-          "validation_context": [
-            "chain"
-          ]
-        },
-        "model_path": {
-          "execution_blocked": true,
-          "formats": [
-            "pt"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Omit to use the platform default ${PRODUCT_BASE}/models/thermompnn/models/thermoMPNN_default.pt. Custom model PT inspection is not supported; do not fabricate or submit the placeholder path."
-        }
-      }
-    },
-    "tm_align": {
-      "source": "operator-confirmed 2026-09-12: first chain used per structure",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "At least one design PDB, directly or inside a ZIP; first chain is used from each structure.",
-          "structure_profile": "protein_structure"
-        },
-        "wt_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Exactly one wild-type/reference PDB; first chain is used.",
-          "structure_profile": "protein_structure"
-        }
-      }
-    },
-    "peptiverse": {
-      "source": "operator-confirmed 2026-09-12: UTF-8 or UTF-8-sig, exactly one data column",
-      "files": {
-        "input_path": {
-          "formats": [
-            "csv"
-          ],
-          "extra_columns": false,
-          "csv_variants": [
-            {
-              "columns": [
-                "sequences"
-              ],
-              "aliases": {
-                "sequences": [
-                  "sequence",
-                  "seq"
-                ]
-              },
-              "values": {
-                "sequences": "protein"
-              }
-            },
-            {
-              "columns": [
-                "smiles"
-              ],
-              "aliases": {
-                "smiles": [
-                  "smile"
-                ]
-              },
-              "values": {
-                "smiles": "smiles"
-              }
-            }
-          ],
-          "header_case_sensitive": false,
-          "notes": "Exactly one UTF-8/UTF-8-sig data column: sequences (aliases sequence/seq) OR smiles (alias smile); no extra columns. Named pasted data can be built into this CSV."
-        }
-      }
-    },
     "epitope_abgen": {
       "source": "operator-confirmed 2026-09-12; prepared PT contents remain blocked pending a safe feature validator",
       "files": {
@@ -677,70 +490,6 @@
         }
       }
     },
-    "Prodigy": {
-      "source": "boltpro-clarification-catalog.v1.json and modules/protein-toolbox.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "chains_field": "chain_list",
-          "header_case_sensitive": true,
-          "notes": "Platform path to one `.pdb` or a `.zip` of PDB structures.",
-          "structure_profile": "protein_structure",
-          "validation_context": [
-            "chain_list"
-          ]
-        }
-      }
-    },
-    "Evobind": {
-      "files": {
-        "a3m_file_path": {
-          "formats": [
-            "a3m"
-          ],
-          "alphabet": "protein",
-          "header_case_sensitive": true,
-          "notes": "Upload the corresponding A3M alignment."
-        }
-      },
-      "source": "Public submit-job EvoBind and prompts.ipynb cell 100: corresponding target-protein A3M."
-    },
-    "AntiBMPNN": {
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "zip"
-          ],
-          "member_formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded single `.pdb` antibody/complex structure or one `.zip` containing PDB structures. Raw sequences and local paths are invalid."
-        }
-      },
-      "source": "Public API and prompts.ipynb cell 38: single PDB or ZIP of PDB structures."
-    },
-    "stability-binding-ddg": {
-      "source": "Operator recording 2026-09-25 045410; public submit-job form",
-      "files": {
-        "pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "chains_field": "chain",
-          "chain_scalar": true,
-          "header_case_sensitive": true,
-          "notes": "Upload a PDB structure. Raw sequences, SMILES and PDB IDs are not structure uploads."
-        }
-      }
-    },
     "Antibody_Prediction": {
       "source": "modules/protein-property-prediction.md",
       "files": {
@@ -772,18 +521,6 @@
         }
       }
     },
-    "boltzgen": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "file_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Upload PDB File."
-        }
-      }
-    },
     "CodonRLBERTPropPred": {
       "source": "modules/rna-property-prediction.md",
       "files": {
@@ -791,33 +528,6 @@
           "formats": [],
           "header_case_sensitive": true,
           "notes": "Uploaded file: `.fasta`, `.fa`"
-        }
-      }
-    },
-    "Clean": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "Seq_id",
-            "Sequences"
-          ],
-          "notes": "S3 path to CSV (upload first)",
-          "semantic_values": {
-            "Sequences": {
-              "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZUO.-",
-              "whitespace": "strip_spaces",
-              "case_sensitive": true
-            }
-          },
-          "forbidden_columns": [
-            "sequence",
-            "smile"
-          ]
         }
       }
     },
@@ -871,64 +581,6 @@
         }
       }
     },
-    "cyclic_binder": {
-      "source": "modules/protein-peptide-generation.md",
-      "files": {
-        "pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded file: `.pdb`"
-        }
-      }
-    },
-    "Enzymes": {
-      "source": "modules/protein-property-prediction.md",
-      "files": {
-        "dataPath": {
-          "formats": [
-            "csv"
-          ],
-          "columns": [
-            "Seq_id",
-            "Sequences"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Use exact Seq_id and Sequences headers, matching the ENZ_PROP frontend credit checker. Sequence_ID is not an accepted alias. For an existing differently named column, offer a reviewed copy; never silently rewrite the original. Structural validation does not establish scientific correctness or guarantee credit calculation.",
-          "evidence": "https://app.boltzmann.co/static/js/main.5b329b08.js (ENZ_PROP requiredfields; inspected 2026-10-19)",
-          "semantic_values": {
-            "Sequences": {
-              "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZUO",
-              "whitespace": "preserve",
-              "case_sensitive": true
-            }
-          },
-          "semantic_values_by_field": {
-            "property_name": {
-              "substrate_pred": {
-                "SMILES": {
-                  "smiles": true
-                }
-              }
-            }
-          },
-          "validation_context": [
-            "property_name"
-          ],
-          "aliases": {
-            "SMILES": [
-              "smiles",
-              "Smiles"
-            ]
-          },
-          "forbidden_columns": [
-            "sequence",
-            "smile"
-          ]
-        }
-      }
-    },
     "Geometry_Optimization": {
       "source": "modules/quantum-chemistry.md",
       "files": {
@@ -956,49 +608,6 @@
         }
       }
     },
-    "igdesign": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded file: `.pdb`"
-        }
-      }
-    },
-    "kcat_km": {
-      "source": "modules/protein-property-prediction.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "seq_id",
-            "Sequences",
-            "smiles"
-          ],
-          "notes": "Use the exact source field.",
-          "semantic_values": {
-            "Sequences": {
-              "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZJUO",
-              "whitespace": "remove",
-              "case_sensitive": false
-            },
-            "smiles": {
-              "smiles": true
-            }
-          },
-          "forbidden_columns": [
-            "sequence",
-            "smile"
-          ]
-        }
-      }
-    },
     "Lead_Generation_Augmented": {
       "source": "modules/small-molecule-optimization.md",
       "files": {
@@ -1021,50 +630,6 @@
           ],
           "columns": [
             "SMILES"
-          ]
-        }
-      }
-    },
-    "Ligand_MPNN": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "S3 path to PDB (upload first)",
-          "structure_profile": "protein_structure",
-          "backbone_atoms": [
-            "N",
-            "CA",
-            "C"
-          ]
-        }
-      }
-    },
-    "Protein_Structure_Prediction": {
-      "source": "modules/protein-structure-prediction.md",
-      "files": {
-        "input_csv": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "notes": "The identifier column may be sequence_id or seq_id; sequences is required. Column-group semantics require review. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred. Header groups are checked; no unavailable model-specific alphabet or length bound is inferred.",
-          "csv_variants": [
-            {
-              "columns": [
-                "sequence_id",
-                "sequences"
-              ]
-            },
-            {
-              "columns": [
-                "seq_id",
-                "sequences"
-              ]
-            }
           ]
         }
       }
@@ -1103,115 +668,6 @@
             "sequence",
             "smile"
           ]
-        }
-      }
-    },
-    "Pep_Patch": {
-      "source": "PepPatch worker validation.py, peppatch_manifest.schema.json and complex_preparation.py; operator handoff 2026-11-12",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "zip"
-          ],
-          "member_formats": [
-            "pdb",
-            "json"
-          ],
-          "header_case_sensitive": true,
-          "notes": "One single-model PDB, never a batch. Protein-only raw PDB and sole-PDB ZIP need no manifest. A complex ZIP needs root peppatch_manifest.json binding every nonstandard non-HOH residue by exact selector and complete heavy-atom names/zero-based reference indices. Only the sole PDB, optional manifest and directories are accepted. Client checks syntax/identity, not SMILES chemistry or pose-state agreement; see peppatch-complex-inputs.md.",
-          "max_bytes": 52428800,
-          "structure_profile": "protein_structure",
-          "zip_manifest_name": "peppatch_manifest.json",
-          "zip_limits": {
-            "members": 64,
-            "expanded_bytes": 52428800,
-            "manifest_bytes": 1048576
-          },
-          "zip_manifest_schema": {
-            "$schema": "http://json-schema.org/draft-07/schema#",
-            "title": "PepPatch complex input v1",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "schema",
-              "structure",
-              "ligands"
-            ],
-            "properties": {
-              "schema": {
-                "const": "peppatch-complex-input.v1"
-              },
-              "structure": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "ligands": {
-                "type": "array",
-                "minItems": 0,
-                "maxItems": 32,
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "chain_id",
-                    "residue_number",
-                    "insertion_code",
-                    "component_id",
-                    "smiles",
-                    "atom_mapping",
-                    "chemistry_source"
-                  ],
-                  "properties": {
-                    "chain_id": {
-                      "type": "string",
-                      "minLength": 0,
-                      "maxLength": 1
-                    },
-                    "residue_number": {
-                      "type": "integer",
-                      "minimum": -999,
-                      "maximum": 9999
-                    },
-                    "insertion_code": {
-                      "type": "string",
-                      "maxLength": 1
-                    },
-                    "component_id": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 3
-                    },
-                    "smiles": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 10000
-                    },
-                    "chemistry_source": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 4000
-                    },
-                    "atom_mapping": {
-                      "type": "object",
-                      "minProperties": 1,
-                      "maxProperties": 512,
-                      "propertyNames": {
-                        "minLength": 1,
-                        "maxLength": 4
-                      },
-                      "additionalProperties": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 511
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
         }
       }
     },
@@ -1295,62 +751,6 @@
         }
       }
     },
-    "Placer": {
-      "source": "modules/protein-docking.md",
-      "files": {
-        "input_file_path": {
-          "formats": [
-            "pdb",
-            "cif"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Platform path returned by `file_upload`; filename must end in `.pdb` or `.cif`.",
-          "structure_profile": "protein_structure",
-          "ligand_field": "predict_ligand",
-          "pdb_separate_ligand_chains": true,
-          "validation_context": [
-            "predict_ligand"
-          ]
-        }
-      }
-    },
-    "ppiflowmonomer": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "motif_csv": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "target",
-            "motif_path",
-            "contig",
-            "length"
-          ],
-          "notes": "Required only for motif scaffolding; not used for unconditional monomer generation."
-        }
-      }
-    },
-    "ppiflowantibody": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "antigen_pdb": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded antigen PDB."
-        },
-        "framework_pdb": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded antibody framework PDB."
-        }
-      }
-    },
     "Rna_Inter_Pred": {
       "source": "modules/rna-binding.md",
       "files": {
@@ -1363,18 +763,6 @@
           "formats": [],
           "header_case_sensitive": true,
           "notes": "Use the exact source field."
-        }
-      }
-    },
-    "pxdesigninfer": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "cif_path": {
-          "formats": [
-            "cif"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded target CIF path"
         }
       }
     },
@@ -1400,43 +788,6 @@
             "SMILES"
           ],
           "notes": "Upload a molecule CSV for fine-tuning. The file must contain a non-empty `SMILES` column."
-        }
-      }
-    },
-    "RC_Plot": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "dataPath": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Use the exact source field.",
-          "structure_profile": "protein_structure",
-          "backbone_atoms": [
-            "N",
-            "CA",
-            "C"
-          ]
-        }
-      }
-    },
-    "rfdiffusion_proteinmpnn": {
-      "source": "modules/protein-target-aware-antibody.md",
-      "files": {
-        "antibody_pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Antibody PDB or PDB ID."
-        },
-        "antigen_pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Antigen PDB or PDB ID."
         }
       }
     },
@@ -1567,27 +918,6 @@
         }
       }
     },
-    "Solublempnn": {
-      "source": "modules/protein-toolbox.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "zip"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Use the exact source field.",
-          "structure_profile": "protein_structure",
-          "backbone_atoms": [
-            "N",
-            "CA",
-            "C"
-          ],
-          "member_formats": [
-            "pdb"
-          ]
-        }
-      }
-    },
     "Substructure_Screening": {
       "source": "modules/small-molecule-screening.md",
       "files": {
@@ -1601,112 +931,6 @@
             "csv"
           ],
           "notes": "Only used when task=\"substructure\": upload the required CSV. For task=\"toxic\", send substructures_path=\"\" and do not request or upload this file. The library CSV remains required in both modes."
-        }
-      }
-    },
-    "Vaccines": {
-      "source": "modules/protein-property-prediction.md",
-      "files": {
-        "dataPath": {
-          "formats": [
-            "csv"
-          ],
-          "header_case_sensitive": true,
-          "columns": [
-            "Sequences"
-          ],
-          "notes": "Uploaded CSV containing a `Sequences` column Property-specific alphabets differ (including Epitope lowercase handling); only the documented header/shape is enforced here, and sequence semantics remain explicitly unchecked. Property-specific alphabets differ (including Epitope lowercase handling); only the documented header/shape is enforced here, and sequence semantics remain explicitly unchecked.",
-          "values": {
-            "Sequences": "protein"
-          }
-        }
-      }
-    },
-    "ipsae-protein": {
-      "source": "modules/protein-structure-prediction.md",
-      "files": {
-        "input_path": {
-          "formats": [
-            "zip"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Uploaded ZIP containing compatible prediction structures and their matching confidence/PAE files. A lone PDB is insufficient."
-        }
-      }
-    },
-    "ppiflowprotein": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "input_pdb": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Upload target/complex PDB."
-        }
-      }
-    },
-    "ppiflownanobody": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "antigen_pdb": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Upload antigen PDB."
-        },
-        "framework_pdb": {
-          "formats": [
-            "pdb"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Upload nanobody framework PDB."
-        }
-      }
-    },
-    "pxdesignpipeline": {
-      "source": "modules/protein-generative-design.md",
-      "files": {
-        "cif_path": {
-          "formats": [
-            "cif"
-          ],
-          "header_case_sensitive": true,
-          "notes": "Upload the target CIF structure."
-        }
-      }
-    },
-    "deepallo": {
-      "source": "DeepAllo/deepallo_validation.py; live EnzymeDeepalloUserInput",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb"
-          ],
-          "content_format": "pdb",
-          "notes": "Exactly one model; requested case-sensitive chain must exist; >10 standard amino-acid residues with CA. No ambiguous alternate locations.",
-          "structure_profile": "deepallo",
-          "validation_context": [
-            "chain_id"
-          ]
-        }
-      }
-    },
-    "enzycontrol": {
-      "source": "EnzyControl/platform_app/validation.py; live EnzymeBackBoneGenUserInput",
-      "files": {
-        "pdb_path": {
-          "formats": [
-            "pdb"
-          ],
-          "content_format": "pdb",
-          "notes": "Exactly one model; selected chain 2-2000 standard residues, finite N/CA/C coordinates; motif labels present and at least one non-motif residue.",
-          "structure_profile": "enzycontrol",
-          "validation_context": [
-            "chain_id",
-            "motif_residues"
-          ]
         }
       }
     },
@@ -3269,311 +2493,6 @@
         }
       }
     },
-    "Mol_Probity": {
-      "source": "MolProbity/mol_probity_validation.py; live MolProbityUserInput",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "cif",
-            "mmcif",
-            "pdb.gz",
-            "cif.gz",
-            "mmcif.gz",
-            "zip"
-          ],
-          "content_format": "protein_structure_or_bundle",
-          "notes": "One structure or ZIP. Optional root ligand_manifest.json: v1 supplies reviewed restraint CIFs; v2 also supports generate_dictionary:true with verified reference SMILES and exact atom mapping. AceDRG and compatibility validation run inside the worker; users install no generator. See molprobity-ligand-bundles.md. Generation does not guess chemistry or change structure coordinates. Local checks are not worker chemistry validation; backend ZIP forwarding/billing/deployed-image support needs confirmation.",
-          "structure_profile": "Mol_Probity",
-          "zip_manifest_schema": {
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "title": "MolProbity optional ZIP-root ligand_manifest.json",
-            "description": "Shape only. Worker additionally checks safe ZIP paths, unique selectors, file identities, candidate atoms, chemistry, bounds and supported restraints.",
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "schema",
-              "structures"
-            ],
-            "properties": {
-              "schema": {
-                "enum": [
-                  "molprobity-ligand-bundle.v1",
-                  "molprobity-ligand-bundle.v2"
-                ]
-              },
-              "structures": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 1000,
-                "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "path",
-                    "ligands"
-                  ],
-                  "properties": {
-                    "path": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 1024
-                    },
-                    "ligands": {
-                      "type": "array",
-                      "maxItems": 256,
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                          "component_id",
-                          "chain_id",
-                          "residue_number",
-                          "smiles",
-                          "atom_mapping"
-                        ],
-                        "properties": {
-                          "generate_dictionary": {
-                            "const": true,
-                            "description": "Only bundle v2. Generate inside worker from verified SMILES/mapping; mutually exclusive with dictionary and sha256."
-                          },
-                          "dictionary": {
-                            "type": "string",
-                            "pattern": "\\.cif$",
-                            "description": "Safe canonical relative ZIP member path; validated by worker."
-                          },
-                          "sha256": {
-                            "type": "string",
-                            "pattern": "^[0-9a-f]{64}$"
-                          },
-                          "component_id": {
-                            "type": "string",
-                            "pattern": "^[A-Z0-9]{1,8}$",
-                            "description": "Protected polymer and water residue names rejected by worker."
-                          },
-                          "chain_id": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 32
-                          },
-                          "residue_number": {
-                            "type": "integer",
-                            "minimum": -999999,
-                            "maximum": 999999
-                          },
-                          "insertion_code": {
-                            "type": "string",
-                            "maxLength": 1
-                          },
-                          "smiles": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 16384,
-                            "description": "Reviewed heavy-atom reference; v1 rejects specified stereo and isotopes."
-                          },
-                          "atom_mapping": {
-                            "type": "object",
-                            "minProperties": 1,
-                            "maxProperties": 2048,
-                            "propertyNames": {
-                              "pattern": "^[A-Za-z0-9'\"*+_-]{1,8}$"
-                            },
-                            "additionalProperties": {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            "description": "Heavy atom name to zero-based reference SMILES atom index. Must be bijective."
-                          }
-                        },
-                        "oneOf": [
-                          {
-                            "required": [
-                              "dictionary",
-                              "sha256"
-                            ],
-                            "not": {
-                              "required": [
-                                "generate_dictionary"
-                              ]
-                            }
-                          },
-                          {
-                            "required": [
-                              "generate_dictionary"
-                            ],
-                            "not": {
-                              "anyOf": [
-                                {
-                                  "required": [
-                                    "dictionary"
-                                  ]
-                                },
-                                {
-                                  "required": [
-                                    "sha256"
-                                  ]
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "allOf": [
-              {
-                "if": {
-                  "properties": {
-                    "schema": {
-                      "const": "molprobity-ligand-bundle.v1"
-                    }
-                  }
-                },
-                "then": {
-                  "properties": {
-                    "structures": {
-                      "items": {
-                        "properties": {
-                          "ligands": {
-                            "items": {
-                              "required": [
-                                "dictionary",
-                                "sha256"
-                              ],
-                              "not": {
-                                "required": [
-                                  "generate_dictionary"
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        "quality_thresholds": {
-          "formats": [
-            "json"
-          ],
-          "content_format": "utf8_json_object",
-          "max_bytes": 1048576,
-          "notes": "Only in validation mode; nonempty object with supported threshold names. Inline object also accepted by live FastAPI.",
-          "json_schema": {
-            "type": "object",
-            "properties": {
-              "max_clashscore": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max_ramachandran_outlier_percent": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "min_ramachandran_favored_percent": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "max_rotamer_outlier_percent": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "max_cbeta_outliers": {
-                "type": "integer",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max_cablam_outlier_percent": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "max_cablam_disfavored_percent": {
-                "type": "number",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0,
-                "maximum": 100
-              },
-              "max_bond_outliers": {
-                "type": "integer",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max_angle_outliers": {
-                "type": "integer",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max_cis_nonproline": {
-                "type": "integer",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              },
-              "max_twisted_peptides": {
-                "type": "integer",
-                "description": "Validation threshold; omit if not selected.",
-                "x-input-kind": "value",
-                "minimum": 0
-              }
-            },
-            "minProperties": 1,
-            "additionalProperties": false
-          },
-          "inventory_kind": "thresholds"
-        }
-      }
-    },
-    "Enzyme_RFD3": {
-      "source": "RFD3/rfd3_validation.py; live RFD3EnzymeUserInput",
-      "files": {
-        "input_path": {
-          "formats": [
-            "pdb",
-            "cif"
-          ],
-          "content_format": "enzyme_structure",
-          "notes": "Relative storage path. Selected motif residues and ligand component codes must occur in the input; atom labels are case-sensitive. ZIP not accepted by this input.",
-          "structure_profile": "Enzyme_RFD3",
-          "validation_context": [
-            "motif_residues",
-            "ligand",
-            "min_length",
-            "max_length",
-            "advanced_settings_enabled",
-            "advanced_settings.partial_t",
-            "advanced_settings.select_fixed_atoms",
-            "advanced_settings.geometry_constraints",
-            "advanced_settings.contig",
-            "advanced_settings.redesign_motif_sidechains"
-          ]
-        }
-      }
-    },
     "global_agriculture_properties": {
       "source": "modules/small-molecule-qspr.md",
       "files": {
@@ -3728,6 +2647,639 @@
             "cif"
           ],
           "notes": "Annotated antibody-target CIF with native design/conditioning annotations; plain PDB-to-CIF conversion is insufficient."
+        }
+      }
+    },
+    "posebusters_agent": {
+      "source": "schemas/posebusters_agent.user-input.schema.json",
+      "files": {
+        "pose": {
+          "formats": [
+            "sdf",
+            "mol",
+            "mol2",
+            "pdb"
+          ],
+          "notes": "Uploaded ligand pose file (or array of 1-32 uploaded keys)."
+        },
+        "reference": {
+          "formats": [
+            "sdf",
+            "mol",
+            "mol2",
+            "pdb"
+          ],
+          "notes": "Optional uploaded reference ligand file."
+        },
+        "receptor": {
+          "formats": [
+            "sdf",
+            "mol",
+            "mol2",
+            "pdb"
+          ],
+          "notes": "Optional uploaded receptor/protein structure file."
+        },
+        "table": {
+          "formats": [
+            "csv",
+            "tsv"
+          ],
+          "notes": "Optional uploaded CSV/TSV batch table referencing pose/reference/receptor keys."
+        }
+      }
+    },
+    "plip_agent": {
+      "source": "schemas/plip_agent.user-input.schema.json",
+      "files": {
+        "structure": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "zip"
+          ],
+          "notes": "Uploaded protein-ligand complex structure (.pdb, .cif, .mmcif, or .zip)."
+        }
+      }
+    },
+    "easifa2_agent": {
+      "source": "schemas/easifa2_agent.user-input.schema.json",
+      "files": {
+        "structure": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Optional uploaded enzyme structure (.pdb, .cif, .mmcif)."
+        }
+      }
+    },
+    "hyinv_agent": {
+      "source": "schemas/hyinv_agent.user-input.schema.json",
+      "files": {
+        "structure": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Uploaded enzyme backbone structure (.pdb, .cif, .mmcif)."
+        }
+      }
+    },
+    "artios_agent": {
+      "source": "schemas/artios_agent.user-input.schema.json",
+      "files": {
+        "structures": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "zip"
+          ],
+          "notes": "Uploaded structure key or list of structure keys (.pdb, .cif, .mmcif, .zip)."
+        },
+        "structure": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Optional single uploaded structure key."
+        }
+      }
+    },
+    "tmol_agent": {
+      "source": "schemas/tmol_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "ent",
+            "cif",
+            "mmcif",
+            "gz",
+            "zip"
+          ],
+          "notes": "Required uploaded structure or .zip archive of structures."
+        }
+      }
+    },
+    "ligand_mpnn_agent": {
+      "source": "schemas/ligand_mpnn_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "zip"
+          ],
+          "notes": "Required uploaded protein/complex structure or .zip archive."
+        }
+      }
+    },
+    "placer_agent": {
+      "source": "schemas/placer_agent.user-input.schema.json",
+      "files": {
+        "input_file_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Alias for input_path."
+        },
+        "ligand_file": {
+          "notes": "One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity."
+        }
+      }
+    },
+    "rfd3_agent": {
+      "source": "schemas/rfd3_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Optional uploaded input structure for motif/ligand scaffolding."
+        },
+        "input": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Alias for input_path."
+        }
+      }
+    },
+    "usalign_agent": {
+      "source": "schemas/usalign_agent.user-input.schema.json",
+      "files": {
+        "structure1_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "ent",
+            "gz",
+            "zip"
+          ],
+          "notes": "Uploaded first/reference structure or .zip archive."
+        },
+        "structure2_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "ent",
+            "gz",
+            "zip"
+          ],
+          "notes": "Uploaded second/mobile structure or .zip archive."
+        },
+        "structures_path": {
+          "notes": "Storage key for a .zip archive of structures (requires all_vs_all=true or mm=4)."
+        },
+        "init_alignment_path": {
+          "formats": [
+            "fasta",
+            "txt"
+          ],
+          "notes": "Optional uploaded initial alignment file."
+        },
+        "final_alignment_path": {
+          "notes": "Optional FASTA final alignment (.fasta, .fa, .aln, .txt; maps to -I; mm=0 only)."
+        },
+        "chainmap_path": {
+          "notes": "Optional tab-separated 2-column chain mapping (.txt, .tsv; mm=1 only)."
+        }
+      }
+    },
+    "p2rank_agent": {
+      "source": "schemas/p2rank_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "ent",
+            "gz",
+            "zip"
+          ],
+          "notes": "Required uploaded protein structure or .zip archive."
+        },
+        "prediction_path": {
+          "notes": "Optional pocket prediction storage key for rescore / eval-rescore paired with input_path."
+        }
+      }
+    },
+    "actseek_agent": {
+      "source": "schemas/actseek_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "zip"
+          ],
+          "notes": "Required uploaded candidate structure (.pdb) or .zip archive of .pdb files."
+        },
+        "reference_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Required uploaded reference structure (.pdb) containing active_sites residues."
+        }
+      }
+    },
+    "pep_prop_agent": {
+      "source": "schemas/pep_prop_agent.user-input.schema.json",
+      "files": {
+        "dataPath": {
+          "formats": [
+            "csv",
+            "fasta",
+            "fa"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Uploaded sequence table (.csv with Seq_id,Sequences or .fasta/.fa)."
+        }
+      }
+    },
+    "pep_patch_agent": {
+      "source": "schemas/pep_patch_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "ent",
+            "pqr"
+          ],
+          "notes": "Alias for pdb_path."
+        },
+        "ref_path": {
+          "formats": [
+            "pdb",
+            "ent"
+          ],
+          "notes": "Optional reference structure for alignment."
+        }
+      }
+    },
+    "mol_probity_agent": {
+      "source": "schemas/mol_probity_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "ent",
+            "zip"
+          ],
+          "notes": "Required uploaded structure (.pdb, .cif, .mmcif, .ent) or .zip archive."
+        }
+      }
+    },
+    "plm_sol_agent": {
+      "source": "schemas/plm_sol_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "csv",
+            "fasta",
+            "fa",
+            "faa"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Optional uploaded .fasta or .csv (Seq_id,Sequences) file; alternative to inline sequences."
+        }
+      }
+    },
+    "clean_agent": {
+      "source": "schemas/clean_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "fasta",
+            "fa",
+            "csv"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Optional uploaded FASTA or CSV file; alternative to inline sequences."
+        }
+      }
+    },
+    "catpred_agent": {
+      "source": "schemas/catpred_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "csv"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Optional uploaded CSV with plural headers sequences,smiles (optional id/pdbpath); alternative to inline entries/pairs."
+        }
+      }
+    },
+    "enz_prop_agent": {
+      "source": "schemas/enz_prop_agent.user-input.schema.json",
+      "files": {
+        "dataPath": {
+          "formats": [
+            "csv",
+            "fasta",
+            "fa"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Uploaded CSV with exact headers Seq_id,Sequences (or FASTA); alternative to inline sequences."
+        }
+      }
+    },
+    "kcat_agent": {
+      "source": "schemas/kcat_agent.user-input.schema.json",
+      "files": {
+        "input_path": {
+          "formats": [
+            "csv"
+          ],
+          "header_case_sensitive": true,
+          "notes": "Optional uploaded CSV with plural headers sequences,smiles; alternative to inline entries/pairs."
+        }
+      }
+    },
+    "Multimer_Structure_Prediction_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/sokrypton/ColabFold.git",
+      "files": {
+        "input_path": {
+          "formats": [
+            "fasta",
+            "fa",
+            "a3m",
+            "csv",
+            "tsv"
+          ],
+          "notes": "Uploaded FASTA, A3M, CSV, or TSV sequence file (or legacy colon-separated sequence string without slashes)."
+        }
+      }
+    },
+    "Protein_Structure_Prediction_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/sokrypton/ColabFold.git",
+      "files": {
+        "input_path": {
+          "formats": [
+            "fasta",
+            "fa",
+            "a3m",
+            "csv",
+            "tsv"
+          ],
+          "notes": "Uploaded FASTA, A3M, CSV, or TSV sequence file."
+        }
+      }
+    },
+    "AntiBMPNN_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/zeysun/AntiBMPNN.git",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "zip"
+          ],
+          "notes": "Single PDB file or ZIP archive of PDB structures."
+        }
+      }
+    },
+    "boltzgen_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/HannesStark/boltzgen.git",
+      "files": {
+        "file_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Target PDB or mmCIF structure."
+        },
+        "scaffold_paths": {
+          "formats": [
+            "yaml",
+            "yml"
+          ],
+          "notes": "Array of uploaded BoltzGen scaffold YAML descriptor keys."
+        }
+      }
+    },
+    "cyclic_binder_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/ohuelab/ColabDesign-cyclic-binder.git",
+      "files": {
+        "pdb_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Target protein PDB structure."
+        }
+      }
+    },
+    "Evobind_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/patrickbryant1/EvoBind.git",
+      "files": {
+        "a3m_file_path": {
+          "formats": [
+            "a3m"
+          ],
+          "notes": "Target protein multiple-sequence alignment in A3M format (.a3m suffix)."
+        }
+      }
+    },
+    "igdesign_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/AbSciBio/igdesign.git",
+      "files": {
+        "pdb_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Antibody-antigen complex PDB containing heavy, light, and antigen chains."
+        }
+      }
+    },
+    "ipsae-protein_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/DunbrackLab/IPSAE.git",
+      "files": {
+        "input_path": {
+          "formats": [
+            "zip"
+          ],
+          "notes": "ZIP archive of matched complex structures and PAE/confidence arrays (.zip suffix)."
+        }
+      }
+    },
+    "MegaDock_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/akiyamalab/MEGADOCK.git",
+      "files": {
+        "ligand_path": {
+          "formats": [
+            "pdb",
+            "zip"
+          ],
+          "notes": "Single ligand PDB or ZIP archive of ligand PDB structures."
+        },
+        "receptor_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Receptor protein PDB structure."
+        }
+      }
+    },
+    "peptiverse_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://huggingface.co/ChatterjeeLab/PeptiVerse",
+      "files": {
+        "input_path": {
+          "formats": [
+            "csv"
+          ],
+          "notes": "One-column CSV with header 'sequences' (<=1020 aa) or 'smiles' (<=5000 chars, native 512-token limit); 1..5000 rows; <=100 MiB."
+        }
+      }
+    },
+    "ppiflowprotein_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/Mingchenchen/PPIFlow.git",
+      "files": {
+        "input_pdb": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Target protein structure in PDB format."
+        }
+      }
+    },
+    "ppiflownanobody_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/Mingchenchen/PPIFlow.git",
+      "files": {
+        "input_pdb": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Target antigen PDB."
+        },
+        "framework_pdb": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Nanobody framework PDB."
+        }
+      }
+    },
+    "ppiflowantibody_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/Mingchenchen/PPIFlow.git",
+      "files": {
+        "input_pdb": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Target antigen PDB."
+        },
+        "framework_pdb": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Antibody framework PDB."
+        }
+      }
+    },
+    "Prodigy_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/haddocking/prodigy.git",
+      "files": {
+        "input_path": {
+          "formats": [
+            "pdb",
+            "cif",
+            "mmcif",
+            "zip"
+          ],
+          "notes": "Single PDB/mmCIF structure or ZIP archive of complex structures."
+        }
+      }
+    },
+    "pxdesigninfer_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/bytedance/PXDesign.git",
+      "files": {
+        "cif_path": {
+          "formats": [
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Target protein structure in mmCIF format."
+        }
+      }
+    },
+    "pxdesignpipeline_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/bytedance/PXDesign.git",
+      "files": {
+        "cif_path": {
+          "formats": [
+            "cif",
+            "mmcif"
+          ],
+          "notes": "Target protein structure in mmCIF format."
+        }
+      }
+    },
+    "rfdiffusion_proteinmpnn_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/RosettaCommons/RFantibody.git",
+      "files": {
+        "antigen_pdb_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Target antigen structure in PDB format."
+        },
+        "antibody_pdb_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "HLT-annotated antibody or nanobody framework PDB."
+        }
+      }
+    },
+    "rf2_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/RosettaCommons/RFantibody.git",
+      "files": {
+        "pdb_input_folder_path": {
+          "formats": [
+            "zip"
+          ],
+          "notes": "ZIP archive of H/L/T-formatted antibody-antigen PDB structures."
+        }
+      }
+    },
+    "stability-binding-ddg_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/LDeng0205/StaB-ddG.git",
+      "files": {
+        "pdb_path": {
+          "formats": [
+            "pdb"
+          ],
+          "notes": "Protein-protein complex structure in PDB format."
+        }
+      }
+    },
+    "Thermal_MPNN_agent": {
+      "source": "user-supplied BoltPro v6 wrapper handoff; https://github.com/Kuhlman-Lab/ThermoMPNN-D.git",
+      "files": {
+        "zip_path": {
+          "formats": [
+            "pdb",
+            "zip"
+          ],
+          "notes": "Single PDB file or ZIP archive of PDB structures."
         }
       }
     }

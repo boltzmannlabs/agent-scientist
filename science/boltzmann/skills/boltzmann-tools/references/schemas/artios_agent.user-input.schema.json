@@ -1,0 +1,1262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Artios USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for Artios 0.1.1 (design, scaffold, score, params, sequence_design). Mode-specific fields apply.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "command": {
+      "type": "string",
+      "enum": [
+        "design",
+        "scaffold",
+        "score",
+        "params",
+        "sequence_design"
+      ],
+      "default": "design",
+      "description": "Artios inference command."
+    },
+    "structures": {
+      "description": "Required for design and params: one uploaded structure key or array of 1-32 keys (PDB, ENT, CIF/mmCIF, gzipped CIF/mmCIF, or safe native scaffold NPZ; unique filename stems required).",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "x-input-kind": "file"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "x-input-kind": "file"
+          }
+        }
+      ]
+    },
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Required for score: uploaded structure key (PDB, ENT, CIF/mmCIF, gzipped CIF/mmCIF, or multi-backbone scaffold NPZ)."
+    },
+    "sequences": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Optional for score: uploaded protein FASTA object key (supports target= and chains= headers; omission scores native sequences)."
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "task",
+        "spec"
+      ],
+      "description": "Required embedded native definition for scaffold (task=backbone) or legacy sequence_design (task=sequence_design).",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task": {
+          "type": "string",
+          "enum": [
+            "backbone",
+            "sequence_design"
+          ]
+        },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "design": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "length"
+                ],
+                "properties": {
+                  "length": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 1,
+                    "maximum": 2000
+                  },
+                  "chain_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "motif": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cif_file"
+                  ],
+                  "properties": {
+                    "cif_file": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "x-input-kind": "file"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "path"
+                          ],
+                          "properties": {
+                            "path": {
+                              "type": "string",
+                              "minLength": 1,
+                              "x-input-kind": "file"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "ligands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "cif_res_name",
+                          "chain_id",
+                          "full_ligand"
+                        ],
+                        "properties": {
+                          "cif_res_name": {
+                            "type": "string"
+                          },
+                          "chain_id": {
+                            "type": "string"
+                          },
+                          "full_ligand": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "type"
+                            ],
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "ccd",
+                                  "smiles"
+                                ]
+                              },
+                              "codes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "smiles": {
+                                "type": "string"
+                              },
+                              "atom_map": {
+                                "oneOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": [
+                                        "integer",
+                                        "string"
+                                      ],
+                                      "minimum": 1
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "rasa": {
+                            "oneOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "minimum": 0.0,
+                                  "maximum": 1.0
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "npz_file": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "x-input-kind": "file"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "x-input-kind": "file"
+                    }
+                  }
+                }
+              ]
+            },
+            "fixed_residues": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "res_id",
+                    "res_name"
+                  ],
+                  "properties": {
+                    "res_id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "minimum": 1
+                    },
+                    "res_name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "backbone_index_map": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "num_samples": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 32,
+      "default": 5,
+      "description": "Scaffold count (scaffold mode)."
+    },
+    "num_sequences": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 512,
+      "default": 8,
+      "description": "Designs per target (design mode)."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 9223372036854775807,
+      "default": 0,
+      "description": "RNG seed (modern Potts default 0, range 0..2^63-1; scaffold/sequence_design default 101, range 0..4294967295)."
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "npz",
+        "cif"
+      ],
+      "default": "npz",
+      "description": "Scaffold output format (scaffold mode)."
+    },
+    "chains": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Optional author-chain list to retain from PDB/mmCIF (not supported for NPZ)."
+    },
+    "design_chains": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Optional author-chain list to redesign (design mode)."
+    },
+    "fixed": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Native residue selections to preserve, e.g. 'A10-14' or '0:1-3' (design mode)."
+    },
+    "redesign": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Native residue selections defining the designable region (design mode)."
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 64,
+      "default": 8,
+      "description": "Sequence sampling batch size (design mode)."
+    },
+    "temperature": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1000.0,
+      "default": null,
+      "description": "Optional top-level temperature override for sampling (design mode; native sampling default 0.1)."
+    },
+    "allow_cys": {
+      "type": "boolean",
+      "default": false,
+      "description": "True overrides sampling.exclude_cys to false (design mode)."
+    },
+    "allow_met": {
+      "type": "boolean",
+      "default": false,
+      "description": "True overrides sampling.exclude_met to false (design mode)."
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "All 37 native Potts sampling settings (60 scalar leaves; nested or dotted energy_bias/group_energy_bias forms accepted, not simultaneously).",
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "enum": [
+            "gibbs",
+            "dlmc"
+          ],
+          "default": "gibbs"
+        },
+        "n_sweeps": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 150
+        },
+        "temperature": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1000.0,
+          "default": 0.1
+        },
+        "temperature_init": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1000.0,
+          "default": 1.0
+        },
+        "annealing_fraction": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.8
+        },
+        "dt": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1000.0,
+          "default": 0.1
+        },
+        "rejection_step": {
+          "type": "boolean",
+          "default": true
+        },
+        "complexity_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.6
+        },
+        "complexity_window_size": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 30
+        },
+        "complexity_entropy_min": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 2.32
+        },
+        "complexity_nat_prior_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0
+        },
+        "complexity_nat_prior_window_size": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 30
+        },
+        "complexity_nat_prior_perp_min": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 16.1
+        },
+        "complexity_nat_prior_organism": {
+          "type": "string",
+          "enum": [
+            "swissprot",
+            "ecoli",
+            "bsubtilis",
+            "yeast",
+            "human",
+            "mouse",
+            "arabidopsis",
+            "fly",
+            "pdb"
+          ],
+          "default": "swissprot"
+        },
+        "exclude_cys": {
+          "type": "boolean",
+          "default": true
+        },
+        "exclude_met": {
+          "type": "boolean",
+          "default": true
+        },
+        "energy_bias": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "A": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "R": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "N": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "D": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "C": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "Q": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "E": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "G": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "H": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "I": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "L": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "K": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "M": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "F": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "P": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "S": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "T": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "W": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "Y": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "V": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            }
+          }
+        },
+        "group_energy_bias": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hydrophobic": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "aromatic": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "anionic": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "cationic": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            },
+            "polar": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": -1000.0,
+              "maximum": 1000.0,
+              "default": 0.0
+            }
+          }
+        },
+        "aromatic_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0
+        },
+        "aromatic_target_fraction": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.25
+        },
+        "active_site_distance_cutoff": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 10.0
+        },
+        "charged_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0
+        },
+        "charged_target_fraction": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.25
+        },
+        "composition_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0
+        },
+        "composition_organism": {
+          "type": "string",
+          "enum": [
+            "swissprot",
+            "ecoli",
+            "bsubtilis",
+            "yeast",
+            "human",
+            "mouse",
+            "arabidopsis",
+            "fly",
+            "pdb"
+          ],
+          "default": "swissprot"
+        },
+        "composition_tolerance_k": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 1.0
+        },
+        "net_charge_penalty_weight": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.0
+        },
+        "net_charge_target_per_residue": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1.0,
+          "maximum": 1.0,
+          "default": -0.013
+        },
+        "ensemble_size": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 256,
+          "default": 50
+        },
+        "ensemble_noise_scale": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 0.25
+        },
+        "cfg_scale": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": 0.0,
+          "maximum": 1000.0,
+          "default": 1.0
+        },
+        "active_site_only_cfg": {
+          "type": "boolean",
+          "default": false
+        },
+        "track_trajectory": {
+          "type": "boolean",
+          "default": false
+        },
+        "trajectory_interval": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 1
+        },
+        "track_u_i": {
+          "type": "boolean",
+          "default": false
+        },
+        "u_i_interval": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 1024,
+          "default": 20
+        },
+        "granular_active_site_coloring": {
+          "type": "boolean",
+          "default": true
+        },
+        "energy_bias.A": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.R": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.N": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.D": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.C": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.Q": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.E": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.G": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.H": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.I": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.L": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.K": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.M": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.F": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.P": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.S": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.T": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.W": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.Y": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "energy_bias.V": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "group_energy_bias.hydrophobic": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "group_energy_bias.aromatic": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "group_energy_bias.anionic": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "group_energy_bias.cationic": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "group_energy_bias.polar": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        }
+      }
+    },
+    "model": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 1,
+      "description": "Native PDB/mmCIF model index."
+    },
+    "remove_crystallization_aids": {
+      "type": "boolean",
+      "default": true
+    },
+    "remove_glycans": {
+      "type": "boolean",
+      "default": true
+    },
+    "sample_diffusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scaffold diffusion settings (scaffold mode).",
+      "properties": {
+        "N_step": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 200
+        },
+        "track_trajectory": {
+          "type": "boolean",
+          "default": false
+        },
+        "trajectory_step_stride": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 2000,
+          "default": 10
+        }
+      }
+    },
+    "motif_depth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inference_value": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1.0,
+          "maximum": 1000.0,
+          "default": -1.0
+        }
+      }
+    },
+    "rasa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inference_value": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "minimum": -1.0,
+          "maximum": 1.0,
+          "default": -1.0
+        }
+      }
+    },
+    "deterministic": {
+      "type": "boolean",
+      "default": false,
+      "description": "Deterministic execution flag (scaffold and sequence_design modes)."
+    }
+  }
+}

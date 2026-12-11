@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/pep_patch_agent.user-input.schema.json",
+  "title": "PepPatch (pep_patch_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for PepPatch (/v6/new_boltzyme_tools/peppatch_v6).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Required storage key for .pdb, .ent, .zip (single PDB, manifested complex, or 1..64 PDB batch), or .parm7 (hydrophobic trajectory mode)."
+    },
+    "dx_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "ref_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "protein_ref_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "trajectory_path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "atom_propensities": {
+      "type": [
+        "string",
+        "array",
+        "null"
+      ],
+      "x-input-kind": "file_or_value",
+      "items": {
+        "type": "number"
+      }
+    },
+    "scale_file": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "file"
+    },
+    "mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Analysis mode: dual (electrostatic + hydrophobic), electrostatic, or hydrophobic.",
+      "enum": [
+        "dual",
+        "electrostatic",
+        "hydrophobic"
+      ],
+      "default": "dual"
+    },
+    "batch_mode": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "stride": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "forcefield": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "PDB2PQR forcefield: AMBER, CHARMM, PARSE, PEOEPB, SWANSON, TYL06 (manifested complexes require AMBER). Alias: ff.",
+      "enum": [
+        "AMBER",
+        "CHARMM",
+        "PARSE",
+        "PEOEPB",
+        "SWANSON",
+        "TYL06"
+      ],
+      "default": "AMBER"
+    },
+    "pH": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Optional PROPKA titration pH (0.0..14.0). Alias: ph.",
+      "default": null,
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "neutraln": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "neutralc": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "ion_species": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": [
+          "number",
+          "object"
+        ],
+        "properties": {
+          "charge": {
+            "type": "number",
+            "minimum": -10.0,
+            "maximum": 10.0
+          },
+          "concentration": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 10.0
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10.0
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "probe_radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.14,
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "surface_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "sas",
+        "ses",
+        "gauss"
+      ],
+      "default": "sas"
+    },
+    "gauss_shift": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.1,
+      "minimum": 0.0001,
+      "maximum": 10.0
+    },
+    "gauss_scale": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 1.0,
+      "minimum": 0.05,
+      "maximum": 10.0
+    },
+    "patch_cutoff": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        2.0,
+        -2.0
+      ],
+      "items": {
+        "type": "number",
+        "minimum": -100.0,
+        "maximum": 100.0
+      }
+    },
+    "integral_cutoff": {
+      "type": "array",
+      "x-input-kind": "value",
+      "default": [
+        0.3,
+        -0.3
+      ],
+      "items": {
+        "type": "number",
+        "minimum": -100.0,
+        "maximum": 100.0
+      }
+    },
+    "n_patches": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": -1000,
+      "maximum": 1000
+    },
+    "size_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 1000000.0
+    },
+    "check_cdrs": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "pos_patch_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "tab20c"
+    },
+    "neg_patch_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "tab20c"
+    },
+    "ply_cmap": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "coolwarm_r"
+    },
+    "scale": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Hydrophobic scale: eisenberg, eisenberg_atomic, crippen, rdkit-crippen, wimley-white, csv, file, or null (auto).",
+      "enum": [
+        "eisenberg",
+        "eisenberg_atomic",
+        "crippen",
+        "rdkit-crippen",
+        "wimley-white",
+        "csv",
+        "file",
+        null
+      ],
+      "default": null
+    },
+    "smiles": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "surftype": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "normal",
+        "sc_norm",
+        "atom_norm"
+      ],
+      "default": "normal"
+    },
+    "group_heavy": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "surfscore": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sap": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "blur_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "sh": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sh_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.8,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "potential": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "rmax": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.3,
+      "minimum": 0.05,
+      "maximum": 2.0
+    },
+    "solv_rad": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.14,
+      "minimum": 0.01,
+      "maximum": 2.0
+    },
+    "grid_spacing": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.05,
+      "minimum": 0.01,
+      "maximum": 0.5
+    },
+    "rcut": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.5,
+      "minimum": 0.05,
+      "maximum": 5.0
+    },
+    "alpha": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 15.0,
+      "minimum": 0.1,
+      "maximum": 200.0
+    },
+    "blur_sigma": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.6,
+      "minimum": 0.01,
+      "maximum": 5.0
+    },
+    "patches": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "patch_min": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.12,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "hydrophobic_patch_cutoff": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "ply_out": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Write PyMOL .ply surface mesh files.",
+      "default": false
+    },
+    "ply_clim": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "number",
+        "minimum": -10000.0,
+        "maximum": 10000.0
+      }
+    },
+    "hydrophobic_ply_cmap": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "hydrophobic_ply_clim": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "number",
+        "minimum": -10000.0,
+        "maximum": 10000.0
+      }
+    },
+    "write_npz": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Include electrostatic_surface.npz / hydrophobic_surface.npz.",
+      "default": true
+    },
+    "write_patch_residues": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Include electrostatic_patch_residues.csv.",
+      "default": true
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "input_path"
+  ],
+  "x-aliases": {
+    "spacing": "grid_spacing",
+    "ff": "forcefield",
+    "ph": "pH"
+  },
+  "x-unsupported-options": [
+    "apbs_dir",
+    "assign_only",
+    "clean",
+    "device",
+    "nodebump",
+    "noopt",
+    "num_workers",
+    "omp_threads",
+    "out",
+    "parm",
+    "resout",
+    "titration_state_method",
+    "tmp_dir",
+    "trajs",
+    "userff",
+    "usernames",
+    "verbose",
+    "workdir"
+  ]
+}

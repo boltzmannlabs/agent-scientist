@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HyInv-2 USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for HyInv 1.0.0 protein backbone inverse folding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "structure"
+  ],
+  "properties": {
+    "structure": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Uploaded backbone PDB object key (max 64 MiB; selected structure max 16384 residues). Original basename/stem is preserved for FASTA naming."
+    },
+    "chains": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "default": null,
+      "description": "Concatenated unique alphanumeric native chain IDs (e.g. 'A' or 'AB'). Omission/null selects all native chains."
+    },
+    "fixed_positions": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 4096,
+      "default": null,
+      "description": "Native fixed-position expression string (e.g. '12-20,45' or 'A12-20,B7')."
+    },
+    "num_designs": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 256,
+      "default": 8,
+      "description": "Number of designed sequences returned."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": -9007199254740992,
+      "maximum": 9007199254740992,
+      "default": 0,
+      "description": "Native RNG seed within [-2^53, 2^53]."
+    },
+    "rounds": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 64,
+      "default": 8,
+      "description": "Native draft/rewrite rounds."
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 4096,
+      "default": 64,
+      "description": "Requested design batch size (effective batch bounded by floor(16384/residues))."
+    },
+    "draft_temperature": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 20.0,
+      "default": 0.6,
+      "description": "Native draft sampling temperature."
+    },
+    "rewrite_temperature": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 20.0,
+      "default": 0.34,
+      "description": "Native rewrite sampling temperature."
+    },
+    "fast": {
+      "type": "string",
+      "enum": [
+        "off",
+        "exact",
+        "bf16"
+      ],
+      "default": "off",
+      "description": "Inference mode (off=reference; exact/bf16 require CUDA deployment)."
+    }
+  }
+}

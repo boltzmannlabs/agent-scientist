@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/actseek_agent.user-input.schema.json",
+  "title": "ActSeek (actseek_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for ActSeek (/v6/new_boltzyme_tools/actseek).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for a candidate .pdb file or .zip batch archive of .pdb structures."
+    },
+    "reference_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for the active-site-annotated reference .pdb structure. Alias: seed_protein_file."
+    },
+    "active_site": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "Required 1..64 active-site residue identifiers in <resnum>_<chain> format (comma-separated string or list, e.g. '292_A,448_A,478_A'). Alias: active_sites."
+    },
+    "selected_active": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "3 distinct 0-based indices into active_site used as seed triad (default '0,1,2').",
+      "default": "0,1,2"
+    },
+    "aa_grouping": {
+      "type": "object",
+      "x-input-kind": "value",
+      "description": "Mapping of 3-letter residue codes to equivalence group names.",
+      "default": {
+        "GLY": "GLY",
+        "ALA": "ALA",
+        "PRO": "PRO",
+        "ARG": "ARG",
+        "HIS": "HIS",
+        "LYS": "LYS",
+        "ASP": "ASP",
+        "GLU": "GLU",
+        "SER": "SER",
+        "THR": "THR",
+        "ASN": "ASN",
+        "GLN": "GLN",
+        "CYS": "CYS",
+        "VAL": "VAL",
+        "ILE": "ILE",
+        "LEU": "LEU",
+        "MET": "MET",
+        "PHE": "PHE",
+        "TYR": "PHE",
+        "TRP": "PHE",
+        "HSD": "HIS",
+        "UNK": "UNK"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "random_seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Distance threshold for initial active-site motif matching (Angstroms).",
+      "default": 3.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_combinations": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "RMSD/combination matching threshold.",
+      "default": 3.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "aa_surrounding": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 100
+    },
+    "aa_surrounding_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_others": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "iterations": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3000,
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "first_in_file": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "max_protein": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100000,
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "delete_protein_files": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "testing": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "",
+      "x-allow-empty": true
+    },
+    "KVFinder": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Enable pyKVFinder cavity characterization (12-column output schema). Alias: kvfinder.",
+      "default": true
+    },
+    "custom": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "enum": [
+        true
+      ],
+      "default": true
+    },
+    "radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Search/cavity radius (Angstroms).",
+      "default": 5.0,
+      "minimum": 0.1,
+      "maximum": 100.0
+    },
+    "max_cores": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Maximum CPU worker cores (1..32).",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 32
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "input_path",
+    "reference_path",
+    "active_site"
+  ],
+  "x-aliases": {
+    "active_sites": "active_site",
+    "seed_protein_file": "reference_path",
+    "kvfinder": "KVFinder"
+  },
+  "x-unsupported-options": [
+    "alphafold_proteins_path",
+    "path_results",
+    "protein_file"
+  ]
+}

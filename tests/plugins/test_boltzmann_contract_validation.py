@@ -84,17 +84,29 @@ def test_retired_product_jobs_are_absent_and_cannot_upload_or_submit(tmp_path, m
     from plugins.boltzmann.contracts import ContractStore
 
     retired = {
-        "Antibody_Backbone_to_Sequence_Generation", "Antibody_Numbering",
-        "Backbone_Generation", "Insilico_Directed_Evolution", "kcatnet",
-        "Motiff_Scaffolding", "Random_Controlled_Mutagenesis",
-        "Sequence_based_peptide_generation", "Uncondtional_Sampling",
+        "AntiBMPNN", "Antibody_Backbone_to_Sequence_Generation", "Antibody_Numbering",
+        "Backbone_Generation", "CDR_Generator", "Cat_Pred", "Clean", "Enzyme_RFD3",
+        "Enzymes", "Evobind", "Fragment_based_generation_Inference",
+        "Function_Based_Enzyme_Generation", "Insilico_Directed_Evolution",
+        "Ligand_MPNN", "MegaDock", "Mol_Probity", "Motiff_Scaffolding",
+        "Multimer_Structure_Prediction", "Pep_Patch", "Placer", "Prodigy",
+        "Protein_Structure_Prediction", "RC_Plot", "Random_Controlled_Mutagenesis",
+        "Sequence_based_peptide_generation", "Solublempnn", "Thermal_MPNN",
+        "Uncondtional_Sampling", "Vaccines", "act_seek", "boltzgen",
+        "cyclic_binder", "deepallo", "enzycontrol", "igdesign", "ipsae-protein",
+        "kcat_km", "kcatnet", "peptiverse", "ppiflowantibody", "ppiflowmonomer",
+        "ppiflownanobody", "ppiflowprotein", "pxdesigninfer", "pxdesignpipeline",
+        "rfdiffusion_proteinmpnn", "stability-binding-ddg", "tm_align",
     }
     store = ContractStore()
     assert retired.isdisjoint(store.tools)
     assert retired.isdisjoint(store.files)
     assert retired.isdisjoint(store.limits)
     assert all(entry.get("job_name") not in retired for entry in store.catalog["unavailable_entries"])
-    for retained in ("Boltz2", "Evobind", "Structure_based_peptide_generation", "CDR_Generator"):
+    for retained in (
+        "Boltz2", "Evobind_agent", "Structure_based_peptide_generation", "CDR_Generator_agent",
+        "Netsolp", "Catalytic_Geometry", "Genzyme_Generation",
+    ):
         assert store.tool(retained)["job_name"] == retained
     assert store.tool("Random_Antibody_Generation")["job_name"] == "Random_Antibody_Generation"
     assert store.diagnostic_collection("Random_Antibody_Generation") == "AB_GEN"
@@ -302,12 +314,36 @@ def test_known_invalid_is_blocked_but_missing_detailed_file_rules_are_partial(tm
 
 
 def test_enzyme_csv_requires_frontend_headers_without_rewriting_inputs(tmp_path):
-    from plugins.boltzmann.contracts import ContractStore
     from plugins.boltzmann.file_validation import validate_file
     from plugins.boltzmann.preflight import decision
 
-    store = ContractStore()
-    rule = store.file_rule("Enzymes", "dataPath")
+    rule = {
+        "formats": ["csv"],
+        "columns": ["Seq_id", "Sequences"],
+        "header_case_sensitive": True,
+        "notes": (
+            "Use exact Seq_id and Sequences headers, matching the ENZ_PROP frontend credit checker. "
+            "Sequence_ID is not an accepted alias. For an existing differently named column, offer a "
+            "reviewed copy; never silently rewrite the original. Structural validation does not "
+            "establish scientific correctness or guarantee credit calculation."
+        ),
+        "evidence": "https://app.boltzmann.co/static/js/main.5b329b08.js (ENZ_PROP requiredfields; inspected 2026-10-19)",
+        "semantic_values": {
+            "Sequences": {
+                "alphabet": "ACDEFGHIKLMNPQRSTVWYBXZUO",
+                "whitespace": "preserve",
+                "case_sensitive": True,
+            }
+        },
+        "semantic_values_by_field": {
+            "property_name": {
+                "substrate_pred": {"SMILES": {"smiles": True}}
+            }
+        },
+        "validation_context": ["property_name"],
+        "aliases": {"SMILES": ["smiles", "Smiles"]},
+        "forbidden_columns": ["sequence", "smile"],
+    }
     source = tmp_path / "enzymes.csv"
     payload = {"property_name": ["enzyme_solubility"]}
     fixtures = [
@@ -433,3 +469,111 @@ def test_unreconciled_entries_are_visible_without_granting_execution():
         if entry.get("job_name"):
             with pytest.raises(ValueError, match="Unknown Boltzmann job name|explicitly unavailable"):
                 store.tool(entry["job_name"])
+
+
+def test_new_23_boltzyme_v6_jobs_are_present_active_and_resolvable():
+    from plugins.boltzmann.catalog import catalog_rows
+    from plugins.boltzmann.contracts import ContractStore
+
+    new_v6_jobs = (
+        "posebusters_agent",
+        "plip_agent",
+        "easifa2_agent",
+        "bioemu2_agent",
+        "rfd4_enzymes_agent",
+        "hyinv_agent",
+        "artios_agent",
+        "tmol_agent",
+        "ligand_mpnn_agent",
+        "placer_agent",
+        "cfpgen_agent",
+        "rfd3_agent",
+        "usalign_agent",
+        "p2rank_agent",
+        "actseek_agent",
+        "pep_prop_agent",
+        "pep_patch_agent",
+        "mol_probity_agent",
+        "plm_sol_agent",
+        "clean_agent",
+        "catpred_agent",
+        "enz_prop_agent",
+        "kcat_agent",
+    )
+    store = ContractStore()
+    active_names = {
+        row["name"]
+        for row in catalog_rows(store.root / "tool-contracts.v1.json")
+        if row["status"] == "active"
+    }
+    for job_name in new_v6_jobs:
+        contract = store.tool(job_name)
+        assert contract["status"] == "active", job_name
+        assert contract["execution_blocked"] is False, job_name
+        assert contract["submission"]["wire_job_name"] == job_name, job_name
+        assert contract["display_name"] in active_names, job_name
+        assert store.diagnostic_collection(job_name), job_name
+        assert (store.root / f"schemas/{job_name}.user-input.schema.json").is_file(), job_name
+        assert job_name in store.limits, job_name
+
+
+def test_new_22_boltpro_v6_jobs_are_present_active_and_valid():
+    from plugins.boltzmann.catalog import catalog_rows
+    from plugins.boltzmann.contracts import ContractStore
+
+    new_boltpro_v6 = {
+        "Multimer_Structure_Prediction_agent": "colabfold_multimer",
+        "Protein_Structure_Prediction_agent": "monomer_structure_prediction",
+        "AntiBMPNN_agent": "antibmpnn",
+        "boltzgen_agent": "boltzgen",
+        "cyclic_binder_agent": "colabdesign",
+        "Evobind_agent": None,
+        "CDR_Generator_agent": "Antibody_CDR",
+        "igdesign_agent": "igdesign",
+        "ipsae-protein_agent": "ipsae",
+        "MegaDock_agent": "megadock_gpu",
+        "peptiverse_agent": "peptiverse",
+        "ppiflowprotein_agent": "ppiflow",
+        "ppiflownanobody_agent": "ppiflow",
+        "ppiflowantibody_agent": "ppiflow",
+        "ppiflowmonomer_agent": "ppiflow",
+        "Prodigy_agent": "prodigy",
+        "pxdesigninfer_agent": "pxdesign",
+        "pxdesignpipeline_agent": "pxdesign",
+        "rfdiffusion_proteinmpnn_agent": "rf_antibody",
+        "rf2_agent": "rf_antibody",
+        "stability-binding-ddg_agent": "stabddg",
+        "Thermal_MPNN_agent": "ThermoMPNN",
+    }
+    store = ContractStore()
+    active_names = {
+        row["name"]
+        for row in catalog_rows(store.root / "tool-contracts.v1.json")
+        if row["status"] == "active"
+    }
+    for job_name, expected_collection in new_boltpro_v6.items():
+        contract = store.tool(job_name)
+        assert contract["status"] == "active", job_name
+        assert contract["execution_blocked"] is False, job_name
+        assert contract["submission"]["wire_job_name"] == job_name, job_name
+        assert contract["display_name"] in active_names, job_name
+        assert job_name in store.limits, job_name
+        if expected_collection:
+            assert store.diagnostic_collection(job_name) == expected_collection, job_name
+
+    assert store.validate_payload(
+        "cyclic_binder_agent",
+        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": "13"},
+    ).errors == []
+    assert store.validate_payload(
+        "cyclic_binder_agent",
+        {"pdb_path": "fixture/target.pdb", "target_chain": "A", "binder_len": 13},
+    ).errors
+    assert store.validate_payload(
+        "Structure_based_peptide_generation",
+        {"sequence": "ACDEFGHIK", "num_structures": "5"},
+    ).errors == []
+    assert store.validate_payload(
+        "Structure_based_peptide_generation",
+        {"sequence": "ACDEFGHIK", "num_structures": 5},
+    ).errors

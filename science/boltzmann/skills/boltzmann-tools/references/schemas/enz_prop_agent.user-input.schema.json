@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/enz_prop_agent.user-input.schema.json",
+  "title": "ENZ_PROP (enz_prop_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for ENZ_PROP (/v6/new_boltzyme_tools/enz_prop).",
+  "type": "object",
+  "properties": {
+    "dataPath": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (sequences/sequence + optional seq_id, plus smiles when substrate_pred is requested) or .fasta/.fa/.faa/.txt. Aliases: input_path, input_file."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline amino-acid sequences (list of strings or FASTA/sequence string; mutually exclusive with dataPath)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of sequence IDs matching inline sequences list.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "smiles": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Substrate SMILES string or list matching inline sequences (required for substrate_pred with inline/FASTA sequences)."
+    },
+    "property_name": {
+      "type": [
+        "array",
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "description": "Subset of ['tmPred_enzymes', 'pHPred', 'enzyme_solubility', 'function_prediction', 'substrate_pred']. Alias: properties.",
+      "default": [
+        "tmPred_enzymes",
+        "pHPred"
+      ]
+    },
+    "tm_mode": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "TemBERTure mode: 'regression', 'classification', or 'both'.",
+      "enum": [
+        "regression",
+        "classification",
+        "both"
+      ],
+      "default": "regression"
+    },
+    "tm_replicas": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Non-empty subset of TemBERTure replicas [1, 2, 3].",
+      "default": [
+        1,
+        2,
+        3
+      ],
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3
+      }
+    },
+    "tm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "tm_max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 512,
+      "minimum": 16,
+      "maximum": 2048
+    },
+    "ph_predictor": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "EpHod predictor head: 'ensemble', 'rlat', or 'svr'.",
+      "enum": [
+        "ensemble",
+        "rlat",
+        "svr"
+      ],
+      "default": "ensemble"
+    },
+    "ph_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 32
+    },
+    "ph_truncate_long_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "include_rlat_attention_summary": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "save_rlat_attention_weights": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "esm2_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 128
+    },
+    "include_details": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "dataPath"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "input_path": "dataPath",
+    "input_file": "dataPath",
+    "properties": "property_name"
+  },
+  "x-unsupported-options": [
+    "MODEL_BASE_PATH",
+    "PRODUCT_BASE",
+    "adapter_path",
+    "csv_name",
+    "device",
+    "model_base_path",
+    "model_name",
+    "out_path",
+    "output_dir",
+    "save_dir",
+    "save_embeddings",
+    "verbose"
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/placer_agent.user-input.schema.json",
+  "title": "placer_agent USER_INPUT_FILE Scientific Request Schema",
+  "description": "Complete machine-readable schema for the uploaded USER_INPUT_FILE JSON payload of placer_agent (TASK_NAME=placer, 100.123.45.72/library/placer:v6). Source: NEW_BOLTZYME_TOOLS_BATCH2/placer/USER_INPUT.txt.",
+  "type": "object",
+  "anyOf": [
+    { "required": ["ifile"] },
+    { "required": ["input_file_path"] }
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ifile": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".cif.gz"
+      ],
+      "x-aliases": [
+        "input_file_path"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .ent, .cif, or .cif.gz with nonempty filename stem. PDB inputs must use distinct chain IDs for protein (ATOM) and non-water ligand (HETATM) records."
+    },
+    "input_file_path": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".cif.gz"
+      ],
+      "x-alias-of": "ifile",
+      "description": "Alias for ifile (cannot be supplied simultaneously with ifile)."
+    },
+    "nsamples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 10,
+      "x-input-kind": "value",
+      "x-aliases": [
+        "no_of_samples"
+      ],
+      "description": "Number of conformational samples to generate (1..1000)."
+    },
+    "no_of_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-input-kind": "value",
+      "x-alias-of": "nsamples",
+      "description": "Alias for nsamples (cannot be supplied simultaneously with nsamples)."
+    },
+    "rerank": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "prmsd",
+        "plddt",
+        "plddt_pde",
+        null
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Metric used to rank output CSV rows and PDB models."
+    },
+    "suffix": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9._-]{1,80}$",
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Safe filename suffix appended to output files ([A-Za-z0-9._-]{1,80}; no '/', '\\', or '..')."
+    },
+    "cautious": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Skip prediction if output CSV already exists (--cautious)."
+    },
+    "predict_ligand": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Ligand(s) to predict (<name3>, <name3-resno>, or <chain-name3-resno>). All other ligands remain fixed."
+    },
+    "predict_multi": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Predict and score all allowed ligands simultaneously."
+    },
+    "fixed_ligand": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Ligand(s) to keep fixed (<name3>, <name3-resno>, or <chain-name3-resno>)."
+    },
+    "fixed_ligand_noise": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Coordinate noise added to fixed ligands (finite float in 0.0..100.0)."
+    },
+    "exclude_common_ligands": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Exclude common solvents and crystallography additives (AF3 list)."
+    },
+    "target_res": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Crop center protein residue (<chain-resno> or <chain-resno-name3>). Required for apo structures without ligands."
+    },
+    "use_sm": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "true emits --use_sm (holo); false emits --no-use_sm (apo)."
+    },
+    "ligand_file": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "file_or_value",
+      "x-allowed-extensions": [
+        ".sdf",
+        ".mol2"
+      ],
+      "description": "One or more RES:storage_path (.sdf or .mol2 downloaded via backend authorization) or RES:CCD entries for ligand atom typing/connectivity."
+    },
+    "ignore_ligand_hydrogens": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Ignore hydrogen mismatches between input structure and ligand_file."
+    },
+    "mutate": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Residue mutations (<resno><chain>:<name3>, e.g., ['5A:TRP', '6A:GLY'] or ['128A:75I'])."
+    },
+    "residue_json": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "sdf",
+              "atom_id",
+              "leaving",
+              "pdbx_align"
+            ],
+            "properties": {
+              "sdf": { "type": "string" },
+              "atom_id": { "type": "array", "items": { "type": "string" } },
+              "leaving": { "type": "array", "items": { "type": "boolean" } },
+              "pdbx_align": { "type": "array", "items": { "type": "integer" } }
+            }
+          }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "file_or_value",
+      "x-allowed-extensions": [
+        ".json"
+      ],
+      "description": "Custom residue CCD definitions: either an uploaded .json storage key OR an inline dict {name3: {sdf, atom_id, leaving, pdbx_align}}."
+    },
+    "bonds": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Covalent bond constraints (CH-RESNO-NAME3-ATOM:CH-RESNO-NAME3-ATOM:BONDLEN with finite bondlen > 0)."
+    },
+    "crop_centers": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom names (CH-RESNO-NAME3-ATOM, e.g., 'B-200-HEM-FE') used to center the crop sphere."
+    },
+    "corruption_centers": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Atom names (CH-RESNO-NAME3-ATOM) used as ligand corruption centers."
+    }
+  }
+}

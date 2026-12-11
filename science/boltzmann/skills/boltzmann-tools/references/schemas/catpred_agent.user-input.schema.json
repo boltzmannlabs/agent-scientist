@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/catpred_agent.user-input.schema.json",
+  "title": "CatPred (catpred_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for CatPred (/v6/new_boltzyme_tools/catpred_v6).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (sequences, smiles, optional seq_id/ID) or .fasta/.fa (paired with smiles or pairs); <= 64 MiB, <= 10,000 rows."
+    },
+    "entries": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Inline list (1..10000) of {sequence, smiles, optional seq_id/id} objects.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "string"
+          },
+          "smiles": {
+            "type": "string"
+          },
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "List (1..10000) of {smiles, optional seq_id/id/sequence} objects.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seq_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "smiles": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "smiles": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "Single SMILES string or per-sequence SMILES list; valid only with .fasta/.fa input_path.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "modes": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Non-empty subset of ['kcat', 'km', 'ki'] (units: kcat s^-1, km mM, ki mM).",
+      "default": [
+        "kcat",
+        "km",
+        "ki"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "prediction_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 512
+    },
+    "uncertainty_method": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "'mve' (total/aleatoric/epistemic decomposition) or 'ensemble' (ensemble SD).",
+      "default": "mve"
+    },
+    "individual_ensemble_predictions": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "use_gpu": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "auto"
+    },
+    "no_cuda": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "sort_kcat_fragments": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "precision_digits": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 12
+    },
+    "quiet": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "ensemble_folds": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
+    },
+    "ensemble_models": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      }
+    },
+    "num_workers": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 8
+    },
+    "esm_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "no_cache_mol": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "entries"
+      ]
+    },
+    {
+      "required": [
+        "pairs"
+      ]
+    }
+  ],
+  "x-unsupported-options": [
+    "CATPRED_CACHE_PATH",
+    "CATPRED_ESM_MODEL_PATH",
+    "PRODUCT_BASE",
+    "PROTEIN_EMBED_USE_CPU",
+    "add_pretrained_egnn_feats",
+    "atom_descriptors",
+    "atom_descriptors_path",
+    "bond_descriptors",
+    "bond_descriptors_path",
+    "calibration_method",
+    "calibration_path",
+    "checkpoint_dir",
+    "checkpoint_path",
+    "checkpoint_paths",
+    "constraints_path",
+    "drop_extra_columns",
+    "empty_cache",
+    "ensemble_variance",
+    "evaluation_methods",
+    "evaluation_scores_path",
+    "features_generator",
+    "features_path",
+    "gpu",
+    "model_root",
+    "number_of_molecules",
+    "phase_features_path",
+    "preds_path",
+    "pretrained_egnn_feats_path",
+    "protein_records_path",
+    "smiles_columns",
+    "test_path",
+    "vocabulary_path"
+  ]
+}

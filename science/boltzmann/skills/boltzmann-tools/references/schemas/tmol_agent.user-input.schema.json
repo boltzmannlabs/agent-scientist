@@ -1,0 +1,611 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/tmol_agent.user-input.schema.json",
+  "title": "tmol_agent USER_INPUT_FILE Scientific Request Schema",
+  "description": "Complete machine-readable schema for the uploaded USER_INPUT_FILE JSON payload of tmol_agent (TASK_NAME=tmol, 100.123.45.72/library/tmol:v6, TMol v1.0.0). Source: NEW_BOLTZYME_TOOLS_BATCH2/tmol/USER_INPUT.txt.",
+  "type": "object",
+  "required": [
+    "input_path"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".mmcif",
+        ".cif.gz",
+        ".mmcif.gz",
+        ".zip"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .ent, .cif, .mmcif, .cif.gz, .mmcif.gz, or .zip (up to 64 structures / 256 MiB expanded)."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "score",
+        "pack",
+        "minimize",
+        "pack_and_minimize"
+      ],
+      "default": "score",
+      "x-input-kind": "value",
+      "description": "Workflow execution mode."
+    },
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Number of compatible structures stacked per GPU/CPU batch when input_path is .zip."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..2147483647 or null (null leaves PyTorch RNG unseeded)."
+    },
+    "model": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "NMR/multi-model index to read."
+    },
+    "assembly_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "mmCIF biological assembly ID (nonempty string) or null."
+    },
+    "residue_start": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Start residue index (0..100000; must be < residue_end when both set)."
+    },
+    "residue_end": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "End residue index (0..100000; must be > residue_start when both set)."
+    },
+    "missing_density_distance_threshold": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 20.0,
+      "default": 2.4,
+      "x-input-kind": "value",
+      "description": "Chain-break detection threshold in Angstroms (0 disables chain-break detection)."
+    },
+    "no_optH": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Skip initial hydrogen/NHQ orientation optimization on load."
+    },
+    "prepare_ligands": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Parameterize unannotated small-molecule/non-standard residues via RDKit/OpenBabel."
+    },
+    "ligand_ph": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 14.0,
+      "default": 7.4,
+      "x-input-kind": "value",
+      "description": "Protonation pH used when prepare_ligands=true."
+    },
+    "strict_ligands": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Abort on invalid/unpreparable ligands (true) vs skip (false)."
+    },
+    "strict_atom_types": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Fail on unknown ligand atom types (true) vs fallback heuristic (false)."
+    },
+    "ligand_hydrogens": {
+      "type": "string",
+      "enum": [
+        "input",
+        "names",
+        "rebuild"
+      ],
+      "default": "names",
+      "x-input-kind": "value",
+      "description": "Ligand hydrogen handling strategy."
+    },
+    "find_additional_disulfides": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect undeclared disulfide bridges."
+    },
+    "find_additional_cyclic_closures": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect cyclic peptide closures within 2.0 A."
+    },
+    "find_additional_metal_coordination": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect metal coordination bonds."
+    },
+    "score_function": {
+      "type": "string",
+      "enum": [
+        "beta2016",
+        "beta_soft"
+      ],
+      "default": "beta2016",
+      "x-input-kind": "value",
+      "description": "Rosetta/TMol energy score function preset."
+    },
+    "score_weights": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "additionalProperties": false,
+      "properties": {
+        "fa_ljatr": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "fa_ljrep": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "fa_lk": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "fa_elec": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "hbond": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "cart_lengths": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "cart_angles": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "cart_torsions": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "cart_impropers": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "cart_hxltorsions": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "constraint": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "disulfide": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "omega": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "rama": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "dunbrack_rot": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "dunbrack_rotdev": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "dunbrack_semirot": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "lk_ball_iso": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "lk_ball": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "lk_bridge": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "lk_bridge_uncpl": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "ref": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "gen_torsions": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "na_torsion": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "na_torsion_well": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 },
+        "metal_coordination": { "type": "number", "minimum": -1000.0, "maximum": 1000.0 }
+      },
+      "description": "Custom ScoreType weight overrides in [-1000.0, 1000.0] for any of the 26 supported ScoreType keys."
+    },
+    "soft_rep": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Override soft_rep option (null retains preset default)."
+    },
+    "per_residue_scores": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Write per_residue_scores.csv decomposing per-residue before/after energy and term scores."
+    },
+    "interface_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol selection syntax [poses,chains,residues] (e.g., '[*,B,*]') computing cross-interface ddG against complement."
+    },
+    "pack_repack_only": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Keep wild-type AAs unless listed in mutate_residues (false enables full canonical design). Applicable for mode in pack, pack_and_minimize."
+    },
+    "pack_noncanonical_design": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Allow noncanonical/opposite-chirality design types in PackerPalette."
+    },
+    "pack_include_current": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Include input side-chain conformers in rotamer set."
+    },
+    "pack_use_dunbrack": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Use Dunbrack rotamer library (mutually exclusive with explicit pack_optH_only=true)."
+    },
+    "pack_optH_only": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Repack hydrogen/NHQ flips only via OptHSampler (cannot combine with mutate_residues, pack_repack_only=false, or explicit pack_use_dunbrack=true)."
+    },
+    "pack_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol [poses,chains,residues] selection of packable residues (mutually exclusive with fixed_residues and repackable_residues)."
+    },
+    "fixed_residues": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Residue IDs/ranges (e.g., 'A12', 'A10-20', 'B52A') held fixed during packing."
+    },
+    "repackable_residues": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Only these residues repack; all others fixed."
+    },
+    "mutate_residues": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Point mutations map, e.g., {'A12': 'TRP'} or {'A12': 'W'}."
+    },
+    "expand_chi1": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi1 by +/- 1 SD."
+    },
+    "expand_chi2": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi2 by +/- 1 SD."
+    },
+    "expand_chi3": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi3 by +/- 1 SD."
+    },
+    "expand_chi4": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi4 by +/- 1 SD."
+    },
+    "bump_check": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Prune high-energy clashing rotamers (>5 kcal/mol best background)."
+    },
+    "n_anneal_trajectories": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 1024,
+      "default": 128,
+      "x-input-kind": "value",
+      "description": "Number of simulated annealing trajectories (valid in pack or relax_protocol='pack_then_minimize')."
+    },
+    "chi_sample_expanded_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 100,
+      "x-input-kind": "value",
+      "description": "Expanded chi sample limit (1..10000; must be <= chi_sample_limit)."
+    },
+    "chi_sample_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000,
+      "default": 1000,
+      "x-input-kind": "value",
+      "description": "Total chi sample limit (1..50000)."
+    },
+    "min_space": {
+      "type": "string",
+      "enum": [
+        "cartesian",
+        "kinematic"
+      ],
+      "default": "cartesian",
+      "x-input-kind": "value",
+      "description": "Minimization coordinate space (mode in minimize, pack_and_minimize)."
+    },
+    "optimizer": {
+      "type": "string",
+      "enum": [
+        "lbfgs_armijo",
+        "lbfgs"
+      ],
+      "default": "lbfgs_armijo",
+      "x-input-kind": "value",
+      "description": "Minimization optimizer (customizable in minimize or relax_protocol='pack_then_minimize')."
+    },
+    "max_iter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "default": 200,
+      "x-input-kind": "value",
+      "description": "Maximum minimization iterations (1..2000; not customizable under relax_protocol='fast_relax')."
+    },
+    "lr": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 10.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "Optimizer learning rate / initial step size (1e-4..10.0)."
+    },
+    "atol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 0.01,
+      "x-input-kind": "value",
+      "description": "Absolute convergence tolerance (0.0..1000.0 or null)."
+    },
+    "rtol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Relative convergence tolerance (0.0..1.0 or null; lbfgs_armijo only)."
+    },
+    "gradtol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Gradient norm convergence tolerance (0.0..1000.0 or null)."
+    },
+    "history_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 200,
+      "x-input-kind": "value",
+      "description": "L-BFGS history size (1..1000)."
+    },
+    "patience": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 5,
+      "x-input-kind": "value",
+      "description": "Early-stopping patience (1..100; lbfgs_armijo only)."
+    },
+    "fixed_iterations": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Run exact max_iter steps without early stopping (lbfgs_armijo only)."
+    },
+    "value_only_line_search": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Use energy-only Armijo line search evaluations (lbfgs_armijo only)."
+    },
+    "coordinate_restraints": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mainchain",
+        "ca"
+      ],
+      "default": "none",
+      "x-input-kind": "value",
+      "description": "Coordinate restraint mode during minimization."
+    },
+    "constraint_weight": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "ScoreType.constraint weight when coordinate_restraints != 'none' (0.0..1000.0)."
+    },
+    "min_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol [poses,chains,residues] selection restricting movable atoms/blocks."
+    },
+    "move_sidechain_only": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Restrict movement to side-chain DOFs."
+    },
+    "move_mc": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Move backbone torsions (min_space='kinematic' only)."
+    },
+    "move_sc": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Move side-chain torsions (min_space='kinematic' only)."
+    },
+    "move_jumps": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Allow rigid-body chain jumps to move (min_space='kinematic' only)."
+    },
+    "cuda_graph": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Override CUDA graph capture (null keeps upstream mode default)."
+    },
+    "relax_protocol": {
+      "type": "string",
+      "enum": [
+        "fast_relax",
+        "pack_then_minimize"
+      ],
+      "default": "fast_relax",
+      "x-input-kind": "value",
+      "description": "Relaxation protocol (mode='pack_and_minimize' only)."
+    },
+    "num_repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 2,
+      "x-input-kind": "value",
+      "description": "Number of relax repeats (1..20; mode='pack_and_minimize' only)."
+    },
+    "ramp_constraints": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Ramp active coordinate constraints across schedule (mode='pack_and_minimize' only)."
+    },
+    "release_between_stages": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Release GPU scorer/CUDA-graph memory between stages (mode='pack_and_minimize' only)."
+    },
+    "relax_schedule": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 10.0
+              },
+              {
+                "type": "object",
+                "required": [
+                  "fa_rep_pack_frac",
+                  "fa_rep_min_frac"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "fa_rep_pack_frac": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+                  "fa_rep_min_frac": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+                  "cst_frac": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+                  "min_rtol": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+                }
+              }
+            ]
+          }
+        },
+        { "type": "null" }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "1..32 floats (0.0..10.0) or {fa_rep_pack_frac, fa_rep_min_frac, [cst_frac], [min_rtol]} dicts."
+    },
+    "output_format": {
+      "type": "string",
+      "enum": [
+        "pdb",
+        "cif"
+      ],
+      "default": "pdb",
+      "x-input-kind": "value",
+      "description": "Exported structure format for pack, minimize, pack_and_minimize."
+    },
+    "include_virtual_atoms": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include virtual scoring atoms in exported structures."
+    },
+    "merge_fragments": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Merge fragmented ligands back into unified residue names on export."
+    }
+  }
+}

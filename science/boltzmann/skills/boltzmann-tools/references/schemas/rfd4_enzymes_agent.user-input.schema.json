@@ -1,0 +1,703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RFD4-Enzymes USER_INPUT_FILE JSON Payload",
+  "description": "Uploaded scientific JSON payload (max 256 KiB) for RFD4-Proteina (general-release checkpoint, native execution). Supply exactly one of input_spec or input_files. Max 256 MiB total structure inputs, 32 total selected designs per job.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "input_spec": {
+      "type": "string",
+      "minLength": 1,
+      "x-input-kind": "file",
+      "description": "Uploaded native condition-spec (.json, .yaml, .yml) or single annotated structure (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst) object key."
+    },
+    "input_files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "description": "1-16 annotated structure object keys (.cif, .bcif, .mmjson, optionally .gz/.gzip/.zst; plain PDB is not accepted as root input; unique native logical stems required).",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "x-input-kind": "file"
+      }
+    },
+    "num_replicates": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 32,
+      "default": 1,
+      "description": "Designs per selected example (max 32 total selected designs per job)."
+    },
+    "batch_size": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "maximum": 8,
+      "default": 1,
+      "description": "Native design batch size."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null",
+        "string"
+      ],
+      "minimum": -9007199254740992,
+      "maximum": 9007199254740992,
+      "default": null,
+      "description": "Optional RNG seed within [-2^53, 2^53]."
+    },
+    "metrics_tags": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "default": [],
+      "items": {
+        "type": "string",
+        "enum": [
+          "design",
+          "small_molecule_only",
+          "has_small_molecule",
+          "hotspot_conditioning",
+          "rasa_conditioning",
+          "centroid_conditioning",
+          "interchain_interactions",
+          "3d_coordinate_conditioning",
+          "unindexed",
+          "internal_coordinate_conditioning",
+          "cms",
+          "partial_diffusion",
+          "no_ligand",
+          "ligand_clash_filter",
+          "motif_rmsd_filter",
+          "insertion_rmsd_filter"
+        ]
+      },
+      "description": "Up to 12 offline-safe native metric groups."
+    },
+    "subset_to_examples": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "default": null,
+      "description": "Optional 1-32 original CIF logical stems or condition-spec example keys."
+    },
+    "skip_existing": {
+      "type": "boolean",
+      "default": true
+    },
+    "torch_deterministic": {
+      "type": "boolean",
+      "default": false
+    },
+    "prevalidate_inputs": {
+      "type": "boolean",
+      "default": false
+    },
+    "delete_failing_pre_oracle": {
+      "type": "boolean",
+      "default": true
+    },
+    "compress_outputs": {
+      "type": "boolean",
+      "default": false
+    },
+    "save_chain_of_interest": {
+      "type": "boolean",
+      "default": false
+    },
+    "precision": {
+      "type": "string",
+      "enum": [
+        "32-true",
+        "bf16-mixed",
+        "bf16-true"
+      ],
+      "default": "bf16-mixed"
+    },
+    "nn": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tri_mult_backend": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "torch",
+            "cuequivariance",
+            null
+          ],
+          "default": null
+        },
+        "attention_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "torch",
+            "cuequivariance",
+            null
+          ],
+          "default": null
+        }
+      }
+    },
+    "recycle_strategy": {
+      "type": "string",
+      "enum": [
+        "thinking_low",
+        "thinking_medium",
+        "thinking_high",
+        "low/flat",
+        "low/midpeak",
+        "low/front_loaded",
+        "medium/flat",
+        "medium/midpeak",
+        "medium/front_loaded",
+        "high/flat",
+        "high/midpeak",
+        "high/front_loaded"
+      ],
+      "default": "thinking_medium",
+      "description": "Native Hydra recycle preset group (60 steps). Do not combine with n_recycle or nsteps != 60."
+    },
+    "n_recycle": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 12,
+      "default": 0,
+      "description": "Explicit fixed recycle depth; mutually exclusive with recycle_strategy."
+    },
+    "condition_on_recycle_remaining": {
+      "type": "boolean",
+      "default": true
+    },
+    "nsteps": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 20,
+      "maximum": 200,
+      "default": 60,
+      "description": "Integration steps."
+    },
+    "guidance_w": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 4,
+      "default": 1.0,
+      "description": "Classifier-free guidance weight (1=no CFG; values != 1 require motif/CATH-conditioned input)."
+    },
+    "condition_decoder_on_sequence_prediction": {
+      "type": "boolean",
+      "default": true
+    },
+    "save_trajectory_every": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 200,
+      "default": 0,
+      "description": "0 disables snapshots; otherwise 1..nsteps (capped at 200)."
+    },
+    "bb_ca_only_trajectories": {
+      "type": "boolean",
+      "default": true
+    },
+    "dump_noisy_trajectories": {
+      "type": "boolean",
+      "default": false
+    },
+    "inverse_folding": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hold backbone fixed and redesign sequence; cannot combine with active partial diffusion."
+    },
+    "inverse_folding_method": {
+      "type": "string",
+      "enum": [
+        "resampled_forward_marginal"
+      ],
+      "default": "resampled_forward_marginal"
+    },
+    "partial_trajectory_fraction_steps": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "default": null,
+      "description": "Fraction in (0,1] selecting native trajectory tail (alternative to explicit partial_t_*)."
+    },
+    "partial_t_backbone": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "default": null
+    },
+    "partial_t_latent": {
+      "type": [
+        "number",
+        "null",
+        "string"
+      ],
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "default": null
+    },
+    "couple_partial_t": {
+      "type": "boolean",
+      "default": false
+    },
+    "sampler": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bb_ca": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sampling_mode": {
+              "type": "string",
+              "enum": [
+                "vf",
+                "sc",
+                "vf_tsr"
+              ]
+            },
+            "sc_scale_noise": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": 0
+            },
+            "t_lim_ode": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "t_lim_ode_below": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "center_every_step": {
+              "type": "boolean"
+            },
+            "tsr_k": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "tsr_sigma": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "gt_mode": {
+              "type": "string",
+              "enum": [
+                "ode",
+                "1-t/t",
+                "tan",
+                "1/t"
+              ]
+            }
+          }
+        },
+        "local_latents": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sampling_mode": {
+              "type": "string",
+              "enum": [
+                "vf",
+                "sc",
+                "vf_tsr"
+              ]
+            },
+            "sc_scale_noise": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "minimum": 0
+            },
+            "t_lim_ode": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "t_lim_ode_below": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "center_every_step": {
+              "type": "boolean"
+            },
+            "tsr_k": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "tsr_sigma": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "gt_mode": {
+              "type": "string",
+              "enum": [
+                "ode",
+                "1-t/t",
+                "tan",
+                "1/t"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "beam_width": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4
+        },
+        "n_branch": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4
+        },
+        "save_rollouts": {
+          "type": "boolean",
+          "default": false
+        },
+        "save_states": {
+          "type": "boolean",
+          "default": false
+        },
+        "save_criteria": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "maxProperties": 32,
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "min_exclusive": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "max_exclusive": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "min_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "max_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mean_of": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "default": null
+        },
+        "resume_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-input-kind": "file",
+          "default": null,
+          "description": "Individually authorized native .pt state object key (must pair with resume_seed and non-null checkpoints)."
+        },
+        "resume_seed": {
+          "type": [
+            "integer",
+            "null",
+            "string"
+          ],
+          "minimum": -9007199254740992,
+          "maximum": 9007199254740992,
+          "default": null
+        },
+        "checkpoints": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 8,
+              "propertyNames": {
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "metrics": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rewards": {
+                    "type": "object",
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "weight": {
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "default": 1.0
+                        },
+                        "normalize_by": {
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "exclusiveMinimum": 0,
+                          "default": 1.0
+                        },
+                        "clip": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "min": {
+                              "type": [
+                                "number",
+                                "string"
+                              ]
+                            },
+                            "max": {
+                              "type": [
+                                "number",
+                                "string"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "n_branch": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  "use_clean_prediction": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "continuation_criteria": {
+                    "type": "object",
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "min": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "max": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "min_exclusive": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "max_exclusive": {
+                          "type": [
+                            "number",
+                            "string"
+                          ]
+                        },
+                        "min_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "max_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "mean_of": {
+                          "type": "array",
+                          "minItems": 1,
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "default": null
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "input_spec"
+      ],
+      "not": {
+        "required": [
+          "input_files"
+        ]
+      }
+    },
+    {
+      "required": [
+        "input_files"
+      ],
+      "not": {
+        "required": [
+          "input_spec"
+        ]
+      }
+    }
+  ]
+}

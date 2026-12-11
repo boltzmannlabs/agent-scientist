@@ -7,11 +7,93 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
-## ActSeek
+## tmol
 
-Compare candidate structures with an active-site-annotated reference.
+GPU-accelerated Rosetta energy scoring (beta2016, beta_soft, per-residue decomposition, interface ddG), rotamer side-chain packing/design (Dunbrack/OptH), Cartesian/kinematic L-BFGS minimization, and FastRelax refinement via TMol v1.0.0.
 
-Exact job name: `act_seek`.
+### Public interface guidance
+
+TMol (RosettaCommons/tmol v1.0.0) provides GPU-accelerated Rosetta energy scoring (beta2016, beta_soft, per-residue energy decomposition, interface ddG), rotamer side-chain packing/design (Dunbrack/OptH), Cartesian/kinematic L-BFGS minimization, and FastRelax refinement. Accepts .pdb, .ent, .cif, .mmcif, .cif.gz, .mmcif.gz, or .zip batches (up to 64 structures / 256 MiB expanded).
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | True | file | Backend-authorized storage object key ending in .pdb, .ent, .cif, .mmcif, .cif.gz, .mmcif.gz, or .zip (up to 64 structures / 256 MiB expanded). |
+| `mode` | string | False | value | Workflow execution mode. |
+| `batch_size` | integer | False | value | Number of compatible structures stacked per GPU/CPU batch when input_path is .zip. |
+| `seed` | integer\|null | False | value | Random seed in 0..2147483647 or null (null leaves PyTorch RNG unseeded). |
+| `model` | integer | False | value | NMR/multi-model index to read. |
+| `assembly_id` | string\|null | False | value | mmCIF biological assembly ID (nonempty string) or null. |
+| `residue_start` | integer\|null | False | value | Start residue index (0..100000; must be < residue_end when both set). |
+| `residue_end` | integer\|null | False | value | End residue index (0..100000; must be > residue_start when both set). |
+| `missing_density_distance_threshold` | number | False | value | Chain-break detection threshold in Angstroms (0 disables chain-break detection). |
+| `no_optH` | boolean | False | value | Skip initial hydrogen/NHQ orientation optimization on load. |
+| `prepare_ligands` | boolean | False | value | Parameterize unannotated small-molecule/non-standard residues via RDKit/OpenBabel. |
+| `ligand_ph` | number | False | value | Protonation pH used when prepare_ligands=true. |
+| `strict_ligands` | boolean | False | value | Abort on invalid/unpreparable ligands (true) vs skip (false). |
+| `strict_atom_types` | boolean | False | value | Fail on unknown ligand atom types (true) vs fallback heuristic (false). |
+| `ligand_hydrogens` | string | False | value | Ligand hydrogen handling strategy. |
+| `find_additional_disulfides` | boolean | False | value | Auto-detect undeclared disulfide bridges. |
+| `find_additional_cyclic_closures` | boolean | False | value | Auto-detect cyclic peptide closures within 2.0 A. |
+| `find_additional_metal_coordination` | boolean | False | value | Auto-detect metal coordination bonds. |
+| `score_function` | string | False | value | Rosetta/TMol energy score function preset. |
+| `score_weights` | object\|null | False | value | Custom ScoreType weight overrides in [-1000.0, 1000.0] for any of the 26 supported ScoreType keys. |
+| `soft_rep` | boolean\|null | False | value | Override soft_rep option (null retains preset default). |
+| `per_residue_scores` | boolean | False | value | Write per_residue_scores.csv decomposing per-residue before/after energy and term scores. |
+| `interface_selection` | string\|null | False | value | TMol selection syntax [poses,chains,residues] (e.g., '[*,B,*]') computing cross-interface ddG against complement. |
+| `pack_repack_only` | boolean | False | value | Keep wild-type AAs unless listed in mutate_residues (false enables full canonical design). Applicable for mode in pack, pack_and_minimize. |
+| `pack_noncanonical_design` | boolean | False | value | Allow noncanonical/opposite-chirality design types in PackerPalette. |
+| `pack_include_current` | boolean | False | value | Include input side-chain conformers in rotamer set. |
+| `pack_use_dunbrack` | boolean | False | value | Use Dunbrack rotamer library (mutually exclusive with explicit pack_optH_only=true). |
+| `pack_optH_only` | boolean | False | value | Repack hydrogen/NHQ flips only via OptHSampler (cannot combine with mutate_residues, pack_repack_only=false, or explicit pack_use_dunbrack=true). |
+| `pack_selection` | string\|null | False | value | TMol [poses,chains,residues] selection of packable residues (mutually exclusive with fixed_residues and repackable_residues). |
+| `fixed_residues` | union | False | value | Residue IDs/ranges (e.g., 'A12', 'A10-20', 'B52A') held fixed during packing. |
+| `repackable_residues` | union | False | value | Only these residues repack; all others fixed. |
+| `mutate_residues` | object\|null | False | value | Point mutations map, e.g., {'A12': 'TRP'} or {'A12': 'W'}. |
+| `expand_chi1` | boolean | False | value | Expand rotamer sampling at chi1 by +/- 1 SD. |
+| `expand_chi2` | boolean | False | value | Expand rotamer sampling at chi2 by +/- 1 SD. |
+| `expand_chi3` | boolean | False | value | Expand rotamer sampling at chi3 by +/- 1 SD. |
+| `expand_chi4` | boolean | False | value | Expand rotamer sampling at chi4 by +/- 1 SD. |
+| `bump_check` | boolean | False | value | Prune high-energy clashing rotamers (>5 kcal/mol best background). |
+| `n_anneal_trajectories` | integer | False | value | Number of simulated annealing trajectories (valid in pack or relax_protocol='pack_then_minimize'). |
+| `chi_sample_expanded_limit` | integer | False | value | Expanded chi sample limit (1..10000; must be <= chi_sample_limit). |
+| `chi_sample_limit` | integer | False | value | Total chi sample limit (1..50000). |
+| `min_space` | string | False | value | Minimization coordinate space (mode in minimize, pack_and_minimize). |
+| `optimizer` | string | False | value | Minimization optimizer (customizable in minimize or relax_protocol='pack_then_minimize'). |
+| `max_iter` | integer | False | value | Maximum minimization iterations (1..2000; not customizable under relax_protocol='fast_relax'). |
+| `lr` | number | False | value | Optimizer learning rate / initial step size (1e-4..10.0). |
+| `atol` | number\|null | False | value | Absolute convergence tolerance (0.0..1000.0 or null). |
+| `rtol` | number\|null | False | value | Relative convergence tolerance (0.0..1.0 or null; lbfgs_armijo only). |
+| `gradtol` | number\|null | False | value | Gradient norm convergence tolerance (0.0..1000.0 or null). |
+| `history_size` | integer | False | value | L-BFGS history size (1..1000). |
+| `patience` | integer | False | value | Early-stopping patience (1..100; lbfgs_armijo only). |
+| `fixed_iterations` | boolean | False | value | Run exact max_iter steps without early stopping (lbfgs_armijo only). |
+| `value_only_line_search` | boolean | False | value | Use energy-only Armijo line search evaluations (lbfgs_armijo only). |
+| `coordinate_restraints` | string | False | value | Coordinate restraint mode during minimization. |
+| `constraint_weight` | number | False | value | ScoreType.constraint weight when coordinate_restraints != 'none' (0.0..1000.0). |
+| `min_selection` | string\|null | False | value | TMol [poses,chains,residues] selection restricting movable atoms/blocks. |
+| `move_sidechain_only` | boolean | False | value | Restrict movement to side-chain DOFs. |
+| `move_mc` | boolean | False | value | Move backbone torsions (min_space='kinematic' only). |
+| `move_sc` | boolean | False | value | Move side-chain torsions (min_space='kinematic' only). |
+| `move_jumps` | boolean | False | value | Allow rigid-body chain jumps to move (min_space='kinematic' only). |
+| `cuda_graph` | boolean\|null | False | value | Override CUDA graph capture (null keeps upstream mode default). |
+| `relax_protocol` | string | False | value | Relaxation protocol (mode='pack_and_minimize' only). |
+| `num_repeats` | integer | False | value | Number of relax repeats (1..20; mode='pack_and_minimize' only). |
+| `ramp_constraints` | boolean | False | value | Ramp active coordinate constraints across schedule (mode='pack_and_minimize' only). |
+| `release_between_stages` | boolean | False | value | Release GPU scorer/CUDA-graph memory between stages (mode='pack_and_minimize' only). |
+| `relax_schedule` | union | False | value | 1..32 floats (0.0..10.0) or {fa_rep_pack_frac, fa_rep_min_frac, [cst_frac], [min_rtol]} dicts. |
+| `output_format` | string | False | value | Exported structure format for pack, minimize, pack_and_minimize. |
+| `include_virtual_atoms` | boolean | False | value | Include virtual scoring atoms in exported structures. |
+| `merge_fragments` | boolean | False | value | Merge fragmented ligands back into unified residue names on export. |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: outputs.zip containing scores.csv (score_before, score_after, delta_score, optional interface_ddg_*, and all 26 ScoreType energy terms), optional per_residue_scores.csv (when per_residue_scores=true), structures/<target>.<pdb|cif> (for pack, minimize, pack_and_minimize), and run.json.
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `tmol_agent`.
 
 ### Inputs
 
@@ -19,9 +101,73 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `input_path` | string | yes | file | Uploaded file: `.pdb`, `.zip` |
-| `reference_path` | string | yes | file | Uploaded file: `.pdb` |
-| `active_sites` | string | yes | value | Required comma-separated residue IDs, e.g. 105_A,224_A; every identifier must exist in reference_path PDB. |
+| `input_path` | string | yes | file | Backend-authorized storage object key ending in .pdb, .ent, .cif, .mmcif, .cif.gz, .mmcif.gz, or .zip (up to 64 structures / 256 MiB expanded). |
+| `mode` | string | no / mode-dependent | value | Workflow execution mode. |
+| `batch_size` | integer | no / mode-dependent | value | Number of compatible structures stacked per GPU/CPU batch when input_path is .zip. |
+| `seed` | integer / null | no / mode-dependent | value | Random seed in 0..2147483647 or null (null leaves PyTorch RNG unseeded). |
+| `model` | integer | no / mode-dependent | value | NMR/multi-model index to read. |
+| `assembly_id` | string / null | no / mode-dependent | value | mmCIF biological assembly ID (nonempty string) or null. |
+| `residue_start` | integer / null | no / mode-dependent | value | Start residue index (0..100000; must be < residue_end when both set). |
+| `residue_end` | integer / null | no / mode-dependent | value | End residue index (0..100000; must be > residue_start when both set). |
+| `missing_density_distance_threshold` | number | no / mode-dependent | value | Chain-break detection threshold in Angstroms (0 disables chain-break detection). |
+| `no_optH` | boolean | no / mode-dependent | value | Skip initial hydrogen/NHQ orientation optimization on load. |
+| `prepare_ligands` | boolean | no / mode-dependent | value | Parameterize unannotated small-molecule/non-standard residues via RDKit/OpenBabel. |
+| `ligand_ph` | number | no / mode-dependent | value | Protonation pH used when prepare_ligands=true. |
+| `strict_ligands` | boolean | no / mode-dependent | value | Abort on invalid/unpreparable ligands (true) vs skip (false). |
+| `strict_atom_types` | boolean | no / mode-dependent | value | Fail on unknown ligand atom types (true) vs fallback heuristic (false). |
+| `ligand_hydrogens` | string | no / mode-dependent | value | Ligand hydrogen handling strategy. |
+| `find_additional_disulfides` | boolean | no / mode-dependent | value | Auto-detect undeclared disulfide bridges. |
+| `find_additional_cyclic_closures` | boolean | no / mode-dependent | value | Auto-detect cyclic peptide closures within 2.0 A. |
+| `find_additional_metal_coordination` | boolean | no / mode-dependent | value | Auto-detect metal coordination bonds. |
+| `score_function` | string | no / mode-dependent | value | Rosetta/TMol energy score function preset. |
+| `score_weights` | object / null | no / mode-dependent | value | Custom ScoreType weight overrides in [-1000.0, 1000.0] for any of the 26 supported ScoreType keys. |
+| `soft_rep` | boolean / null | no / mode-dependent | value | Override soft_rep option (null retains preset default). |
+| `per_residue_scores` | boolean | no / mode-dependent | value | Write per_residue_scores.csv decomposing per-residue before/after energy and term scores. |
+| `interface_selection` | string / null | no / mode-dependent | value | TMol selection syntax [poses,chains,residues] (e.g., '[*,B,*]') computing cross-interface ddG against complement. |
+| `pack_repack_only` | boolean | no / mode-dependent | value | Keep wild-type AAs unless listed in mutate_residues (false enables full canonical design). Applicable for mode in pack, pack_and_minimize. |
+| `pack_noncanonical_design` | boolean | no / mode-dependent | value | Allow noncanonical/opposite-chirality design types in PackerPalette. |
+| `pack_include_current` | boolean | no / mode-dependent | value | Include input side-chain conformers in rotamer set. |
+| `pack_use_dunbrack` | boolean | no / mode-dependent | value | Use Dunbrack rotamer library (mutually exclusive with explicit pack_optH_only=true). |
+| `pack_optH_only` | boolean | no / mode-dependent | value | Repack hydrogen/NHQ flips only via OptHSampler (cannot combine with mutate_residues, pack_repack_only=false, or explicit pack_use_dunbrack=true). |
+| `pack_selection` | string / null | no / mode-dependent | value | TMol [poses,chains,residues] selection of packable residues (mutually exclusive with fixed_residues and repackable_residues). |
+| `fixed_residues` | see schema | no / mode-dependent | value | Residue IDs/ranges (e.g., 'A12', 'A10-20', 'B52A') held fixed during packing. |
+| `repackable_residues` | see schema | no / mode-dependent | value | Only these residues repack; all others fixed. |
+| `mutate_residues` | object / null | no / mode-dependent | value | Point mutations map, e.g., {'A12': 'TRP'} or {'A12': 'W'}. |
+| `expand_chi1` | boolean | no / mode-dependent | value | Expand rotamer sampling at chi1 by +/- 1 SD. |
+| `expand_chi2` | boolean | no / mode-dependent | value | Expand rotamer sampling at chi2 by +/- 1 SD. |
+| `expand_chi3` | boolean | no / mode-dependent | value | Expand rotamer sampling at chi3 by +/- 1 SD. |
+| `expand_chi4` | boolean | no / mode-dependent | value | Expand rotamer sampling at chi4 by +/- 1 SD. |
+| `bump_check` | boolean | no / mode-dependent | value | Prune high-energy clashing rotamers (>5 kcal/mol best background). |
+| `n_anneal_trajectories` | integer | no / mode-dependent | value | Number of simulated annealing trajectories (valid in pack or relax_protocol='pack_then_minimize'). |
+| `chi_sample_expanded_limit` | integer | no / mode-dependent | value | Expanded chi sample limit (1..10000; must be <= chi_sample_limit). |
+| `chi_sample_limit` | integer | no / mode-dependent | value | Total chi sample limit (1..50000). |
+| `min_space` | string | no / mode-dependent | value | Minimization coordinate space (mode in minimize, pack_and_minimize). |
+| `optimizer` | string | no / mode-dependent | value | Minimization optimizer (customizable in minimize or relax_protocol='pack_then_minimize'). |
+| `max_iter` | integer | no / mode-dependent | value | Maximum minimization iterations (1..2000; not customizable under relax_protocol='fast_relax'). |
+| `lr` | number | no / mode-dependent | value | Optimizer learning rate / initial step size (1e-4..10.0). |
+| `atol` | number / null | no / mode-dependent | value | Absolute convergence tolerance (0.0..1000.0 or null). |
+| `rtol` | number / null | no / mode-dependent | value | Relative convergence tolerance (0.0..1.0 or null; lbfgs_armijo only). |
+| `gradtol` | number / null | no / mode-dependent | value | Gradient norm convergence tolerance (0.0..1000.0 or null). |
+| `history_size` | integer | no / mode-dependent | value | L-BFGS history size (1..1000). |
+| `patience` | integer | no / mode-dependent | value | Early-stopping patience (1..100; lbfgs_armijo only). |
+| `fixed_iterations` | boolean | no / mode-dependent | value | Run exact max_iter steps without early stopping (lbfgs_armijo only). |
+| `value_only_line_search` | boolean | no / mode-dependent | value | Use energy-only Armijo line search evaluations (lbfgs_armijo only). |
+| `coordinate_restraints` | string | no / mode-dependent | value | Coordinate restraint mode during minimization. |
+| `constraint_weight` | number | no / mode-dependent | value | ScoreType.constraint weight when coordinate_restraints != 'none' (0.0..1000.0). |
+| `min_selection` | string / null | no / mode-dependent | value | TMol [poses,chains,residues] selection restricting movable atoms/blocks. |
+| `move_sidechain_only` | boolean | no / mode-dependent | value | Restrict movement to side-chain DOFs. |
+| `move_mc` | boolean | no / mode-dependent | value | Move backbone torsions (min_space='kinematic' only). |
+| `move_sc` | boolean | no / mode-dependent | value | Move side-chain torsions (min_space='kinematic' only). |
+| `move_jumps` | boolean | no / mode-dependent | value | Allow rigid-body chain jumps to move (min_space='kinematic' only). |
+| `cuda_graph` | boolean / null | no / mode-dependent | value | Override CUDA graph capture (null keeps upstream mode default). |
+| `relax_protocol` | string | no / mode-dependent | value | Relaxation protocol (mode='pack_and_minimize' only). |
+| `num_repeats` | integer | no / mode-dependent | value | Number of relax repeats (1..20; mode='pack_and_minimize' only). |
+| `ramp_constraints` | boolean | no / mode-dependent | value | Ramp active coordinate constraints across schedule (mode='pack_and_minimize' only). |
+| `release_between_stages` | boolean | no / mode-dependent | value | Release GPU scorer/CUDA-graph memory between stages (mode='pack_and_minimize' only). |
+| `relax_schedule` | see schema | no / mode-dependent | value | 1..32 floats (0.0..10.0) or {fa_rep_pack_frac, fa_rep_min_frac, [cst_frac], [min_rtol]} dicts. |
+| `output_format` | string | no / mode-dependent | value | Exported structure format for pack, minimize, pack_and_minimize. |
+| `include_virtual_atoms` | boolean | no / mode-dependent | value | Include virtual scoring atoms in exported structures. |
+| `merge_fragments` | boolean | no / mode-dependent | value | Merge fragmented ligands back into unified residue names on export. |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -34,28 +180,748 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "input_path": {
-      "description": "Uploaded file: `.pdb`, `.zip`",
       "type": "string",
-      "x-input-kind": "file"
+      "minLength": 1,
+      "x-input-kind": "file",
+      "x-allowed-extensions": [
+        ".pdb",
+        ".ent",
+        ".cif",
+        ".mmcif",
+        ".cif.gz",
+        ".mmcif.gz",
+        ".zip"
+      ],
+      "description": "Backend-authorized storage object key ending in .pdb, .ent, .cif, .mmcif, .cif.gz, .mmcif.gz, or .zip (up to 64 structures / 256 MiB expanded)."
     },
-    "reference_path": {
-      "description": "Uploaded file: `.pdb`",
+    "mode": {
       "type": "string",
-      "x-input-kind": "file"
-    },
-    "active_sites": {
-      "description": "Required comma-separated residue IDs, e.g. 105_A,224_A; every identifier must exist in reference_path PDB.",
-      "type": "string",
+      "enum": [
+        "score",
+        "pack",
+        "minimize",
+        "pack_and_minimize"
+      ],
+      "default": "score",
       "x-input-kind": "value",
-      "pattern": "^-?[0-9]+_[A-Za-z0-9](,-?[0-9]+_[A-Za-z0-9])*$"
+      "description": "Workflow execution mode."
+    },
+    "batch_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "Number of compatible structures stacked per GPU/CPU batch when input_path is .zip."
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 2147483647,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Random seed in 0..2147483647 or null (null leaves PyTorch RNG unseeded)."
+    },
+    "model": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 1,
+      "x-input-kind": "value",
+      "description": "NMR/multi-model index to read."
+    },
+    "assembly_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "mmCIF biological assembly ID (nonempty string) or null."
+    },
+    "residue_start": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Start residue index (0..100000; must be < residue_end when both set)."
+    },
+    "residue_end": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100000,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "End residue index (0..100000; must be > residue_start when both set)."
+    },
+    "missing_density_distance_threshold": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 20.0,
+      "default": 2.4,
+      "x-input-kind": "value",
+      "description": "Chain-break detection threshold in Angstroms (0 disables chain-break detection)."
+    },
+    "no_optH": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Skip initial hydrogen/NHQ orientation optimization on load."
+    },
+    "prepare_ligands": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Parameterize unannotated small-molecule/non-standard residues via RDKit/OpenBabel."
+    },
+    "ligand_ph": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 14.0,
+      "default": 7.4,
+      "x-input-kind": "value",
+      "description": "Protonation pH used when prepare_ligands=true."
+    },
+    "strict_ligands": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Abort on invalid/unpreparable ligands (true) vs skip (false)."
+    },
+    "strict_atom_types": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Fail on unknown ligand atom types (true) vs fallback heuristic (false)."
+    },
+    "ligand_hydrogens": {
+      "type": "string",
+      "enum": [
+        "input",
+        "names",
+        "rebuild"
+      ],
+      "default": "names",
+      "x-input-kind": "value",
+      "description": "Ligand hydrogen handling strategy."
+    },
+    "find_additional_disulfides": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect undeclared disulfide bridges."
+    },
+    "find_additional_cyclic_closures": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect cyclic peptide closures within 2.0 A."
+    },
+    "find_additional_metal_coordination": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Auto-detect metal coordination bonds."
+    },
+    "score_function": {
+      "type": "string",
+      "enum": [
+        "beta2016",
+        "beta_soft"
+      ],
+      "default": "beta2016",
+      "x-input-kind": "value",
+      "description": "Rosetta/TMol energy score function preset."
+    },
+    "score_weights": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "additionalProperties": false,
+      "properties": {
+        "fa_ljatr": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "fa_ljrep": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "fa_lk": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "fa_elec": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "hbond": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "cart_lengths": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "cart_angles": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "cart_torsions": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "cart_impropers": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "cart_hxltorsions": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "constraint": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "disulfide": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "omega": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "rama": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "dunbrack_rot": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "dunbrack_rotdev": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "dunbrack_semirot": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "lk_ball_iso": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "lk_ball": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "lk_bridge": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "lk_bridge_uncpl": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "ref": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "gen_torsions": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "na_torsion": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "na_torsion_well": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        },
+        "metal_coordination": {
+          "type": "number",
+          "minimum": -1000.0,
+          "maximum": 1000.0
+        }
+      },
+      "description": "Custom ScoreType weight overrides in [-1000.0, 1000.0] for any of the 26 supported ScoreType keys."
+    },
+    "soft_rep": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Override soft_rep option (null retains preset default)."
+    },
+    "per_residue_scores": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Write per_residue_scores.csv decomposing per-residue before/after energy and term scores."
+    },
+    "interface_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol selection syntax [poses,chains,residues] (e.g., '[*,B,*]') computing cross-interface ddG against complement."
+    },
+    "pack_repack_only": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Keep wild-type AAs unless listed in mutate_residues (false enables full canonical design). Applicable for mode in pack, pack_and_minimize."
+    },
+    "pack_noncanonical_design": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Allow noncanonical/opposite-chirality design types in PackerPalette."
+    },
+    "pack_include_current": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Include input side-chain conformers in rotamer set."
+    },
+    "pack_use_dunbrack": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Use Dunbrack rotamer library (mutually exclusive with explicit pack_optH_only=true)."
+    },
+    "pack_optH_only": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Repack hydrogen/NHQ flips only via OptHSampler (cannot combine with mutate_residues, pack_repack_only=false, or explicit pack_use_dunbrack=true)."
+    },
+    "pack_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol [poses,chains,residues] selection of packable residues (mutually exclusive with fixed_residues and repackable_residues)."
+    },
+    "fixed_residues": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Residue IDs/ranges (e.g., 'A12', 'A10-20', 'B52A') held fixed during packing."
+    },
+    "repackable_residues": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Only these residues repack; all others fixed."
+    },
+    "mutate_residues": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Point mutations map, e.g., {'A12': 'TRP'} or {'A12': 'W'}."
+    },
+    "expand_chi1": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi1 by +/- 1 SD."
+    },
+    "expand_chi2": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi2 by +/- 1 SD."
+    },
+    "expand_chi3": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi3 by +/- 1 SD."
+    },
+    "expand_chi4": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Expand rotamer sampling at chi4 by +/- 1 SD."
+    },
+    "bump_check": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Prune high-energy clashing rotamers (>5 kcal/mol best background)."
+    },
+    "n_anneal_trajectories": {
+      "type": "integer",
+      "minimum": 4,
+      "maximum": 1024,
+      "default": 128,
+      "x-input-kind": "value",
+      "description": "Number of simulated annealing trajectories (valid in pack or relax_protocol='pack_then_minimize')."
+    },
+    "chi_sample_expanded_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 100,
+      "x-input-kind": "value",
+      "description": "Expanded chi sample limit (1..10000; must be <= chi_sample_limit)."
+    },
+    "chi_sample_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000,
+      "default": 1000,
+      "x-input-kind": "value",
+      "description": "Total chi sample limit (1..50000)."
+    },
+    "min_space": {
+      "type": "string",
+      "enum": [
+        "cartesian",
+        "kinematic"
+      ],
+      "default": "cartesian",
+      "x-input-kind": "value",
+      "description": "Minimization coordinate space (mode in minimize, pack_and_minimize)."
+    },
+    "optimizer": {
+      "type": "string",
+      "enum": [
+        "lbfgs_armijo",
+        "lbfgs"
+      ],
+      "default": "lbfgs_armijo",
+      "x-input-kind": "value",
+      "description": "Minimization optimizer (customizable in minimize or relax_protocol='pack_then_minimize')."
+    },
+    "max_iter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "default": 200,
+      "x-input-kind": "value",
+      "description": "Maximum minimization iterations (1..2000; not customizable under relax_protocol='fast_relax')."
+    },
+    "lr": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 10.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "Optimizer learning rate / initial step size (1e-4..10.0)."
+    },
+    "atol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 0.01,
+      "x-input-kind": "value",
+      "description": "Absolute convergence tolerance (0.0..1000.0 or null)."
+    },
+    "rtol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Relative convergence tolerance (0.0..1.0 or null; lbfgs_armijo only)."
+    },
+    "gradtol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Gradient norm convergence tolerance (0.0..1000.0 or null)."
+    },
+    "history_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 200,
+      "x-input-kind": "value",
+      "description": "L-BFGS history size (1..1000)."
+    },
+    "patience": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 5,
+      "x-input-kind": "value",
+      "description": "Early-stopping patience (1..100; lbfgs_armijo only)."
+    },
+    "fixed_iterations": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Run exact max_iter steps without early stopping (lbfgs_armijo only)."
+    },
+    "value_only_line_search": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Use energy-only Armijo line search evaluations (lbfgs_armijo only)."
+    },
+    "coordinate_restraints": {
+      "type": "string",
+      "enum": [
+        "none",
+        "mainchain",
+        "ca"
+      ],
+      "default": "none",
+      "x-input-kind": "value",
+      "description": "Coordinate restraint mode during minimization."
+    },
+    "constraint_weight": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1000.0,
+      "default": 1.0,
+      "x-input-kind": "value",
+      "description": "ScoreType.constraint weight when coordinate_restraints != 'none' (0.0..1000.0)."
+    },
+    "min_selection": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "TMol [poses,chains,residues] selection restricting movable atoms/blocks."
+    },
+    "move_sidechain_only": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Restrict movement to side-chain DOFs."
+    },
+    "move_mc": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Move backbone torsions (min_space='kinematic' only)."
+    },
+    "move_sc": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Move side-chain torsions (min_space='kinematic' only)."
+    },
+    "move_jumps": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Allow rigid-body chain jumps to move (min_space='kinematic' only)."
+    },
+    "cuda_graph": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "Override CUDA graph capture (null keeps upstream mode default)."
+    },
+    "relax_protocol": {
+      "type": "string",
+      "enum": [
+        "fast_relax",
+        "pack_then_minimize"
+      ],
+      "default": "fast_relax",
+      "x-input-kind": "value",
+      "description": "Relaxation protocol (mode='pack_and_minimize' only)."
+    },
+    "num_repeats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 2,
+      "x-input-kind": "value",
+      "description": "Number of relax repeats (1..20; mode='pack_and_minimize' only)."
+    },
+    "ramp_constraints": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Ramp active coordinate constraints across schedule (mode='pack_and_minimize' only)."
+    },
+    "release_between_stages": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Release GPU scorer/CUDA-graph memory between stages (mode='pack_and_minimize' only)."
+    },
+    "relax_schedule": {
+      "oneOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 10.0
+              },
+              {
+                "type": "object",
+                "required": [
+                  "fa_rep_pack_frac",
+                  "fa_rep_min_frac"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "fa_rep_pack_frac": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 10.0
+                  },
+                  "fa_rep_min_frac": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 10.0
+                  },
+                  "cst_frac": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 10.0
+                  },
+                  "min_rtol": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.0
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-input-kind": "value",
+      "description": "1..32 floats (0.0..10.0) or {fa_rep_pack_frac, fa_rep_min_frac, [cst_frac], [min_rtol]} dicts."
+    },
+    "output_format": {
+      "type": "string",
+      "enum": [
+        "pdb",
+        "cif"
+      ],
+      "default": "pdb",
+      "x-input-kind": "value",
+      "description": "Exported structure format for pack, minimize, pack_and_minimize."
+    },
+    "include_virtual_atoms": {
+      "type": "boolean",
+      "default": false,
+      "x-input-kind": "value",
+      "description": "Include virtual scoring atoms in exported structures."
+    },
+    "merge_fragments": {
+      "type": "boolean",
+      "default": true,
+      "x-input-kind": "value",
+      "description": "Merge fragmented ligands back into unified residue names on export."
     }
   },
   "required": [
-    "input_path",
-    "reference_path",
-    "active_sites"
+    "input_path"
   ],
-  "additionalProperties": true
+  "additionalProperties": false
 }
 ```
 
@@ -64,12 +930,421 @@ Only local files require a new upload. Never infer input mode from a field name.
 Shape only: replace placeholders with the user's values. This is not a runnable sample.
 ```json
 {
-  "job_name": "act_seek",
+  "job_name": "tmol_agent",
+  "experiment_name": "<optional; generated if omitted>",
+  "experiment_data": {
+    "input_path": "<user value; see input_path schema>"
+  }
+}
+```
+
+For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "input_path": {
+    "formats": [
+      "pdb",
+      "ent",
+      "cif",
+      "mmcif",
+      "gz",
+      "zip"
+    ],
+    "notes": "Required uploaded structure or .zip archive of structures."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "batch_size": {
+      "minimum": 1,
+      "maximum": 32
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "model": {
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "residue_start": {
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "residue_end": {
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "missing_density_distance_threshold": {
+      "minimum": 0.0,
+      "maximum": 20.0
+    },
+    "ligand_ph": {
+      "minimum": 0.0,
+      "maximum": 14.0
+    },
+    "n_anneal_trajectories": {
+      "minimum": 4,
+      "maximum": 1024
+    },
+    "chi_sample_expanded_limit": {
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "chi_sample_limit": {
+      "minimum": 1,
+      "maximum": 50000
+    },
+    "max_iter": {
+      "minimum": 1,
+      "maximum": 2000
+    },
+    "lr": {
+      "minimum": 0.0001,
+      "maximum": 10.0
+    },
+    "atol": {
+      "minimum": 0.0,
+      "maximum": 1000.0
+    },
+    "rtol": {
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "gradtol": {
+      "minimum": 0.0,
+      "maximum": 1000.0
+    },
+    "history_size": {
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "patience": {
+      "minimum": 1,
+      "maximum": 100
+    },
+    "constraint_weight": {
+      "minimum": 0.0,
+      "maximum": 1000.0
+    },
+    "num_repeats": {
+      "minimum": 1,
+      "maximum": 20
+    }
+  },
+  "relations": [
+    {
+      "left": "chi_sample_expanded_limit",
+      "operator": "<=",
+      "right": "chi_sample_limit"
+    }
+  ],
+  "notes": "Hard bounds enforced on fields inside the uploaded USER_INPUT_FILE JSON payload. Zip archives are limited to 64 structures / 256 MiB expanded; score_weights values must lie in [-1000.0, 1000.0]; relax_schedule allows 1..32 entries with float values in [0.0, 10.0]."
+}
+```
+
+### Recorded payload example
+
+Reference only; use current user inputs and upload references.
+```json
+[
+  {
+    "label": "historical-sample-handoff",
+    "source": "NEW_BOLTZYME_TOOLS_BATCH2/tmol/inputs/input.json",
+    "experimentData": {
+      "USER_INPUT_FILE": "<storage-key-for-uploaded-input.json>"
+    },
+    "user_input_file_payload": {
+      "input_path": "<storage-key-for-1BC8.pdb>",
+      "mode": "pack_and_minimize",
+      "score_function": "beta2016",
+      "per_residue_scores": true,
+      "num_repeats": 2,
+      "seed": 42,
+      "output_format": "pdb"
+    }
+  }
+]
+```
+
+### Results
+
+Accepted is not completed. Poll the returned job ID without resubmitting.
+Preserve every returned artifact link; download and inspect requested outputs before reporting success.
+Report actual service errors and incomplete outputs. Refresh status for expired links.
+
+## ActSeek
+
+Active-site structural motif search and cavity comparison across candidate PDB structures against an active-site-annotated reference PDB using ActSeek and pyKVFinder.
+
+### Public interface guidance
+
+Search candidate protein structures (single PDB or ZIP batch of PDBs) for 3D geometric matches to an active-site motif defined on a reference PDB structure using ActSeek with optional pyKVFinder cavity characterization. Exposes all 17 upstream ActSeek CLI/config options (thresholds, amino-acid grouping, iterations, surrounding residue criteria, KVFinder toggle, radius, and core count).
+
+This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | True | file | Storage key for a candidate .pdb file or .zip batch archive of .pdb structures. |
+| `reference_path` | string | True | file | Storage key for the active-site-annotated reference .pdb structure. Alias: seed_protein_file. |
+| `active_site` | string\|array | True | value | Required 1..64 active-site residue identifiers in <resnum>_<chain> format (comma-separated string or list, e.g. '292_A,448_A,478_A'). Alias: active_sites. |
+| `selected_active` | string\|array | False | value | 3 distinct 0-based indices into active_site used as seed triad (default '0,1,2'). |
+| `aa_grouping` | object | False | value | Mapping of 3-letter residue codes to equivalence group names. |
+| `random_seed` | integer | False | value |  |
+| `threshold` | number | False | value | Distance threshold for initial active-site motif matching (Angstroms). |
+| `threshold_combinations` | number | False | value | RMSD/combination matching threshold. |
+| `aa_surrounding` | integer | False | value |  |
+| `aa_surrounding_threshold` | number | False | value |  |
+| `threshold_others` | number | False | value |  |
+| `iterations` | integer | False | value |  |
+| `first_in_file` | integer | False | value |  |
+| `max_protein` | integer | False | value |  |
+| `delete_protein_files` | boolean | False | value |  |
+| `testing` | string | False | value |  |
+| `KVFinder` | boolean | False | value | Enable pyKVFinder cavity characterization (12-column output schema). Alias: kvfinder. |
+| `custom` | boolean | False | value |  |
+| `radius` | number | False | value | Search/cavity radius (Angstroms). |
+| `max_cores` | integer | False | value | Maximum CPU worker cores (1..32). |
+
+An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
+
+Product result guidance: results.csv (storage path <namespace>/<user_id>/act_seek/actseek/<experiment_id>/results.csv) containing matched active-site residue tuples, RMSD/distance metrics, surrounding residue distances, and 12-column pyKVFinder cavity metrics when KVFinder=true (or actseek_testing_results.zip when single-target testing mode is enabled).
+
+A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
+
+Exact job name: `actseek_agent`.
+
+### Inputs
+
+Fields below belong in `experiment_data`. The connector generates `experiment_name` unless the user supplies one.
+
+| Field | Type | Required | Input kind | Description |
+|---|---|---|---|---|
+| `input_path` | string | yes | file | Storage key for a candidate .pdb file or .zip batch archive of .pdb structures. |
+| `reference_path` | string | yes | file | Storage key for the active-site-annotated reference .pdb structure. Alias: seed_protein_file. |
+| `active_site` | string / array | yes | value | Required 1..64 active-site residue identifiers in <resnum>_<chain> format (comma-separated string or list, e.g. '292_A,448_A,478_A'). Alias: active_sites. |
+| `selected_active` | string / array | no / mode-dependent | value | 3 distinct 0-based indices into active_site used as seed triad (default '0,1,2'). |
+| `aa_grouping` | object | no / mode-dependent | value | Mapping of 3-letter residue codes to equivalence group names. |
+| `random_seed` | integer | no / mode-dependent | value |  |
+| `threshold` | number | no / mode-dependent | value | Distance threshold for initial active-site motif matching (Angstroms). |
+| `threshold_combinations` | number | no / mode-dependent | value | RMSD/combination matching threshold. |
+| `aa_surrounding` | integer | no / mode-dependent | value |  |
+| `aa_surrounding_threshold` | number | no / mode-dependent | value |  |
+| `threshold_others` | number | no / mode-dependent | value |  |
+| `iterations` | integer | no / mode-dependent | value |  |
+| `first_in_file` | integer | no / mode-dependent | value |  |
+| `max_protein` | integer | no / mode-dependent | value |  |
+| `delete_protein_files` | boolean | no / mode-dependent | value |  |
+| `testing` | string | no / mode-dependent | value |  |
+| `KVFinder` | boolean | no / mode-dependent | value | Enable pyKVFinder cavity characterization (12-column output schema). Alias: kvfinder. |
+| `custom` | boolean | no / mode-dependent | value |  |
+| `radius` | number | no / mode-dependent | value | Search/cavity radius (Angstroms). |
+| `max_cores` | integer | no / mode-dependent | value | Maximum CPU worker cores (1..32). |
+
+Input kinds: `value` is inline data; `file` requires a platform file reference;
+`file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
+Only local files require a new upload. Never infer input mode from a field name.
+
+### Exact request schema
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for a candidate .pdb file or .zip batch archive of .pdb structures."
+    },
+    "reference_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for the active-site-annotated reference .pdb structure. Alias: seed_protein_file."
+    },
+    "active_site": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "Required 1..64 active-site residue identifiers in <resnum>_<chain> format (comma-separated string or list, e.g. '292_A,448_A,478_A'). Alias: active_sites."
+    },
+    "selected_active": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "x-input-kind": "value",
+      "description": "3 distinct 0-based indices into active_site used as seed triad (default '0,1,2').",
+      "default": "0,1,2"
+    },
+    "aa_grouping": {
+      "type": "object",
+      "x-input-kind": "value",
+      "description": "Mapping of 3-letter residue codes to equivalence group names.",
+      "default": {
+        "GLY": "GLY",
+        "ALA": "ALA",
+        "PRO": "PRO",
+        "ARG": "ARG",
+        "HIS": "HIS",
+        "LYS": "LYS",
+        "ASP": "ASP",
+        "GLU": "GLU",
+        "SER": "SER",
+        "THR": "THR",
+        "ASN": "ASN",
+        "GLN": "GLN",
+        "CYS": "CYS",
+        "VAL": "VAL",
+        "ILE": "ILE",
+        "LEU": "LEU",
+        "MET": "MET",
+        "PHE": "PHE",
+        "TYR": "PHE",
+        "TRP": "PHE",
+        "HSD": "HIS",
+        "UNK": "UNK"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "random_seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Distance threshold for initial active-site motif matching (Angstroms).",
+      "default": 3.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_combinations": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "RMSD/combination matching threshold.",
+      "default": 3.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "aa_surrounding": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 100
+    },
+    "aa_surrounding_threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_others": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 4.0,
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "iterations": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 3000,
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "first_in_file": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "max_protein": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 100000,
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "delete_protein_files": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "testing": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "",
+      "x-allow-empty": true
+    },
+    "KVFinder": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "description": "Enable pyKVFinder cavity characterization (12-column output schema). Alias: kvfinder.",
+      "default": true
+    },
+    "custom": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "enum": [
+        true
+      ],
+      "default": true
+    },
+    "radius": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Search/cavity radius (Angstroms).",
+      "default": 5.0,
+      "minimum": 0.1,
+      "maximum": 100.0
+    },
+    "max_cores": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "description": "Maximum CPU worker cores (1..32).",
+      "default": 4,
+      "minimum": 1,
+      "maximum": 32
+    }
+  },
+  "required": [
+    "input_path",
+    "reference_path",
+    "active_site"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Submission envelope
+
+Shape only: replace placeholders with the user's values. This is not a runnable sample.
+```json
+{
+  "job_name": "actseek_agent",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
     "input_path": "<user value; see input_path schema>",
     "reference_path": "<user value; see reference_path schema>",
-    "active_sites": "<user value; see active_sites schema>"
+    "active_site": "<user value; see active_site schema>"
   }
 }
 ```
@@ -85,25 +1360,68 @@ For mode-dependent fields, include the fields required by the selected schema br
       "pdb",
       "zip"
     ],
-    "member_formats": [
-      "pdb"
-    ],
-    "header_case_sensitive": true,
-    "notes": "Uploaded file: `.pdb`, `.zip`",
-    "structure_profile": "protein_structure"
+    "notes": "Required uploaded candidate structure (.pdb) or .zip archive of .pdb files."
   },
   "reference_path": {
     "formats": [
       "pdb"
     ],
-    "residues_field": "active_sites",
-    "header_case_sensitive": true,
-    "notes": "Uploaded file: `.pdb`",
-    "structure_profile": "protein_structure",
-    "validation_context": [
-      "active_sites"
-    ]
+    "notes": "Required uploaded reference structure (.pdb) containing active_sites residues."
   }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "random_seed": {
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "threshold": {
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_combinations": {
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "aa_surrounding": {
+      "minimum": 0,
+      "maximum": 100
+    },
+    "aa_surrounding_threshold": {
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "threshold_others": {
+      "minimum": 0.0001,
+      "maximum": 100.0
+    },
+    "iterations": {
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "first_in_file": {
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "max_protein": {
+      "minimum": 1,
+      "maximum": 1000000
+    },
+    "radius": {
+      "minimum": 0.1,
+      "maximum": 100.0
+    },
+    "max_cores": {
+      "minimum": 1,
+      "maximum": 32
+    }
+  },
+  "notes": "Documented hard bounds enforced by the ActSeek v6 worker on the uploaded USER_INPUT_FILE JSON payload and its nested storage-key assets. Defaults and recommendations are excluded."
 }
 ```
 
@@ -113,34 +1431,11 @@ Accepted is not completed. Poll the returned job ID without resubmitting.
 Preserve every returned artifact link; download and inspect requested outputs before reporting success.
 Report actual service errors and incomplete outputs. Refresh status for expired links.
 
-## Stability-Binding DDG
+## StaB-ddG
 
-Predict mutation-induced changes in protein-protein binding free energy from a supplied wild-type PDB. This wrapper generates sequence variants by substituting the selected positions, then scores their predicted binding effects. The backend job is `stability-binding-ddg`; the experiment name is supplied separately as top-level `experimentName`.
+StaB-ddG predicts binding free energy changes (ddG) upon single or multi-site mutations in protein-protein complexes using a Monte Carlo ensemble graph neural network. Supports native scoring mode or legacy random mutant library mode. Returns stabddg.zip.
 
-### Public interface guidance
-
-Estimate how amino-acid substitutions change protein–protein binding free energy relative to a wild-type complex using StaB-ddG. Supply the docked complex, the sequence and identifier of the chain to mutate, and the residue positions to change. Each sampled variant changes all selected positions and is scored against the original complex.
-
-This table describes the product interface. The connector's exact request schema, file checks, input limits and execution notices below remain authoritative. Product labels are not automatic API aliases or permission to use unsupported values; do not infer unverified field mappings.
-
-| Field | Type | Required | Input kind | Description |
-|---|---|---|---|---|
-| `job_name` | string | Required | envelope | Tool identifier: stability-binding-ddg. It selects the tool, not the experiment label. The connector generates experiment_name when omitted; preserve an exact label only when supplied by the user. |
-| `pdb_path` | string | Required | file | Required PDB file containing the docked wild-type protein–protein complex, with interface chains A and B. Upload the structure and use its returned storage reference. The selected chain must exist, and its sequence and residue numbering must match sequence and the selected mutation positions. |
-| `sequence` | string | Required | value | Amino-acid sequence of the chain selected by chain, in the same residue order as in pdb_path. Use the 20 standard amino acids; lowercase letters are converted to uppercase. Mutation positions are one-based and must align with PDB numbering starting at 1. |
-| `chain` | string | Required | value | Identifier of the chain to mutate: A or B. It must match the uploaded complex and the supplied sequence. |
-| `mutations` | array | Required | value | Non-empty list of one-based residue positions or inclusive ranges to change, such as ["1","2","8-15"]. These identify sites, not replacement amino acids. Every generated variant changes all selected sites. |
-| `num_mutations` | string | Required | value | Number of sequence variants to sample, supplied as a positive whole-number string such as "10". Every variant changes all selected sites. This is not a guarantee of unique sequences. |
-
-An experiment label is generated by the connector when omitted. Keep an exact label only when the user supplied one; use the submission envelope below.
-
-Align the selected chain sequence and one-based mutation positions with the PDB residue numbering before submission. Interpret the score sign using the model convention.
-
-Product result guidance: A CSV containing id (variant identifier), MutatedSequences (full mutant sequence) and DDG_values (predicted binding free-energy change). Duplicate variants may occur. Confirm the model score-sign convention before interpreting values as stronger or weaker binding. This is not a separate folding-stability prediction.
-
-A submission acknowledgement confirms receipt; wait for completion and inspect actual artifacts before interpreting or reporting results.
-
-Exact job name: `stability-binding-ddg`.
+Exact job name: `stability-binding-ddg_agent`.
 
 ### Inputs
 
@@ -148,11 +1443,19 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `pdb_path` | string | yes | file | Required file upload: the docked protein–protein complex as a `.pdb` structure file. Provide the structure itself, not a sequence, SMILES string, or PDB accession. The selected `chain` must be present; for the intended two-protein interface, the complex should contain chains A and B. |
-| `sequence` | string | yes | value | Amino-acid sequence of the chain named by `chain`, in the same residue order as that chain in `pdb_path`. Positions in `mutations` are counted from 1 and must align with the chain's residue numbering in the PDB, which the wrapper expects to start at 1. Only the 20 standard amino acids are accepted; lowercase letters are converted to uppercase. |
-| `chain` | string | yes | value | Single-character PDB chain ID for the protein to mutate, usually `A` or `B`. It must match a chain present in the uploaded `pdb_path` structure. |
-| `mutations` | array | yes | value | Required non-empty list of one-based residue positions or inclusive position ranges in `sequence`, each written as a string, for example ["1", "2", "8-15"]. These values identify which sites to change; they do not specify the replacement amino acids. Every generated variant changes all selected sites, choosing a different amino acid at each site. |
-| `num_mutations` | string | yes | value | Positive number of sequence variants to generate. Send the count as a string in the public payload, for example "10". Each variant applies changes at all positions listed in `mutations`; this count is not the number of residue positions. |
+| `pdb_path` | string | yes | file | Uploaded storage key of the protein-protein complex PDB structure. |
+| `mutation` | string | no / mode-dependent | value | Comma-separated substitutions (e.g. 'EA63Q,QD30V') for native scoring mode. |
+| `chains` | string | no / mode-dependent | value | Two disjoint partner chain groups separated by '_' (e.g. 'AB_C') for native scoring mode. |
+| `mc_samples` | integer | no / mode-dependent | value | Monte Carlo ensemble forward passes averaged per prediction (>=1). |
+| `trials` | integer | no / mode-dependent | value | Number of independent prediction trials (>=1). |
+| `seed` | integer | no / mode-dependent | value | Nonnegative PyTorch random seed (0..4294967295). |
+| `noise_level` | number | no / mode-dependent | value | Gaussian backbone coordinate noise std (>=0). |
+| `batch_size` | integer | no / mode-dependent | value | Residue-token budget per inference batch (>=1). |
+| `device` | string | no / mode-dependent | value | Execution device for StaB-ddG inference. |
+| `sequence` | string | no / mode-dependent | value | Wildtype canonical amino acid sequence of mutated chain (legacy generation mode). |
+| `chain` | string | no / mode-dependent | value | Single-character PDB chain ID to mutate (legacy generation mode). |
+| `mutations` | array | no / mode-dependent | value | 1-based positions or inclusive ranges (e.g. ['27', '50-53']) for legacy mode. |
+| `num_mutations` | integer | no / mode-dependent | value | Number of randomly sampled mutant sequences in legacy mode (>=1). |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -165,42 +1468,152 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "pdb_path": {
-      "description": "Required file upload: the docked protein–protein complex as a `.pdb` structure file. Provide the structure itself, not a sequence, SMILES string, or PDB accession. The selected `chain` must be present; for the intended two-protein interface, the complex should contain chains A and B.",
       "type": "string",
-      "x-input-kind": "file"
+      "x-input-kind": "file",
+      "description": "Uploaded storage key of the protein-protein complex PDB structure."
+    },
+    "mutation": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Comma-separated substitutions (e.g. 'EA63Q,QD30V') for native scoring mode."
+    },
+    "chains": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Two disjoint partner chain groups separated by '_' (e.g. 'AB_C') for native scoring mode."
+    },
+    "mc_samples": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 20,
+      "minimum": 1,
+      "description": "Monte Carlo ensemble forward passes averaged per prediction (>=1)."
+    },
+    "trials": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "description": "Number of independent prediction trials (>=1)."
+    },
+    "seed": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "Nonnegative PyTorch random seed (0..4294967295)."
+    },
+    "noise_level": {
+      "type": "number",
+      "x-input-kind": "value",
+      "default": 0.1,
+      "minimum": 0,
+      "description": "Gaussian backbone coordinate noise std (>=0)."
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 10000,
+      "minimum": 1,
+      "description": "Residue-token budget per inference batch (>=1)."
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "cuda",
+      "enum": [
+        "cuda",
+        "cpu"
+      ],
+      "description": "Execution device for StaB-ddG inference."
     },
     "sequence": {
-      "description": "Amino-acid sequence of the chain named by `chain`, in the same residue order as that chain in `pdb_path`. Positions in `mutations` are counted from 1 and must align with the chain's residue numbering in the PDB, which the wrapper expects to start at 1. Only the 20 standard amino acids are accepted; lowercase letters are converted to uppercase.",
       "type": "string",
-      "x-input-kind": "value"
+      "x-input-kind": "value",
+      "description": "Wildtype canonical amino acid sequence of mutated chain (legacy generation mode)."
     },
     "chain": {
-      "description": "Single-character PDB chain ID for the protein to mutate, usually `A` or `B`. It must match a chain present in the uploaded `pdb_path` structure.",
       "type": "string",
-      "x-input-kind": "value"
+      "pattern": "^[A-Za-z0-9]$",
+      "x-input-kind": "value",
+      "description": "Single-character PDB chain ID to mutate (legacy generation mode)."
     },
     "mutations": {
-      "description": "Required non-empty list of one-based residue positions or inclusive position ranges in `sequence`, each written as a string, for example [\"1\", \"2\", \"8-15\"]. These values identify which sites to change; they do not specify the replacement amino acids. Every generated variant changes all selected sites, choosing a different amino acid at each site.",
       "type": "array",
       "x-input-kind": "value",
       "items": {
-        "type": "string"
-      }
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "description": "1-based positions or inclusive ranges (e.g. ['27', '50-53']) for legacy mode."
     },
     "num_mutations": {
-      "description": "Positive number of sequence variants to generate. Send the count as a string in the public payload, for example \"10\". Each variant applies changes at all positions listed in `mutations`; this count is not the number of residue positions.",
-      "type": "string",
-      "x-input-kind": "value"
+      "type": "integer",
+      "x-input-kind": "value",
+      "minimum": 1,
+      "description": "Number of randomly sampled mutant sequences in legacy mode (>=1)."
     }
   },
   "required": [
-    "pdb_path",
-    "sequence",
-    "chain",
-    "mutations",
-    "num_mutations"
+    "pdb_path"
   ],
-  "additionalProperties": true
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "mutation",
+        "chains"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "sequence"
+            ]
+          },
+          {
+            "required": [
+              "chain"
+            ]
+          },
+          {
+            "required": [
+              "mutations"
+            ]
+          },
+          {
+            "required": [
+              "num_mutations"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "required": [
+        "sequence",
+        "chain",
+        "mutations",
+        "num_mutations"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "mutation"
+            ]
+          },
+          {
+            "required": [
+              "chains"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }
 ```
 
@@ -209,14 +1622,10 @@ Only local files require a new upload. Never infer input mode from a field name.
 Shape only: replace placeholders with the user's values. This is not a runnable sample.
 ```json
 {
-  "job_name": "stability-binding-ddg",
+  "job_name": "stability-binding-ddg_agent",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
-    "pdb_path": "<user value; see pdb_path schema>",
-    "sequence": "<user value; see sequence schema>",
-    "chain": "<user value; see chain schema>",
-    "mutations": "<user value; see mutations schema>",
-    "num_mutations": "<user value; see num_mutations schema>"
+    "pdb_path": "<user value; see pdb_path schema>"
   }
 }
 ```
@@ -231,18 +1640,42 @@ For mode-dependent fields, include the fields required by the selected schema br
     "formats": [
       "pdb"
     ],
-    "chains_field": "chain",
-    "chain_scalar": true,
-    "header_case_sensitive": true,
-    "notes": "Upload a PDB structure. Raw sequences, SMILES and PDB IDs are not structure uploads."
+    "notes": "Protein-protein complex structure in PDB format."
+  }
+}
+```
+
+### Input limits
+
+```json
+{
+  "fields": {
+    "mc_samples": {
+      "minimum": 1
+    },
+    "trials": {
+      "minimum": 1
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "noise_level": {
+      "minimum": 0
+    },
+    "batch_size": {
+      "minimum": 1
+    },
+    "num_mutations": {
+      "minimum": 1
+    }
   }
 }
 ```
 
 ### Execution notices
 
-- The local wrapper writes an output CSV with `id`, `MutatedSequences`, and `DDG_values` columns. Earlier product-facing documentation names the sequence column `Sequences`; check the returned CSV header before downstream use.
-- The upstream StaB-ddG documentation reports binding ΔΔG in kcal/mol and says negative values predict stronger binding. The copied local README describes the sign in the opposite direction; treat values as predictions and verify the deployed sign convention before labeling them stronger or weaker.
+- Native mode (mutation + chains) and legacy generation mode (sequence + chain + mutations + num_mutations) are mutually exclusive.
 
 ### Results
 

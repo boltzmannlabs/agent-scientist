@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/plm_sol_agent.user-input.schema.json",
+  "title": "PLM_Sol (plm_sol_agent) USER_INPUT_FILE Payload Schema",
+  "description": "Complete scientific JSON payload uploaded to USER_INPUT_FILE for PLM_Sol (/v6/new_boltzyme_tools/plm_sol).",
+  "type": "object",
+  "properties": {
+    "input_path": {
+      "type": "string",
+      "x-input-kind": "file",
+      "description": "Storage key for .csv (column sequences/Sequence/seq + optional seq_id/ID) or .fasta/.fa/.faa/.txt. Aliases: fasta_path, input_file, dataPath."
+    },
+    "sequences": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "x-input-kind": "value",
+      "description": "Inline sequence string, FASTA string, list of sequences, or list of {seq_id, sequence} objects (max 5,000; mutually exclusive with input_path)."
+    },
+    "sequence_ids": {
+      "type": "array",
+      "x-input-kind": "value",
+      "description": "Optional list of sequence IDs matching inline sequences string array.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "threshold": {
+      "type": "number",
+      "x-input-kind": "value",
+      "description": "Binary solubility probability threshold in [0.0, 1.0].",
+      "default": 0.5,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "prediction_type": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Compatibility mode: 'S' (solubility), 'SU'/'US' (solubility with compatibility note). 'U' is rejected.",
+      "enum": [
+        "S",
+        "SU",
+        "US",
+        "U"
+      ],
+      "default": "S"
+    },
+    "max_length": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 6000,
+      "minimum": 9,
+      "maximum": 10000
+    },
+    "truncate_long_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "replace_nonstandard_aa": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "uppercase_sequences": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "head_batch_size": {
+      "type": "integer",
+      "x-input-kind": "value",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 64
+    },
+    "device": {
+      "type": "string",
+      "x-input-kind": "value",
+      "enum": [
+        "auto",
+        "cuda",
+        "cpu"
+      ],
+      "default": "auto"
+    },
+    "precision": {
+      "type": "string",
+      "x-input-kind": "value",
+      "description": "Inference precision: 'fp16' (CUDA only) or 'fp32'.",
+      "enum": [
+        "fp16",
+        "fp32"
+      ],
+      "default": "fp16"
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "x-input-kind": "value",
+      "default": null,
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "return_probabilities": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "sort_by_solubility": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "include_sequence_properties": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": true
+    },
+    "include_embeddings_summary": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "save_embeddings": {
+      "type": "boolean",
+      "x-input-kind": "value",
+      "default": false
+    },
+    "soluble_label": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "soluble"
+    },
+    "insoluble_label": {
+      "type": "string",
+      "x-input-kind": "value",
+      "default": "insoluble"
+    }
+  },
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "input_path"
+      ]
+    },
+    {
+      "required": [
+        "sequences"
+      ]
+    }
+  ],
+  "x-aliases": {
+    "fasta_path": "input_path",
+    "input_file": "input_path",
+    "dataPath": "input_path"
+  },
+  "x-unsupported-options": [
+    "MODEL_BASE_PATH",
+    "MODEL_TYPE",
+    "NUM_THREADS",
+    "OUTPUT_PATH",
+    "PRODUCT_BASE",
+    "balanced_loss",
+    "checkpoint",
+    "checkpoints_list",
+    "dropout",
+    "embedding_mode",
+    "embeddings",
+    "embeddings_dim",
+    "eval_on_test",
+    "kernel_size",
+    "key_format",
+    "log_iterations",
+    "lr",
+    "model_path",
+    "model_type",
+    "models_path",
+    "n_draws",
+    "num_epochs",
+    "optimizer",
+    "optimizer_parameters",
+    "out_dir",
+    "output_dim",
+    "output_path",
+    "patience",
+    "prott5_path",
+    "remapping",
+    "solubility_loss",
+    "test_embeddings",
+    "train_embeddings",
+    "val_embeddings"
+  ]
+}
