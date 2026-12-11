@@ -180,3 +180,8 @@ hook inside `hermes_cli/cli_inline_images.py` so Sixel/SSH terminals (where Herm
 otherwise falls back to half-blocks) or explicitly configured Chafa protocols render
 crisp graphics through `_cprint(row, raw=raw)` while preserving Hermes's native
 Kitty/iTerm2/half-block renderers as the fallback.
+
+`0092-sci-distribution-update-check.patch` routes `source_check.check_for_updates()`
+and `config.recommended_update_command()` for `sci-distribution` builds to
+`science_layer.update_check` (`~/.sci/update-source.json` / `runtime/checkout.json`),
+so CLI startup and `sci --version` show how many commits behind `main` the install is.

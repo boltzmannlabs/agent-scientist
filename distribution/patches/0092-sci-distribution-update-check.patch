@@ -1,0 +1,37 @@
+--- a/hermes_cli/source_check.py
++++ b/hermes_cli/source_check.py
+@@ -562,6 +562,15 @@
+     root = Path(install_root if install_root is not None else get_project_root()).resolve()
+     home = Path(home if home is not None else get_hermes_home()).resolve()
+     result = {"supported": False, "hermesRoot": str(root), "behind": None, "commits": []}
++    if install_root is None and read_install_stamp(root).get("distribution") == "sci-distribution":
++        config = require_readable_config_before_write(home / "config.yaml")
++        if passive and (config.get("updates") or {}).get("check") is False:
++            return {**result, "reason": "disabled"}
++        try:
++            from science_layer.update_check import check_sci_updates
++        except ImportError:
++            return {**result, "reason": "unsupported"}
++        return check_sci_updates(force=force, passive=passive, timeout=2.0)
+     unsupported = _unsupported_reason(read_install_stamp(root), root,
+                                       explicit_root=install_root is not None, embedded=embedded)
+     if unsupported:
+--- a/hermes_cli/config.py
++++ b/hermes_cli/config.py
+@@ -342,6 +342,16 @@
+     """Return the best update command for the current installation.
+     Managed state wins over the code-scoped stamp: a managed install can carry a stale stamp
+     naming an update path the managed guard refuses."""
++    from hermes_cli.steward import read_install_stamp
++    if read_install_stamp(get_project_root()).get("distribution") == "sci-distribution":
++        try:
++            from science_layer.update_check import resolve_update_source
++            _, _, _, cmd = resolve_update_source()
++            if cmd:
++                return cmd
++        except Exception:
++            pass
++        return "sci update"
+     return get_managed_update_command() or recommended_update_command_for_method(
+         detect_install_method(get_project_root()))
+ 

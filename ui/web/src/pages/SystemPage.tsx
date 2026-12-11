@@ -918,9 +918,25 @@ export default function SystemPage() {
                 <div className="mt-1 font-medium text-foreground">{stats?.python_impl} {stats?.python_version}</div>
               </div>
               <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</span>
+                  <button
+                    type="button"
+                    onClick={() => void checkForUpdate(true)}
+                    disabled={checkingUpdate}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    title="Check for updates"
+                  >
+                    {checkingUpdate ? (
+                      <Spinner className="h-3 w-3" />
+                    ) : (
+                      <RotateCw className="h-3 w-3" />
+                    )}
+                    <span>Check</span>
+                  </button>
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 font-medium text-foreground">
-                  <span>v{stats?.sci_version}</span>
+                  <span>{stats?.sci_version ? `v${stats.sci_version}` : "—"}</span>
                   {updateInfo &&
                     (updateInfo.update_available ? (
                       <Badge tone="warning">
@@ -932,6 +948,11 @@ export default function SystemPage() {
                       <Badge tone="success">latest</Badge>
                     ) : null)}
                 </div>
+                {updateInfo?.update_available && updateInfo.update_command && (
+                  <div className="mt-1 text-[11px] text-muted-foreground">
+                    Run <code className="font-mono text-foreground">{updateInfo.update_command}</code>
+                  </div>
+                )}
               </div>
               <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">

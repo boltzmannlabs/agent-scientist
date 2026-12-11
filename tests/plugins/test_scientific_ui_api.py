@@ -87,7 +87,12 @@ def test_distribution_update_status_is_truthful_and_never_updates_a_runtime(scie
                 response=client.get('/api/plugins/boltzmann/distribution/update/check?force=true')
                 assert response.status_code==200
                 status=response.json()
-                assert status['current_version']==metadata['distribution_version']
+                assert status['current_version'] == str(
+                    metadata.get('base_version')
+                    or str(metadata.get('release') or '').lstrip('v')
+                    or metadata['distribution_version']
+                )
+                assert status['distribution_version'] == metadata['distribution_version']
                 assert status['runtime_release']==metadata['release']
                 assert status['runtime_commit']==metadata['commit']
                 assert status['behind'] is None and not status['update_available'] and not status['can_apply']
@@ -175,3 +180,40 @@ def test_distribution_update_check_detects_remote_commits_from_git_checkout(scie
         assert resp['update_command'] == 'git pull'
         assert resp['can_apply'] is False
     assert any('boltzmannlabs/Agent-Scientist/compare/2222222222222222222222222222222222222222...main' in u for u in called)
+
+
+def test_sci_distribution_cli_update_check_shows_commits_behind(science_home, monkeypatch):
+    import json, urllib.request
+    from pathlib import Path
+    from science_layer import update_check
+
+    state = science_home / 'cli-update-home'
+    state.mkdir(parents=True)
+    (state / 'update-source.json').write_text(json.dumps({
+        'url': 'https://github.com/boltzmannlabs/Agent-Scientist.git',
+        'branch': 'main',
+        'commit': '3333333333333333333333333333333333333333',
+    }), encoding='utf-8')
+    update_check._memory_cache.clear()
+    monkeypatch.setattr(update_check, '_default_state_root', lambda: state)
+
+    called = []
+    monkeypatch.setattr(urllib.request, 'urlopen', _make_urlopen_mock(json.dumps({'ahead_by': 4}).encode(), called))
+    res = update_check.check_sci_updates(force=True)
+    assert res['supported'] is True
+    assert res['behind'] == 4
+    assert res['updateAvailable'] is True
+    assert res['update_command'] == 'sci update'
+    assert any('compare/3333333333333333333333333333333333333333...main' in u for u in called)
+
+    # Cached result avoids hitting network again when force=False.
+    monkeypatch.setattr(urllib.request, 'urlopen', lambda *a, **kw: (_ for _ in ()).throw(AssertionError('expected cache hit')))
+    cached = update_check.check_sci_updates(force=False)
+    assert cached['behind'] == 4
+
+    # Passive banner check returns gracefully when offline/unmatched.
+    monkeypatch.delenv('PYTEST_CURRENT_TEST', raising=False)
+    monkeypatch.setattr(urllib.request, 'urlopen', lambda *a, **kw: (_ for _ in ()).throw(OSError('offline')))
+    offline = update_check.check_sci_updates(force=True, passive=True)
+    assert offline['supported'] is False and offline['behind'] is None
+    monkeypatch.setenv('PYTEST_CURRENT_TEST', 'test_scientific_ui_api')

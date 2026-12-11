@@ -347,6 +347,23 @@ function SidebarGatewayDock({
   const [updateConfirmInfo, setUpdateConfirmInfo] =
     useState<UpdateCheckResponse | null>(null);
   const [updateConfirmChecking, setUpdateConfirmChecking] = useState(false);
+  const [sidebarUpdateInfo, setSidebarUpdateInfo] =
+    useState<UpdateCheckResponse | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .checkSciUpdate(false)
+      .then((info) => {
+        if (!cancelled) setSidebarUpdateInfo(info);
+      })
+      .catch(() => {
+        if (!cancelled) setSidebarUpdateInfo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!updateConfirmOpen) {
@@ -456,6 +473,25 @@ function SidebarGatewayDock({
               {updateBusy ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
             </button>
           )}
+          {sidebarUpdateInfo?.update_available && (
+            <Link
+              to="/system"
+              onClick={onNavigate}
+              aria-label={
+                sidebarUpdateInfo.behind && sidebarUpdateInfo.behind > 0
+                  ? `Update available (${sidebarUpdateInfo.behind} behind)`
+                  : "Update available"
+              }
+              title={
+                sidebarUpdateInfo.behind && sidebarUpdateInfo.behind > 0
+                  ? `${sidebarUpdateInfo.behind} behind · ${sidebarUpdateInfo.update_command || "sci update"}`
+                  : "Update available"
+              }
+              className="boltz-sb-collapse text-warning"
+            >
+              <Download className="h-3 w-3" />
+            </Link>
+          )}
         </div>
       ) : (
         <div className="boltz-sb-dock">
@@ -473,6 +509,25 @@ function SidebarGatewayDock({
               {status ? `${status.active_sessions} sessions` : "—"}
             </span>
           </Link>
+
+          {sidebarUpdateInfo?.update_available && (
+            <Link
+              to="/system"
+              onClick={onNavigate}
+              className="mt-1.5 flex items-center justify-between rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning/15"
+              title={sidebarUpdateInfo.message || undefined}
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Download className="h-3 w-3 shrink-0" />
+                {sidebarUpdateInfo.behind && sidebarUpdateInfo.behind > 0
+                  ? `${sidebarUpdateInfo.behind} commit${sidebarUpdateInfo.behind === 1 ? "" : "s"} behind`
+                  : "Update available"}
+              </span>
+              <span className="shrink-0 font-mono text-[10px] opacity-80">
+                {sidebarUpdateInfo.update_command || "sci update"}
+              </span>
+            </Link>
+          )}
 
           <div
             className={cn(
