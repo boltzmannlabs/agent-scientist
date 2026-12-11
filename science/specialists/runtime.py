@@ -42,22 +42,40 @@ def capture_request(session_id='',turn_id='',user_message='',**kwargs):
     return _reminder(session_id, bool(kwargs.get('is_first_turn')), owner)
 
 
+def _workflow_names(workers, bound):
+    """One line naming the workflow's workers, with words that agree with their number.
+    For example: "route-proposer is a worker of the retrosynthesis_specialists workflow"."""
+    names=', '.join(workers);plugins=', '.join(sorted({bound[name] for name in workers}));one=len(workers)==1
+    return (names+(' is a worker' if one else ' are workers')+' of the '+plugins+' workflow',
+            'its' if one else 'their','it' if one else 'them')
+
+
 def _reminder(session_id, first_turn, owner=None):
     """The rule again where the model reads each new message. In the system prompt alone the default
     model answered one of six requests in a specialist's subject itself, and every module-choice one.
-    A team lead is reminded of the children it may hand work to; a leaf specialist gets nothing."""
+    A team lead is reminded of the children it may hand work to; a leaf specialist gets nothing.
+    A workflow's worker is never offered for dispatch: it is named with its workflow instead."""
     from .snapshots import saved
-    items=saved(session_id)
-    if not items:return None
+    from . import workflows
+    everything=saved(session_id)
+    if not everything:return None
+    bound={} if owner is not None else workflows.bindings()
+    items={name:item for name,item in everything.items()
+           if name not in bound and (owner is None or name in owner.children)}
+    workers=sorted(name for name in bound if name in everything)
+    if not items and not workers:return None
     who='Saved specialists';scope='a specialist\'s subject';target='that specialist'
     if owner is not None:
-        items={name:item for name,item in items.items() if name in owner.children}
         who='Approved child specialists you hand work to';scope='a child\'s subject';target='that child'
-    if not items:return None
     rows=[f'{item.name}: {item.purpose[:110]}' for item in items.values()] if first_turn else list(items)
     kind='A subtask' if owner is not None else 'A request'
-    return {'context':'[Automatic delegation. '+who+': '+'; '.join(rows)+'. '+kind+' in '+scope+
-            ', in any form, goes to '+target+' through sci_specialist_run; check this before using your own tools.]'}
+    note=('[Automatic delegation. '+who+': '+'; '.join(rows)+'. ') if rows else '[Automatic delegation. '
+    note+=kind+' in '+scope+', in any form, goes to '+target+' through sci_specialist_run; check this before using your own tools.'
+    if workers:
+        named,their,them=_workflow_names(workers,bound)
+        note+=(' '+named+': for '+their+' subject, start that workflow with its own tools instead of dispatching '+them+
+               ' here, unless the request explicitly asks for '+them+' alone.')
+    return {'context':note+']'}
 
 
 
@@ -73,18 +91,31 @@ def available():
 
 def prompt(info):
     from .snapshots import capture
+    from . import workflows
     items=capture(info['session_id'])
     owner=current_policy()
+    # A specialist that belongs to an installed workflow is that workflow's worker, not a dispatch
+    # target: its own reply is an interim result only the workflow can decode and merge.
+    bound={} if owner else workflows.bindings()
     selected=[f'{item.name}: {item.purpose[:200]}' for item in items.values()
-              if not owner or item.name in owner.children]
-    return ('Saved SCI specialists: '+ '; '.join(selected)+'. Use sci_specialist_run for a named specialist. '
+              if (not owner or item.name in owner.children) and item.name not in bound]
+    workers=sorted(name for name in bound if name in items)
+    if not selected and not workers:return ''
+    workflow=''
+    if workers:
+        named,their,_=_workflow_names(workers,bound)
+        workflow=('An installed workflow outranks dispatch: '+named+'. For a request in '+their+' subject, run that '
+                  'workflow with its own tools instead of sci_specialist_run; dispatch the worker alone only when '
+                  'the request explicitly asks for that worker. ')
+    return ((('Saved SCI specialists: '+ '; '.join(selected)+'. ') if selected else '')+workflow+
+            'Use sci_specialist_run for a named specialist. '
             'Match relevant assignments when appropriate: automatic delegation is the default, and a task, a question, '
             'a comparison, an explanation, a plan, or advice on which tool, module or workflow to use in that subject, '
             'all go to that specialist through sci_specialist_run. '
             'Check this list before using your own tools; being able to answer yourself is not a reason to skip the specialist. '
             'A specialist also serves a request that names it. If sci_specialist_run is not in your tool list, load it with tool_search first. '
             'If the specialist cannot run, say so; do not take over its steps. '
-            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. If the exact job payload is not known yet, plan first: dispatch once with no assignment so the specialist prepares the specification and submits nothing, then dispatch again with what it returned, frozen. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.') if selected else ''
+            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. If the exact job payload is not known yet, plan first: dispatch once with no assignment so the specialist prepares the specification and submits nothing, then dispatch again with what it returned, frozen. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.')
 
 
 class CapabilityParent:
@@ -378,6 +409,8 @@ _DESCRIPTION=('Dispatch a request to a saved specialist and return its original 
 
 
 def register(ctx):
+    from . import workflows
+    workflows.register()  # an installed workflow's tools stay in Main's direct tool list
     ctx.register_command('create_subagent',create_command,description='Create a saved SCI specialist')
     ctx.register_command('subagents',inventory_command,description='List this profile’s saved specialists')
     ctx.register_system_prompt_section('sci.specialists',prompt,max_chars=4000)

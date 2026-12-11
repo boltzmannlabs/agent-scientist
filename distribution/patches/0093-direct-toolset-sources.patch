@@ -1,0 +1,55 @@
+--- a/tools/tool_search.py
++++ b/tools/tool_search.py
+@@ -144,6 +144,29 @@
+ # three of three matching requests itself and never delegated.
+ _AMBIENT_PLUGIN_TOOLSETS = frozenset({"science_specialists"})
+ 
++
++# A host may name further toolsets per served profile. They are asked on each classification,
++# so a process that serves several profiles answers for the one it is serving.
++_DIRECT_TOOLSET_SOURCES: list = []
++
++
++def add_direct_toolset_source(source) -> None:
++    """Register a callable returning the names of toolsets that stay out of tool search for
++    the profile in scope. Registering it again changes nothing; a source that raises is skipped."""
++    if source not in _DIRECT_TOOLSET_SOURCES:
++        _DIRECT_TOOLSET_SOURCES.append(source)
++
++
++def _direct_plugin_toolsets() -> frozenset:
++    """Toolsets whose tools stay in the model's direct list for the profile in scope."""
++    names = set(_AMBIENT_PLUGIN_TOOLSETS)
++    for source in _DIRECT_TOOLSET_SOURCES:
++        try:
++            names.update(source() or ())
++        except Exception:
++            logger.debug("direct toolset source failed", exc_info=True)
++    return frozenset(names)
++
+ # Event-triggered tools deferred BY DEFAULT (a catalog stub suffices). Keep the curated
+ # list in DEFAULT_CONFIG so config discovery and runtime behavior cannot drift. An explicit
+ # ``defer`` list replaces this wholesale ([] = everything eager). ``clarify`` is deliberately
+@@ -155,7 +178,7 @@
+ def is_deferrable_tool_name(name: str, defer_tools: Optional[frozenset] = None) -> bool:
+     """True if a tool is *eligible* for deferral: named in ``defer_tools`` (curated set or
+     user override), OR an MCP tool, OR neither core nor a session-gated GUI surface (i.e. a
+-    plugin tool). Bridge names never defer."""
++    plugin tool). Bridge names never defer, and neither does a toolset a host keeps direct."""
+     if name in BRIDGE_TOOL_NAMES:
+         return False
+     if defer_tools is not None and name in defer_tools:
+@@ -163,8 +186,11 @@
+     if name in _core_tool_names():
+         return False
+     toolset = _registry_toolset(name)  # None (unregistered/malformed) never defers
+-    return toolset is not None and toolset not in _AMBIENT_PLUGIN_TOOLSETS and (
+-        toolset.startswith("mcp-") or toolset not in _DIRECT_SURFACE_TOOLSETS)
++    if toolset is None:
++        return False
++    if toolset in _direct_plugin_toolsets():
++        return False
++    return toolset.startswith("mcp-") or toolset not in _DIRECT_SURFACE_TOOLSETS
+ 
+ 
+ def _tool_def_names(tool_defs: Iterable[dict[str, Any]]) -> Iterable[str]:

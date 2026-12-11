@@ -185,3 +185,13 @@ Kitty/iTerm2/half-block renderers as the fallback.
 and `config.recommended_update_command()` for `sci-distribution` builds to
 `science_layer.update_check` (`~/.sci/update-source.json` / `runtime/checkout.json`),
 so CLI startup and `sci --version` show how many commits behind `main` the install is.
+
+`0093-direct-toolset-sources.patch` gives the engine a general way to keep a plugin
+toolset out of tool search per profile: `add_direct_toolset_source(callable)`. The
+callable is asked on each classification, so one process that serves several profiles
+answers for the profile it is serving. SCI registers one source that names the toolsets
+of installed workflow plugins (catalog packages whose dependency carries
+`owner_workflow`), so their entry tools reach the main agent's direct tool list; before
+this only the specialist-dispatch tool was kept direct (0089) and the main agent handed
+a workflow's worker a request on its own. An operator `tools.tool_search.defer` entry
+still wins. Same file on both pins.
