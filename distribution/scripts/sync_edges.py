@@ -4,6 +4,7 @@ import filecmp
 import json
 import shutil
 import sys
+import tomllib
 from tempfile import NamedTemporaryFile
 from checkout_runtime import write_receipt
 from package_metadata import write as write_metadata
@@ -56,6 +57,12 @@ def sync_edges(version):
         copy_file(source, destination)
     apply_skills(ROOT,build)
     write_metadata(ROOT,build)
+    build_meta_path = build / '.sci-build.json'
+    build_meta = json.loads(build_meta_path.read_text(encoding='utf-8'))
+    expected_version = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    if build_meta.get('distribution_version') != expected_version:
+        build_meta['distribution_version'] = expected_version
+        write_receipt(build_meta_path, build_meta)
     manifest = build / '.sci-synced-edges.json'
     old = json.loads(manifest.read_text()) if manifest.is_file() else []
     for relative in set(old) - copied:

@@ -87,11 +87,8 @@ def test_distribution_update_status_is_truthful_and_never_updates_a_runtime(scie
                 response=client.get('/api/plugins/boltzmann/distribution/update/check?force=true')
                 assert response.status_code==200
                 status=response.json()
-                assert status['current_version'] == str(
-                    metadata.get('base_version')
-                    or str(metadata.get('release') or '').lstrip('v')
-                    or metadata['distribution_version']
-                )
+                assert status['current_version'] == str(metadata['distribution_version']).lstrip('v')
+                assert status['current_version'] == '0.2.0'
                 assert status['distribution_version'] == metadata['distribution_version']
                 assert status['runtime_release']==metadata['release']
                 assert status['runtime_commit']==metadata['commit']

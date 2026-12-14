@@ -195,3 +195,10 @@ of installed workflow plugins (catalog packages whose dependency carries
 this only the specialist-dispatch tool was kept direct (0089) and the main agent handed
 a workflow's worker a request on its own. An operator `tools.tool_search.defer` entry
 still wins. Same file on both pins.
+
+`0094-sci-product-version.patch` exposes `product_version()` in
+`hermes_cli/product_branding.py` (reading `distribution_version` from `.sci-build.json`)
+and uses it in `format_banner_version_label()` inside `hermes_cli/banner.py` so the
+Agent Scientist startup banner and `sci --version` report the Agent Scientist product
+version (`0.2.0`) rather than the pinned upstream Hermes runtime version. Baseline and
+candidate take the same patch.

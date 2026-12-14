@@ -1,0 +1,53 @@
+--- a/hermes_cli/product_branding.py
++++ b/hermes_cli/product_branding.py
+@@ -1,8 +1,18 @@
+ """Distribution identity from the existing user skin, with upstream defaults."""
++import json
++from pathlib import Path
+ from hermes_cli.skin_engine import get_active_skin
+ 
+ def product_label():
+     return get_active_skin().get_branding("agent_name", "Hermes Agent")
+ 
+ def product_publisher():
+     return get_active_skin().get_branding("publisher", "Nous Research")
++
++def product_version():
++    try:
++        data = json.loads((Path(__file__).resolve().parent.parent / ".sci-build.json").read_text(encoding="utf-8"))
++        version = str(data.get("distribution_version") or "").strip().lstrip("v")
++        return version or None
++    except (OSError, ValueError):
++        return None
+--- a/hermes_cli/banner.py
++++ b/hermes_cli/banner.py
+@@ -1,5 +1,5 @@
+ """Welcome banner, ASCII art, skills summary, and update check for the CLI."""
+-from hermes_cli.product_branding import product_label, product_publisher
++from hermes_cli.product_branding import product_label, product_publisher, product_version
+ import json
+ import logging
+ import os
+@@ -211,19 +211,20 @@
+ 
+     stamp = read_install_stamp(get_project_root())
++    display_version = product_version() or get_version_info().derived_version
+     if stamp.get("distribution") == "desktop-app":
+-        label = f"{product_label()} v{get_version_info().derived_version}"
++        label = f"{product_label()} v{display_version}"
+         if stamp.get("source") == "commit-build":
+             return f"{label} · commit-build · {str(stamp.get('commit') or '')[:12]}"
+         if stamp.get("tag"):
+             channel = "canary" if is_canary_tag(stamp["tag"]) else "stable"
+             return f"{label} · {channel}"
+         if stamp.get("payload") == "bootstrap":
+             # The old installer shell's CLI backend: the shell never updates
+             # itself (`self`), the managed checkout under it does. Name the
+             # shell so it doesn't read as a plain packaged build.
+             return f"{label} · installer"
+         return label
+ 
+-    base = f"{product_label()} v{get_version_info().derived_version} ({RELEASE_DATE})"
++    base = f"{product_label()} v{display_version} ({RELEASE_DATE})"
+     from hermes_cli.config import load_config
+     from hermes_cli.update_channel import resolve_update_channel

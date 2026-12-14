@@ -14,13 +14,16 @@ router = APIRouter()
 
 
 def _release_version(metadata: dict) -> str:
+    dist_ver = str(metadata.get('distribution_version') or '').strip().lstrip('v')
+    if dist_ver:
+        return dist_ver
     base_ver = str(metadata.get('base_version') or '').strip()
     if base_ver:
         return base_ver
     release = str(metadata.get('release') or '').strip().lstrip('v')
     if release:
         return release
-    return str(metadata['distribution_version'])
+    return ''
 
 
 @router.get('/distribution/update/check')

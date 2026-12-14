@@ -206,7 +206,7 @@ Or pull your source checkout and re-run `./install-sci.sh` (or `.\install-sci.ps
 
 ## Upgrading from an Older SCI Installation
 
-If `~/.sci` contains a legacy (pre-v0.23.1) SCI installation, inspect what the installer will do first without modifying anything:
+If `~/.sci` contains a legacy (pre-v0.2.0) SCI installation, inspect what the installer will do first without modifying anything:
 
 ```bash
 ./install-sci.sh --plan
