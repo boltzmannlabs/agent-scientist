@@ -192,7 +192,6 @@ def test_enzyme_payload_and_file_relationships_survive_distributed_contracts(tmp
             assert not store.validate_payload(job, payload).errors
             rows = catalog_rows(store.root / "tool-contracts.v1.json", query=tool["display_name"])
             assert any(row["name"] == tool["display_name"] and row["domain"] == "Protein Engineering" for row in rows)
-            assert store.diagnostic_collection(job)
         deep = source.tools["deepallo"]["examples"][0]["experiment_data"]
         assert store.validate_payload("deepallo", dict(deep, chain_id="AB")).errors
         enzy = copy.deepcopy(store.tool("enzycontrol")["examples"][0]["experiment_data"])

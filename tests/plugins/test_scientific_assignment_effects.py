@@ -48,11 +48,14 @@ def test_real_upload_submit_handlers_reject_substitution_and_racing_replays_acro
             assignment = parent._sci_specialist_assignment
             policy = SpecialistPolicy('worker', str(home), 'r', frozenset(), frozenset(), frozenset(),
                                       ('worker',), time.monotonic() + 60, assignment=assignment)
-            incomplete = json.loads(assignment.contract)
-            incomplete['tool_arguments'] = {}
-            with specialist_scope(replace(policy, assignment=replace(assignment, contract=json.dumps(incomplete)))):
+            # A job outside the budget the parent set is refused before any upload, whichever copy
+            # of the contract the run holds: the saved record is what counts. A job inside the
+            # budget needs no payload rule of its parent's (test_scientific_default_job_budget.py).
+            outside = json.loads(assignment.contract)
+            outside['tool_arguments'] = {}
+            with specialist_scope(replace(policy, assignment=replace(assignment, contract=json.dumps(outside)))):
                 before_upload = len(uploads)
-                rejected = json.loads(tools.handle_boltzmann_upload(local_path=str(source), job_name='Single_Point_Energy',
+                rejected = json.loads(tools.handle_boltzmann_upload(local_path=str(source), job_name='Random_Antibody_Generation',
                     input_field='molecule_path', allow_partial_validation=True))
                 assert rejected['uploaded'] is False and len(uploads) == before_upload
             with specialist_scope(policy):

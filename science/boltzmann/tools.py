@@ -15,7 +15,6 @@ from .nodeapi_helpers import (
     fetch_status,
     download_from_signed_url,
     file_upload,
-    fetch_tool_log,
 )
 from .auth import current_key, require_authorized
 from .authentication import VerificationUnavailable
@@ -90,7 +89,6 @@ _TOOL_TIMEOUTS = {
     "boltzmann_status":        None,  # Poll until terminal/interrupt; each HTTP request remains bounded.
     "boltzmann_download":      int(os.getenv("TOOL_TIMEOUT_DOWNLOAD", "300")),     # 5 min (large files)
     "boltzmann_upload":        int(os.getenv("TOOL_TIMEOUT_UPLOAD", "180")),       # 3 min
-    "boltzmann_fetch_tool_log": int(os.getenv("TOOL_TIMEOUT_FETCH_LOG", "120")),
 }
 
 
@@ -221,6 +219,7 @@ def _handle_boltzmann_submit_inner(**kwargs):
         missing.append("experiment_data")
     if missing:
         return json.dumps({"error": f"Missing required arguments: {', '.join(missing)}"})
+    prepared = experiment_data  # the payload as given, before any job-specific preparation
 
     from .assignment_evidence import check, save
     mismatch = check('boltzmann_submit', {**kwargs, 'job_name': job_name, 'experiment_data': experiment_data,
@@ -253,6 +252,14 @@ def _handle_boltzmann_submit_inner(**kwargs):
         if isinstance(blocked, dict):
             blocked["experiment_name"] = experiment_name
         return json.dumps(blocked)
+
+    # Validation accepted this payload: only now may it become the job's frozen rule.
+    from .assignment_evidence import admit_payload
+    refused = admit_payload(job_name, prepared)
+    if refused:
+        if isinstance(refused, dict):
+            refused["experiment_name"] = experiment_name
+        return json.dumps(refused)
 
     conv_id = _get_conv_id(kwargs)
     token = _get_api_key()
@@ -413,37 +420,3 @@ def _handle_boltzmann_upload_inner(**kwargs):
 
 def handle_boltzmann_upload(**kwargs):
     return _run_with_timeout(_handle_boltzmann_upload_inner, "boltzmann_upload", kwargs)
-
-
-# ───────────────────────────────────────────────
-# Read-only durable tool log lookup
-# ───────────────────────────────────────────────
-
-def _handle_boltzmann_fetch_tool_log_inner(**kwargs):
-    collection = kwargs.get("collection")
-    job_name = kwargs.get("job_name")
-    experiment_id = kwargs.get("experiment_id")
-    try:
-        if not experiment_id:
-            raise ValueError("Missing required argument: experiment_id.")
-        if job_name:
-            resolved = ContractStore().diagnostic_collection(job_name)
-            if collection and collection != resolved:
-                raise ValueError(f"Collection conflicts with the documented mapping for {job_name}: {resolved}.")
-            collection = resolved
-        elif not collection:
-            raise ValueError("Provide job_name for documented collection resolution, or a verified collection.")
-    except ValueError as exc:
-        return json.dumps({"error": str(exc), "stage": "diagnostic_lookup", "status": "not_started",
-                           "job_name": job_name, "experiment_id": experiment_id,
-                           "note": "Only diagnostic lookup stopped; the submitted job's outcome is unchanged."})
-    result = fetch_tool_log(collection, experiment_id, token=_get_api_key())
-    return json.dumps(result) if isinstance(result, dict) else result
-
-
-def handle_boltzmann_fetch_tool_log(**kwargs):
-    return _run_with_timeout(
-        _handle_boltzmann_fetch_tool_log_inner,
-        "boltzmann_fetch_tool_log",
-        kwargs,
-    )

@@ -13,7 +13,6 @@ from mcp.server import MCPServer
 
 from boltzmann.tools import (
     handle_boltzmann_download,
-    handle_boltzmann_fetch_tool_log,
     handle_boltzmann_status,
     handle_boltzmann_submit,
     handle_boltzmann_upload,
@@ -76,17 +75,6 @@ def boltzmann_upload(local_path: str, job_name: str, input_field: str,
     return handle_boltzmann_upload(local_path=local_path, job_name=job_name,
                                   input_field=input_field, experiment_data=experiment_data,
                                   allow_partial_validation=allow_partial_validation)
-
-
-@mcp.tool()
-def boltzmann_fetch_tool_log(experiment_id: str, collection: str | None = None,
-                             job_name: str | None = None) -> str:
-    """Read one durable record, resolving its collection from the exact submitted job name."""
-    return handle_boltzmann_fetch_tool_log(
-        collection=collection,
-        experiment_id=experiment_id,
-        job_name=job_name,
-    )
 
 
 def main() -> None:

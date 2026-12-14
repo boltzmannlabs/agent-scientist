@@ -1959,27 +1959,34 @@ html, body {
   animation: boltz-dropdown-enter 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.ag-theme-alpine .ag-root-wrapper {
+.ag-theme-alpine .ag-root-wrapper,
+.ag-theme-alpine-dark .ag-root-wrapper {
   border-radius: 14px !important;
   overflow: hidden;
   border-color: var(--boltz-border-strong) !important;
 }
 
-.ag-theme-alpine .ag-header {
+.ag-theme-alpine .ag-header,
+.ag-theme-alpine-dark .ag-header {
   border-top-left-radius: 14px;
   border-top-right-radius: 14px;
 }
 
 .ag-theme-alpine .ag-floating-filter-input input,
 .ag-theme-alpine .ag-filter-toolpanel-search-input input,
-.ag-theme-alpine .ag-input-field-input {
+.ag-theme-alpine .ag-input-field-input,
+.ag-theme-alpine-dark .ag-floating-filter-input input,
+.ag-theme-alpine-dark .ag-filter-toolpanel-search-input input,
+.ag-theme-alpine-dark .ag-input-field-input {
   border-radius: 8px !important;
   padding: 4px 8px !important;
   font-size: 12px !important;
 }
 
 .ag-theme-alpine .ag-menu,
-.ag-theme-alpine .ag-filter-body-wrapper {
+.ag-theme-alpine .ag-filter-body-wrapper,
+.ag-theme-alpine-dark .ag-menu,
+.ag-theme-alpine-dark .ag-filter-body-wrapper {
   border-radius: 12px;
   border-color: var(--boltz-border-strong);
   background: var(--boltz-surface);

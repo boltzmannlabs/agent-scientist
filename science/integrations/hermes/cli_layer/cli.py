@@ -702,6 +702,14 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
             from .explain_video import run
             run(self, command)
             return True
+        if name=='/research_depth':
+            from .research_depth import run
+            run(self, command)
+            return True
+        if name=='/curriculum':
+            from .curriculum import run
+            run(self, command)
+            return True
         if name=='/export-chat':
             from .chat_export import export_chat
             export_chat(self,command)

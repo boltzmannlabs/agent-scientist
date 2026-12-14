@@ -40,7 +40,6 @@ def test_foreground_poll_stays_with_job_and_reports_terminal_or_unresolved(monke
     monkeypatch.setattr(helpers.requests, "get", get)
     monkeypatch.setattr(helpers.requests, "post", forbidden)
     monkeypatch.setattr(helpers.requests, "delete", forbidden)
-    monkeypatch.setattr(helpers, "_log_platform_terminal", lambda *args: None)
     try:
         with scoped_current_session_id("poll-owner"):
             result = helpers.fetch_status("fixture", "existing-job", token="fixture-key",

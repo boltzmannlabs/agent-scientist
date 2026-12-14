@@ -32,6 +32,23 @@ COMMAND_ARGUMENTS = {
     '/capabilities': (('search', 'Search this profile\'s capabilities'),
                       ('setup', 'Set up missing scientific integrations')),
     '/boltzmann_tools': (('search', 'Search the scientific tool catalog'),),
+    '/research_depth': (('start', 'Plan and start an investigation'),
+                        ('status', 'Where a run is'),
+                        ('list', 'Every run of this profile'),
+                        ('steer', 'Carry a message into a run'),
+                        ('resume', 'Continue a paused, stopped or blocked run'),
+                        ('pause', 'Hold a run'),
+                        ('stop', 'End a run'),
+                        ('report', 'Write the report from the ledger'),
+                        ('video', 'Hand the run to /explain_video')),
+    '/curriculum': (('start', 'Start an adaptive subgoal curriculum from one goal'),
+                    ('status', 'Where a run is'),
+                    ('list', 'Every curriculum run of this profile'),
+                    ('steer', 'Carry a message into a run'),
+                    ('resume', 'Continue a paused, stopped or blocked run'),
+                    ('pause', 'Hold a run'),
+                    ('stop', 'End a run'),
+                    ('report', 'Write report.md from the ledger')),
 }
 
 

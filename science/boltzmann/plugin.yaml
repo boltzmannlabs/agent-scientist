@@ -18,4 +18,3 @@ provides_tools:
   - boltzmann_status
   - boltzmann_download
   - boltzmann_upload
-  - boltzmann_fetch_tool_log

@@ -1,52 +1,19 @@
-# nodeapi_helpers.py — Boltzmann NodeAPI helpers + MongoDB logging layer.
+# nodeapi_helpers.py — Boltzmann NodeAPI helpers.
 # Token is passed explicitly by the caller.
 
 import json
 import os
 import sys
-import threading
 import time
-import uuid
 import requests
 from urllib.parse import urlparse
-from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 from .polling_display import report_progress, rolling_polls
-
-# Per-conversation locks to prevent read-modify-write races.
-# Keyed by conversation_id — different users/conv_ids never block each other.
-_CONV_LOCKS: dict[str, threading.Lock] = {}
-_CONV_LOCKS_MUTEX = threading.Lock()
-
-
-def _get_conv_lock(conversation_id: str) -> threading.Lock:
-    """Return (and cache) a per-conv_id lock.  Auto-cleaned on acquire."""
-    with _CONV_LOCKS_MUTEX:
-        if conversation_id not in _CONV_LOCKS:
-            _CONV_LOCKS[conversation_id] = threading.Lock()
-        return _CONV_LOCKS[conversation_id]
-
-CONVERSATION_COLLECTION = "AgentConversationLogs"
 
 _SUBMIT_URL = "https://nodeapis.boltzmann.co/api/submit-job"
 _AUTH_CHECK_URL = "https://nodejsdev.grsmano.shop/api/agent-authenticate"
 _FETCH_URL = "https://nodeapis.boltzmann.co/api/result"
 _UPLOAD_URL = "https://nodeapis.boltzmann.co/api/fileUpload"
-_DOC_FETCH_URL = "https://nodeapis.boltzmann.co/fetchdocdetails"
-_BACKEND_UPDATE_URL = "https://nodeapis.boltzmann.co/backendupdate"
-_TOOL_LOG_URL = "https://nodeapis.boltzmann.co/v5/tools/mongodb_fetcher"
-_TOOL_LOG_COMPAT_URL = "https://nodeapis.boltzmann.co/v4/tools/mongodb_fetcher"
-
-# Auth-blip resilience. Boltzmann's NodeAPI can intermittently reject a valid
-# API key for short windows, then recover on its
-# own.  A blip during a logging write used to drop/clobber entries (fetch
-# returned None -> seeded an empty conversation -> uploaded over real data).
-# We now retry auth failures so logging survives the blip, and signal
-# _AUTH_FAILED (skip — never seed) only if it persists beyond the retry budget.
-_AUTH_RETRY_ATTEMPTS = 5      # extra attempts after the first (6 total)
-_AUTH_RETRY_DELAY = 3.0       # seconds between attempts (~15s ceiling)
-_AUTH_FAILED = object()       # sentinel: persistent auth failure — caller must SKIP, never seed
 
 # Percentage buffer added to every tool's base timeout (25%).
 _BUFFER_PCT = 0.25
@@ -56,7 +23,7 @@ _MIN_BUFFER_S = 15
 
 def _apply_buffer(base_seconds: float) -> float:
     """Add 25% buffer with a 15 s minimum floor."""
-    return base_seconds + max(base_seconds * _BUFFER_PCT, _MIN_BUFFER_S)
+    return base_seconds + max(base_seconds * _BUFFER_PCT, _MIN_BUFFER_S)    
 
 
 def _display_name(job_name: str) -> str:
@@ -412,9 +379,9 @@ def authenticate_api_key(token: str | None = None):
     return authenticate(_resolve_token(token), endpoint=_AUTH_CHECK_URL)
 
 
-# Boltzmann's auth has rejected valid keys for short windows before recovering on its own (the
-# reason for _AUTH_RETRY_ATTEMPTS below). A running turn must not end on one such answer, so the
-# execution gate confirms a rejection once. Login and profile setup keep their single check.
+# Boltzmann's auth has rejected valid keys for short windows before recovering on its own. A running
+# turn must not end on one such answer, so the execution gate confirms a rejection once. Login and
+# profile setup keep their single check.
 _REJECT_CONFIRM_SECONDS = 2.0
 
 
@@ -513,50 +480,9 @@ def submit_request(experiment_data, job_name, experiment_name, token: str | None
     except ValueError:
         result = {}
     if response.status_code == 200 and isinstance(result, dict) and result.get("success") and result.get("docId"):
-        doc_id = result["docId"]
-        conv_id = conv_id or os.getenv("conv_id") or ""
-        if conv_id:
-            try:
-                log_workflow_update(
-                    agent_mode="platform_tools",
-                    message_type="workflow",
-                    status="pending",
-                    collection_name=job_name,
-                    experiment_id=None,
-                    step_type=job_name,
-                    description=f"Executing {_display_name(job_name)}",
-                    final_status="pending",
-                    conv_id=conv_id,
-                    token=active_token,
-                )
-            except Exception as exc:
-                print(f"[submit_request] log failed: {exc}")
-        return doc_id
+        return result["docId"]
     from .results import service_error
     return service_error("submit", response, active_token)
-
-
-def _log_platform_terminal(collection_name, doc_id, status, conv_id, token):
-    """Log a terminal (completed/failed) platform job result."""
-    conv_id = conv_id or os.getenv("conv_id") or ""
-    if not conv_id:
-        return
-    terminal = str(status or "completed").lower().strip()
-    try:
-        log_workflow_update(
-            agent_mode="platform_tools",
-            message_type="workflow",
-            status="completed" if terminal not in ("failed", "error") else "failed",
-            collection_name=str(collection_name),
-            experiment_id=str(doc_id),
-            step_type=str(collection_name),
-            description=f"{_display_name(collection_name)} completed successfully" if terminal not in ("failed", "error") else f"{_display_name(collection_name)} failed",
-            final_status="completed" if terminal not in ("failed", "error") else "failed",
-            conv_id=conv_id,
-            token=token,
-        )
-    except Exception as exc:
-        print(f"[_log_platform_terminal] log failed for {collection_name}/{doc_id}: {exc}")
 
 
 @rolling_polls
@@ -689,7 +615,6 @@ def fetch_status(
 
         if status in ("completed", "success", "100%completed"):
             last_result["job_terminal_confirmed"] = True
-            _log_platform_terminal(collection_name, doc_id, status, conv_id, active_token)
             return last_result
 
         if status in {"failed", "error", "cancelled", "canceled"}:
@@ -698,7 +623,6 @@ def fetch_status(
                       "job_terminal_confirmed": True,
                       "error": safe_detail(result, active_token) or "The service reported a terminal failure without a diagnostic.",
                       "safe_to_retry": False}
-            _log_platform_terminal(collection_name, doc_id, "failed", conv_id, active_token)
             return result
 
         if poll_once and not wait_until_terminal:
@@ -812,507 +736,3 @@ def download_input_files(input_files: list[str], output_dir: str, token: str | N
 
     return {"output_paths": output_paths, "errors": errors}
 
-
-def fetch_tool_log(collection: str, experiment_id: str, token: str | None = None):
-    """Fetch one durable platform-tools record without mutating it."""
-    if not collection or not experiment_id:
-        return {"error": "collection and experiment_id are required"}
-    payload = {"collection": collection, "experiment_id": experiment_id}
-    headers = _auth_headers(_resolve_token(token))
-    response = requests.post(_TOOL_LOG_URL, headers=headers, json=payload, timeout=60)
-    if response.status_code in (404, 405):
-        response = requests.post(
-            _TOOL_LOG_COMPAT_URL,
-            headers=headers,
-            json=payload,
-            timeout=60,
-        )
-    auth_err = _is_auth_error(response)
-    if auth_err:
-        return {"error": auth_err}
-    try:
-        result = response.json()
-    except ValueError:
-        return {"error": f"tool log lookup returned HTTP {response.status_code} without JSON"}
-    if response.status_code >= 400:
-        return {"error": f"tool log lookup failed with HTTP {response.status_code}", "details": result}
-    return result
-
-
-# --------------------------------------
-# Handling two different workflow keys - one for platform tools and one for omics
-# --------------------------------------
-
-# ───────────────────────────────────────────────
-# Layer 1: MongoDB document fetch & update via NodeAPI
-# ───────────────────────────────────────────────
-
-def fetch_document(conversation_id: str, agent_mode:str, job_name: str = "codegenagent", token: str | None = None) -> dict | None:
-    """Fetch the whole MongoDB document via Node API.
-
-    Returns the document dict, None if the document doesn't exist, or the
-    _AUTH_FAILED sentinel if the backend rejected the token after all auth
-    retries (a transient blip that didn't clear).  Callers MUST skip — never
-    seed an empty doc — on _AUTH_FAILED, to avoid clobbering the conversation.
-    Supports both explicit token and env/config fallback.
-    """
-    active_token = _resolve_token(token)
-    headers = _auth_headers(active_token)
-    payload = {"id": str(conversation_id), "job_name": job_name, "agent_mode": agent_mode, "collection_name": CONVERSATION_COLLECTION}
-
-    senders = [
-        lambda: requests.get(_DOC_FETCH_URL, headers=headers, json=payload, timeout=60),
-        lambda: requests.get(_DOC_FETCH_URL, headers=headers, params=payload, timeout=60),
-        lambda: requests.post(_DOC_FETCH_URL, headers=headers, json=payload, timeout=60),
-    ]
-
-    # Retry the whole sender batch across auth-blip windows: Boltzmann's NodeAPI
-    # intermittently 401-rejects a valid token for ~15-20s then recovers on its
-    # own.  A later attempt usually lands in a healthy window.
-    last_response = None
-    for attempt in range(_AUTH_RETRY_ATTEMPTS + 1):
-        auth_err = None
-        for sender in senders:
-            try:
-                response = sender()
-            except requests.exceptions.RequestException as exc:
-                print(f"[fetch_document] request failed: {exc}")
-                continue
-            ae = _is_auth_error(response)
-            if ae:
-                auth_err = ae
-                break  # stop senders; retry the whole batch after a delay
-            last_response = response
-            if response.status_code == 200:
-                try:
-                    parsed = response.json()
-                    if isinstance(parsed, dict):
-                        return parsed.get("data", parsed)
-                except (json.JSONDecodeError, ValueError):
-                    pass
-            if 400 <= response.status_code < 600:
-                continue
-            print(f"[fetch_document] failed: {response.status_code} {response.text[:200]}")
-            return None
-
-        if auth_err:
-            print(f"[fetch_document] auth error (attempt {attempt + 1}/{_AUTH_RETRY_ATTEMPTS + 1}): {auth_err}")
-            if attempt < _AUTH_RETRY_ATTEMPTS:
-                time.sleep(_AUTH_RETRY_DELAY)
-                continue
-            return _AUTH_FAILED  # persistent auth failure — caller MUST skip, never seed
-
-        # No auth error and no 200 across senders -> treat as missing/not-found.
-        break
-
-    if last_response is not None:
-        print(f"[fetch_document] all attempts failed: {last_response.status_code}")
-    return None
-
-
-def update_document(collection_name: str, experiment_id: str, update_data: dict, agent_mode: str, token: str | None = None):
-    active_token = _resolve_token(token)
-    headers = _auth_headers(active_token)
-    payload = {
-        "updateData": update_data,
-        "ExpId": experiment_id,
-        "tool_type": agent_mode,
-        "job_name": "codegenagent",
-        "collection_name": collection_name,
-    }
-
-    response = requests.put(_BACKEND_UPDATE_URL, headers=headers, json=payload, timeout=60)
-    # Retry across auth-blip windows (see fetch_document): a valid token is
-    # intermittently 401-rejected for ~15-20s, then accepted again.
-    last_auth_err = None
-    for attempt in range(_AUTH_RETRY_ATTEMPTS + 1):
-        auth_err = _is_auth_error(response)
-        if auth_err:
-            last_auth_err = auth_err
-            print(f"[update_document] auth error (attempt {attempt + 1}/{_AUTH_RETRY_ATTEMPTS + 1}): {auth_err}")
-            if attempt < _AUTH_RETRY_ATTEMPTS:
-                time.sleep(_AUTH_RETRY_DELAY)
-                response = requests.put(_BACKEND_UPDATE_URL, headers=headers, json=payload, timeout=60)
-                continue
-            raise RuntimeError(auth_err)
-        if response.status_code not in (200, 201, 204):
-            raise RuntimeError(f"backend_update failed: {response.status_code} {response.text}")
-        if response.headers.get("content-type", "").startswith("application/json"):
-            parsed = response.json()
-            if isinstance(parsed, dict) and parsed.get("status") is False:
-                raise RuntimeError(f"backend_update returned failure: {parsed}")
-            return parsed
-        return {"status": True, "message": "Backend update successful"}
-    raise RuntimeError(last_auth_err or "update_document exhausted retries")
-
-
-def upload_db(value, field_name: str, collection_name: str, conversation_id: str, agent_mode: str, token: str | None = None):
-    """Write a single top-level field to the session document via /backendupdate."""
-    update_data = {field_name: value}
-    try:
-        result = update_document(collection_name, conversation_id, update_data, agent_mode, token=token)
-        return result
-    except Exception as e:
-        print(f"[upload_db] Error updating {field_name}: {e}")
-        raise
-
-
-# ───────────────────────────────────────────────
-# Layer 2: 3-path router
-# ───────────────────────────────────────────────
-
-def _upload_db_main(
-    output_info: dict,
-    collection_name: str,
-    conversation_id: str,
-    status: str,
-    agent_mode: str,
-    token: str | None = None,
-):
-    """Fetch -> mutate -> upload_db.  Handles the 3 message_type branches.
-
-    Serialized per conversation_id so concurrent writes never clobber each other.
-    Different conv_ids run in parallel without contention.
-    """
-    lock = _get_conv_lock(conversation_id)
-    with lock:
-        return _upload_db_main_inner(
-            output_info, collection_name, conversation_id,
-            status, agent_mode, token=token,
-        )
-
-
-def _upload_db_main_inner(
-    output_info: dict,
-    collection_name: str,
-    conversation_id: str,
-    status: str,
-    agent_mode: str,
-    token: str | None = None,
-):
-    """Read-modify-write — always called under the conv lock.
-
-    Retries once on transient fetch failures (backend propagation lag)
-    before initialising a fresh document.  When no document exists yet
-    (new conversation, or frontend hasn't created it), we seed an empty
-    conversation so the first log entry is never silently dropped.
-    """
-    res = fetch_document(conversation_id, agent_mode, token=token)
-
-    # Auth-blip that didn't clear after retries: SKIP this write entirely.
-    # NEVER seed an empty doc on auth failure — that would clobber the real
-    # conversation.  (fetch_document returns the _AUTH_FAILED sentinel.)
-    if res is _AUTH_FAILED:
-        print(f"[_upload_db_main] Skipping write for {conversation_id} — Boltzmann auth unavailable; will not risk clobbering.")
-        return {"status": "skipped", "reason": "auth_unavailable"}
-
-    # Fetch can return None when the backend hasn't propagated a recent
-    # write yet — wait and retry once before creating from scratch.
-    # NOTE: conversation may be [] (empty list) for new documents — that is
-    # valid and we must NOT skip it. Only seed when the field is missing.
-    if not res or res.get("conversation") is None:
-        time.sleep(1)
-        res = fetch_document(conversation_id, agent_mode, token=token)
-        if res is _AUTH_FAILED:
-            print(f"[_upload_db_main] Skipping write for {conversation_id} — Boltzmann auth unavailable; will not risk clobbering.")
-            return {"status": "skipped", "reason": "auth_unavailable"}
-
-    if not res or res.get("conversation") is None:
-        print(f"[_upload_db_main] No existing document for {conversation_id} — creating initial document")
-        res = {"conversation": [], "status": "pending", "active_request": True}
-
-    msg_type = output_info.get("message_type")
-
-    # ── GREETING ────────────────────────────────────────────────────────────
-    if msg_type == "greeting":
-        greeting_entry = {
-            "message_type": "greeting",
-            "message_text": output_info.get("content", ""),
-        }
-
-        res.setdefault("conversation", []).append(greeting_entry)
-
-        try:
-            upload_db(res["conversation"], "conversation", collection_name, conversation_id, agent_mode, token=token)
-            upload_db("completed", "status", collection_name, conversation_id, agent_mode, token=token)
-            upload_db(False, "active_request", collection_name, conversation_id, agent_mode, token=token)
-        except Exception as exc:
-            print(f"[_upload_db_main] greeting upload failed: {exc}")
-            return {"status": "error", "reason": str(exc)[:200]}
-
-        return res
-
-    # ── GENERIC ─────────────────────────────────────────────────────────────
-    elif msg_type == "generic":
-        step = output_info.get("generation_step")
-        content = output_info.get("content")
-        if not step:
-            return {"status": "skipped", "reason": "generic message missing generation_step"}
-        if step in {"user_query", "generic_response"}:
-            return {"status": "skipped", "reason": f"{step} is stored as a greeting/frontend message, not a workflow"}
-
-        new_step = {
-            "step_type": step,
-            "content": f"<div><pre>{content}</pre></div>",
-        }
-
-        if step == "planning":
-            workflow_id = str(uuid.uuid4())
-            workflow_entry = {
-                "message_type": "workflow-omics" if agent_mode == "omics" else "workflow",
-                "workflow_id": workflow_id,
-                "generation_steps": {step: new_step},
-                "message_content": [],
-            }
-
-            res.setdefault("conversation", []).append(workflow_entry)
-            try:
-                upload_db(res["conversation"], "conversation", collection_name, conversation_id, agent_mode, token=token)
-                upload_db("pending", "status", collection_name, conversation_id, agent_mode, token=token)
-                upload_db(True, "active_request", collection_name, conversation_id, agent_mode, token=token)
-            except Exception as exc:
-                print(f"[_upload_db_main] generic/planning upload failed: {exc}")
-                return {"status": "error", "reason": str(exc)[:200]}
-
-        else:
-            # Re-fetch to avoid stale data
-            res = fetch_document(conversation_id, agent_mode, token=token)
-            if not res or not isinstance(res, dict) or "conversation" not in res:
-                print(f"[_upload_db_main] Cannot update step '{step}': no conversation document found")
-                return {"status": "skipped", "reason": f"no conversation document for step {step}"}
-
-            # Use the last entry in the conversation array directly
-            workflow_msg = res["conversation"][-1]
-
-            # If the last entry is not a workflow, create a new one
-            if workflow_msg.get("message_type") not in ("workflow", "workflow-omics"):
-                workflow_id = str(uuid.uuid4())
-                workflow_msg = {
-                    "message_type": "workflow-omics" if agent_mode == "omics" else "workflow",
-                    "workflow_id": workflow_id,
-                    "generation_steps": {step: new_step},
-                    "message_content": [],
-                }
-                res.setdefault("conversation", []).append(workflow_msg)
-            else:
-                workflow_msg.setdefault("generation_steps", {})[step] = new_step
-
-            try:
-                upload_db(res["conversation"], "conversation", collection_name, conversation_id, agent_mode, token=token)
-                upload_db("completed", "status", collection_name, conversation_id, agent_mode, token=token)
-                upload_db(False, "active_request", collection_name, conversation_id, agent_mode, token=token)
-            except Exception as exc:
-                print(f"[_upload_db_main] generic/{step} upload failed: {exc}")
-                return {"status": "error", "reason": str(exc)[:200]}
-
-        return res
-
-    # ── WORKFLOW ────────────────────────────────────────────────────────────
-    elif msg_type in ("workflow", "workflow-omics"):
-        res.setdefault("conversation", [])
-
-        # If the last entry is a greeting, the previous run completed.
-        # Always start a fresh workflow card — do NOT merge into a closed run.
-        last_entry = res["conversation"][-1] if res["conversation"] else None
-        if last_entry and last_entry.get("message_type") == "greeting":
-            workflow_msg = None
-        else:
-            # Search BACKWARDS for the last workflow entry.  Using [-1] is wrong
-            # when a greeting was appended after the last workflow step — that
-            # would create a duplicate workflow card on the frontend.
-            workflow_msg = None
-            run_boundary_seen = False
-            for entry in reversed(res["conversation"]):
-                if entry.get("message_type") in ("greeting", "text"):
-                    run_boundary_seen = True
-                elif entry.get("message_type") in ("workflow", "workflow-omics"):
-                    if run_boundary_seen:
-                        workflow_msg = None
-                    else:
-                        workflow_msg = entry
-                    break
-
-        if workflow_msg is None:
-            workflow_id = str(uuid.uuid4())
-            workflow_msg = {
-                "message_type": msg_type,
-                "workflow_id": workflow_id,
-                "generation_steps": {},
-                "message_content": [],
-            }
-            res["conversation"].append(workflow_msg)
-            # New query → new workflow card → reset status to pending.
-            # The previous run's greeting set status="completed" — if we
-            # don't reset it, the frontend shows the run as already done.
-            res["status"] = "pending"
-
-        # ── Validation + Dedup ─────────────────────────────────────────────
-        new_entry = output_info["message_content"]
-        mc = workflow_msg.setdefault("message_content", [])
-        entry_status = new_entry.get("status")
-        entry_coll = new_entry.get("collection_name")
-        entry_exp = new_entry.get("experiment_id")
-
-        # Guard: Validate experiment_id format.  Real Boltzmann doc_ids are
-        # 24-char hex strings.  Fabricated values like "random_ab_20" are
-        # silently rejected — the LLM must never invent IDs.
-        if entry_exp is not None:
-            if (not isinstance(entry_exp, str)
-                    or len(entry_exp) != 24
-                    or not all(c in "0123456789abcdefABCDEF" for c in entry_exp)):
-                print(f"[_upload_db_main] Rejecting entry with invalid experiment_id: {entry_exp!r}")
-                return res
-
-        # Dedup: skip if an identical entry already exists in this workflow
-        # card (same collection_name + experiment_id + status).  Prevents
-        # duplicates when the LLM calls fetch_status (auto-logs terminal)
-        # AND manually calls log_workflow_update for the same completion.
-        # Planning entries are exempt — the LLM may legitimately adjust its
-        # plan, and each plan carries different intent in its description.
-        if entry_status and entry_status != "planning":
-            is_dup = any(
-                e.get("collection_name") == entry_coll
-                and e.get("experiment_id") == entry_exp
-                and e.get("status") == entry_status
-                for e in mc
-            )
-            if is_dup:
-                # Don't append the duplicate — just re-upload the current
-                # state so status/active_request stay consistent.
-                try:
-                    upload_db(res["conversation"], "conversation", collection_name, conversation_id, agent_mode, token=token)
-                    upload_db(res["status"], "status", collection_name, conversation_id, agent_mode, token=token)
-                    upload_db(True, "active_request", collection_name, conversation_id, agent_mode, token=token)
-                except Exception as exc:
-                    print(f"[_upload_db_main] workflow dedup upload failed: {exc}")
-                return res
-
-        # Insert planning entries at the TOP so plans always appear before
-        # pending/completed steps. Everything else appends normally.
-        if entry_status == "planning":
-            mc.insert(0, new_entry)
-        else:
-            mc.append(new_entry)
-        res["status"] = status
-
-        # Keep active_request=True until the greeting is logged — the
-        # run is NOT complete just because a tool finished (the LLM
-        # still has to download results, format the greeting, etc.).
-        # The greeting branch and the generic branch handle the final
-        # active_request=False transition.
-        try:
-            upload_db(res["conversation"], "conversation", collection_name, conversation_id, agent_mode, token=token)
-            upload_db(res["status"], "status", collection_name, conversation_id, agent_mode, token=token)
-            upload_db(True, "active_request", collection_name, conversation_id, agent_mode, token=token)
-        except Exception as exc:
-            print(f"[_upload_db_main] workflow upload failed: {exc}")
-            return {"status": "error", "reason": str(exc)[:200]}
-
-    else:
-        print(f"[_upload_db_main] Unknown message_type: {msg_type}, skipping")
-
-    return res
-
-
-# ───────────────────────────────────────────────
-# Layer 3: High-level entry point
-# Called by both tools.py (agent-driven) and server.py (server-driven)
-# ───────────────────────────────────────────────
-
-def log_workflow_update(
-    agent_mode: str = "platform_tools",
-    step_type: str = None,
-    description: str = None,
-    message_type: str = None,
-    status: str = None,
-    collection_name: str = None,
-    experiment_id: str = None,
-    generation_step: str = None,
-    generation_content: str = None,
-    final_status: str = None,
-    conv_id: str = None,
-    token: str | None = None,
-    gcp_paths: list[str] | None = None,
-):
-    """Log workflow updates, generation_steps, or greetings.
-
-    Supports two calling patterns:
-    - Server-driven: pass conv_id and token explicitly.
-    - Agent-driven: conv_id/token read from os.environ as fallback.
-    """
-    conversation_id = conv_id or os.getenv("conv_id")
-    if not conversation_id:
-        print("[log_workflow_update] Skipping — no conv_id")
-        return None
-
-    active_token = _resolve_token(token)
-
-    # ── GENERIC ─────────────────────────────────────────────────────────────
-    if message_type == "generic":
-        update_payload = {
-            "message_type": "generic",
-            "generation_step": generation_step,
-            "content": generation_content,
-        }
-        return _upload_db_main(
-            update_payload,
-            CONVERSATION_COLLECTION,
-            conversation_id,
-            final_status,
-            agent_mode,
-            token=active_token,
-        )
-
-    # ── GREETING ────────────────────────────────────────────────────────────
-    elif message_type == "greeting":
-        update_payload = {
-            "message_type": "greeting",
-            "generation_step": generation_step,
-            "content": generation_content,
-        }
-        return _upload_db_main(
-            update_payload,
-            CONVERSATION_COLLECTION,
-            conversation_id,
-            final_status,
-            agent_mode,
-            token=active_token,
-        )
-
-    # ── WORKFLOW / WORKFLOW-OMICS ──────────────────────────────────────────
-    elif message_type in ("workflow", "workflow-omics"):
-        tz = ZoneInfo("Asia/Kolkata")
-        timestamp = datetime.now(tz).isoformat()
-
-        workflow_step_entry = {
-            "description": description,
-            "collection_name": collection_name,
-            "experiment_id": experiment_id,
-            "status": status,
-            "step_type": step_type,
-            "timestamp": timestamp,
-            "final_status": final_status,
-        }
-        if gcp_paths:
-            workflow_step_entry["gcp_paths"] = gcp_paths
-
-        workflow_doc = {
-            "message_type": message_type,
-            "message_content": workflow_step_entry,
-        }
-
-        if description:
-            workflow_doc["message_text"] = f"<div><p>{description}</p></div>"
-
-        return _upload_db_main(
-            workflow_doc,
-            CONVERSATION_COLLECTION,
-            conversation_id,
-            status,
-            agent_mode,
-            token=active_token,
-        )
-
-    else:
-        print(f"[log_workflow_update] Invalid message_type: {message_type}")
-        return None

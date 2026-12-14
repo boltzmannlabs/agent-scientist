@@ -1,0 +1,16 @@
+diff --git a/hermes_cli/web_routers/status.py b/hermes_cli/web_routers/status.py
+index 476b39e..6a6b3e5 100644
+--- a/hermes_cli/web_routers/status.py
++++ b/hermes_cli/web_routers/status.py
+@@ -492,8 +492,10 @@ def _status_local_reads() -> dict[str, Any]:
+     """The probe's synchronous local reads: the raw config.yaml stamp, the install method, the
+     auth store and (first call only) git provenance. Run on a worker thread: on the event loop that
+     also serves the session WebSocket they stalled every Desktop request behind the disk (#143561)."""
++    from hermes_cli.product_branding import product_version
++
+     current_ver, latest_ver = check_config_version()
+-    return {"version": get_version_info().base_version, "config_version": current_ver,
++    return {"version": product_version() or get_version_info().base_version, "config_version": current_ver,
+             "latest_config_version": latest_ver,
+             "can_update_hermes": not _dashboard_local_update_managed_externally(),
+             "nous_session_valid": _nous_session_validity()}

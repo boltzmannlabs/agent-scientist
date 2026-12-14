@@ -109,7 +109,6 @@ def test_retired_product_jobs_are_absent_and_cannot_upload_or_submit(tmp_path, m
     ):
         assert store.tool(retained)["job_name"] == retained
     assert store.tool("Random_Antibody_Generation")["job_name"] == "Random_Antibody_Generation"
-    assert store.diagnostic_collection("Random_Antibody_Generation") == "AB_GEN"
 
     upload, submit = Mock(), Mock()
     monkeypatch.setattr(tools, "require_authorized", lambda: None)
@@ -187,33 +186,31 @@ def test_submission_checks_every_uploaded_reference_in_a_file_array(monkeypatch)
     assert preflight.decision(result, True)["status"] == "not_started"
 
 
-def test_diagnostic_collection_resolution_requires_exact_documented_mapping():
-    import csv
-
-    import pytest
-
+def test_mongodb_fetcher_and_tool_log_removed():
+    from plugins.boltzmann import nodeapi_helpers, schemas, tools
     from plugins.boltzmann.contracts import ContractStore
+    from science_layer.selection import BOLTZMANN_WORKFLOW_TOOLS
 
-    store = ContractStore()
-    assert store.diagnostic_collection("Butina_Clustering") == "butinaclustering"
-    evidence = store.root.parents[2] / "contract_sources/diagnostic-collections.csv"
-    with evidence.open() as source:
-        for row in csv.DictReader(source):
-            assert store.diagnostic_collection(row["job_name"]) == row["collection_name"]
-    store.tools["fixture"] = {"diagnostics": [
-        {"job_name": "another-job", "collection_name": "wrong", "mapping_status": "source_documented"},
-        {"job_name": "fixture", "collection_name": "candidate", "mapping_status": "source_only"},
-    ]}
-    with pytest.raises(ValueError, match="No documented"):
-        store.diagnostic_collection("fixture")
-    with pytest.raises(ValueError, match="Unknown"):
-        store.diagnostic_collection("invented-job")
-    store.tools["fixture"]["diagnostics"] += [
-        {"job_name": "fixture", "collection_name": name, "mapping_status": "source_documented"}
-        for name in ("one", "two")
-    ]
-    with pytest.raises(ValueError, match="Ambiguous"):
-        store.diagnostic_collection("fixture")
+    assert "boltzmann_fetch_tool_log" not in [s["name"] for s in schemas.SCHEMAS]
+    assert "boltzmann_fetch_tool_log" not in BOLTZMANN_WORKFLOW_TOOLS
+    for missing in (
+        "fetch_tool_log",
+        "_TOOL_LOG_URL",
+        "_TOOL_LOG_COMPAT_URL",
+        "_DOC_FETCH_URL",
+        "_BACKEND_UPDATE_URL",
+        "CONVERSATION_COLLECTION",
+        "fetch_document",
+        "update_document",
+        "upload_db",
+        "log_workflow_update",
+        "_log_platform_terminal",
+    ):
+        assert not hasattr(nodeapi_helpers, missing), missing
+    assert not hasattr(tools, "handle_boltzmann_fetch_tool_log")
+    assert not hasattr(ContractStore, "diagnostic_collection")
+    manifest_text = (ContractStore().root.parents[2] / "plugin.yaml").read_text()
+    assert "boltzmann_fetch_tool_log" not in manifest_text
 
 
 def test_every_catalog_tool_has_explicit_contract_coverage():
@@ -512,7 +509,6 @@ def test_new_23_boltzyme_v6_jobs_are_present_active_and_resolvable():
         assert contract["execution_blocked"] is False, job_name
         assert contract["submission"]["wire_job_name"] == job_name, job_name
         assert contract["display_name"] in active_names, job_name
-        assert store.diagnostic_collection(job_name), job_name
         assert (store.root / f"schemas/{job_name}.user-input.schema.json").is_file(), job_name
         assert job_name in store.limits, job_name
 
@@ -551,15 +547,13 @@ def test_new_22_boltpro_v6_jobs_are_present_active_and_valid():
         for row in catalog_rows(store.root / "tool-contracts.v1.json")
         if row["status"] == "active"
     }
-    for job_name, expected_collection in new_boltpro_v6.items():
+    for job_name in new_boltpro_v6:
         contract = store.tool(job_name)
         assert contract["status"] == "active", job_name
         assert contract["execution_blocked"] is False, job_name
         assert contract["submission"]["wire_job_name"] == job_name, job_name
         assert contract["display_name"] in active_names, job_name
         assert job_name in store.limits, job_name
-        if expected_collection:
-            assert store.diagnostic_collection(job_name) == expected_collection, job_name
 
     assert store.validate_payload(
         "cyclic_binder_agent",

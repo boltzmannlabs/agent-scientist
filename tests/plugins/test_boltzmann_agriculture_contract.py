@@ -53,7 +53,6 @@ def test_agriculture_enabled_contract_enforces_input_modes_without_exposing_runt
         assert store.validate_payload(job, {**original, 'properties': bad}).errors
     for key in ('experiment_id', 'user_id', 'tokenid'):
         assert store.validate_payload(job, {**original, key: 'invented'}).errors
-    assert store.diagnostic_collection(job) == 'Agriculture_Properties'
     assert ContractStore(REFS).tool(job) == store.tool(job)
     catalog = json.loads((REFS / 'tool-contracts.v1.json').read_text())
     assert not any(x.get('job_name') == job for x in catalog['unavailable_entries'])

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useMemo, type ReactNode } from "react";
 import { CopyLinkButton } from '@/components/boltzmann-ui/CopyLinkButton';
 import { StructureLink } from '@/components/structure/StructurePreview';
 import { structureSourceFromLink } from '@/lib/structure-source';
@@ -351,6 +351,75 @@ function parseInline(text: string): InlineNode[] {
   return nodes;
 }
 
+const BARE_FILE_PATH_RE =
+  /(^|[\s([{"':])((?:\/(?:[A-Za-z0-9._+-]+\/)+[A-Za-z0-9._+-]+\.[A-Za-z0-9]{1,12})|(?:[A-Za-z]:[\\/](?:[^\\\s"'<>|()]+[\\/])+[^\\\s"'<>|()]+\.[A-Za-z0-9]{1,12}))(?=$|[\s)\]}"',;:!?])/g;
+
+function renderTextWithFilePaths(
+  text: string,
+  highlightTerms: string[] | undefined,
+  scope: OutputFileScope,
+  keyPrefix: number,
+): ReactNode {
+  const parts: ReactNode[] = [];
+  BARE_FILE_PATH_RE.lastIndex = 0;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let partIdx = 0;
+
+  while ((match = BARE_FILE_PATH_RE.exec(text)) !== null) {
+    const prefix = match[1];
+    const candidate = match[2];
+    const candidateStart = match.index + prefix.length;
+
+    const skipCandidate =
+      /^\/api\//i.test(candidate) ||
+      /[\\/]cache[\\/]spillover[\\/]/i.test(candidate);
+    const outputFile = skipCandidate ? null : outputFileReference(candidate);
+
+    if (outputFile) {
+      if (candidateStart > lastIndex) {
+        parts.push(
+          <HighlightedText
+            key={`${keyPrefix}-t-${partIdx++}`}
+            text={text.slice(lastIndex, candidateStart)}
+            terms={highlightTerms}
+          />,
+        );
+      }
+      parts.push(
+        <OutviewFile
+          key={`${keyPrefix}-f-${partIdx++}`}
+          file={outputFile}
+          scope={scope}
+          Opens={false}
+          showInFiles
+        />,
+      );
+      lastIndex = candidateStart + candidate.length;
+    }
+  }
+
+  if (parts.length === 0) {
+    return (
+      <HighlightedText
+        key={keyPrefix}
+        text={text}
+        terms={highlightTerms}
+      />
+    );
+  }
+  if (lastIndex < text.length) {
+    parts.push(
+      <HighlightedText
+        key={`${keyPrefix}-t-${partIdx++}`}
+        text={text.slice(lastIndex)}
+        terms={highlightTerms}
+      />,
+    );
+  }
+  return <Fragment key={keyPrefix}>{parts}</Fragment>;
+}
+
 function InlineContent({
   text,
   highlightTerms,
@@ -367,13 +436,7 @@ function InlineContent({
       {nodes.map((node, i) => {
         switch (node.type) {
           case "text":
-            return (
-              <HighlightedText
-                key={i}
-                text={node.content}
-                terms={highlightTerms}
-              />
-            );
+            return renderTextWithFilePaths(node.content, highlightTerms, scope, i);
           case "code":
             {
               const isAbsoluteFilePath = /^(?:\/|[a-z]:[\\/]|file:|sandbox:)/i.test(node.content) && /\.[^/\\]+$/.test(node.content) && !/[\\/]cache[\\/]spillover[\\/]/i.test(node.content);

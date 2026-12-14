@@ -1,5 +1,5 @@
 """Searchable selection and explicit scientific helper dependencies."""
-BOLTZMANN_WORKFLOW_TOOLS=("boltzmann_submit","boltzmann_status","boltzmann_download","boltzmann_upload","boltzmann_fetch_tool_log")
+BOLTZMANN_WORKFLOW_TOOLS=("boltzmann_submit","boltzmann_status","boltzmann_download","boltzmann_upload")
 
 def select_science_items(ui, title, options, *, selected=None, filtered_controls=False,
                          groups=None, checkboxes=False):
