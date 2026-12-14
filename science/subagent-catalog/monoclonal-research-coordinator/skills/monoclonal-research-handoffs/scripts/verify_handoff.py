@@ -33,11 +33,15 @@ def verify(record, task_root, task_id, expected_run_id=None, expected_phase=None
         raise ValueError('Handoff belongs to another run.')
     if expected_phase is not None and record['phase'] != expected_phase:
         raise ValueError('Handoff belongs to another phase.')
-    if require_operational and record['schema_version'] != '2.0':
-        raise ValueError('Operational execution requires a v2 handoff, not a legacy record.')
+    if require_operational and record['schema_version'] not in ('2.0', '2.1'):
+        raise ValueError('Operational execution requires a v2.0/v2.1 handoff, not a legacy record.')
     root = task_root.resolve(strict=True)
     for row in record['artifacts']:
         artifact_path(root, row['path'], row['sha256'])
+    for ref_key in ('coordinator_state_ref', 'jobs_ledger_ref'):
+        ref = record.get(ref_key)
+        if ref is not None:
+            artifact_path(root, ref['path'], ref['sha256'])
     if record['status'] == 'blocked' and not record['blockers']:
         raise ValueError('A blocked return must identify the blocker and next owner.')
     findings = {}
@@ -62,13 +66,13 @@ def verify(record, task_root, task_id, expected_run_id=None, expected_phase=None
                          _ancestry=(*_ancestry, path))
         if child_record['worker'] != child['worker'] or child_record['status'] != child['status']:
             raise ValueError('Child receipt does not match its worker/status record.')
-        if (record['schema_version'] == '2.0' and record['status'] == 'completed'
+        if (record['schema_version'] in ('2.0', '2.1') and record['status'] == 'completed'
                 and child_record['status'] != 'completed'):
             raise ValueError('A completed parent cannot conceal an incomplete or blocked child return.')
         if child_record.get('native_run_id', child['native_run_id']) != child['native_run_id']:
             raise ValueError('Child native run identity differs from its receipt.')
         workers.update(checked['workers_present'])
-        if record['schema_version'] == '2.0':
+        if record['schema_version'] in ('2.0', '2.1'):
             for item in child_record['findings']:
                 finding_id = item.get('finding_id')
                 if finding_id not in findings:
