@@ -1,0 +1,375 @@
+--- a/hermes_cli/doctor_config.py
++++ b/hermes_cli/doctor_config.py
+@@ -72,7 +72,7 @@
+             if name not in effective_env and os.environ.get(name) is not None:
+                 effective_env[name] = os.environ[name]
+     if not str(effective_env.get(RELAY_PLUGINS_CONFIG_ENV, "")).strip():
+-        findings += [(name, f"run `hermes migrate relay` to generate relay-plugins.toml and set {RELAY_PLUGINS_CONFIG_ENV}; "
++        findings += [(name, f"run `sci migrate relay` to generate relay-plugins.toml and set {RELAY_PLUGINS_CONFIG_ENV}; "
+                             "this legacy variable is now ignored and does not configure an exporter")
+                      for name in configured_legacy_relay_env_vars(effective_env)]
+     return findings
+@@ -181,7 +181,7 @@
+         except UnicodeDecodeError:
+             content = env_path.read_text(encoding="latin-1")
+         if not check_bool(_has_provider_env_config(content), "API key or custom endpoint configured", f"No API key found in {_DHH}/.env"):
+-            f.issues.append("Run 'hermes setup' to configure API keys")
++            f.issues.append("Run 'sci setup' to configure API keys")
+     elif (PROJECT_ROOT / '.env').exists():  # project root as fallback
+         check_ok(".env file exists (in project directory)")
+     else:
+@@ -193,11 +193,11 @@
+             with warn_on_error(""):
+                 os.chmod(str(env_path), 0o600)
+             check_ok(f"Created empty {_DHH}/.env")
+-            check_info("Run 'hermes setup' to configure API keys")
++            check_info("Run 'sci setup' to configure API keys")
+             f.fixed += 1
+         else:
+-            check_info("Run 'hermes setup' to create one")
+-            f.issues.append("Run 'hermes setup' to create .env")
++            check_info("Run 'sci setup' to create one")
++            f.issues.append("Run 'sci setup' to create .env")
+ 
+ 
+ def _known_provider_ids(cfg: dict) -> tuple[set, list, object, object, object]:
+@@ -281,7 +281,7 @@
+         known_list = ", ".join(sorted(known_providers)) if known_providers else "(unavailable)"
+         _fail_and_issue(f"model.provider '{provider_raw}' is not a recognised provider", f"(known: {known_list})",
+                         f"model.provider '{provider_raw}' is unknown. Valid providers: {known_list}. "
+-                        f"Fix: run 'hermes config set model.provider <valid_provider>'", issues)
++                        f"Fix: run 'sci config set model.provider <valid_provider>'", issues)
+     policy_id = str(runtime_provider or catalog_provider or "").strip().lower()
+     accepts_vendor_slug = policy_id in _VENDOR_SLUG_PROVIDERS or policy_id == "custom" or policy_id.startswith("custom:")
+     # openai-api pointed at a non-OpenAI endpoint (local router, proxy) is an aggregator in all but name:
+@@ -300,9 +300,9 @@
+         with warn_on_error(""):
+             if not _provider_has_credentials(runtime_provider):
+                 _fail_and_issue(f"model.provider '{runtime_provider}' is set but no API key is configured",
+-                                f"(add it to {_DHH}/.env or run 'hermes setup')",
+-                                f"No credentials found for provider '{runtime_provider}'. Run 'hermes setup' or set the provider's "
+-                                f"API key in {_DHH}/.env, or switch providers with 'hermes config set model.provider <name>'", issues)
++                                f"(add it to {_DHH}/.env or run 'sci setup')",
++                                f"No credentials found for provider '{runtime_provider}'. Run 'sci setup' or set the provider's "
++                                f"API key in {_DHH}/.env, or switch providers with 'sci config set model.provider <name>'", issues)
+ 
+ 
+ def _validate_auxiliary_config(config_path, issues: list) -> None:
+@@ -383,7 +383,7 @@
+     if check_bool(current_ver >= latest_ver, f"Config version up to date (v{current_ver})", outdated):
+         return
+     if not should_fix:
+-        f.issues.append("Run 'hermes doctor --fix' or 'hermes setup' to migrate config")
++        f.issues.append("Run 'sci doctor --fix' or 'sci setup' to migrate config")
+         return
+     try:
+         migrate_config(interactive=False, quiet=False)
+@@ -391,7 +391,7 @@
+         f.fixed += 1
+     except Exception as mig_err:
+         check_warn(f"Auto-migration failed: {mig_err}")
+-        f.issues.append("Run 'hermes setup' to migrate config")
++        f.issues.append("Run 'sci setup' to migrate config")
+ 
+ 
+ def _drift_stale_root_keys(f: Finding, should_fix: bool, config_path) -> None:
+@@ -403,7 +403,7 @@
+         return
+     check_warn(f"Stale root-level config keys: {', '.join(stale_root_keys)}", "(should be under 'model:' section)")
+     if not should_fix:
+-        f.issues.append("Stale root-level provider/base_url in config.yaml — run 'hermes doctor --fix'")
++        f.issues.append("Stale root-level provider/base_url in config.yaml — run 'sci doctor --fix'")
+         return
+     # Coerce scalar/None ``model:`` into a dict before mutation (setdefault would hand back a scalar).
+     raw_model = raw_config.get("model")
+@@ -444,7 +444,7 @@
+     check_warn(f"HERMES_MAX_ITERATIONS={env_ghost} in .env shadows agent.max_turns={cfg_max_turns} in config.yaml",
+                "(stale ghost from an earlier `hermes setup` run)")
+     if not should_fix:
+-        f.issues.append("Stale HERMES_MAX_ITERATIONS in .env shadows config.yaml — run 'hermes doctor --fix'")
++        f.issues.append("Stale HERMES_MAX_ITERATIONS in .env shadows config.yaml — run 'sci doctor --fix'")
+     elif remove_env_value("HERMES_MAX_ITERATIONS"):
+         check_ok(f"Removed stale HERMES_MAX_ITERATIONS from .env (config.yaml agent.max_turns={cfg_max_turns} is now authoritative)")
+         f.fixed += 1
+--- a/hermes_cli/doctor_tools.py
++++ b/hermes_cli/doctor_tools.py
+@@ -159,7 +159,7 @@
+ # `requires_env`, so the generic branch would call a missing credential a "system dependency".
+ # Name the real fix instead (#9516).
+ _TOOLSET_SETUP_HINTS: dict[str, str] = {
+-    "image_gen": "(image generation unavailable — check the provider selection and its key or SDK with 'hermes tools')",
++    "image_gen": "(image generation unavailable — check the provider selection and its key or SDK with 'sci tools')",
+ }
+ 
+ 
+@@ -192,7 +192,7 @@
+     if terminal_env == "docker":
+         if not docker_exe:
+             _fail_and_issue("Docker or Podman not installed", "(needed for the 'docker' terminal backend)",
+-                            "Install Docker or Podman, or run `hermes setup terminal` to switch backend.", issues)
++                            "Install Docker or Podman, or run `sci setup terminal` to switch backend.", issues)
+         else:
+             runtime = docker_runtime_name(docker_exe)
+             hint = docker_runtime_start_hint(docker_exe)
+@@ -204,7 +204,7 @@
+             _require(_run_ok([docker_exe, "version"], timeout=10),
+                      (runtime, "(daemon running)" if runtime == "Docker" else "(reachable)"),
+                      (unreachable, "(needed for the 'docker' terminal backend)"),
+-                     f"{hint[0].upper()}{hint[1:]}, or run `hermes setup terminal` to switch backend.", issues)
++                     f"{hint[0].upper()}{hint[1:]}, or run `sci setup terminal` to switch backend.", issues)
+     elif docker_exe:
+         check_ok(docker_runtime_name(docker_exe), "(optional)")
+     elif _is_termux():
+@@ -217,7 +217,7 @@
+     ssh_host = os.getenv("TERMINAL_SSH_HOST")
+     if not ssh_host:
+         return _fail_and_issue("SSH host not configured", "(needed for the 'ssh' terminal backend)",
+-                               "run `hermes setup terminal` and enter the SSH host and user.", issues)
++                               "run `sci setup terminal` and enter the SSH host and user.", issues)
+     ssh_user, ssh_port, ssh_key = (os.getenv(f"TERMINAL_SSH_{k}") for k in ("USER", "PORT", "KEY"))
+     cmd = ["ssh", "-o", "ConnectTimeout=5", "-o", "BatchMode=yes"]
+     if ssh_port:
+@@ -238,12 +238,12 @@
+ def _check_daytona_backend(issues: list[str]) -> None:
+     _require(os.getenv("DAYTONA_API_KEY"), ("Daytona API key", "(configured)"),
+              ("Daytona API key missing", "(needed for the 'daytona' terminal backend)"),
+-             "run `hermes setup terminal` (Daytona) to enter it.", issues)
++             "run `sci setup terminal` (Daytona) to enter it.", issues)
+     try:
+         from daytona import Daytona
+         check_ok("daytona SDK", "(installed)")
+     except ImportError:
+-        _fail_and_issue("daytona SDK not installed", "(run hermes setup terminal)", "Run hermes setup terminal and select Daytona, then restart Hermes", issues)
++        _fail_and_issue("daytona SDK not installed", "(run sci setup terminal)", "Run sci setup terminal and select Daytona, then restart Agent Scientist", issues)
+ 
+ 
+ def _check_vercel_backend(issues: list[str]) -> None:
+@@ -256,8 +256,8 @@
+              ("Vercel disk setting", "(uses platform default)"), ("Vercel custom disk unsupported", "(reset terminal.container_disk to 51200)"),
+              "Vercel Sandbox does not support custom container_disk; use the shared default 51200", issues)
+     _require(importlib.util.find_spec("vercel") is not None, ("vercel SDK", "(installed)"),
+-             ("vercel SDK not installed", "(run hermes setup terminal)"),
+-             "Run hermes setup terminal and select Vercel Sandbox, then restart Hermes", issues)
++             ("vercel SDK not installed", "(run sci setup terminal)"),
++             "Run sci setup terminal and select Vercel Sandbox, then restart Agent Scientist", issues)
+     auth_status = describe_vercel_auth()
+     if auth_status.ok:
+         check_ok("Vercel auth", f"({auth_status.label})")
+@@ -363,7 +363,7 @@
+         used, reason = False, f"status check failed: {e}"
+     if not used:
+         check_warn("browser.engine=lightpanda is shadowed", f"({reason})")
+-        check_info("Fix: pick Lightpanda in `hermes tools` → Browser Automation, or set browser.engine: auto")
++        check_info("Fix: pick Lightpanda in `sci tools` → Browser Automation, or set browser.engine: auto")
+     elif not check_bool(find_lightpanda_binary(), ("Lightpanda", f"({reason})"),
+                         ("Lightpanda selected but binary not found", "(browser tools will fail until it is installed)")):
+         check_info(LIGHTPANDA_INSTALL_HINT)
+@@ -378,7 +378,7 @@
+     elif _is_termux():
+         check_info("Node.js not found (optional; install on Termux with: pkg install nodejs)")
+     else:
+-        check_warn("Node.js not found", "(optional; run: hermes pm install node)")
++        check_warn("Node.js not found", "(optional; run: sci pm install node)")
+     _check_chromium(should_fix)
+     _check_lightpanda()
+ 
+@@ -502,7 +502,7 @@
+     # disabled toolsets may warn above but must not pollute it.
+     api_disabled = _missing_api_key_toolsets_for_summary(unavailable)
+     if api_disabled or any(status != "ok" for status, _, _ in web_rows):
+-        f.issues.append("Run 'hermes setup' to configure missing API keys for full tool access")
++        f.issues.append("Run 'sci setup' to configure missing API keys for full tool access")
+     _warn_partially_stripped_toolsets(f)
+ 
+ 
+--- a/hermes_cli/doctor_connectivity.py
++++ b/hermes_cli/doctor_connectivity.py
+@@ -126,7 +126,7 @@
+     401: ("(invalid API key)", "Check OPENROUTER_API_KEY in .env"),
+     402: ("(out of credits — payment required)",
+           "OpenRouter account has insufficient credits. "
+-          "Fix: run 'hermes config set model.provider <provider>' "
++          "Fix: run 'sci config set model.provider <provider>' "
+           "to switch providers, or fund your OpenRouter account "
+           "at https://openrouter.ai/settings/credits"),
+     429: ("(rate limited)", "OpenRouter rate limit hit — consider switching to a different provider or waiting"),
+@@ -279,9 +279,9 @@
+         n = len(client.list_foundation_models().get("modelSummaries", []))
+         return _row(name, "ok", f"({auth_var}, {region}, {n} models)", label=label)
+     except ImportError:
+-        hint = ("From the Hermes environment, run: "
++        hint = ("From the Agent Scientist environment, run: "
+                 f"{install_hint('bedrock')}. "
+-                "Then restart Hermes.")
++                "Then restart Agent Scientist.")
+         return _row(name, "warn", "(boto3 not installed)", [hint], label=label)
+     except Exception as e:
+         err_name = type(e).__name__
+@@ -313,9 +313,9 @@
+     except Exception as exc:
+         return _row(name, "warn", f"(adapter import failed: {exc})", [f"Azure Foundry adapter import failed: {exc}"], label=label)
+     if not has_azure_identity_installed():
+-        return _row(name, "warn", "(azure-identity not installed)", ["From the Hermes environment, run: "
++        return _row(name, "warn", "(azure-identity not installed)", ["From the Agent Scientist environment, run: "
+                      f"{install_hint('azure-identity')}. "
+-                     "Then restart Hermes."], label=label)
++                     "Then restart Agent Scientist."], label=label)
+     entra_cfg = model_cfg.get("entra") or {}
+     scope = (str(entra_cfg.get("scope") or "").strip() if isinstance(entra_cfg, dict) else "") or SCOPE_AI_AZURE_DEFAULT
+     info = describe_active_credential(config=EntraIdentityConfig(scope=scope), timeout_seconds=10.0)
+--- a/hermes_cli/doctor_state.py
++++ b/hermes_cli/doctor_state.py
+@@ -92,7 +92,7 @@
+             lines.append(("warn", f"state.db FTS repair is blocked after {deferral.get('attempts') or '?'} deferral(s) "
+                           f"by PID(s) {pids}",
+                           "(stop the listed processes; the host gateway's own retry then rebuilds, or run "
+-                          "'hermes sessions optimize-storage' with every holder stopped)"))
++                          "'sci sessions optimize-storage' with every holder stopped)"))
+     # Oversized DB: suggest auto_prune, plus the offline optimize-storage pass when the FTS rebuild is
+     # pending, an earlier run stopped before tearing down the old index, or the stored FTS layout is an
+     # older release's (not just a lagging marker).
+@@ -100,7 +100,7 @@
+         detail = "consider enabling sessions.auto_prune in config.yaml to bound growth"
+         structural_fts_upgrade = bool(stats.get("fts_storage_upgrade_needed"))
+         if stats.get("fts_rebuild_pending") or stats.get("fts_teardown_pending") or structural_fts_upgrade:
+-            detail += "; run 'hermes sessions optimize-storage' offline (with the host gateway stopped) to compact FTS storage"
++            detail += "; run 'sci sessions optimize-storage' offline (with the host gateway stopped) to compact FTS storage"
+         lines.append(("warn", f"state.db is large ({_human_bytes(logical)})", f"({detail})"))
+     # WAL runaway is deliberately NOT warned here: _state_db_wal already warns above 50 MB and offers --fix.
+     return lines
+@@ -300,7 +300,7 @@
+         return _db_opens_cleanly(state_db_path)
+     if not should_fix and state_db_path.stat().st_size > _WRITE_PROBE_SNAPSHOT_MAX_BYTES:
+         check_info("state.db write-health probe skipped: store is held by a live writer and larger than 1 GB "
+-                   "(run 'hermes doctor --fix' to probe it)")
++                   "(run 'sci doctor --fix' to probe it)")
+         return None
+     import sqlite3
+     import tempfile
+@@ -325,16 +325,16 @@
+     "fts": ("Repaired state.db FTS write health",
+             "state.db FTS write-health repair did not recover automatically",
+             "state.db FTS write corruption and auto-repair failed — restore from the backup copy beside state.db",
+-            "state.db FTS write corruption — run 'hermes doctor --fix' (or 'hermes sessions repair') to rebuild the FTS index"),
++            "state.db FTS write corruption — run 'sci doctor --fix' (or 'sci sessions repair') to rebuild the FTS index"),
+     "schema": ("Repaired state.db schema ({count} sessions recovered)",
+                "state.db schema repair did not recover automatically",
+                "state.db schema malformed and auto-repair failed — restore from the backup copy beside state.db",
+-               "state.db schema malformed — run 'hermes doctor --fix' (or 'hermes sessions repair') to recover hidden sessions"),
++               "state.db schema malformed — run 'sci doctor --fix' (or 'sci sessions repair') to recover hidden sessions"),
+ }
+ _STATE_DB_STRUCTURAL_ISSUE = (
+     "state.db structural corruption (canonical tables/indexes damaged, not the FTS index) — an FTS rebuild "
+-    "cannot repair it. Stop the gateway, then run 'hermes {profile_arg}sessions recover --source {db_path} "
+-    "--inspect-only' and, if it reports recoverable, 'hermes {profile_arg}sessions recover --source {db_path} "
++    "cannot repair it. Stop the gateway, then run 'sci {profile_arg}sessions recover --source {db_path} "
++    "--inspect-only' and, if it reports recoverable, 'sci {profile_arg}sessions recover --source {db_path} "
+     "--output recovered-state.db'. Do NOT restore a .malformed-backup copy beside state.db: it is a snapshot "
+     "of the same corrupt file."
+ )
+@@ -420,7 +420,7 @@
+             check_warn(_text, _detail)
+             if "auto_prune" in _detail:
+                 issues.append("state.db is large — enable sessions.auto_prune in config.yaml"
+-                              + (" and run 'hermes sessions optimize-storage' offline (gateway stopped)" if "optimize-storage" in _detail else ""))
++                              + (" and run 'sci sessions optimize-storage' offline (gateway stopped)" if "optimize-storage" in _detail else ""))
+ 
+ 
+ def _state_db_wal(f: Finding, should_fix: bool, state_db_path: Path) -> None:
+@@ -437,7 +437,7 @@
+             from hermes_state_repair import _exclusive_repair_db_guard, _live_writer_holds_db
+             title = f"WAL file is large ({size // (1024*1024)} MB)"
+             _SKIP = ("Large WAL file — cannot prove state.db is quiet (stop the profile's gateway first, then "
+-                     "run 'hermes doctor --fix' to checkpoint)")
++                     "run 'sci doctor --fix' to checkpoint)")
+             # Honest disjunction (gate C1): a True here means "held OR unprovable" — never assert a live
+             # writer as fact.
+             if _live_writer_holds_db(state_db_path):
+@@ -449,11 +449,11 @@
+             check_warn(title, "(may indicate missed checkpoints)")
+             if not should_fix:
+                 return f.issues.append(
+-                    "Large WAL file — stop the profile's gateway, then run 'hermes doctor --fix' to checkpoint")
++                    "Large WAL file — stop the profile's gateway, then run 'sci doctor --fix' to checkpoint")
+             with _exclusive_repair_db_guard(state_db_path) as (guard, guard_error):
+                 if guard is None:
+                     check_warn("WAL checkpoint skipped: could not take exclusive ownership of state.db",
+-                               f"({guard_error}; stop the profile's gateway and re-run 'hermes doctor --fix')")
++                               f"({guard_error}; stop the profile's gateway and re-run 'sci doctor --fix')")
+                     return f.issues.append(_SKIP)
+                 guard.execute("PRAGMA wal_checkpoint(PASSIVE)")
+             check_ok(f"WAL checkpoint performed ({size // 1024}K → {wal_size() // 1024}K)")
+@@ -476,9 +476,9 @@
+     check_warn(f"{_DHH}/state.db: {len(pids)} process(es) still hold a retired WAL generation ({rendered})",
+                "(every new session refuses to open until they exit; health/stats probes skipped)")
+     f.issues.append(f"state.db retired WAL generation held by {rendered}{host_gateway_note()} — stop the host "
+-                    f"gateway, dashboard and cron writers among them ('hermes {profile_cli_selector()}gateway "
++                    f"gateway, dashboard and cron writers among them ('sci {profile_cli_selector()}gateway "
+                     "stop' stops the ONE host process serving every profile, quit the Desktop app), do not "
+-                    "delete the WAL yourself, then rerun 'hermes doctor'")
++                    "delete the WAL yourself, then rerun 'sci doctor'")
+     return True
+ 
+ 
+@@ -583,7 +583,7 @@
+ def _check_skills_hub(should_fix: bool, f: Finding) -> None:
+     from hermes_cli.doctor import HERMES_HOME, _DHH
+     hub_dir = HERMES_HOME / "skills" / ".hub"
+-    if check_bool(hub_dir.exists(), "Skills Hub directory exists", ("Skills Hub directory not initialized", "(run: hermes skills list)")):
++    if check_bool(hub_dir.exists(), "Skills Hub directory exists", ("Skills Hub directory not initialized", "(run: sci skills list)")):
+         lock_file = hub_dir / "lock.json"
+         if lock_file.exists():
+             with warn_on_error("Lock file", "(corrupted or unreadable)"):
+@@ -614,12 +614,12 @@
+     if _provider and _provider.is_available():
+         check_ok(f"{name} provider active")
+     elif _provider:
+-        check_warn(f"{name} configured but not available", "run: hermes memory status")
++        check_warn(f"{name} configured but not available", "run: sci memory status")
+     else:
+         from plugins.memory import find_provider_dir
+         from hermes_cli.memory_provider_migration import catalog_install_hint
+         hint = catalog_install_hint(name, category="memory") if find_provider_dir(name) is None else None
+-        check_warn(f"{name} plugin not found", f"run: {hint or 'hermes memory setup'}")
++        check_warn(f"{name} plugin not found", f"run: {hint or 'sci memory setup'}")
+ 
+ 
+ @doctor_check()
+@@ -633,7 +633,7 @@
+     from plugins.memory import parked_provider_notice
+     if parked_provider_notice(name):
+         check_warn(f"{name} is turned off", "(plugins.disabled lists it, so built-in memory is used)")
+-        f.manual_issues.append(f"Memory provider '{name}' is turned off — run: hermes plugins enable {name}")
++        f.manual_issues.append(f"Memory provider '{name}' is turned off — run: sci plugins enable {name}")
+         return
+     checker, missing_row, missing_issue, label = _MEMORY_PROVIDER_CHECKS.get(name, (None, None, None, name))
+     try:
+@@ -662,7 +662,7 @@
+         reason = entry.get("reason", "") if isinstance(entry, dict) else ""
+         check_warn(f"{name} is off", f"({reason})" if reason else "")
+         f.manual_issues.append(f"Plugin '{name}' was turned off by an update; a later update retries it, "
+-                               f"or run: hermes plugins enable {name}")
++                               f"or run: sci plugins enable {name}")
+ 
+ 
+ @doctor_check("")  # best-effort: an unreadable config is the config check's finding
+@@ -677,8 +677,8 @@
+     for name in both:
+         check_warn(f"{name} will not load", "(plugins.disabled wins)")
+         f.manual_issues.append(f"Plugin '{name}' is in both plugins.enabled and plugins.disabled, so it is off. "
+-                               f"Turn it on with `hermes plugins enable {name}` (a memory provider also needs "
+-                               f"memory.provider set), or keep it off with `hermes plugins disable {name}`")
++                               f"Turn it on with `sci plugins enable {name}` (a memory provider also needs "
++                               f"memory.provider set), or keep it off with `sci plugins disable {name}`")
+ 
+ 
+ @doctor_check("")  # best-effort: profile enumeration must never break doctor
+@@ -708,7 +708,7 @@
+                 _m = _re.search(r"hermes -p (\S+)", wrapper.read_text(encoding="utf-8-sig"))
+                 if _m and not profile_exists(_m.group(1)):
+                     alias = wrapper.stem if _wrapper_path(wrapper.stem) == wrapper else wrapper.name
+-                    fix = f"hermes profile alias {alias} --remove" if PROFILE_ID_RE.match(alias) else f"delete {wrapper}"
++                    fix = f"sci profile alias {alias} --remove" if PROFILE_ID_RE.match(alias) else f"delete {wrapper}"
+                     check_warn(f"Orphan alias: {alias} → profile '{_m.group(1)}' no longer exists", f"(remove with: {fix})")
+     # Same helper as the multiplex migration preflight, so doctor names the duplicates that make
+     # `hermes gateway migrate --multiplex` refuse (and made pre-multiplex standalone gateways race).

@@ -202,3 +202,30 @@ and uses it in `format_banner_version_label()` inside `hermes_cli/banner.py` so 
 Agent Scientist startup banner and `sci --version` report the Agent Scientist product
 version (`0.2.0`) rather than the pinned upstream Hermes runtime version. Baseline and
 candidate take the same patch.
+
+`0095-sci-hermes-runtime-isolation.patch` isolates Agent Scientist runtime commands when
+`SCI_COMMAND_NAME=sci` is set (and defaults `API_SERVER_PORT=8652` via `launch.py`), so
+`relaunch.py`, `uninstall.py`, `doctor_platform.py`, `profiles.py`, `tools/environments/local.py`,
+`main.py` (`_set_process_title`), and `main_dashboard.py` (`--status`) never execute,
+overwrite, or remove a standalone Hermes Agent installation on the same machine. Baseline
+and candidate take the same patch.
+
+`0096-sci-cli-branding.patch` updates user-facing CLI help, epilogue examples, status/doctor/setup
+headers, slash-command descriptions (`/version`, `/snapshot`, `/discard`, `/goal`, `/busy`), and
+subcommand hints across `hermes_cli/` from `hermes` / `Hermes Agent` to `sci` / `Agent Scientist`,
+while preserving internal module names, env vars, systemd unit names, and OAuth client IDs.
+Baseline uses the registered variant.
+
+`0097-sci-dashboard-product-version.patch` updates `_status_local_reads()` in
+`hermes_cli/web_routers/status.py` so `GET /api/status` reports `product_version()`
+(from `.sci-build.json`, e.g. `0.2.0`) as `version` instead of the pinned upstream
+Hermes runtime version (`0.23.1`), while keeping `/api/system/stats`'s `hermes_version`
+for `runtime_version`. Baseline and candidate take the same patch.
+
+`0098-sci-doctor-branding.patch` replaces remaining user-facing `hermes` CLI command
+hints (`hermes setup`, `hermes doctor`, `hermes config`, `hermes tools`, `hermes sessions`,
+`hermes gateway`, `hermes skills`, `hermes memory`, `hermes plugins`, `hermes profile`,
+and `restart Hermes`) across `doctor_config.py`, `doctor_tools.py`,
+`doctor_connectivity.py`, and `doctor_state.py` with `sci` / `Agent Scientist` while
+preserving `HERMES_*` env vars and wrapper detection regexes. Baseline and candidate
+take the same patch.

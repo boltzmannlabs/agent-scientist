@@ -182,7 +182,8 @@ def environment(version,profile='main',state_set=None,*,generation=None):
         PYTHONPYCACHEPREFIX=str(persistent_cache()/version/'pycache'),PYTHONNOUSERSITE='1',
         PYTHONUTF8='1',PYTHONIOENCODING='utf-8',PYTHONUNBUFFERED='1',
         PATH=os.pathsep.join(path_parts),
-        PYTHONPATH=str(BASE/'builds'/version),HERMES_WEB_DIST=str(BASE/'builds'/version/'sci-web-dist'),TZ='UTC')
+        PYTHONPATH=str(BASE/'builds'/version),HERMES_WEB_DIST=str(BASE/'builds'/version/'sci-web-dist'),TZ='UTC',
+        SCI_COMMAND_NAME='sci',API_SERVER_PORT=os.environ.get('API_SERVER_PORT','8652'))
     if _linked_release is not None:
         env['AGSCI_LINKED_CHECKOUT'] = str(ROOT)
         if generation is not None:

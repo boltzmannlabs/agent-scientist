@@ -12,7 +12,7 @@ def _run():
     from plugins.boltzmann.host import managed_command
     from plugins.boltzmann.onboarding import verify_and_save,finish_login
     print('Agent Scientist · Boltzmann Labs\nThis installation uses its own data and environments.')
-    choices=['Boltzmann login and models','Configure another model provider','Full Hermes setup','Cancel']
+    choices=['Boltzmann login and models','Configure another model provider','Full Agent Scientist setup','Cancel']
     index=curses_radiolist('Quick setup',choices,cancel_returns=-1)
     if index in {-1,3}:
         print('SCI setup cancelled.')
