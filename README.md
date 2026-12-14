@@ -156,6 +156,8 @@ You can also sign in at any time inside a chat with `/boltzmann_login`.
 | `/new` / `/resume` / `/sessions` | Start a new chat or search and restore saved conversations. |
 | `/rename [title]` / `/export-chat` | Rename the current conversation or export its transcript. |
 | `/explain_video [direction]` | Create an evidence-grounded explainer MP4 video from conversation outputs or files. |
+| `/research_depth [question]` | Pursue one research question in depth until it is answered or falsified, one recorded experiment at a time. `status`, `steer`, `resume`, `pause`, `stop`, `report` and `video` manage a run. |
+| `/curriculum [goal]` | Break one high-level goal into adaptive subgoals, judge outputs iteratively, and accomplish the task. `status`, `steer`, `resume`, `pause`, `stop` and `report` manage a run. |
 | `/steer <message>` / `/queue` | Guide a running turn at the next safe tool boundary, or edit/remove queued prompts (`F9` / `Alt+Q`). |
 | `/yolo` | Toggle session approval bypass (hard blocks and explicit user/provider approvals still prompt). |
 | `/compact` / `/plan` / `/goal` / `/usage` | Compact context, enter planning/long-horizon goal mode, or check gateway account usage. |

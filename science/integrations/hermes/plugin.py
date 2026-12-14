@@ -111,6 +111,12 @@ def register(ctx):
     ctx.register_command('explain_video', terminal_management,
                          description='Create a narrated research video from selected chat evidence or files',
                          args_hint='[optional direction]')
+    ctx.register_command('research_depth', terminal_management,
+                         description='Pursue one research question in depth until it is answered or falsified',
+                         args_hint='[start|status|list|steer|resume|pause|stop|report|video]')
+    ctx.register_command('curriculum', terminal_management,
+                         description='Break one high-level goal into adaptive subgoals and accomplish it',
+                         args_hint='[goal | status|list|steer|resume|pause|stop|report]')
     ctx.register_command('boltzmann_status',account_status,description='Read-only verification and account credits for this profile')
     from plugins.boltzmann.services import capability_overview
     ctx.register_command('capabilities',lambda raw_args='',**kw:capability_overview(raw_args),description='Search skills, tools, MCPs and plugins without running services')
