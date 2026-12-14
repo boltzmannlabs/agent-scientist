@@ -11,6 +11,7 @@ import { FileTypeIcon } from './FileTypeIcon';
 import { useTheme, type DashboardTheme } from '@/themes';
 import type { ColorMode } from '@/themes/context';
 import { getViewerThemeTokens } from '@/lib/viewer-theme';
+import SVG_viewer from '@/components/Custom_boltz_components/svg_viewer/svg_viewer';
 
 const CsvDataViewer = lazy(() => import('@/components/Custom_boltz_components/csv_viewer/csv_viewer'));
 const D3tree = lazy(() => import('@/components/Custom_boltz_components/synthectic_routes/D3tree'));
@@ -75,6 +76,9 @@ function getPreviewKind(mime: string, file: OutputFileReference): string {
   if (/\.csv$/i.test(fileName)) {
     return 'csv';
   }
+  if (/\.svg$/i.test(fileName)) {
+    return 'svg';
+  }
   return 'text';
 }
 
@@ -110,6 +114,10 @@ function FilePreview({
         setPreview({ url, kind, blob: text });
         return;
       }
+      if (kind === 'svg') {
+        setPreview({ url, kind, blob: new Blob([bytes], { type: mime }) });
+        return;
+      }
       if (kind === 'csv') {
         const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
         if (/,/.test(text) && /\r?\n/.test(text.trim())) {
@@ -128,6 +136,7 @@ function FilePreview({
   if (!preview) return <PreviewLoader label="Loading preview…" />;
   if (preview.error) return <p role="alert">Preview unavailable: {preview.error} You can still use Download.</p>;
   if (preview.kind === 'image') return <img src={preview.url} alt={file.name} className="max-h-[65vh] max-w-full object-contain" />;
+  if (preview.kind === 'svg') return <SVG_viewer blob={preview.blob||null} />;
   if (preview.kind === 'audio') return <audio src={preview.url} controls />;
   if (preview.kind === 'video') return <video src={preview.url} controls className="max-h-[65vh] max-w-full" />;
   if (preview.kind === 'pdf') return <iframe src={preview.url} title={file.name} sandbox="" className={`h-[65vh] ${VIEWER_WIDTH}`} />;
