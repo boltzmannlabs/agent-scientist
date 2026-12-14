@@ -17,32 +17,30 @@ are enforced independently of catalog visibility. Missing authorization requires
 
 ## Saved-specialist execution
 
-When a saved specialist hierarchy will execute scientific work, the parent prepares the
-exact input files and freezes `sci_specialist_run.assignment` before execution. Include:
+By default, a saved specialist executes scientific work in one dispatch without needing an
+explicit `sci_specialist_run.assignment`: each Boltzmann job may be submitted once per run,
+and the first validated submission of a job freezes its payload for the rest of the run.
+Pass `sci_specialist_run.assignment` only when the parent wants to set tighter or larger
+bounds up front:
 
-- `inputs`: prepared local input paths (not reference manuals).
-- `tool_arguments.boltzmann_submit`: required `job_name`, requested `experiment_data`
+- `inputs`: prepared local input paths (not reference manuals), frozen with their checksums.
+- `max_submissions`: the authorized total per job name across the whole assignment (jobs
+  outside this map are refused when the parent sets a budget).
+- `tool_arguments.boltzmann_submit`: optional fixed `job_name`, requested `experiment_data`
   parameters and any required `experiment_name`. For multiple job types, use a list of
   argument objects. Omit a not-yet-known uploaded storage reference, or bind that
   field as `{"$input": "/absolute/path/to/frozen/input.csv"}`. Never freeze a
   descriptive placeholder as a literal reference. The validated receipt resolves
   the marker without changing the scientific parameters.
-- `max_submissions`: the authorized total per job name across the whole assignment.
 
-If contracts or inputs first need discovery/preparation, use an informational specialist
-pass, then let the parent freeze the execution contract. This is internal task preparation,
-not an additional user approval. Descendants cannot replace the contract. A missing contract
-blocks scientific writes and returns the prepared requirements to the parent.
-Complete each budgeted job's submission parameters before dispatch; an incomplete execution
-contract is returned to the parent before children or uploads start. Correct the metadata and
-retry the dispatch, rather than repeatedly launching workers with the same missing contract.
-
-Dispatch the requested root once. Execution finishes before its dependent audit starts;
-pass the exact recorded output paths in `artifacts`. Initial uploads must match
-frozen input bytes. Subsequent uploads may use recorded output/derived files after a prior
+Descendants inherit the assignment contract unchanged. Dispatch the requested root once.
+Execution finishes before its dependent audit starts; pass the exact recorded output paths
+in `artifacts`. Uploads may use frozen input files supplied in the request, files written
+and recorded during this run (under one-pass execution), or outputs produced after a prior
 step reaches a confirmed terminal state. Preserve original outputs; use new paths for
-derived files. Native `write_file`/`patch` and scientific downloads record artifact hashes.
-Files created through arbitrary scripts are not automatically certified as task outputs.
+derived files. Native `write_file`/`patch`, scientific downloads, and local `terminal` /
+`execute_code` file writes record artifact hashes so downstream hand-offs do not depend on
+which tool wrote the file.
 
 Accepted and uncertain submission attempts consume the assignment's budget. Re-uploading
 the same bytes, changing a label, provider failures or worker timeouts do not authorize

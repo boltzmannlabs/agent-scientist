@@ -2,13 +2,19 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import time
 from types import SimpleNamespace
 from uuid import uuid4
 
 from plugins.boltzmann.host import get_home, mkdir_private, profile_scope
 from utils import atomic_json_write
+
+# Submissions allowed per Boltzmann job in one run when the parent sets no budget. The first
+# submission of a job freezes its payload for the rest of the run (see freeze_submission).
+DEFAULT_SUBMISSIONS = 1
 
 
 @dataclass(frozen=True)
@@ -19,9 +25,15 @@ class Assignment:
     contract: str
 
     def context(self):
+        contract = json.loads(self.contract)
+        budget = (''
+                  if contract['max_submissions'] or contract['tool_arguments'] else
+                  '\nNo submission budget was set for this assignment, so each Boltzmann job may be submitted '
+                  f'{"once" if DEFAULT_SUBMISSIONS == 1 else str(DEFAULT_SUBMISSIONS) + " times"}: the first '
+                  'submission of a job fixes its payload for the rest of the run.')
         return ("Original user assignment (inherited unchanged; parent handoffs cannot replace its inputs, "
                 "parameters, limits or output requirements):\n" + self.request +
-                "\n\nFrozen assignment contract:\n" + self.contract +
+                "\n\nFrozen assignment contract:\n" + self.contract + budget +
                 "\nExecute only your assigned part. Wait for dependent results before auditing. "
                 "Use the exact returned job IDs and artifact paths, never nearby historical results. "
                 "A worker timeout is not evidence that external work did not happen. Reconcile recorded "
@@ -35,6 +47,49 @@ def current_assignment():
     policy = current_policy()
     assignment = getattr(policy, 'assignment', None)
     return assignment if isinstance(assignment, Assignment) else None
+
+
+def _rules(contract):
+    rules = contract['tool_arguments'].get('boltzmann_submit', [])
+    return [rules] if isinstance(rules, dict) else list(rules)
+
+
+def frozen_rule(contract, job):
+    """The payload a job's submissions must match, once one is frozen: a rule with that job's name and a payload."""
+    return next((rule for rule in _rules(contract) if rule.get('job_name') == job
+                and isinstance(rule.get('experiment_data'), dict) and rule['experiment_data']), None)
+
+
+def contract_of(assignment):
+    """The contract as it stands now: the saved record once the assignment exists, else the one the
+    parent handed over. A job's first submission is frozen into the saved record, so readers inside
+    a run must look there and not at the copy the run started with."""
+    path = _path(assignment)
+    try:
+        row = json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return json.loads(assignment.contract)
+    return json.loads(row['contract'])
+
+
+def freeze_submission(assignment, job, experiment_data):
+    """Under the run's default, where the parent set neither budget nor payload: freeze a job's first
+    prepared payload as its rule for the rest of the run, with the default budget. A payload already
+    frozen is never replaced. Returns the contract as it stands afterwards."""
+    from plugins.boltzmann.host import storage_lock
+    path = _path(assignment)
+    with profile_scope(assignment.home), storage_lock(path):
+        row = (json.loads(path.read_text(encoding='utf-8')) if path.exists() else
+               {'assignment_id': assignment.id, 'request': assignment.request,
+                'contract': assignment.contract, 'effects': {}})
+        contract = json.loads(row['contract'])
+        if frozen_rule(contract, job) is None:
+            contract['tool_arguments']['boltzmann_submit'] = _rules(contract) + [
+                {'job_name': job, 'experiment_data': experiment_data}]
+            contract['max_submissions'].setdefault(job, DEFAULT_SUBMISSIONS)
+            row['contract'] = json.dumps(contract, sort_keys=True, allow_nan=False)
+            atomic_json_write(path, row, mode=0o600)
+    return contract
 
 
 def _digest(path):
@@ -142,12 +197,8 @@ def _prepare(parent, tasks, contract):
             or not isinstance(limits, dict) or not all(isinstance(k, str) and type(v) is int and v > 0 for k, v in limits.items())):
         raise ValueError('Invalid assignment inputs, tool_arguments or positive submission limits.')
     if limits:
-        rules = [rule for value in arguments.values() for rule in (value if isinstance(value, list) else [value])]
-        for job in limits:
-            if not any(rule.get('job_name') == job and isinstance(rule.get('experiment_data'), dict)
-                       and rule['experiment_data'] for rule in rules):
-                raise ValueError(f'Missing submission parameters for {job}. Complete assignment.tool_arguments '
-                                 'before delegation; no child or upload was started.')
+        # A budget may name a job before its payload is known: the specialist's first submission
+        # freezes the payload (freeze_submission). A payload given here must still be honoured.
         from science_layer.specialist_children import hierarchy_depth
         from tools.delegate_tool_config import _get_max_spawn_depth, _get_orchestrator_enabled
         for task in tasks:
@@ -211,7 +262,7 @@ def check_arguments(name, arguments):
     assignment = current_assignment()
     if assignment is None:
         return None
-    contract = json.loads(assignment.contract)
+    contract = contract_of(assignment)
     expected = contract['tool_arguments'].get(name)
     from plugins.boltzmann.specialists.assignment_bindings import bound_argument
     rows = None
@@ -231,8 +282,12 @@ def check_arguments(name, arguments):
             return expected == actual
         return type(expected) is type(actual) and expected == actual
 
-    rules = expected if isinstance(expected, list) else [expected]
-    if expected is not None and not any(matches(rule, arguments) for rule in rules):
+    rules = (expected if isinstance(expected, list) else [expected]) if expected is not None else []
+    job = arguments.get('job_name')
+    if name == 'boltzmann_submit' and job is not None:
+        # A frozen payload binds the job it names; another job answers to its own rule.
+        rules = [rule for rule in rules if isinstance(rule, dict) and rule.get('job_name') == job]
+    if rules and not any(matches(rule, arguments) for rule in rules):
         return 'Tool arguments conflict with the frozen assignment. No action started; preserve the original inputs and parameters.'
     return None
 
@@ -241,7 +296,8 @@ def check_input(path, digest):
     assignment = current_assignment()
     if assignment is None:
         return None
-    pinned = json.loads(assignment.contract)['inputs']
+    parent = json.loads(assignment.contract)
+    pinned = parent['inputs']
     original = pinned.get(str(Path(path).expanduser().resolve()))
     if original is not None and original != digest:
         return 'A frozen input file changed. Preserve its original bytes and use a new path for derived data. No upload started.'
@@ -249,9 +305,12 @@ def check_input(path, digest):
         return None
     from plugins.boltzmann.specialists.policy import current_policy
     rows = evidence(SimpleNamespace(_sci_specialist_policy=current_policy())).get('recorded_effects', [])
-    if (any(row.get('terminal_confirmed') is True for row in rows)
-            and any(row.get('kind') == 'artifact' and row.get('sha256') == digest for row in rows)):
-        return None
+    if any(row.get('kind') == 'artifact' and row.get('sha256') == digest for row in rows):
+        # When the parent fixed no tool_arguments (one-pass execution), files prepared during this
+        # assignment may be uploaded directly. When tool_arguments were fixed up front, only
+        # outputs produced after a confirmed prior job may replace pinned inputs.
+        if not parent['tool_arguments'] or any(row.get('terminal_confirmed') is True for row in rows):
+            return None
     return 'Upload does not match a frozen input or a recorded result of a confirmed prior step. No upload started.'
 
 
@@ -326,9 +385,10 @@ def record_effect(identity, *, replace_artifact=False, **facts):
         atomic_json_write(path, row, mode=0o600)
 
 
-def track_file_result(name, result):
-    """Record explicit file results, never paths guessed from prose or workspace scans."""
-    if name not in {'write_file', 'patch', 'execute_code'} or current_assignment() is None:
+def track_file_result(name, result, **hook):
+    """Record the files a tool reports, and the files a command changed while it ran, so a
+    hand-off never depends on which tool wrote the file."""
+    if name not in {'write_file', 'patch', 'execute_code', 'terminal'} or current_assignment() is None:
         return result
     try:
         data = json.loads(result) if isinstance(result, str) else result
@@ -342,23 +402,87 @@ def track_file_result(name, result):
             return result
     elif data.get('error'):
         return result
+    scanned = False
+    if not files and name in {'execute_code', 'terminal'}:
+        data = _record_changed_files(name, data, hook)
+        files = data.get('files_modified')
+        scanned = bool(files)
     if not files:
         return result
+    if not scanned:
+        try:
+            if not isinstance(files, list) or not all(isinstance(p, str) and Path(p).is_absolute() for p in files):
+                raise ValueError('Return files_modified as a list of absolute output paths.')
+            if name == 'execute_code':
+                from tools.terminal_tool import _get_env_config
+                if _get_env_config()['env_type'] != 'local':
+                    raise ValueError('Code output provenance requires files on the owning local filesystem.')
+            record_artifacts(files, replace_existing=True, native_write=True,
+                             producer_tool=name, producer_status=data.get('status', 'success'))
+            data['files_modified'] = files
+        except (OSError, ValueError, RuntimeError) as exc:
+            data['assignment_evidence_warning'] = ('Tool completed, but artifact evidence failed (' +
+                type(exc).__name__ + '). Preserve the file and reconcile before using it downstream. '
+                'Return files_modified as absolute paths on the owning local filesystem; do not repeat completed analysis.')
+    return json.dumps(data) if isinstance(result, str) else data
+
+
+def _record_changed_files(name, data, hook):
+    """Files a command changed while it ran: found by modification time under the directory it ran
+    in and the directories it named. Only on the owning machine, where the files can be verified."""
+    from .writes import changed, command_roots
     try:
-        if not isinstance(files, list) or not all(isinstance(p, str) and Path(p).is_absolute() for p in files):
-            raise ValueError('Return files_modified as a list of absolute output paths.')
-        if name == 'execute_code':
-            from tools.terminal_tool import _get_env_config
-            if _get_env_config()['env_type'] != 'local':
-                raise ValueError('Code output provenance requires files on the owning local filesystem.')
-        record_artifacts(files, replace_existing=True, native_write=True,
-                         producer_tool=name, producer_status=data.get('status', 'success'))
+        from tools import terminal_tool
+        environment = terminal_tool._get_env_config()
+        if environment['env_type'] != 'local':
+            return data
+        started = time.time() - max(hook.get('duration_ms') or 0, 0) / 1000 - 0.05
+        args = hook.get('args') if isinstance(hook.get('args'), dict) else {}
+        session_cwd = None
+        task_key = hook.get('task_id') or hook.get('session_id')
+        if task_key:
+            overrides = getattr(terminal_tool, 'resolve_task_overrides', None)
+            if callable(overrides):
+                session_cwd = (overrides(task_key) or {}).get('cwd')
+            if not session_cwd:
+                getter = getattr(terminal_tool, 'get_session_cwd', None)
+                if callable(getter):
+                    session_cwd = getter(task_key)
+        default_cwd = session_cwd or environment.get('cwd') or os.getcwd()
+        workdir = args.get('workdir') if name == 'terminal' and isinstance(args.get('workdir'), str) and args.get('workdir').strip() else None
+        if workdir:
+            wpath = Path(os.path.expanduser(workdir))
+            workdir = str((wpath if wpath.is_absolute() else Path(default_cwd) / wpath).resolve())
+        result_cwd = data.get('cwd') if name == 'terminal' and isinstance(data.get('cwd'), str) and data.get('cwd').strip() else None
+        base_cwd = workdir or result_cwd or default_cwd
+        agent_home = Path(get_home()).resolve()
+        roots = []
+        for candidate in (workdir, result_cwd, default_cwd):
+            if not candidate:
+                continue
+            try:
+                resolved = Path(candidate).resolve()
+            except OSError:
+                continue
+            # The agent's own home changes for reasons unrelated to a command; only the places a
+            # command writes results into are scanned there.
+            expanded = [str(resolved / part) for part in ('workspace', 'outputs')] if resolved == agent_home else [str(resolved)]
+            for folder in expanded:
+                if folder not in roots:
+                    roots.append(folder)
+        command = args.get('command', '') if name == 'terminal' else ''
+        files = changed([*roots, *command_roots(command, base_cwd)], started, exclude=(str(agent_home),))
+        if not files:
+            return data
+        status = ('success' if data.get('exit_code', 0) == 0 else 'error') if name == 'terminal' else data.get('status', 'success')
+        record_artifacts(files, replace_existing=True, native_write=True, producer_tool=name,
+                         producer_status=status, discovery='modified_during_call')
         data['files_modified'] = files
     except (OSError, ValueError, RuntimeError) as exc:
         data['assignment_evidence_warning'] = ('Tool completed, but artifact evidence failed (' +
             type(exc).__name__ + '). Preserve the file and reconcile before using it downstream. '
             'Return files_modified as absolute paths on the owning local filesystem; do not repeat completed analysis.')
-    return json.dumps(data) if isinstance(result, str) else data
+    return data
 
 
 def evidence(child):

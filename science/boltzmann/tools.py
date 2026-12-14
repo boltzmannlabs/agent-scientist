@@ -221,6 +221,7 @@ def _handle_boltzmann_submit_inner(**kwargs):
         missing.append("experiment_data")
     if missing:
         return json.dumps({"error": f"Missing required arguments: {', '.join(missing)}"})
+    prepared = experiment_data  # the payload as given, before any job-specific preparation
 
     from .assignment_evidence import check, save
     mismatch = check('boltzmann_submit', {**kwargs, 'job_name': job_name, 'experiment_data': experiment_data,
@@ -253,6 +254,14 @@ def _handle_boltzmann_submit_inner(**kwargs):
         if isinstance(blocked, dict):
             blocked["experiment_name"] = experiment_name
         return json.dumps(blocked)
+
+    # Validation accepted this payload: only now may it become the job's frozen rule.
+    from .assignment_evidence import admit_payload
+    refused = admit_payload(job_name, prepared)
+    if refused:
+        if isinstance(refused, dict):
+            refused["experiment_name"] = experiment_name
+        return json.dumps(refused)
 
     conv_id = _get_conv_id(kwargs)
     token = _get_api_key()

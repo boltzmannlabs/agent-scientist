@@ -81,7 +81,7 @@ def _reminder(session_id, first_turn, owner=None):
 
 def track_artifacts(tool_name='',result=None,**kwargs):
     from .assignment import track_file_result
-    return track_file_result(tool_name,result) if current_policy() else None
+    return track_file_result(tool_name,result,**kwargs) if current_policy() else None
 
 
 def available():
@@ -115,7 +115,7 @@ def prompt(info):
             'Check this list before using your own tools; being able to answer yourself is not a reason to skip the specialist. '
             'A specialist also serves a request that names it. If sci_specialist_run is not in your tool list, load it with tool_search first. '
             'If the specialist cannot run, say so; do not take over its steps. '
-            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. Freeze exact inputs, tool_arguments and max_submissions in assignment before scientific execution. If the exact job payload is not known yet, plan first: dispatch once with no assignment so the specialist prepares the specification and submits nothing, then dispatch again with what it returned, frozen. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.')
+            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. A specialist may submit each Boltzmann job once per run, and its first submission fixes that job\'s payload, so a task that runs a job needs one dispatch. Pass assignment only to change that: max_submissions to allow more or fewer submissions, tool_arguments to fix a payload up front, inputs to freeze input files. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.')
 
 
 class CapabilityParent:
@@ -403,9 +403,9 @@ _DESCRIPTION=('Dispatch a request to a saved specialist and return its original 
               'Any request about a saved specialist\'s subject goes to that specialist: a task, a question, '
               'a comparison, advice, an explanation or a plan, even when you could answer it with your own tools. '
               'The saved specialists are named in the system prompt under "Saved SCI specialists"; '
-              'pass one of those exact names as specialist. A specialist cannot submit a job until you authorize it in assignment; '
-              'when the exact job payload is not known yet, dispatch once first so the specialist prepares the specification, '
-              'then dispatch again with it frozen.')
+              'pass one of those exact names as specialist. A specialist may submit each Boltzmann job once per run, and its first '
+              'submission fixes that job\'s payload. Pass assignment only to change that: max_submissions for more or fewer '
+              'submissions, tool_arguments to fix a payload up front.')
 
 
 def register(ctx):
@@ -422,7 +422,7 @@ def register(ctx):
     ctx.register_tool(name='sci_specialist_run',toolset='science_specialists',check_fn=available,
         schema={'name':'sci_specialist_run','description':_DESCRIPTION,
             'parameters':{'type':'object','properties':{'specialist':{'type':'string'},'task':{'type':'string'},
-                'assignment':{'type':'object','description':'Freeze the task once at the root before scientific execution; all descendants inherit it unchanged. inputs: exact local paths of prepared input files. tool_arguments: maps each tool name to the arguments it must use, e.g. {\"boltzmann_submit\": {\"job_name\": \"<job name>\", \"experiment_data\": {<exact payload>}}}. max_submissions: maps each job_name to the number of submissions allowed, e.g. {\"<job name>\": 1}; every job named here must have its job_name and a non-empty experiment_data in tool_arguments. Omit assignment entirely for informational work with no job submission. Planning pass: when the exact payload is not known yet, dispatch once with no assignment; the specialist prepares the specification, submits nothing and returns the job_name and experiment_data. Dispatch again with those in tool_arguments and the allowed count in max_submissions. Omit optional fields instead of passing null. Use resume alone with an assignment_id to reconcile existing effects.',
+                'assignment':{'type':'object','description':'Optional limits for a task that runs Boltzmann jobs; all descendants inherit them unchanged. Leave it out for the default: each job may be submitted once per run, and the specialist\'s first validated submission of a job fixes that job\'s payload. inputs: exact local paths of prepared input files, frozen with their checksums. max_submissions: maps each job_name to the number of submissions allowed, e.g. {\"<job name>\": 1}. tool_arguments: maps each tool name to the arguments it must use, e.g. {\"boltzmann_submit\": {\"job_name\": \"<job name>\", \"experiment_data\": {<exact payload>}}}. Omit optional fields instead of passing null. Use resume alone with an assignment_id to reconcile existing effects.',
                     'properties':{'inputs':{'type':'array','items':{'type':'string'}},
                         'tool_arguments':{'type':'object','additionalProperties':{'anyOf':[
                             {'type':'object'},{'type':'array','items':{'type':'object'}}]}},

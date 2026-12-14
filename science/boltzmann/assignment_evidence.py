@@ -1,5 +1,6 @@
 """Connect scientific effects to the existing specialist run evidence."""
-from plugins.boltzmann.specialists.assignment import check_arguments, current_assignment, record_effect
+from plugins.boltzmann.specialists.assignment import (
+    check_arguments, contract_of, current_assignment, freeze_submission, frozen_rule, record_effect)
 import json
 import hashlib
 from plugins.boltzmann.specialists.assignment import evidence
@@ -9,25 +10,69 @@ import time
 from .receipt_store import ReceiptStorageError
 
 
+def _not_started(message, tool):
+    return {'error': message, 'status': 'not_started', 'submitted': False,
+            **({'uploaded': False} if tool == 'boltzmann_upload' else {})}
+
+
 def check(tool, arguments):
     assignment = current_assignment()
-    if assignment is not None:
-        contract = json.loads(assignment.contract)
-        if tool in {'boltzmann_submit', 'boltzmann_upload'}:
-            job = arguments.get('job_name')
-            rules = contract['tool_arguments'].get('boltzmann_submit', [])
-            rules = [rules] if isinstance(rules, dict) else rules
-            covered = any(rule.get('job_name') == job and isinstance(rule.get('experiment_data'), dict)
-                          and rule['experiment_data'] for rule in rules)
-            if job not in contract['max_submissions'] or not covered:
-                return {'error': 'This job is not authorized yet, which is expected on a planning pass: the parent must freeze this job\'s required experiment_data and max_submissions '
-                        'in sci_specialist_run.assignment before scientific execution. Return the prepared specification (job_name and experiment_data) '
-                        'to the parent as the handoff of this pass, not as a failure; no upload or job started.', 'status': 'not_started', 'submitted': False,
-                        **({'uploaded': False} if tool == 'boltzmann_upload' else {})}
-        if tool == 'boltzmann_upload' and not contract['inputs'] and not any(row.get('kind') == 'artifact' for row in effects()):
-            return {'error': 'Prepare the exact input file, then have the parent pin it in sci_specialist_run.assignment.inputs '
-                    'before uploading. No upload started.', 'status': 'not_started', 'uploaded': False}
+    if assignment is not None and tool in {'boltzmann_submit', 'boltzmann_upload'}:
+        unauthorized = authorize(assignment, tool, arguments)
+        if unauthorized:
+            return unauthorized
     mismatch = check_arguments(tool, arguments)
+    if mismatch:
+        return {'error': mismatch, 'status': 'not_started', 'submitted': False, 'safe_to_retry': False}
+    return None
+
+
+def authorize(assignment, tool, arguments):
+    """A job runs inside its budget.
+
+    The parent may set that budget, and may fix payloads up front. When it set neither, the run's
+    default applies: each job may be submitted once, and its first payload that passes input validation
+    is frozen into the assignment (admit_payload). So a specialist that runs a job needs no separate
+    planning pass, while a task the parent bounded stays bounded."""
+    job = arguments.get('job_name')
+    try:
+        parent = json.loads(assignment.contract)  # what the parent authorized
+        contract = contract_of(assignment)  # includes payloads frozen during this run
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return _not_started('Assignment evidence is unreadable (' + type(error).__name__ + '). Preserve '
+                           'existing jobs and reconcile it before submitting; no upload or job started.', tool)
+    limited = bool(parent['tool_arguments'] or parent['max_submissions'])
+    if job not in contract['max_submissions'] and limited:
+        return _not_started('This job is outside what the parent authorized for this assignment. Return the '
+                           'prepared specification (job_name and experiment_data) to the parent so it can '
+                           'dispatch again with a budget for it; no upload or job started.', tool)
+    if tool == 'boltzmann_upload' and not contract['inputs'] and not any(row.get('kind') == 'artifact' for row in effects()):
+        return {'error': 'No input file is frozen or recorded for this assignment yet. Use a file supplied in the '
+                         'request, or write the prepared input file in this run before uploading. No upload started.',
+                'status': 'not_started', 'uploaded': False}
+    return None
+
+
+def admit_payload(job, payload):
+    """Called once input validation has accepted a payload and before the job is reserved.
+
+    A payload the parent fixed must match. Under the run's default, where the parent fixed none, the
+    first accepted payload becomes the job's rule for the rest of the run; a payload that failed validation is never frozen, so a corrected one still goes through."""
+    assignment = current_assignment()
+    if assignment is None or not isinstance(payload, dict) or not payload:
+        return None
+    try:
+        parent = json.loads(assignment.contract)
+        contract = contract_of(assignment)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return _not_started('Assignment evidence is unreadable (' + type(error).__name__ + '). Preserve '
+                           'existing jobs and reconcile it before submitting; no upload or job started.', 'boltzmann_submit')
+    if not (parent['tool_arguments'] or parent['max_submissions']) and frozen_rule(contract, job) is None:
+        try:
+            freeze_submission(assignment, job, payload)
+        except (OSError, ValueError, RuntimeError, TypeError) as error:
+            return _not_started('The job\'s payload could not be recorded in the assignment (' + type(error).__name__ + '); no job started.', 'boltzmann_submit')
+    mismatch = check_arguments('boltzmann_submit', {'job_name': job, 'experiment_data': payload})
     if mismatch:
         return {'error': mismatch, 'status': 'not_started', 'submitted': False, 'safe_to_retry': False}
     return None
@@ -62,7 +107,7 @@ def effects():
 
 def tracked_job(job, doc):
     assignment = current_assignment()
-    if assignment is None or not json.loads(assignment.contract)['max_submissions']:
+    if assignment is None or not contract_of(assignment)['max_submissions']:
         return True  # Informational reconciliation may inspect previously submitted jobs.
     return any(row.get('job_name') == job and row.get('doc_id') == doc for row in effects())
 
@@ -95,7 +140,7 @@ def observe_outputs(job, doc, result):
 
 def download_origin(url):
     assignment = current_assignment()
-    if assignment is None or not json.loads(assignment.contract)['max_submissions']:
+    if assignment is None or not contract_of(assignment)['max_submissions']:
         return {}
     for row in effects():
         if artifact_key(url) in row.get('artifact_refs', []):

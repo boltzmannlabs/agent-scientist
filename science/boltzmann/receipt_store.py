@@ -249,7 +249,7 @@ class ReceiptStore:
         return None
 
     def begin_submission(self, job, identities, experiment_name="", *, payload=None):
-        from plugins.boltzmann.specialists.assignment import current_assignment
+        from plugins.boltzmann.specialists.assignment import contract_of, current_assignment
         assignment = current_assignment()
         if not identities and assignment is None:
             return None
@@ -282,7 +282,7 @@ class ReceiptStore:
                     raise ReceiptStorageError('This assignment already reserved or submitted these inputs. '
                                               f"Attempt {duplicate['id']}; job ID {duplicate['doc_id'] or 'unknown'}. "
                                               'Reconcile that attempt; do not submit again.')
-                limit = json.loads(assignment.contract)['max_submissions'].get(job)
+                limit = contract_of(assignment)['max_submissions'].get(job)
                 from .assignment_evidence import effects
                 attempts={row['id'] for row in previous} | {
                     effect['attempt_id'] for effect in effects()
