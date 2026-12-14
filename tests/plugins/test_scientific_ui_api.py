@@ -88,7 +88,7 @@ def test_distribution_update_status_is_truthful_and_never_updates_a_runtime(scie
                 assert response.status_code==200
                 status=response.json()
                 assert status['current_version'] == str(metadata['distribution_version']).lstrip('v')
-                assert status['current_version'] == '0.2.0'
+                assert status['current_version'] == '0.2.1'
                 assert status['distribution_version'] == metadata['distribution_version']
                 assert status['runtime_release']==metadata['release']
                 assert status['runtime_commit']==metadata['commit']
