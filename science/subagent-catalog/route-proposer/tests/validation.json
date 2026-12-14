@@ -1,6 +1,6 @@
 {
   "package_id": "route-proposer",
-  "package_version": "0.7.0",
+  "package_version": "0.8.0",
   "local": {
     "status": "passed",
     "environment": "Linux amd64. No-budget candidate d6da0f7f65e98cf46f77cca184b32ed0a70a4dde uses SCI schema v2 for unlimited specialist assignment duration.",

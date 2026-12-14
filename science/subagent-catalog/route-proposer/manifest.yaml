@@ -2,7 +2,7 @@
   "schema_version": 2,
   "id": "route-proposer",
   "name": "route-proposer",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "authors": [
     "Gopi Krishna"
   ],
@@ -10,14 +10,16 @@
   "description": "Generate independent complete route hypotheses and explicit stereochemical control plans using retrieved literature.",
   "sci_requires": ">=0.0.1",
   "instructions": "instructions.md",
-  "output": "Return the unchanged compact verification receipt (status, receipt_id, response_sha256). Main revalidates the saved specialist's receipt under its original target and limits. In combined workflows Main receives the checked routes from both branches; duplicate graphs are counted once. Route hypotheses do not establish chemical feasibility.",
+  "output": "Return the full verified retrosynthesis routes (step-by-step reactions, product/reactant SMILES, reagents, stereochemical control plan, literature/patent evidence IDs, open-source or Boltzmann branch provenance, and verification receipt_id). Route hypotheses do not establish chemical feasibility.",
   "automatic": true,
   "tools": [
     "read_retrosynthesis_task",
     "inspect_target_stereochemistry",
     "search_route_literature",
     "validate_route_hypotheses",
-    "verify_retrosynthesis_result"
+    "verify_retrosynthesis_result",
+    "boltzmann_submit",
+    "boltzmann_status"
   ],
   "skills": [],
   "dependencies": [
@@ -26,7 +28,7 @@
       "kind": "plugin",
       "owner_workflow": true,
       "source": "https://github.com/krish-200212/retrosynthesis-specialists",
-      "revision": "d6da0f7f65e98cf46f77cca184b32ed0a70a4dde",
+      "revision": "fad2592691344ffe0b2ab9ef9c4131f5a7633e9d",
       "tools": [
         "read_retrosynthesis_task",
         "inspect_target_stereochemistry",
@@ -39,7 +41,7 @@
   ],
   "references": [],
   "limits": {
-    "max_iterations": 10,
+    "max_iterations": 15,
     "timeout_seconds": 0
   },
   "platforms": [
