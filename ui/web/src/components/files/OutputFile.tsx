@@ -226,8 +226,6 @@ function FileActions({ file, scope, variant = 'pill' }: { file: OutputFileRefere
 }
 
 export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file: OutputFileReference; scope: OutputFileScope; Opens: boolean; showInFiles?: boolean }) {
-  const { theme, colorMode } = useTheme();
-  const dialogThemeStyles = getDialogThemeStyles(theme, colorMode);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -243,22 +241,14 @@ export function OutviewFile({ file, scope, Opens, showInFiles = false }: { file:
       setOpen(true);
     }
   }, [Opens]);
-  const filesUrl = outputFilesLink(file, scope);
-  return <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-[9px] border border-[var(--boltz-purple)] bg-[var(--boltz-purple-tint)] px-2.5 py-1.5 align-middle font-mono text-[11.5px] text-[var(--boltz-text)]" title={file.path}>
-    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:underline cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
-    {showInFiles && <Link className="inline-flex items-center gap-1 text-[11px] text-[var(--boltz-text-secondary)] hover:text-[var(--boltz-text)] underline" to={filesUrl} aria-label={`Show ${file.name} in Files`}><FolderOpen size={12} aria-hidden="true" />Show in Files</Link>}
-    {open && <Dialog open onOpenChange={setOpen}><DialogContent className="flex max-h-[90vh] w-fit max-w-[92vw] flex-col" style={dialogThemeStyles.content}>
-      <DialogHeader className="shrink-0"><DialogTitle style={dialogThemeStyles.title}>{file.name}</DialogTitle><DialogDescription style={dialogThemeStyles.description}>{file.path}</DialogDescription></DialogHeader>
-      <div className="relative min-h-0 flex-1 overflow-auto">
-        <FilePreview file={file} scope={scope} preStyle={dialogThemeStyles.pre} />
-      </div>
-      <DialogFooter className="shrink-0 border-t border-midground/15" style={dialogThemeStyles.divider}>
-        {error && <span role="alert" className="text-destructive text-xs">{error}</span>}
-        <Button type="button" onClick={() => void download()} disabled={busy}>
-          <Download size={12} />{busy ? 'Checking…' : 'Download complete file'}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
-    </Dialog>}
+  return <span className={OUTPUT_CHIP_CLASS} title={file.path}>
+    <FileTypeIcon name={file.name} size={12} />
+    <button type="button" className="break-all font-semibold text-[var(--boltz-text)] hover:text-[var(--boltz-purple-soft)] cursor-pointer" onClick={() => setOpen(true)}>{file.name}</button>
+    <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-[var(--boltz-border)]" />
+    <button type="button" className={OUTPUT_ACTION_CLASS} title={`Preview ${file.name}`} onClick={() => setOpen(true)}><Eye size={11} aria-hidden="true" />Preview</button>
+    <button type="button" className={OUTPUT_ACTION_CLASS} aria-label={`Download ${file.name}`} title={`Download ${file.name}`} onClick={() => void download()} disabled={busy}><Download size={11} aria-hidden="true" />{busy ? 'Checking…' : 'Download'}</button>
+    {showInFiles && <Link className={OUTPUT_ACTION_CLASS} to={outputFilesLink(file, scope)}><FolderOpen size={11} aria-hidden="true" />Show in Files</Link>}
+    {error && <span role="alert" className="text-destructive">{error}</span>}
+    {open && <OutputPreviewDialog file={file} scope={scope} open={open} onOpenChange={setOpen} onDownload={() => void download()} busy={busy} error={error} />}
   </span>;
 }
