@@ -280,13 +280,6 @@ Inspect required artifacts, counts and available metadata before
 claiming completion. Unknown output shapes require inspection, not invented keys
 or fabricated results. Report partial results; never submit a top-up automatically.
 
-For a known submitted job, call `boltzmann_fetch_tool_log` with its exact
-`job_name` and returned `experiment_id`. The handler resolves the documented
-collection from the canonical record; do not guess it from the job name.
-Source-only or ambiguous candidates are not permission to guess. Missing
-diagnostic mappings do not block ordinary `boltzmann_status` polling or prove
-generation failed. See `references/tool-status-fetch.md` for lookup semantics.
-
 For property prediction and property-conditioned generation/optimization, save
 the exact requested model names and thresholds with the submission receipt.
 After downloading results, compare the requested properties with the actual CSV
