@@ -258,3 +258,123 @@ def test_live_viewer_transport_requires_review_of_the_current_terminal(science_h
 
     with TemporaryDirectory(prefix='sci-viewer-') as temporary:
         asyncio.run(exercise(Path(temporary) / 'control.sock'))
+
+
+@pytest.mark.platforms('posix')
+def test_unhandled_service_error_and_pty_failure_return_structured_errors(science_home, monkeypatch):
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from science_layer import background_chat_launch as launch
+    from science_layer import background_chats as chats
+    from science_layer.background_chat_service import ChatService
+
+    class FakeWinptyError(Exception):
+        pass
+
+    async def exercise(socket_path):
+        (science_home / 'workspace').mkdir(parents=True, exist_ok=True)
+        mode = {'kind': 'winpty'}
+
+        def fake_worker(session_id, cwd, cols, rows, **kwargs):
+            if mode['kind'] == 'winpty':
+                raise FakeWinptyError('ConPTY failed to spawn')
+            raise AssertionError('unexpected spawn')
+
+        service = ChatService(science_home, worker_factory=fake_worker)
+        service.root.mkdir(parents=True, exist_ok=True)
+        server = await asyncio.start_unix_server(service.handle, path=socket_path)
+        server_task = asyncio.create_task(server.serve_forever())
+
+        async def broken_control(_params):
+            raise RuntimeError('unexpected internal failure')
+
+        try:
+            def wire_client():
+                return (socket_path, service.token, str(science_home))
+
+            # 1. worker_factory non-ValueError (e.g. pywinpty WinptyError) -> pty_unavailable JSON frame
+            import socket as std_socket
+            def roundtrip(payload):
+                with std_socket.socket(std_socket.AF_UNIX, std_socket.SOCK_STREAM) as sock:
+                    sock.connect(str(socket_path))
+                    sock.sendall(json.dumps({'home': str(science_home), 'token': service.token}).encode() + b'\n')
+                    sock.sendall(json.dumps(payload).encode() + b'\n')
+                    with sock.makefile('rb') as stream:
+                        return json.loads(stream.readline())
+
+            reply = await asyncio.to_thread(roundtrip, {'action': 'start', 'cols': 80, 'rows': 24})
+            assert reply['pty_unavailable'] is True
+            assert 'FakeWinptyError' in reply['error']
+
+            # 2. Unhandled Exception inside control() returns JSON error instead of closing with EOF.
+            monkeypatch.setattr(service, 'control', broken_control)
+            reply2 = await asyncio.to_thread(roundtrip, {'action': 'status'})
+            assert 'RuntimeError: unexpected internal failure' in reply2['error']
+        finally:
+            server.close()
+            server_task.cancel()
+            try:
+                await server.wait_closed()
+            except Exception:
+                pass
+
+    with TemporaryDirectory(prefix='sci-err-') as temporary:
+        asyncio.run(exercise(Path(temporary) / 'control.sock'))
+
+    # 3. launch_interactive falls back to foreground (None) on fresh chat when PTY unavailable,
+    #    and refuses fallback (exit 1) when resuming an existing session.
+    tty = SimpleNamespace(isatty=lambda: True)
+    monkeypatch.setattr(launch.sys, 'stdin', tty)
+    monkeypatch.setattr(launch.sys.stdout, 'isatty', tty.isatty)
+    monkeypatch.setattr(launch.os, 'get_terminal_size', lambda *_args: SimpleNamespace(columns=100, lines=30))
+    monkeypatch.setattr(launch, 'ensure_server', lambda _home: True)
+    monkeypatch.setattr(launch, '_resolve_session', lambda _home, s: s)
+    monkeypatch.setattr(launch, 'review_target', lambda *a, **k: None)
+
+    def raise_pty(action, **kwargs):
+        raise chats.BackgroundTerminalUnavailable('ConPTY missing')
+
+    monkeypatch.setattr(launch, 'request', raise_pty)
+    fresh_opts = SimpleNamespace(sci_transition_id='t1', sci_background_worker=False,
+                                 sci_no_daemon=False, sci_view='main', sci_seed='', sci_move_worker=None)
+    assert launch.launch_interactive(fresh_opts, ['--cli'], science_home) is None
+    assert launch.launch_interactive(fresh_opts, ['--cli', '--resume', 's1'], science_home) == 1
+
+
+def test_request_disconnect_vs_oversized_and_corrupt_server_record(science_home, monkeypatch):
+    from io import BytesIO
+    from science_layer import background_chats as chats
+
+    _, root, _ = chats.locations(science_home)
+    root.mkdir(parents=True, exist_ok=True)
+    (root / 'server.json').write_text('{not valid json', encoding='utf-8')
+    assert chats.read_server(science_home) is None
+
+    class FakeSock:
+        def __init__(self, payload: bytes):
+            self.payload = payload
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def settimeout(self, _):
+            pass
+        def sendall(self, _):
+            pass
+        def makefile(self, _mode):
+            return BytesIO(self.payload)
+
+    monkeypatch.setattr(chats, 'connect', lambda _home=None: FakeSock(b''))
+    with pytest.raises(RuntimeError, match='disconnected before replying') as caught_eof:
+        chats.request('start', home=science_home)
+    assert 'service.log' in str(caught_eof.value)
+
+    monkeypatch.setattr(chats, 'connect', lambda _home=None: FakeSock(b'x' * (chats.FRAME_LIMIT + 1) + b'\n'))
+    with pytest.raises(RuntimeError, match='oversized response'):
+        chats.request('start', home=science_home)
+
+    monkeypatch.setattr(chats, 'connect', lambda _home=None: FakeSock(
+        json.dumps({'error': 'ConPTY failed', 'pty_unavailable': True}).encode() + b'\n'))
+    with pytest.raises(chats.BackgroundTerminalUnavailable, match='ConPTY failed'):
+        chats.request('start', home=science_home)

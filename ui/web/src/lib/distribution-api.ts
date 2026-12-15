@@ -30,6 +30,44 @@ export async function readRuntimeStats(fetchJSON: JsonFetcher): Promise<SystemSt
   return { ...native, sci_version: distribution.current_version, runtime_version: native.hermes_version };
 }
 
-export function requestDistributionUpdate(fetchJSON: JsonFetcher): Promise<ActionResponse> {
+export interface DistributionUpdateStartResponse extends ActionResponse {
+  status?: "idle" | "running" | "succeeded" | "failed" | "unavailable";
+  already_running?: boolean;
+  mode?: "managed" | "checkout" | null;
+  started_at?: string | null;
+  log_path?: string | null;
+}
+
+export interface DistributionUpdateJobStatus {
+  ok: boolean;
+  name: string;
+  status: "idle" | "running" | "succeeded" | "failed";
+  pid: number | null;
+  mode: "managed" | "checkout" | null;
+  started_at: string | null;
+  finished_at: string | null;
+  exit_code: number | null;
+  restart_required: boolean;
+  log_path: string | null;
+  log_tail: string[];
+  message: string;
+  error: string | null;
+}
+
+export function requestDistributionUpdate(
+  fetchJSON: JsonFetcher,
+  body?: { url?: string; branch?: string },
+): Promise<DistributionUpdateStartResponse> {
+  if (body && (body.url || body.branch)) {
+    return fetchJSON(`${distributionPath}/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
   return fetchJSON(`${distributionPath}/update`, { method: "POST" });
+}
+
+export function readDistributionUpdateStatus(fetchJSON: JsonFetcher): Promise<DistributionUpdateJobStatus> {
+  return fetchJSON(`${distributionPath}/update/status`);
 }

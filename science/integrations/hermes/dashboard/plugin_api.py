@@ -3,12 +3,13 @@ import json
 import os
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Body, HTTPException
 from plugins.boltzmann.catalog import catalog_rows
 from plugins.boltzmann.auth import available
 from plugins.boltzmann.profiles import list_profiles
 from plugins.boltzmann.model_gateway import account_usage
 from science_layer.update_check import check_sci_updates, parse_github_repo, resolve_update_source
+from science_layer.update_runner import can_apply_update, get_update_status, start_background_update
 
 router = APIRouter()
 
@@ -35,6 +36,7 @@ def distribution_update_status(force: bool = False):
             503,
             'SCI build metadata is unavailable. Rebuild this independent distribution before checking its version.',
         ) from error
+    job = get_update_status()
     base = {
         'install_method': 'sci-distribution',
         'current_version': _release_version(metadata),
@@ -43,7 +45,9 @@ def distribution_update_status(force: bool = False):
         'runtime_commit': metadata['commit'],
         'behind': None,
         'update_available': False,
-        'can_apply': False,
+        'can_apply': can_apply_update(),
+        'updating': job.get('status') == 'running',
+        'update_status': job.get('status', 'idle'),
         'update_command': '',
         'message': 'Updates are managed by the SCI distribution and reviewed Hermes pins. No published release feed is configured for this prototype.',
     }
@@ -60,9 +64,17 @@ def distribution_update_status(force: bool = False):
 
 
 @router.post('/distribution/update')
-def distribution_update_refusal():
-    return {'ok':False,'pid':None,'name':'sci-distribution-update','error':'managed_distribution',
-        'message':'Use the SCI distribution upgrade procedure. This assembled runtime cannot be updated in place.'}
+def distribution_update_start(body: dict | None = Body(default=None)):
+    payload = body if isinstance(body, dict) else {}
+    try:
+        return start_background_update(url=payload.get('url'), branch=payload.get('branch'))
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@router.get('/distribution/update/status')
+def distribution_update_job_status():
+    return get_update_status()
 
 @router.get('/catalog')
 def catalog(query:str=''):

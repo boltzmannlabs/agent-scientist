@@ -176,8 +176,16 @@ class ChatService:
                                for value in terminal_env.values())):
                     raise ValueError("Invalid terminal display environment.")
                 options["terminal_env"] = terminal_env
-            bridge = await asyncio.to_thread(self.worker_factory, session_id, cwd,
-                                            int(params.get("cols", 80)), int(params.get("rows", 24)), **options)
+            try:
+                bridge = await asyncio.to_thread(self.worker_factory, session_id, cwd,
+                                                int(params.get("cols", 80)), int(params.get("rows", 24)), **options)
+            except (ValueError, PtyUnavailableError):
+                raise
+            except Exception as exc:
+                logger.exception("Could not spawn background CLI worker for %s", self.home)
+                raise PtyUnavailableError(
+                    f"Could not start background terminal ({type(exc).__name__}: {exc})"
+                ) from exc
             try:
                 process = psutil.Process(bridge.pid)
             except psutil.Error:
@@ -373,9 +381,17 @@ class ChatService:
                     if not await chat["pty"].write(peer, base64.b64decode(msg["data"], validate=True),
                                                    fence=lambda write: write()):
                         break
-        except (ValueError, TypeError, KeyError, OSError, asyncio.TimeoutError, PtyUnavailableError) as exc:
+        except PtyUnavailableError as exc:
+            with contextlib.suppress(OSError, asyncio.TimeoutError):
+                await peer.send({"error": str(exc), "pty_unavailable": True})
+        except (ValueError, TypeError, KeyError, OSError, asyncio.TimeoutError) as exc:
             with contextlib.suppress(OSError, asyncio.TimeoutError):
                 await peer.send({"error": str(exc)})
+        except Exception as exc:
+            logger.exception("Unhandled error in background chat service handler")
+            message = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+            with contextlib.suppress(OSError, asyncio.TimeoutError):
+                await peer.send({"error": message})
         finally:
             if chat:
                 chat["pty"].detach(peer)

@@ -541,7 +541,6 @@ Only local files require a new upload. Never infer input mode from a field name.
           "Bioavailability",
           "HIA",
           "PAMPA",
-          "PGP",
           "PGP_inh",
           "Carcinogenicity",
           "Skin reaction",

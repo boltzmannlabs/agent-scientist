@@ -343,10 +343,6 @@ def _install_locked(root, owner, cli, ui, *, name, source, selection=None,
         item = replace(item, **{key: value for key, value in local_edits.items()
                                 if key in {'purpose', 'instructions', 'output'}})
         resolved['@local_edits'] = local_edits
-    if any(dep.get('owner_workflow') for dep in manifest['dependencies']):
-        from plugins.boltzmann.auth import available
-        if not available():
-            missing.append('Main workflow needs Boltzmann authorization in the owning profile; use /boltzmann_login, then resume setup.')
     state = 'setup_required' if missing else 'ready'
     info = {'id': manifest['id'], 'version': manifest['version'], 'digest': digest, 'source': source,
             'state': state, 'resolved': resolved, 'missing': missing}

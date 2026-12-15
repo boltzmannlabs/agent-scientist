@@ -58,7 +58,9 @@ jobs:
           test_scientific_management_dispatch.py test_scientific_command_completion.py
           test_scientific_migrated_catalog.py test_scientific_migrated_execution.py
           test_scientific_migrated_handoffs.py test_scientific_migrated_route.py
-          test_scientific_migrated_route_execution.py test_scientific_route_transport.py
+          test_scientific_migrated_route_execution.py test_scientific_main_workflow_retired.py
+          test_scientific_specialist_private_tools.py
+          test_scientific_route_transport.py
           test_scientific_transcriptomics.py
           test_scientific_assignment_effects.py test_scientific_specialist_lifecycle.py
           test_scientific_nested_specialists.py test_scientific_specialist_input_paths.py test_scientific_specialists.py

@@ -8,6 +8,8 @@ import subprocess
 KEY = "retrosynthesis_specialists"
 SOURCE = "https://github.com/krish-200212/retrosynthesis-specialists"
 REVISION = "fad2592691344ffe0b2ab9ef9c4131f5a7633e9d"
+DEPENDENCY = "retrosynthesis-support"
+# Runs in the isolated backend below; the plugin itself declares no Python dependencies here.
 REQUIREMENTS = ["rdkit>=2024.3,<2027", "jsonschema>=4.19.2,<5", "mcp==2.0.0"]
 
 
@@ -15,10 +17,11 @@ def check_dependency(dep):
     if (
         dep.get("source") != SOURCE
         or dep.get("revision") != REVISION
-        or dep.get("id") != "retrosynthesis-support"
+        or dep.get("id") != DEPENDENCY
     ):
         raise ValueError(
-            "The owner workflow adapter requires the reviewed route-proposer 0.7.0 dependency."
+            "This plugin is prepared only as reviewed: dependency "
+            f"{DEPENDENCY} at revision {REVISION}. The package pins another source or revision."
         )
 
 
