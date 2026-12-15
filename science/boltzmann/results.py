@@ -104,11 +104,37 @@ def status_retrieval_guidance(body):
     }
 
 
+_EXPERIMENT_ID_TEXT_RE = re.compile(
+    r"(?:\(\s*[\"']?experiment_?id[\"']?\s*(?:[:=]|\bis\b)?\s*[\"']?[A-Za-z0-9._-]+[\"']?\s*\)"
+    r"|[\"']?experiment_?id[\"']?\s*(?:[:=]|\bis\b)\s*[\"']?[A-Za-z0-9._-]+[\"']?)",
+    re.IGNORECASE,
+)
+
+
+def _strip_experiment_id(value):
+    """Remove unconfirmed experiment identifiers from failed submission diagnostics."""
+    if isinstance(value, str):
+        cleaned = _EXPERIMENT_ID_TEXT_RE.sub("", value)
+        cleaned = re.sub(r"\s*,\s*(?=[,)}]|$)", "", cleaned)
+        return re.sub(r"\s{2,}", " ", cleaned).strip(" ,")
+    if isinstance(value, list):
+        return [_strip_experiment_id(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            key: _strip_experiment_id(item)
+            for key, item in value.items()
+            if re.sub(r"[^a-z]", "", str(key).lower()) != "experimentid"
+        }
+    return value
+
+
 def service_error(stage, response, token=""):
     try:
         body = response.json()
     except ValueError:
         body = {}
+    if stage == "submit":
+        body = _strip_experiment_id(body)
     detail = safe_detail(body, token)
     fallback = ("Service request failed without a usable diagnostic; job outcome is unknown."
                 if stage in {"submit", "status"} else "Service request failed without a usable diagnostic.")
