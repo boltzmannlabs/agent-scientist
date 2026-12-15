@@ -1,0 +1,60 @@
+diff --git a/tui_gateway/rpc_dispatch.py b/tui_gateway/rpc_dispatch.py
+--- a/tui_gateway/rpc_dispatch.py
++++ b/tui_gateway/rpc_dispatch.py
+@@ -14,12 +14,47 @@
+         return _handle_admitted_request(req)
+ 
+ 
++def _dispatch_plugin_rpc(rid, method: str, params: dict) -> dict:
++    import contextlib
++    import json
++    from .session_handoff import rpc_refusal
++    if (refusal := rpc_refusal(method, rid, params)) is not None:
++        return refusal
++    from hermes_cli.plugin_rpc import plugin_rpc_handler
++    from hermes_cli.plugins_dispatch import resolve_plugin_command_result
++
++    sid = params.get("session_id")
++    session = None
++    if isinstance(sid, str) and sid:
++        with _sessions_lock:
++            session = _sessions.get(sid)
++    scope = _session_profile_runtime_scope(session) if session is not None else contextlib.nullcontext()
++    with scope:
++        handler = plugin_rpc_handler(method)
++        if handler is None:
++            return _err(rid, -32601, _contracts.unknown_method_message(method))
++        token = _current_rpc_method.set(method)
++        try:
++            result = resolve_plugin_command_result(
++                handler(dict(params), session_id=sid if isinstance(sid, str) and sid else None)
++            )
++            payload = json.loads(json.dumps(result, allow_nan=False))
++            return {"jsonrpc": "2.0", "id": rid, "result": payload}
++        except Exception as exc:
++            logger.warning("plugin RPC %s failed", method, exc_info=True)
++            return _err(rid, -32000, f"{type(exc).__name__}: {exc}")
++        finally:
++            _current_rpc_method.reset(token)
++
++
+ def _handle_admitted_request(req: dict) -> dict | None:
+     normalized = _normalize_request(req)
+     if isinstance(normalized, dict):
+         return normalized
+     rid, method, params = normalized
+     if not (fn := _methods.get(method)):
++        if method.startswith("plugin."):
++            return _dispatch_plugin_rpc(rid, method, params)
+         return _err(rid, -32601, _contracts.unknown_method_message(method))
+     # Test doubles register straight into ``_methods`` without a contract; every production
+     # handler comes through ``register_method`` and therefore has one.
+@@ -67,7 +102,7 @@
+         normalized = _normalize_request(req)
+         if isinstance(normalized, dict):
+             return normalized
+-        if normalized[1] not in _LONG_HANDLERS:
++        if normalized[1] not in _LONG_HANDLERS and not normalized[1].startswith("plugin."):
+             return handle_request(req)
+         from hermes_cli.backend_retirement import retirement
+ 

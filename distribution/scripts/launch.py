@@ -175,7 +175,7 @@ def environment(version,profile='main',state_set=None,*,generation=None):
         path_parts.append(str(managed_bin))
     if os.environ.get('PATH'):
         path_parts.append(os.environ['PATH'])
-    env.update(HERMES_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
+    env.update(HERMES_HOME=str(home),SCI_TRANSITION_HOME=str(home),HERMES_DESKTOP_USER_DATA_DIR=str(home/'desktop'),HERMES_RUNTIME_DIR=str(manager_runtime(version)),
         HERMES_INSTALL_ROOT=str(BASE/'builds'/version),XDG_CACHE_HOME=str(persistent_cache()/version),
         HERMES_GATEWAY_LOCK_DIR=str(runtime/'gateway-locks'),XDG_RUNTIME_DIR=str(runtime),
         XDG_STATE_HOME=str(data/'.state'),XDG_CONFIG_HOME=str(data/'.config'),XDG_DATA_HOME=str(data/'.data'),

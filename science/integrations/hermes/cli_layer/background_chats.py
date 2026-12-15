@@ -31,6 +31,10 @@ class BackgroundServiceTimeout(RuntimeError):
     """A local background control operation exceeded its reply deadline."""
 
 
+class BackgroundTerminalUnavailable(RuntimeError):
+    """Background PTY/ConPTY creation failed before any chat worker could start."""
+
+
 # Display capabilities belong to the attaching terminal, not the daemon's
 # original launcher (which may be a monochrome automation process).
 TERMINAL_ENV_KEYS = frozenset({
@@ -71,7 +75,8 @@ def read_server(home=None):
         if abs(process.create_time() - record["started"]) > 0.01 or process.status() == psutil.STATUS_ZOMBIE:
             return None
         return record
-    except (FileNotFoundError, psutil.NoSuchProcess):
+    except (FileNotFoundError, psutil.NoSuchProcess, psutil.AccessDenied,
+            json.JSONDecodeError, KeyError, TypeError, ValueError):
         return None
 
 
@@ -125,6 +130,7 @@ def send(sock, data):
 
 
 def request(action, *, home=None, **params):
+    _, root, _ = locations(home)
     timeout = _REPLY_TIMEOUTS.get(action, 10)
     with connect(home) as sock:
         sock.settimeout(timeout)
@@ -137,10 +143,16 @@ def request(action, *, home=None, **params):
             if action == "start":
                 message += " The chat may have started. Check saved conversations before retrying."
             raise BackgroundServiceTimeout(message) from error
-        if not line or len(line) > FRAME_LIMIT:
-            raise RuntimeError("Background service disconnected or returned an oversized response.")
+        if not line:
+            raise RuntimeError(
+                f"Background service disconnected before replying to '{action}'. See {root / 'service.log'}."
+            )
+        if len(line) > FRAME_LIMIT:
+            raise RuntimeError(f"Background service returned an oversized response to '{action}'.")
         result = json.loads(line)
         if result.get("error"):
+            if result.get("pty_unavailable"):
+                raise BackgroundTerminalUnavailable(result["error"])
             raise RuntimeError(result["error"])
         return result
 
@@ -202,8 +214,14 @@ def _await_start(child, home, root):
         if child.poll() is not None:
             raise RuntimeError(f"Background service failed to start. See {root / 'service.log'}.")
         if read_server(home):
-            request("status", home=home)
-            return True
+            try:
+                request("status", home=home)
+            except BackgroundServiceTimeout:
+                raise
+            except (OSError, RuntimeError):
+                pass
+            else:
+                return True
         now = time.monotonic()
         fresh = _work_done(child.pid)
         if fresh is not None and fresh != done:

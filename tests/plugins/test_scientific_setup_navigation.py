@@ -67,3 +67,38 @@ def test_native_provider_picker_keeps_provider_name_and_active_marker_across_pro
             assert label.startswith(provider.display_name) and 'currently active' in label
             assert not members
             assert (home / 'config.yaml').read_bytes() == before
+
+
+def test_blank_slate_keeps_scientific_toolsets_and_full_setup_preserves_boltzmann(science_home, monkeypatch):
+    from hermes_cli import curses_ui, setup as native_setup, setup_quick
+    from plugins.boltzmann import auth, onboarding
+    from plugins.boltzmann.authentication import AuthenticationResult
+    from plugins.boltzmann.host import read_config, update_config
+    from science_layer import setup as sci_setup
+
+    cfg = {}
+    setup_quick._blank_slate_minimal_toolsets(cfg)
+    assert 'boltzmann' in cfg['platform_toolsets']['cli']
+    assert 'science_specialists' in cfg['platform_toolsets']['cli']
+    disabled = set(cfg.get('agent', {}).get('disabled_toolsets') or ())
+    assert 'boltzmann' not in disabled and 'science_specialists' not in disabled
+
+    monkeypatch.setattr(onboarding, 'authenticate_api_key', lambda _key: AuthenticationResult(True, 'verified'))
+    onboarding.verify_and_save(token='fixture-key')
+    assert auth.available()
+
+    def simulate_wizard(_args):
+        def strip(c):
+            c.setdefault('platform_toolsets', {})['cli'] = ['file', 'skills', 'terminal', 'vision']
+            c.setdefault('agent', {})['disabled_toolsets'] = ['boltzmann', 'science_specialists', 'web']
+        update_config(strip)
+
+    monkeypatch.setattr(curses_ui, 'curses_radiolist', lambda *_a, **_k: 2)
+    monkeypatch.setattr(native_setup, 'run_setup_wizard', simulate_wizard)
+    assert sci_setup._run() == 0
+
+    final = read_config()
+    assert 'boltzmann' in final['platform_toolsets']['cli']
+    assert 'boltzmann' in final['plugins']['enabled']
+    assert 'boltzmann' not in (final.get('agent', {}).get('disabled_toolsets') or ())
+    assert final['science']['modules'] == ['*']

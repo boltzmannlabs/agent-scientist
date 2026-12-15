@@ -43,7 +43,9 @@ def transition(target_home,kind,session_id=None,seed='',*,move=None):
 
 
 def request(target_home,kind,session_id=None,seed='',*,transition_id=None,move=None):
-    home=get_home()
+    import os
+    transition_home = os.environ.get('SCI_TRANSITION_HOME') if transition_id else None
+    home=validate_home(transition_home) if transition_home else get_home()
     if transition_id is not None:
         import re
         if not isinstance(transition_id,str) or not re.fullmatch(r'[0-9a-f]{32}',transition_id):

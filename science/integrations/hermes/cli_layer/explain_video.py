@@ -163,19 +163,57 @@ def run(cli, command='/explain_video', *, ui=None):
 
 def review_from_viewer(params, *, session_id=None):
     """Run the same source review through the authenticated chat viewer."""
+    from contextlib import nullcontext
     from types import SimpleNamespace
-    from gateway.session_detached import running_key
     from gateway.session_plugin_rpc import plugin_rpc_invocation
-    from gateway.session_server_requests import ask_viewer_result
 
-    connection, ref, _ = plugin_rpc_invocation()
-    authority = connection.authority
-    live = authority.sessions.get(session_id)
-    if not live:
-        raise ValueError('Open the conversation before creating a research video.')
     notes = params.get('direction', '')
     if not isinstance(notes, str):
         raise ValueError('Video direction must be text.')
+
+    invocation = plugin_rpc_invocation()
+    if invocation is not None:
+        from gateway.session_detached import running_key
+        from gateway.session_server_requests import ask_viewer_result
+
+        connection, ref, _ = invocation
+        authority = connection.authority
+        live = authority.sessions.get(session_id)
+        if not live:
+            raise ValueError('Open the conversation before creating a research video.')
+
+        def ask_viewer(prompt, choices):
+            return ask_viewer_result(live.event_stream, session_id, 'clarify', {
+                'questions': [{'qid': 'video', 'question': prompt, 'choices': list(choices),
+                               'multi_select': False}],
+            }, cancelled=lambda: authority.sessions.get(ref.session_id) is not live,
+                timeout=120, qids=['video'])
+
+        scope = nullcontext()
+        db_ctx = nullcontext(authority.db)
+        cli_session_id = session_id
+        history = ()
+        running = authority.runner._is_session_running(running_key(authority.runner, live.route, session_id))
+    else:
+        from tui_gateway import server as tui_server
+        from tui_gateway import server_requests as tui_requests
+
+        with tui_server._sessions_lock:
+            session = tui_server._sessions.get(session_id) if session_id else None
+        if not session:
+            raise ValueError('Open the conversation before creating a research video.')
+
+        def ask_viewer(prompt, choices):
+            return tui_requests.send('clarify', session_id, {
+                'questions': [{'qid': 'video', 'question': prompt, 'choices': list(choices),
+                               'multi_select': False}],
+            }, timeout=120, qids=['video'])
+
+        scope = tui_server._session_profile_runtime_scope(session)
+        db_ctx = tui_server._session_db(session)
+        cli_session_id = str(session.get('session_key') or session_id)
+        history = list(session.get('history') or ())
+        running = bool(session.get('running'))
 
     class ViewerReview:
         message = ''
@@ -186,11 +224,7 @@ def review_from_viewer(params, *, session_id=None):
         def ask(self, question, choices=()):
             prompt = '\n\n'.join(filter(None, (self.message, question)))
             self.message = ''
-            answer = ask_viewer_result(live.event_stream, session_id, 'clarify', {
-                'questions': [{'qid': 'video', 'question': prompt, 'choices': list(choices),
-                               'multi_select': False}],
-            }, cancelled=lambda: authority.sessions.get(ref.session_id) is not live,
-                timeout=120, qids=['video'])
+            answer = ask_viewer(prompt, choices)
             value = (answer or {}).get('answers', {}).get('video')
             if (answer or {}).get('outcome') != 'submitted' or not isinstance(value, str) or not value.strip():
                 raise Cancelled()
@@ -203,9 +237,9 @@ def review_from_viewer(params, *, session_id=None):
             return value
 
     ui = ViewerReview()
-    cli = SimpleNamespace(session_id=session_id, _session_db=authority.db,
-                          _agent_running=authority.runner._is_session_running(
-                              running_key(authority.runner, live.route, session_id)),
-                          _pending_agent_seed=None)
-    run(cli, f'/explain_video {notes}', ui=ui)
+    with scope, db_ctx as db:
+        cli = SimpleNamespace(session_id=cli_session_id, _session_db=db,
+                              conversation_history=history, _agent_running=running,
+                              _pending_agent_seed=None)
+        run(cli, f'/explain_video {notes}', ui=ui)
     return {'seed': cli._pending_agent_seed, 'message': ui.message}
