@@ -7,7 +7,8 @@ This is the ligand-based tool, not receptor-based `Pharmacophore_Hypothesis`.
 
 - Training (`smiles_file`): CSV with the exact case-sensitive header `SMILES`.
 - Validation (`validation_file`): CSV with exact case-sensitive headers
-  `SMILES,LABELS`. Documented textual label values are `active` and `inactive`.
+  `SMILES,LABELS`. Documented textual label values are `active`, `inactive`,
+  and `moderate` (Title Case or lowercase).
 - Preserve the reviewed molecular strings and row assignments. Do not add labels
   to training merely because validation requires them, infer numerical 0/1
   encoding, impose an undocumented class balance, or invent batch-size limits.
@@ -99,7 +100,8 @@ contract repair distinct; updating this guide does not patch JSON or Python.
    attempt through supported records or the user's dashboard before approving
    one corrected submission. After acceptance poll only the returned job ID.
 7. Verify the runtime rule requires both validation columns and defines
-   `values.LABELS` as a string schema with enum `["active","inactive"]`.
+   `values.LABELS` as a string schema with enum
+   `["active","inactive","moderate","Active","Inactive","Moderate"]`.
    The CSV inspector reuses the existing scalar-schema validator for these cells;
    it rejects missing, empty or undocumented classes before upload, even when
    partial-validation approval is supplied. Keep missing-header/class regression

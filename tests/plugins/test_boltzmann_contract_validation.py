@@ -571,3 +571,78 @@ def test_new_22_boltpro_v6_jobs_are_present_active_and_valid():
         "Structure_based_peptide_generation",
         {"sequence": "ACDEFGHIK", "num_structures": "5"},
     ).errors
+
+
+def test_every_boltchem_global_models_enum_matches_canonical_51_models():
+    from plugins.boltzmann.contracts import ContractStore
+
+    expected = {
+        "Solubility", "Hydration Free Energy", "CaCo2 permeability", "GIA",
+        "Bioavailability", "HIA", "PAMPA", "PGP sub", "PGP_inh",
+        "BBB", "VDss", "PPBR", "rPPB", "hPPB", "Lipophilicity",
+        "Cyp1a2 inh", "Cyp2c9 inh", "Cyp2c19 inh", "Cyp2d6 inh", "Cyp3a4 inh",
+        "Cyp2d9 inh", "Cyp2c9 sub", "Cyp2d6 sub", "Cyp3a4 sub", "Cyp2d9 sub",
+        "Clearance", "Half Life",
+        "AMES", "Carcinogenicity", "DILI", "hERG", "ClinTox", "LD50",
+        "Nephrotox_v3", "Genotoxicity", "Eye corrosive", "Skin reaction",
+        "Biodegradability", "Endocrine disrupting",
+        "NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase", "NR-ER", "NR-ER-LBD",
+        "NR-PPAR-gamma", "SR-ARE", "SR-ATAD5", "SR-HSE", "SR-MMP", "SR-p53",
+    }
+    assert len(expected) == 51
+    store = ContractStore()
+    matched = 0
+    for name, contract in store.tools.items():
+        gm = contract["request_schema"]["properties"].get("global_models")
+        if not gm:
+            continue
+        items = gm.get("items") or {}
+        enum = items.get("enum") or (items.get("properties", {}).get("name", {}) or {}).get("enum")
+        if enum is None:
+            continue
+        matched += 1
+        assert "PGP" not in enum, name
+        assert len(enum) == 51 and set(enum) == expected, name
+    assert matched == 13
+
+
+def test_ligand_pharmacophore_validation_accepts_moderate_and_title_case_labels(tmp_path):
+    from plugins.boltzmann.contracts import ContractStore
+    from plugins.boltzmann.file_validation import validate_file
+
+    store = ContractStore()
+    rule = store.files["ligand_pharmacophore"]["files"]["validation_file"]
+
+    title_csv = tmp_path / "validation_title.csv"
+    title_csv.write_text(
+        "SMILES,Activity,LABELS\n"
+        "CCO,0.1,Active\n"
+        "CCN,100,Inactive\n"
+        "CCC,20,Moderate\n",
+        encoding="utf-8",
+    )
+    title_report = validate_file(title_csv, rule, {})
+    assert not title_report.errors
+
+    lower_csv = tmp_path / "validation_lower.csv"
+    lower_csv.write_text(
+        "SMILES,LABELS\n"
+        "CCO,active\n"
+        "CCN,inactive\n"
+        "CCC,moderate\n",
+        encoding="utf-8",
+    )
+    lower_report = validate_file(lower_csv, rule, {})
+    assert not lower_report.errors
+
+    bad_csv = tmp_path / "validation_bad.csv"
+    bad_csv.write_text("SMILES,LABELS\nCCO,Unknown\n", encoding="utf-8")
+    assert validate_file(bad_csv, rule, {}).errors
+
+    empty_csv = tmp_path / "validation_empty.csv"
+    empty_csv.write_text("SMILES,LABELS\nCCO,\n", encoding="utf-8")
+    assert validate_file(empty_csv, rule, {}).errors
+
+    missing_col_csv = tmp_path / "validation_missing_col.csv"
+    missing_col_csv.write_text("SMILES\nCCO\n", encoding="utf-8")
+    assert validate_file(missing_col_csv, rule, {}).errors

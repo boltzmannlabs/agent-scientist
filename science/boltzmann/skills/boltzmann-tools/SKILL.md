@@ -221,7 +221,10 @@ Submission returns **accepted**, not completed. Retain its job name and document
 ID together. Poll only that job with `boltzmann_status`. Never duplicate an
 accepted, pending or ambiguously submitted job, including after a connection
 failure or timeout. A polling/authentication failure means the job outcome is
-unknown, not that the scientific computation failed.
+unknown, not that the scientific computation failed. If a job submission fails
+for any reason (e.g., HTTP 400/422/500 or validation error), report only the
+failure and error details; never mention or display any `experiment_id` or
+unconfirmed job ID (report `doc_id` only when a submission is accepted).
 
 If a status response has `stop_polling: true`, stop the current wait and report
 its `next_step`, job name and job ID. In particular, **Output path not found in

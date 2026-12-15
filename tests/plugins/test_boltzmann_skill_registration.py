@@ -45,3 +45,30 @@ def test_explicitly_disabled_instructions_are_not_reenabled_by_static_registrati
     response=json.loads(skill_view('boltzmann:tools',preprocess=False))
     assert not response['success'] and 'disabled' in response['error'].lower(),response
     assert not auth.available()
+
+
+def test_dashboard_surface_guidance_suppresses_cli_only_commands(science_home):
+    from hermes_cli.plugins import discover_plugins, get_plugin_manager
+    from plugins.boltzmann.execution_policy import render_execution_policy
+
+    update_config(lambda c: c.update(plugins={'enabled': ['boltzmann']}))
+    discover_plugins(force=True)
+    manager = get_plugin_manager()
+
+    cli_sections = {s.id: s.content for s in manager.render_system_prompt_sections({'platform': 'cli', 'session_id': 's1'})}
+    assert 'sci.surface' not in cli_sections
+
+    web_sections = {s.id: s.content for s in manager.render_system_prompt_sections({'platform': 'web', 'session_id': 's1'})}
+    assert 'sci.surface' in web_sections
+    assert 'Dashboard UI tab' in web_sections['sci.surface'] and '/boltzmann_login' in web_sections['sci.surface']
+    assert '/plan' in web_sections['sci.surface']
+
+    save_secret(auth.KEY_NAME, 'fixture-surface-key')
+    auth.authorize_saved_key()
+    web_policy = render_execution_policy({'platform': 'web'})
+    cli_policy = render_execution_policy({'platform': 'cli'})
+    assert 'Boltzmann tab' in web_policy and '/boltzmann_login' not in web_policy
+    assert '/boltzmann_login' in cli_policy
+
+    authed_web = {s.id: s.content for s in manager.render_system_prompt_sections({'platform': 'web', 'session_id': 's1'})}
+    assert 'sci.surface' in authed_web

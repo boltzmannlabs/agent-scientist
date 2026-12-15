@@ -27,7 +27,7 @@ from .host import PluginState
 from .nodeapi_helpers import validate_api_key
 
 KEY_NAME = "BOLTZMANN_API_KEY"
-AUTH_MESSAGE = "Boltzmann is locked. Run /boltzmann_login in this profile and enter a valid API key."
+AUTH_MESSAGE = "Boltzmann is locked. Connect your Boltzmann API key in the dashboard's Boltzmann tab (or run /boltzmann_login in the CLI)."
 
 # A successful service check is trusted for this long, so a running turn depends on the
 # verification service once per interval instead of once per request. The profile's own key and

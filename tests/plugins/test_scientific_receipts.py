@@ -389,3 +389,35 @@ def test_storage_is_private_and_rejects_symlinked_records():
     with pytest.raises(rs.ReceiptStorageError):
         store.cleanup()
     assert target.exists()
+
+
+@pytest.mark.parametrize("status_code", [422, 500])
+def test_submit_failure_strips_experiment_id_while_success_keeps_doc_id(monkeypatch, status_code):
+    from plugins.boltzmann import nodeapi_helpers, results
+
+    exp_id = "6b1b9a8c4f4a80ef1c5bfe6b"
+    payload = {
+        "success": False,
+        "experiment_id": exp_id,
+        "experimentId": exp_id,
+        "message": f"Validation failed (experiment_id {exp_id}) for cyclic_binder",
+        "details": {"experiment_id": exp_id, "field": "binder_len"},
+    }
+    response = SimpleNamespace(status_code=status_code, json=lambda: payload)
+    err = results.service_error("submit", response)
+    serialized = json.dumps(err)
+    assert exp_id not in serialized
+    assert "experiment_id" not in serialized.lower() and "experimentid" not in serialized.lower()
+    assert "Validation failed" in err["error"] and "cyclic_binder" in err["error"]
+    assert err["details"] == {"field": "binder_len"}
+
+    status_err = results.service_error("status", response)
+    assert exp_id in json.dumps(status_err)
+
+    monkeypatch.setattr(nodeapi_helpers, "_resolve_token", lambda _t=None: "tok")
+    monkeypatch.setattr(
+        nodeapi_helpers.requests,
+        "post",
+        lambda *_a, **_kw: SimpleNamespace(status_code=200, json=lambda: {"success": True, "docId": "doc-123"}),
+    )
+    assert nodeapi_helpers.submit_request({"x": 1}, "cyclic_binder", "Run 1") == "doc-123"

@@ -51,6 +51,28 @@ def terminal_management(raw_args='',**context):
     return f'Open the owning profile with {command} --cli to use this interactive SCI command. No configuration was changed.'
 
 
+def _render_surface_guidance(session_info):
+    """Avoid suggesting CLI-only slash commands when chatting from a UI surface."""
+    platform = str((session_info or {}).get('platform') or '').strip().lower()
+    if platform not in {'web', 'desktop'}:
+        return ''
+    return (
+        'You are running in the Agent Scientist dashboard, not the terminal CLI. '
+        'Do not instruct the user to type CLI-only slash commands that cannot be '
+        'invoked in dashboard chat (`/boltzmann_login`, `/boltzmann_logout`, '
+        '`/create_profile`, `/profile_list`, `/activate`, `/deactivate`, '
+        '`/update_profile`, `/create_subagent`, `/update_subagent`, `/subagent`, '
+        '`/add_tool`, `/add_mcp`, `/add_skill`, `/export-chat`, `/research_depth`, '
+        '`/curriculum`). Direct them to the matching Dashboard UI tab instead '
+        '(Boltzmann tab for sign-in and credits; Profiles tab to create, switch, or '
+        'update profiles; Specialists/Subagents tab for specialists; Tools/MCP/Skills '
+        'tabs for capabilities), or fulfill their request directly when a tool '
+        'supports it. Dashboard-supported commands (`/plan`, `/side`, `/compact`, '
+        '`/goal`, `/explain_video`, `/new`, `/help`), natural-language requests, and '
+        'explaining CLI commands when explicitly asked remain fine.'
+    )
+
+
 def account_status(raw_args='',**context):
     from plugins.boltzmann.auth import available,current_key
     if not available():return 'Boltzmann is not authorized for this profile. Use /boltzmann_login.'
@@ -130,6 +152,27 @@ def register(ctx):
     from plugins.boltzmann.execution_policy import render_execution_policy
     from plugins.boltzmann.receipt_cli import register_cli,receipt_command
     from plugins.boltzmann.job_monitor import register_cli as jobs_cli,command as jobs_command
+    ctx.register_system_prompt_section('sci.surface', _render_surface_guidance, max_chars=1200)
+    def _render_output_path_policy(_info=None):
+        try:
+            from plugins.boltzmann.host import get_home
+            home = str(get_home())
+        except Exception:
+            home = '/home/<user>/.sci'
+        sep = '\\' if '\\' in home else '/'
+        sample_dl = f'{home}{sep}workspace{sep}downloads'
+        return (
+            'File path rule: whenever you reference any saved, downloaded, or generated file in your reply, '
+            'write the COMPLETE, RESOLVED absolute filesystem path for EACH individual file so the dashboard can '
+            'render clickable preview, download, and file-redirect chips:\n'
+            f'- Always expand `~`, `$HOME`, and `%USERPROFILE%` to the actual root (for example `{home}`).\n'
+            '- NEVER write a folder path once in a heading and then list bare filenames under it.\n'
+            '- NEVER group multiple filenames on one line (such as `nodejs.png, python.png`) or use relative paths (`outputs/a.csv`, `./a.csv`).\n'
+            f'- Wrong: `Files in ~/.sci/workspace/downloads/: titanic.csv` or `nodejs.png, python.png`\n'
+            f'- Right: `{sample_dl}{sep}titanic.csv`, `{sample_dl}{sep}nodejs.png`, `{sample_dl}{sep}python.png` (each file written with its own full path).'
+        )
+
+    ctx.register_system_prompt_section('sci.output_paths', _render_output_path_policy, max_chars=1000)
     ctx.register_system_prompt_section('boltzmann.execution',lambda info:render_execution_policy(info)[:3500],max_chars=4000)
     ctx.register_system_prompt_section('boltzmann.execution.continued',lambda info:render_execution_policy(info)[3500:],max_chars=4000)
     # Instructions are static package metadata. Auth can change after discovery;

@@ -85,3 +85,26 @@ it('restores output and context and reconciles completion replay, distinguishing
   expect(outputs).toContain('0'); expect(outputs).toContain('false');
   expect(container.textContent).not.toContain('not for display');
 });
+
+it('shows a persistent step summary after completion and toggles expanding or collapsing all steps', async () => {
+  await render();
+  await emit('tool.start', { tool_id: 't1', name: 'terminal', preview: 'ls' });
+  await emit('tool.complete', { tool_id: 't1', name: 'terminal', result: { output: 'ok' } });
+  await emit('tool.start', { tool_id: 't2', name: 'read_file', preview: 'a.txt' });
+  await emit('tool.complete', { tool_id: 't2', name: 'read_file', result: { content: 'hello' } });
+  await emit('message.complete', { text: 'Done.' });
+
+  const summary = container.querySelector('.chat-steps-summary');
+  expect(summary?.textContent).toContain('2 steps completed (terminal, read_file)');
+  const toggle = container.querySelector('.chat-steps-toggle') as HTMLButtonElement;
+  expect(toggle.textContent).toBe('Expand all steps');
+  expect([...container.querySelectorAll('details.chat-tool')].every(d => !(d as HTMLDetailsElement).open)).toBe(true);
+
+  await act(async () => toggle.click());
+  expect(toggle.textContent).toBe('Collapse all steps');
+  expect([...container.querySelectorAll('details.chat-tool')].every(d => (d as HTMLDetailsElement).open)).toBe(true);
+
+  await act(async () => toggle.click());
+  expect(toggle.textContent).toBe('Expand all steps');
+  expect([...container.querySelectorAll('details.chat-tool')].every(d => !(d as HTMLDetailsElement).open)).toBe(true);
+});

@@ -20,7 +20,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
 | `smiles_file` | string | yes | file | Training ligand CSV with a case-sensitive SMILES column. Upload the reviewed local file and preserve its returned platform reference. |
-| `validation_file` | string | yes | file | Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active or inactive; preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference. |
+| `validation_file` | string | yes | file | Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active, inactive, or moderate (Title Case or lowercase); preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference. |
 | `min_features` | number | yes | value | Minimum pharmacophore feature count. Historical examples are not backend-wide limits or defaults. |
 | `max_features` | number | yes | value | Maximum pharmacophore feature count; must not be less than min_features. |
 | `percentage` | number | yes | value | Minimum actives fraction in the recorded 0 to 1 representation, not a 0 to 100 percentage. |
@@ -45,7 +45,7 @@ Only local files require a new upload. Never infer input mode from a field name.
     "validation_file": {
       "type": "string",
       "x-input-kind": "file",
-      "description": "Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active or inactive; preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference."
+      "description": "Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active, inactive, or moderate (Title Case or lowercase); preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference."
     },
     "min_features": {
       "type": "number",
@@ -151,11 +151,15 @@ For mode-dependent fields, include the fields required by the selected schema br
         "type": "string",
         "enum": [
           "active",
-          "inactive"
+          "inactive",
+          "moderate",
+          "Active",
+          "Inactive",
+          "Moderate"
         ]
       }
     },
-    "notes": "Validation requires exact SMILES and LABELS headers. Public input help documents active/inactive text labels; its singular LABEL spelling conflicts with the required-field registry and explicit backend missing-LABELS diagnostic. Preserve labels and source SMILES; artificial labels require explicit smoke-test approval. Generic parsing does not establish biological activity, class balance or validation-set independence."
+    "notes": "Validation requires exact SMILES and LABELS headers. Documented LABELS values are active, inactive, or moderate (Title Case or lowercase). Public input help spells singular LABEL and conflicts with the required-field registry and explicit backend missing-LABELS diagnostic. Preserve labels and source SMILES; artificial labels require explicit smoke-test approval. Generic parsing does not establish biological activity, class balance or validation-set independence."
   }
 }
 ```
