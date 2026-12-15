@@ -125,6 +125,8 @@ than silently replacing them. Maintainers generate the embedded release snapshot
 users never need to produce integrity files or submit evidence-only follow-up PRs.
 
 The [migration guide](SUBAGENT_MIGRATION.md) lists the contributed packages, exact sources,
-host adaptations and scientific/setup boundaries. Route-proposer's reviewed dependency
-uses `owner_workflow: true` to request its specific Main adapter; arbitrary plugin
-source/pin combinations cannot use that integration.
+host adaptations and scientific/setup boundaries. A package's plugin is installed into its
+specialist's private home. One whose tools need host preparation has a reviewed module keyed by
+its source and exact revision (today only Route-proposer's dependency), so another plugin source
+or pin is installed without that preparation. `owner_workflow` in a dependency is accepted and not
+acted upon: Agent Scientist makes the specialist the entry point.

@@ -82,6 +82,8 @@ def _mcp_dependency(dep):
 
 
 def _plugin_dependency(dep):
+    # `owner_workflow` asks a host that gives Main a workflow over the specialist. Agent Scientist
+    # installs the specialist alone as the entry point, so the key is accepted and not acted upon.
     if 'owner_workflow' in dep and type(dep['owner_workflow']) is not bool:
         raise ValueError('owner_workflow must be boolean.')
     https(dep.get('source', ''))

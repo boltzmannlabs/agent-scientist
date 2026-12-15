@@ -190,11 +190,12 @@ so CLI startup and `sci --version` show how many commits behind `main` the insta
 toolset out of tool search per profile: `add_direct_toolset_source(callable)`. The
 callable is asked on each classification, so one process that serves several profiles
 answers for the profile it is serving. SCI registers one source that names the toolsets
-of installed workflow plugins (catalog packages whose dependency carries
-`owner_workflow`), so their entry tools reach the main agent's direct tool list; before
-this only the specialist-dispatch tool was kept direct (0089) and the main agent handed
-a workflow's worker a request on its own. An operator `tools.tool_search.defer` entry
-still wins. Same file on both pins.
+enabled in saved specialists' private homes, which is where a package's plugin is
+installed for its specialist. A specialist's own tools are therefore in its direct tool
+list instead of behind the search bridge, where the default model spent its first turns
+finding them and wrote a large call as text. No other agent in the profile has those
+toolsets enabled. Before this only the specialist-dispatch tool was kept direct (0089).
+An operator `tools.tool_search.defer` entry still wins. Same file on both pins.
 
 `0094-sci-product-version.patch` exposes `product_version()` in
 `hermes_cli/product_branding.py` (reading `distribution_version` from `.sci-build.json`)

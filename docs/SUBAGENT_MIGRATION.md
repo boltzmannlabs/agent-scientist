@@ -12,13 +12,13 @@ files and scientific output contracts are retained.
 | Enzyme recovery | 1.1.0 | Standalone read-only recovery advice | #118 / #124 |
 | Enzyme evaluator | 1.1.0 | Standalone read-only evaluation | #118 / #124 |
 | Postrun workflow reviewer | 0.3.0 | Standalone read-only reviewer; automatic eligibility from #120 | #119 + #120 / #124 |
-| Route proposer | 0.7.0 | Standalone private specialist plus the approved Main workflow integration | #116 + #123 |
+| Route proposer | 0.8.0 | Standalone specialist with its five private tools and the Boltzmann job tools | #116 + #123 + #139 |
 | Transcriptomics | 1.0.0 | Standalone analyst for supplied expression data; descriptive CSV fixtures verified | #128 |
 
 The original promoted packages except route-proposer come from promotion commit
 `1aad9f2a05226657da83bbaa41843eadf1944d01`. Route-proposer uses the complete
-`26ef44e43c58d01c6e09b6ca83fbf46e397994ab` result, replacing 0.6.0. Its support
-plugin remains pinned to `d6da0f7f65e98cf46f77cca184b32ed0a70a4dde` in the
+`4cde760be88c819ad86bc53be0aae421b4a57359` result (PR #139), replacing 0.7.0. Its support
+plugin is pinned to `fad2592691344ffe0b2ab9ef9c4131f5a7633e9d` in the
 [original repository](https://github.com/krish-200212/retrosynthesis-specialists).
 
 Transcriptomics comes directly from PR #128 head
@@ -40,6 +40,18 @@ manifest, original file hashes and the changed host-adaptation file hashes. The 
 package versions. Original validation records remain historical; they do not certify this
 runtime or a newly configured machine.
 
+A package's recorded identity has to agree with the release snapshot, which is what the catalog
+checks compare. When a contributor updates a package, record its entry again at the commit that
+carries the new version. The snapshot is regenerated only when it is released
+(`validate_subagent_catalog.py --write-snapshot`), so a package ahead of it on a development
+branch is noted and its entry is recorded again after that:
+
+```bash
+python distribution/scripts/record_package_source.py --check                    # what would fail the catalog test
+python distribution/scripts/record_package_source.py <package> --commit <sha>    # record it
+python distribution/scripts/record_package_source.py --support-plugin            # after the host adapter changes
+```
+
 ## Runtime adaptations
 
 - The shipped catalog is read from its sealed release snapshot; helper-script bytecode in
@@ -60,8 +72,9 @@ runtime or a newly configured machine.
   `HERMES_HOME`. Optional prediction software remains optional; its absence must be reported
   for tasks needing it. Original platform declarations, executable constraints, setup recipes
   and explicit time limits remain effective.
-- The legacy `sci_requires` minimum on postrun/route is adapted to this prototype's independent
+- The legacy `sci_requires` minimum on postrun is adapted to this prototype's independent
   distribution version, `>=0.0.1`; the original requirement remains in the source lock.
+  Route-proposer's contributor carries the same minimum since 0.8.0.
 
 Antibody workers retain research/planning/review duties. Main owns scientific execution.
 Enzyme roles and the postrun reviewer retain their read-only tools. No scientific scope was
@@ -69,29 +82,38 @@ expanded by importing their source files.
 
 ## Route-proposer integration
 
-The installer reviews the combined Main workflow once and retains unfinished private setup.
-It scans the pinned plugin after applying the distribution's recorded
-[host adapter](../science/integrations/hermes/cli_layer/data/retrosynthesis-v0.7.patch).
-Native PM publication and capability consent remain in use. The adapter changes host
-imports and subprocess scoping; its original chemistry, graph, evidence and receipt
-validation remain in the external plugin.
+The specialist is the entry point: Main dispatches it like any other specialist, and its own
+answer carries the full verified routes. The package's manifest still declares
+`owner_workflow: true`, a request to hosts that give Main a workflow over the specialist. Agent
+Scientist does not provide one: that workflow needs a pipeline deployment this distribution never
+configures, and the plugin's own native dispatch targets the legacy runtime.
 
-RDKit, jsonschema and the plugin's MCP 2.0 SDK are prepared by PM in an isolated backend.
-The Hermes host keeps its own MCP version. The native child helper and public Boltzmann
-server use the installed host interpreter. No separate LLM login or copied model key is
-needed. Main needs its owning profile's Boltzmann authorization.
+The installer prepares the pinned plugin for the specialist alone. It scans the plugin after
+applying the distribution's recorded
+[host adapter](../science/integrations/hermes/cli_layer/data/retrosynthesis-v0.7.patch), which
+empties the plugin's own Python dependencies so nothing is installed into the specialist's
+environment, and it prepares RDKit, jsonschema and the plugin's MCP 2.0 SDK by PM in an isolated
+backend. The Hermes host keeps its own MCP version. Native PM publication and capability consent
+remain in use. The plugin's chemistry, graph, evidence and receipt validation remain external.
+The preparation belongs to the plugin's source at its reviewed revision; `owner_workflow` plays
+no part, and another plugin source or pin is installed without it.
 
-Main receives `start_retrosynthesis_workflow` and `retrosynthesis_workflow_status`; the
-specialist receives only its five reviewed primitives. Main's active model/provider is
-captured per workflow. The original controller runs the model search and independent
-proposer together, retains completed verified rounds, and stops the pending proposer
-round when search ends. Accepted scientific IDs and receipts survive failures. Unknown
-submission outcomes are reconciled before retry; local cancellation does not assert that
-a remote job was cancelled.
+The specialist receives its five reviewed primitives and the Boltzmann job tools. It runs the
+model search and the literature retrieval, open-source template routes included, together, and
+uses the open-source routes when no Boltzmann account with credits is available. The specialist's
+own tools are in its direct tool list rather than behind tool search, where the default model
+spent its first turns finding them and wrote a large call as text; the job tools come from the
+owning profile as for any specialist. Installing requires the owning profile's Boltzmann toolset;
+the job tools use that profile's authorization.
 
-An independent existing Main plugin configuration is preserved instead of overwritten.
-The package's declared platform remains Linux amd64; catalog presence does not claim
-Windows or macOS compatibility for that external workflow.
+Earlier versions copied the plugin into the owning profile as well, enabled it for Main and bound
+it to the specialist. The first load of a profile after that retires what was left: the plugin is
+unbound, disabled and removed from Main's tools, and the copy the installer pinned has its entry
+module emptied, so that load gets a plugin without tools. The next load, or the next install of
+the package, deletes that copy. The specialist's own private copy is not touched.
+
+The package's declared platform remains Linux amd64; catalog presence does not claim Windows or
+macOS compatibility.
 
 ## Use and verify
 
@@ -116,10 +138,12 @@ prediction software. No production scientific jobs are part of migration accepta
 ```bash
 python distribution/scripts/prepare_subagent_checks.py --backend --runtime candidate
 python distribution/scripts/validate_subagent_catalog.py --runtime candidate --check-snapshot
+python distribution/scripts/record_package_source.py --check
 python distribution/scripts/test.py candidate --files \
   test_scientific_migrated_catalog.py test_scientific_migrated_execution.py \
   test_scientific_migrated_handoffs.py test_scientific_migrated_route.py \
-  test_scientific_migrated_route_execution.py test_scientific_route_transport.py \
+  test_scientific_migrated_route_execution.py test_scientific_main_workflow_retired.py \
+  test_scientific_specialist_private_tools.py test_scientific_route_transport.py \
   test_scientific_transcriptomics.py
 ```
 

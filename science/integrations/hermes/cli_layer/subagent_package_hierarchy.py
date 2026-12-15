@@ -1,6 +1,5 @@
 """Prepare package graphs with the existing installer; publish parents after their children."""
 from pathlib import Path
-from contextlib import nullcontext
 
 from plugins.boltzmann.specialists.store import inventory, load, save, validate_name
 from science_layer.subagent_package_graph import CHILDREN, bindings, child_requirements, installed_problem, resolve_graph
@@ -101,15 +100,16 @@ def install_hierarchy(root, owner, cli, ui, *, name, source):
     available = owner_tools(owner)
     ui.show(overview(rows, package_id, available))
     ui.choose('Prepare this package/team in the selected profile?', ['Prepare team', 'Cancel'])
+    # A package may still declare `owner_workflow`. Earlier versions answered that by giving Main a
+    # workflow over the specialist; the specialist is the entry point now, so updating the package
+    # also retires what an earlier installation left in this profile.
+    if any(dep.get('owner_workflow') for dep in rows[package_id]['manifest']['dependencies']):
+        from science_layer.subagent_package_legacy_workflow import retire
+        try:
+            retire(ui)
+        except Exception as exc:  # the package installs the same way with a stale workflow left in place
+            ui.show(f'A workflow left by an earlier installation was not retired: {type(exc).__name__}: {exc}')
     progress = pending.begin(owner, name, package_id, rows, source)
-    owner_workflow = next((dep for dep in rows[package_id]['manifest']['dependencies'] if dep.get('owner_workflow')), None)
-    if owner_workflow and not progress.get('owner_reviewed'):
-        if len(rows) != 1:
-            raise ValueError('The reviewed combined route workflow is installed through its standalone entry point.')
-        from science_layer.subagent_package_owner_workflow import review
-        review(owner, name, ui)
-        progress['owner_reviewed'] = True
-        pending.write(owner, progress)
     selected, staged, occupied = {}, [], set(items) | {name}
     occupied.update(item.name for item in progress['prepared'].values())
     for key in order:
@@ -185,16 +185,12 @@ def install_hierarchy(root, owner, cli, ui, *, name, source):
             raise ValueError('Child specialist changed during team review; existing hierarchy preserved.')
     if depth is not None:
         apply_limits(depth)
-    from science_layer.subagent_package_owner_workflow import activate
-    from plugins.boltzmann.specialists.extensions import extension_home
-    activation = activate(owner, extension_home(lead), lead, owner_workflow) if owner_workflow and lead.enabled else nullcontext()
-    with activation:
-        published = {}
-        for item, original in staged:
-            published[item.name] = save(item, expected_revision=original.revision if original else None)
-            key = next(key for key, member in selected.items() if member.name == item.name)
-            progress['prepared'][key] = published[item.name]
-            pending.write(owner, progress)
+    published = {}
+    for item, original in staged:
+        published[item.name] = save(item, expected_revision=original.revision if original else None)
+        key = next(key for key, member in selected.items() if member.name == item.name)
+        progress['prepared'][key] = published[item.name]
+        pending.write(owner, progress)
     lead = published.get(lead.name, lead)
     if lead.enabled:
         from .specialist_capabilities import enable_dispatch

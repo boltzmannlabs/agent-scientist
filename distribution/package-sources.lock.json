@@ -699,32 +699,24 @@
     },
     "route-proposer": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "26ef44e43c58d01c6e09b6ca83fbf46e397994ab",
+      "commit": "174df5e473c455719dd29b1fcb0fb927ab8c95a6",
       "path": "subagent-catalog/route-proposer",
       "upstream_files": {
-        "README.md": "f094565c0115fb187fd5c37f308090c9e34b044e1c50dca736d1b01f58b06f5f",
-        "instructions.md": "119e410cfb065ded89b504d3494884bb30bde690734dbdd3a1e975dba035e612",
-        "manifest.yaml": "08caeaf3606854baed62e3af313222c22613733944ad1e53a73d55cf26f361c7",
-        "tests/validation.json": "edef1f20cab86f4c08e862ee4e6e269939902c83e1558604f396be72442e5b60",
+        "LICENSE": "ae64ff05d59e13a7ada42de254921e9b65153218cd0e4c284768cc4bd31c2e5c",
+        "README.md": "227ddceb3a44f7bc301e535f82bb792069fd011fe11eaae22698bb1042af2ec9",
+        "instructions.md": "5abb8f0e5a192bac3a5f3d9de51fcfc84466db1e3e04e1cfeef5a164ca1ed4ed",
+        "manifest.yaml": "3210fb79f66867c72f4c45d071cc3cef8fe2931dfe8245d3024d89b52d17a7f6",
+        "tests/achiral-expected.json": "d2c4d1daa20c6470192ec029378ed7535d7ca7b33d0056162423b7414bc35eb0",
         "tests/achiral-input.json": "09384b8d2df6f13f7fd35488a73f129c30328ecfaf3744ef7bdb9aee04769924",
         "tests/missing-target-expected.json": "91694f0d33cbba6099ab08b2571b555949d668de20e2265cb29ebaab78df15b1",
         "tests/missing-target-input.json": "4e55728b3f3d6300e506b0f4dc9a0eaad2fd6e0df46da0fa41a75dfcab05a964",
-        "tests/stereo-expected.json": "be65cfce36a28a877d4520d21639f2663a33779639ef5d14c37925130729c384",
         "tests/observed-results.json": "b3657a1a62ed9d2c89de8d0f87e58e7794597c257242d68b13f7b6c7fdc22ea1",
+        "tests/stereo-expected.json": "be65cfce36a28a877d4520d21639f2663a33779639ef5d14c37925130729c384",
         "tests/stereo-input.json": "1f1ba75e068e24c482f572228dc8507a8f283d983311507199dfd899d7892659",
-        "tests/achiral-expected.json": "d2c4d1daa20c6470192ec029378ed7535d7ca7b33d0056162423b7414bc35eb0"
+        "tests/validation.json": "a480991cfdcb99d4b1f2ba1e0a3f9d8cfc3d2d2bec04bb7bfb7d7a5f7a6a4c94"
       },
-      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"route-proposer\",\n  \"name\": \"route-proposer\",\n  \"version\": \"0.7.0\",\n  \"authors\": [\n    \"Gopi Krishna\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Generate independent complete route hypotheses and explicit stereochemical control plans using retrieved literature.\",\n  \"sci_requires\": \">=0.1.1\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Return the unchanged compact verification receipt (status, receipt_id, response_sha256). Main revalidates the saved specialist's receipt under its original target and limits. In combined workflows Main receives the checked routes from both branches; duplicate graphs are counted once. Route hypotheses do not establish chemical feasibility.\",\n  \"automatic\": true,\n  \"tools\": [\n    \"read_retrosynthesis_task\",\n    \"inspect_target_stereochemistry\",\n    \"search_route_literature\",\n    \"validate_route_hypotheses\",\n    \"verify_retrosynthesis_result\"\n  ],\n  \"skills\": [],\n  \"dependencies\": [\n    {\n      \"id\": \"retrosynthesis-support\",\n      \"kind\": \"plugin\",\n      \"owner_workflow\": true,\n      \"source\": \"https://github.com/krish-200212/retrosynthesis-specialists\",\n      \"revision\": \"d6da0f7f65e98cf46f77cca184b32ed0a70a4dde\",\n      \"tools\": [\n        \"read_retrosynthesis_task\",\n        \"inspect_target_stereochemistry\",\n        \"search_route_literature\",\n        \"validate_route_hypotheses\",\n        \"verify_retrosynthesis_result\"\n      ],\n      \"skills\": []\n    }\n  ],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 10,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"linux-amd64\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/achiral-input.json\",\n      \"expected\": \"tests/achiral-expected.json\",\n      \"description\": \"achiral observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/stereo-input.json\",\n      \"expected\": \"tests/stereo-expected.json\",\n      \"description\": \"stereo observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/missing-target-input.json\",\n      \"expected\": \"tests/missing-target-expected.json\",\n      \"description\": \"missing-target observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    }\n  ],\n  \"unresolved\": []\n}\n",
-      "host_adaptations": {
-        "LICENSE": {
-          "upstream_sha256": null,
-          "adapted_sha256": "ae64ff05d59e13a7ada42de254921e9b65153218cd0e4c284768cc4bd31c2e5c"
-        },
-        "manifest.yaml": {
-          "upstream_sha256": "08caeaf3606854baed62e3af313222c22613733944ad1e53a73d55cf26f361c7",
-          "adapted_sha256": "e08c97cefa2b3196fc1e4d14b7aadc18762a746ef14453b15ddd5eb2a32fae9a"
-        }
-      }
+      "upstream_manifest": "{\n  \"schema_version\": 2,\n  \"id\": \"route-proposer\",\n  \"name\": \"route-proposer\",\n  \"version\": \"0.8.0\",\n  \"authors\": [\n    \"Gopi Krishna\"\n  ],\n  \"license\": \"MIT\",\n  \"description\": \"Generate independent complete route hypotheses and explicit stereochemical control plans using retrieved literature.\",\n  \"sci_requires\": \">=0.0.1\",\n  \"instructions\": \"instructions.md\",\n  \"output\": \"Return the full verified retrosynthesis routes (step-by-step reactions, product/reactant SMILES, reagents, stereochemical control plan, literature/patent evidence IDs, open-source or Boltzmann branch provenance, and verification receipt_id). Route hypotheses do not establish chemical feasibility.\",\n  \"automatic\": true,\n  \"tools\": [\n    \"read_retrosynthesis_task\",\n    \"inspect_target_stereochemistry\",\n    \"search_route_literature\",\n    \"validate_route_hypotheses\",\n    \"verify_retrosynthesis_result\",\n    \"boltzmann_submit\",\n    \"boltzmann_status\"\n  ],\n  \"skills\": [],\n  \"dependencies\": [\n    {\n      \"id\": \"retrosynthesis-support\",\n      \"kind\": \"plugin\",\n      \"owner_workflow\": true,\n      \"source\": \"https://github.com/krish-200212/retrosynthesis-specialists\",\n      \"revision\": \"fad2592691344ffe0b2ab9ef9c4131f5a7633e9d\",\n      \"tools\": [\n        \"read_retrosynthesis_task\",\n        \"inspect_target_stereochemistry\",\n        \"search_route_literature\",\n        \"validate_route_hypotheses\",\n        \"verify_retrosynthesis_result\"\n      ],\n      \"skills\": []\n    }\n  ],\n  \"references\": [],\n  \"limits\": {\n    \"max_iterations\": 15,\n    \"timeout_seconds\": 0\n  },\n  \"platforms\": [\n    \"linux-amd64\"\n  ],\n  \"fixtures\": [\n    {\n      \"input\": \"tests/achiral-input.json\",\n      \"expected\": \"tests/achiral-expected.json\",\n      \"description\": \"achiral observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/stereo-input.json\",\n      \"expected\": \"tests/stereo-expected.json\",\n      \"description\": \"stereo observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    },\n    {\n      \"input\": \"tests/missing-target-input.json\",\n      \"expected\": \"tests/missing-target-expected.json\",\n      \"description\": \"missing-target observable-contract fixture; expected checks are assertions to inspect, not claimed test results.\"\n    }\n  ],\n  \"unresolved\": []\n}\n",
+      "host_adaptations": {}
     },
     "transcriptomics": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
@@ -759,8 +751,8 @@
   },
   "support_plugin": {
     "repository": "https://github.com/krish-200212/retrosynthesis-specialists",
-    "commit": "d6da0f7f65e98cf46f77cca184b32ed0a70a4dde",
+    "commit": "fad2592691344ffe0b2ab9ef9c4131f5a7633e9d",
     "adapter": "science/integrations/hermes/cli_layer/data/retrosynthesis-v0.7.patch",
-    "adapter_sha256": "41236c9651fbdd649898f301b919e8149f981e760de8f8d83fc06c159e54c0e6"
+    "adapter_sha256": "9dc367f4ff05826ac3808454ed8aab2eb88a08673d127cd1facbbebb73213cee"
   }
 }
