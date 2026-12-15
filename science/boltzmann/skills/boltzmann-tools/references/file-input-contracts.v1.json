@@ -712,11 +712,15 @@
               "type": "string",
               "enum": [
                 "active",
-                "inactive"
+                "inactive",
+                "moderate",
+                "Active",
+                "Inactive",
+                "Moderate"
               ]
             }
           },
-          "notes": "Validation requires exact SMILES and LABELS headers. Public input help documents active/inactive text labels; its singular LABEL spelling conflicts with the required-field registry and explicit backend missing-LABELS diagnostic. Preserve labels and source SMILES; artificial labels require explicit smoke-test approval. Generic parsing does not establish biological activity, class balance or validation-set independence."
+          "notes": "Validation requires exact SMILES and LABELS headers. Documented LABELS values are active, inactive, or moderate (Title Case or lowercase). Public input help spells singular LABEL and conflicts with the required-field registry and explicit backend missing-LABELS diagnostic. Preserve labels and source SMILES; artificial labels require explicit smoke-test approval. Generic parsing does not establish biological activity, class balance or validation-set independence."
         }
       }
     },

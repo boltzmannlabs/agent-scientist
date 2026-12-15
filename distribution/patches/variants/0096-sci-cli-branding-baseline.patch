@@ -1,5 +1,5 @@
 diff --git a/hermes_cli/_parser.py b/hermes_cli/_parser.py
-index 0b21a8a..70306b7 100644
+index 896d625e..46d77cf0 100644
 --- a/hermes_cli/_parser.py
 +++ b/hermes_cli/_parser.py
 @@ -27,7 +27,7 @@ _OPTIONAL_VALUE_FLAGS_FALLBACK: frozenset[str] = frozenset({"-c", "--continue"})
@@ -139,15 +139,6 @@ index 0b21a8a..70306b7 100644
      dispatches to the chat subparser, which shares the namespace and ``dest`` — a plain ``None``
      default would silently clobber the top-level value. SUPPRESS keeps the subparser action a no-op
      unless the flag is actually passed after the subcommand (tests/hermes_cli/
-@@ -231,7 +231,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
-     """
-     chat_parser = subparsers.add_parser(
-         "chat", help="Interactive chat with the agent",
--        description="Start an interactive chat session with Hermes Agent")
-+        description="Start an interactive chat session with Agent Scientist")
-     add, inherited, SUPPRESS = chat_parser.add_argument, _inherited_flag, argparse.SUPPRESS
-     _query_group = chat_parser.add_mutually_exclusive_group()
-     _query_group.add_argument("-q", "--query", help=(
 @@ -317,7 +317,7 @@ def _build_chat_parser(subparsers) -> argparse.ArgumentParser:
      inherited(chat_parser, "--ignore-rules", action="store_true", default=SUPPRESS,
                help="Skip auto-injection of AGENTS.md, SOUL.md, .cursorrules, memory, and preloaded skills. Combine with --ignore-user-config for a fully isolated run.")
@@ -184,21 +175,18 @@ index 0b21a8a..70306b7 100644
              # (argparse hands add_parser() the parent's class), so the copy stays correct for both.
              lines = [f"{self.prog}: '{value}' is not a `{self.prog}` command."]
              close = difflib.get_close_matches(str(value), list(action.choices), n=3, cutoff=0.6)
-@@ -389,10 +389,10 @@ def build_top_level_parser():
-     ``subparsers.add_parser(...)``.
-     """
-     parser = HermesArgumentParser(
--        prog="hermes", description="Hermes Agent - AI assistant with tool-calling capabilities",
-+        prog="hermes", description="Agent Scientist - AI assistant with tool-calling capabilities",
+@@ -392,7 +392,7 @@ def build_top_level_parser():
+         prog="sci", description="Agent Scientist - scientific AI agent with tool-calling capabilities",
          formatter_class=argparse.RawDescriptionHelpFormatter, epilog=_EPILOGUE)
      _add_top_level_flags(parser)
-     # metavar keeps the usage line to ``hermes [...] <command>`` instead of the brace list of
+-    # metavar keeps the usage line to ``hermes [...] <command>`` instead of the brace list of
 -    # every subcommand name; ``hermes --help`` still lists each command with its help row.
++    # metavar keeps the usage line to ``sci [...] <command>`` instead of the brace list of
 +    # every subcommand name; ``sci --help`` still lists each command with its help row.
      subparsers = parser.add_subparsers(dest="command", help="Command to run", metavar="<command>")
      return parser, subparsers, _build_chat_parser(subparsers)
 diff --git a/hermes_cli/_startup_fast.py b/hermes_cli/_startup_fast.py
-index fe780f6..5cca110 100644
+index 6ea8af82..edbee4fa 100644
 --- a/hermes_cli/_startup_fast.py
 +++ b/hermes_cli/_startup_fast.py
 @@ -61,7 +61,7 @@ def normalize_hermes_home_env() -> None:
@@ -224,11 +212,11 @@ index fe780f6..5cca110 100644
          from hermes_cli.version_info import get_version_info
  
 -        print(f"Hermes Agent v{get_version_info().derived_version} ({__release_date__})")
-+        print(f"{'Agent Scientist' if os.environ.get('SCI_COMMAND_NAME') == 'sci' else 'Agent Scientist'} v{get_version_info().derived_version} ({__release_date__})")
++        print(f"Agent Scientist v{get_version_info().derived_version} ({__release_date__})")
      print(f"Install directory: {project_root_str()}")
-     # Authoritative resolver first (code-scoped stamp → managed → nix → git → pip; also self-heals
-     # poisoned shared-home 'docker' stamps); cheap stdlib stamp probe only if it fails.
-@@ -242,7 +242,7 @@ def print_fast_version_info(*, check_updates: bool = True) -> None:
+     # The install method is an internal detail and is not printed with the version.
+     print(f"Python: {sys.version.split()[0]}")
+@@ -231,7 +231,7 @@ def print_fast_version_info(*, check_updates: bool = True) -> None:
  
  
  def try_fast_version(argv: list[str] | None = None) -> bool:
@@ -238,7 +226,7 @@ index fe780f6..5cca110 100644
      Only ``--version``/``-V`` (the ``version`` subcommand was removed —
      ``--version`` now carries the full output incl. update status), and
 diff --git a/hermes_cli/cli_session_mixin.py b/hermes_cli/cli_session_mixin.py
-index 910bed5..ac98ac6 100644
+index 910bed52..ac98ac62 100644
 --- a/hermes_cli/cli_session_mixin.py
 +++ b/hermes_cli/cli_session_mixin.py
 @@ -141,7 +141,7 @@ def _print_save_refusal(error) -> None:
@@ -273,7 +261,7 @@ index 910bed5..ac98ac6 100644
          print(t("cli.session.exit_label_session", session_id=self.session_id))
          if session_title:
 diff --git a/hermes_cli/commands.py b/hermes_cli/commands.py
-index c62ca14..2961a70 100644
+index 11259a3d..2961a700 100644
 --- a/hermes_cli/commands.py
 +++ b/hermes_cli/commands.py
 @@ -118,7 +118,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
@@ -324,12 +312,9 @@ index c62ca14..2961a70 100644
                 "Tools & Skills", aliases=("reload_skills",), desktop="advanced"),
      CommandDef("browser", "Connect browser tools to your live Chromium-family browser via CDP", "Tools & Skills",
                 cli_only=True, args_hint="[connect|disconnect|status]",
-@@ -342,9 +342,9 @@ COMMAND_REGISTRY: list[CommandDef] = [
-                cli_only=True, desktop="terminal"),
-     CommandDef("image", "Attach a local image file for your next prompt", "Info",
+@@ -344,7 +344,7 @@ COMMAND_REGISTRY: list[CommandDef] = [
                 cli_only=True, args_hint="<path>", desktop="terminal"),
--    CommandDef("update", "Update Hermes Agent to the latest version", "Info",
-+    CommandDef("update", "Update Agent Scientist to the latest version", "Info",
+     CommandDef("update", "Update Agent Scientist to the latest version", "Info",
                 busy_policy="dispatch", desktop="terminal"),
 -    CommandDef("version", "Show Hermes Agent version", "Info", aliases=("v",),
 +    CommandDef("version", "Show Agent Scientist version", "Info", aliases=("v",),
@@ -337,7 +322,7 @@ index c62ca14..2961a70 100644
      CommandDef("debug", "Upload debug report (system info + logs) and get shareable links", "Info",
                 args_hint="[nous|local]"),
 diff --git a/hermes_cli/config.py b/hermes_cli/config.py
-index efb88b8..5a3b35d 100644
+index 3ef98be7..981baa93 100644
 --- a/hermes_cli/config.py
 +++ b/hermes_cli/config.py
 @@ -1,5 +1,5 @@
@@ -375,7 +360,7 @@ index efb88b8..5a3b35d 100644
  
  
  def recommended_update_command() -> str:
-@@ -350,9 +350,9 @@ def recommended_update_command() -> str:
+@@ -360,9 +360,9 @@ def recommended_update_command() -> str:
  # forks. The published image excludes ``.git``, so the git update path can never succeed there
  # and the generic "reinstall via install.sh" fallback would install a NEW host-side Hermes.
  _DOCKER_UPDATE_MESSAGE = """\
@@ -387,7 +372,7 @@ index efb88b8..5a3b35d 100644
  git checkout — the container has no working tree to pull into.  Update by
  pulling a fresh image and restarting your container instead:
  
-@@ -380,15 +380,15 @@ Notes:
+@@ -390,15 +390,15 @@ Notes:
  
  
  def format_docker_update_message() -> str:
@@ -406,7 +391,7 @@ index efb88b8..5a3b35d 100644
          "Use your package manager to upgrade or reinstall Hermes.")
  
  
-@@ -460,9 +460,9 @@ def require_parseable_user_config(*, ignore_user_config: bool = False) -> None:
+@@ -470,9 +470,9 @@ def require_parseable_user_config(*, ignore_user_config: bool = False) -> None:
      backup_path = backup_config(config_path, "corrupt")
      where = _yaml_error_location(parse_error)
      message = (
@@ -419,7 +404,7 @@ index efb88b8..5a3b35d 100644
      if backup_path is not None:
          message += f" A copy of the broken file is at {backup_path}."
      message += f" Details: {_yaml_error_details(parse_error)}"
-@@ -512,7 +512,7 @@ def seed_config_file(config_path: Path, template: Optional[Path] = None) -> bool
+@@ -522,7 +522,7 @@ def seed_config_file(config_path: Path, template: Optional[Path] = None) -> bool
      """Create a missing config.yaml the way the installers do: copy cli-config.yaml.example (the display keys
      there are commented out), else write stripped DEFAULT_CONFIG. Never DEFAULT_CONFIG verbatim -- the gateway
      merges no defaults, so every written display key becomes a global that beats each platform's own default
@@ -428,7 +413,7 @@ index efb88b8..5a3b35d 100644
      Returns True when the template was copied (the fallback, like save_config, writes get_config_path())."""
      template = template or get_project_root() / "cli-config.yaml.example"
      config_path.parent.mkdir(parents=True, exist_ok=True)
-@@ -567,7 +567,7 @@ _HERMES_HOME_SUBDIRS = (
+@@ -577,7 +577,7 @@ _HERMES_HOME_SUBDIRS = (
  
  
  def ensure_hermes_home():
@@ -437,7 +422,7 @@ index efb88b8..5a3b35d 100644
      Memoized per home path: this runs on EVERY ``load_config()`` and the ~14 mkdir/chmod syscalls
      made repeated loads the dominant cost of hot read paths."""
      home = get_hermes_home()
-@@ -647,7 +647,7 @@ def _split_key_path(key: str) -> list[str]:
+@@ -657,7 +657,7 @@ def _split_key_path(key: str) -> list[str]:
      """Split a dotted config-key path, honoring backslash-escaped dots (``a\\.b`` -> ``a.b``).
      Backslashes before any other character are preserved verbatim.
  
@@ -446,7 +431,7 @@ index efb88b8..5a3b35d 100644
      (e.g. provider names like ``qwen3.5-397b-wafer``) was silently split into bogus nested segments
      (#84064).
      """
-@@ -872,7 +872,7 @@ _ENV_CONFIG_KEYS = frozenset({
+@@ -882,7 +882,7 @@ _ENV_CONFIG_KEYS = frozenset({
  
  
  def _is_env_config_key(key: str) -> bool:
@@ -455,7 +440,7 @@ index efb88b8..5a3b35d 100644
      provider credential lifecycle. Non-secret env settings (``*_HOME_CHANNEL``, ``*_ALLOWED_USERS``)
      are ``config_env_routing.is_env_setting_key`` and take the plain ``.env`` path."""
      if "." in key:
-@@ -929,7 +929,7 @@ def get_missing_skill_config_vars() -> list[dict[str, Any]]:
+@@ -939,7 +939,7 @@ def get_missing_skill_config_vars() -> list[dict[str, Any]]:
      try:
          all_vars = discover_all_skill_config_vars()
      except Exception as e:
@@ -464,7 +449,7 @@ index efb88b8..5a3b35d 100644
          logger.debug("discover_all_skill_config_vars failed: %s", e)
          return []
      if not all_vars:
-@@ -1076,7 +1076,7 @@ def validate_config_structure(config: Optional[dict[str, Any]] = None) -> list[C
+@@ -1086,7 +1086,7 @@ def validate_config_structure(config: Optional[dict[str, Any]] = None) -> list[C
  
      if cp and not config.get("model"):
          _issue(issues, "warning",
@@ -473,7 +458,7 @@ index efb88b8..5a3b35d 100644
                 "Add a model section:\n  model:\n    provider: custom\n    default: your-model-name\n"
                 "    base_url: https://...")
  
-@@ -1107,7 +1107,7 @@ def print_config_warnings(config: Optional[dict[str, Any]] = None) -> None:
+@@ -1117,7 +1117,7 @@ def print_config_warnings(config: Optional[dict[str, Any]] = None) -> None:
      for ci in issues:
          marker = "\033[31m✗\033[0m" if ci.severity == "error" else "\033[33m⚠\033[0m"
          lines.append(f"  {marker} {ci.message}")
@@ -482,7 +467,7 @@ index efb88b8..5a3b35d 100644
      sys.stderr.write("\n".join(lines) + "\n\n")
  
  
-@@ -1204,7 +1204,7 @@ def migrate_config(interactive: bool = True, quiet: bool = False) -> dict[str, A
+@@ -1214,7 +1214,7 @@ def migrate_config(interactive: bool = True, quiet: bool = False) -> dict[str, A
          msg = support_floor_message()
          results["warnings"].append(msg)
          # stderr so it is visible even on quiet startup paths.
@@ -491,7 +476,7 @@ index efb88b8..5a3b35d 100644
          if not quiet:
              print(f"  ⚠ {msg}")
      else:
-@@ -1301,7 +1301,7 @@ def _offer_list(heading: str, items: list[str], question: str) -> bool:
+@@ -1311,7 +1311,7 @@ def _offer_list(heading: str, items: list[str], question: str) -> bool:
          print(f"    • {item}")
      print()
      if not _ask_yes_no(question):
@@ -500,7 +485,7 @@ index efb88b8..5a3b35d 100644
          return False
      print()
      return True
-@@ -1446,7 +1446,7 @@ def _env_expand_match(m: re.Match) -> str:
+@@ -1456,7 +1456,7 @@ def _env_expand_match(m: re.Match) -> str:
          return val
      if inner.startswith("env:"):
          logger.warning(
@@ -509,7 +494,7 @@ index efb88b8..5a3b35d 100644
              "keeping the literal placeholder", raw, name)
      return raw
  
-@@ -1614,7 +1614,7 @@ def _normalize_root_model_keys(config: dict[str, Any]) -> dict[str, Any]:
+@@ -1624,7 +1624,7 @@ def _normalize_root_model_keys(config: dict[str, Any]) -> dict[str, Any]:
      sees a nested dict, and the id is canonicalized to ``default``.
  
      Also aliases ``api_base`` → ``base_url`` (issue #8919). ``api_base`` is the intuitive name OpenAI-SDK /
@@ -518,7 +503,7 @@ index efb88b8..5a3b35d 100644
      ``model.api_base`` got written, confirmed, and then silently ignored by the runtime resolver (which
      reads only ``model.base_url``), causing requests to fall back to OpenRouter. We migrate the alias to the
      canonical key (fallback-only — never override an explicit ``base_url``) and drop the alias so it can't
-@@ -1623,7 +1623,7 @@ def _normalize_root_model_keys(config: dict[str, Any]) -> dict[str, Any]:
+@@ -1633,7 +1633,7 @@ def _normalize_root_model_keys(config: dict[str, Any]) -> dict[str, Any]:
      ~14 other readers select the chat model via ``model.default``; ``model.model`` was already aliased
      inline at some sites but ``model.name`` was not, so a custom-provider config like ``model: {name: <id>,
      provider: <custom>}`` resolved to an empty model and the API request went out with ``model=`` (HTTP 400
@@ -527,7 +512,7 @@ index efb88b8..5a3b35d 100644
      *showed* the model, making the failure silent. Normalizing here (the single load/save chokepoint) means
      every reader, present and future, sees a populated ``default`` and the stale alias is migrated out of
      config.yaml on the next save. Precedence: ``default`` > ``model`` > ``name`` (never overrides an
-@@ -2138,7 +2138,7 @@ def _last_known_good_fallback(config_path: Path, path_key: str, cache_sig, exc:
+@@ -2148,7 +2148,7 @@ def _last_known_good_fallback(config_path: Path, path_key: str, cache_sig, exc:
      lkg = _LAST_EXPANDED_CONFIG_BY_PATH.get(path_key)
      fallback = "last-known-good"
      if lkg is None:
@@ -536,7 +521,7 @@ index efb88b8..5a3b35d 100644
          # fall back to the newest byte-exact copy the last successful parse left in backups/config/.
          # It holds the raw file (``${VAR}`` templates intact), so it goes through the same
          # canonicalize -> expand -> managed-overlay pipeline as a normal load.
-@@ -2320,8 +2320,8 @@ _FALLBACK_COMMENT = """
+@@ -2330,8 +2330,8 @@ _FALLBACK_COMMENT = """
  #
  # Supported providers:
  #   openrouter   (OPENROUTER_API_KEY)  — routes to any model
@@ -547,7 +532,7 @@ index efb88b8..5a3b35d 100644
  #   zai          (ZAI_API_KEY)         — Z.AI / GLM
  #   kimi-coding  (KIMI_API_KEY)        — Kimi / Moonshot
  #   kimi-coding-cn (KIMI_CN_API_KEY)   — Kimi / Moonshot (China)
-@@ -2366,7 +2366,7 @@ def _commented_sections_for_save(normalized: dict[str, Any]) -> Optional[str]:
+@@ -2376,7 +2376,7 @@ def _commented_sections_for_save(normalized: dict[str, Any]) -> Optional[str]:
  def save_config(
      config: dict[str, Any], *, strip_defaults: bool = True,
      preserve_keys: Optional[set[tuple[str, ...]]] = None, merge_existing: bool = False):
@@ -556,7 +541,7 @@ index efb88b8..5a3b35d 100644
      Schema defaults are not written unless the user explicitly set them (the path exists in the
      raw config before normalisation), so config.yaml is never contaminated with defaults that
      would hide future default changes. ``merge_existing`` deep-merges the on-disk raw config
-@@ -2412,7 +2412,7 @@ def save_config(
+@@ -2422,7 +2422,7 @@ def save_config(
  
  
  def load_env() -> dict[str, str]:
@@ -565,7 +550,7 @@ index efb88b8..5a3b35d 100644
      hundreds of times per interactive menu render). Each assignment's value is opaque data for
      boundary discovery."""
      # A frozen-policy worker never opens the profile's files; its secrets arrive
-@@ -2468,7 +2468,7 @@ def _sanitize_env_lines(lines: list) -> list:
+@@ -2478,7 +2478,7 @@ def _sanitize_env_lines(lines: list) -> list:
  
  
  def sanitize_env_file() -> int:
@@ -574,7 +559,7 @@ index efb88b8..5a3b35d 100644
      env_path = get_env_path()
      if not env_path.exists():
          return 0
-@@ -2686,7 +2686,7 @@ def _managed_source(filename: str):
+@@ -2696,7 +2696,7 @@ def _managed_source(filename: str):
  
  
  def save_env_value(key: str, value: str):
@@ -583,7 +568,7 @@ index efb88b8..5a3b35d 100644
      never appends a second line that a later delete would resurrect)."""
      if _env_write_blocked(key, "set"):
          return
-@@ -2723,7 +2723,7 @@ def custom_endpoint_key_env(identity: str) -> str:
+@@ -2733,7 +2733,7 @@ def custom_endpoint_key_env(identity: str) -> str:
  
  
  def remove_env_value(key: str) -> bool:
@@ -592,7 +577,7 @@ index efb88b8..5a3b35d 100644
      if _env_write_blocked(key, "remove"):
          return False
      if not _ENV_VAR_NAME_RE.match(key):
-@@ -2780,7 +2780,7 @@ def save_env_value_secure(key: str, value: str) -> dict[str, Any]:
+@@ -2790,7 +2790,7 @@ def save_env_value_secure(key: str, value: str) -> dict[str, Any]:
  
  
  def reload_env() -> int:
@@ -601,7 +586,7 @@ index efb88b8..5a3b35d 100644
      known to Hermes (OPTIONAL_ENV_VARS and _EXTRA_ENV_KEYS), and none while the .env exists but is unreadable."""
      from hermes_cli.env_loader import dotenv_unreadable
      env_vars = load_env()
-@@ -2809,7 +2809,7 @@ def _scoped_environ_get(key: str) -> Optional[str]:
+@@ -2819,7 +2819,7 @@ def _scoped_environ_get(key: str) -> Optional[str]:
  
  
  def get_env_value(key: str) -> Optional[str]:
@@ -610,7 +595,7 @@ index efb88b8..5a3b35d 100644
  
      The ``os.environ`` read routes through ``agent.secret_scope.get_secret`` so that, under an active
      profile scope (multiplexed gateway turn), this is scope-checked rather than leaking another profile's
-@@ -2824,7 +2824,7 @@ def get_env_value(key: str) -> Optional[str]:
+@@ -2834,7 +2834,7 @@ def get_env_value(key: str) -> Optional[str]:
  
  
  def get_env_value_prefer_dotenv(key: str) -> Optional[str]:
@@ -619,7 +604,7 @@ index efb88b8..5a3b35d 100644
      deliberate .env edit beats a stale value inherited from the parent shell.
  
      An unresolved ``op://`` reference left in .env yields to the already-resolved value from the
-@@ -2899,8 +2899,8 @@ def edit_config():
+@@ -2909,8 +2909,8 @@ def edit_config():
      if not supports_file_tooling():
          # Exits 1 (unlike the managed refusal above, which every managed_error caller shares):
          # a script must not read this refusal as a successful edit.
@@ -630,7 +615,7 @@ index efb88b8..5a3b35d 100644
      config_path = get_config_path()
      if not config_path.exists():  # config-reader: ok — file tooling, gated on supports_file_tooling()
          seed_config_file(config_path)
-@@ -3112,7 +3112,7 @@ _SCALAR_WORDS = {
+@@ -3122,7 +3122,7 @@ _SCALAR_WORDS = {
  
  
  def _coerce_config_set_value(key: str, value: str) -> Any:
@@ -639,7 +624,7 @@ index efb88b8..5a3b35d 100644
      String-typed settings (per ``DEFAULT_CONFIG``) are preserved verbatim so enum members such as
      ``approvals.mode="off"`` never become booleans. List/mapping literals are parsed so
      isinstance-gated readers see real structures; the trigger is conservative.
-@@ -3201,7 +3201,7 @@ def _refuse_container_type_mismatch(key: str, value: Any, user_config: dict[str,
+@@ -3211,7 +3211,7 @@ def _refuse_container_type_mismatch(key: str, value: Any, user_config: dict[str,
      literal = "[item, ...]" if expected == "list" else "{key: value}"
      _exit_invalid(
          f"✗ Cannot set '{key}': it must be a {expected}, got a {got} — nothing was written.\n"
@@ -648,7 +633,7 @@ index efb88b8..5a3b35d 100644
          "  or edit config.yaml directly.")
  
  
-@@ -3212,7 +3212,7 @@ def _redirect_platform_display_key(key: str) -> tuple[str, Optional[str]]:
+@@ -3222,7 +3222,7 @@ def _redirect_platform_display_key(key: str) -> tuple[str, Optional[str]]:
      Only known display settings (``OVERRIDEABLE_KEYS``) are redirected. Returns ``(key, note)``;
      the gateway import is guarded so the CLI works where the gateway package is unavailable.
  
@@ -657,7 +642,7 @@ index efb88b8..5a3b35d 100644
      the gateway never reads: ``config get`` echoed the new value back while the runtime kept the old
      ``display.platforms`` one — a silent no-op that looks like a duplicated key to the user.
  
-@@ -3408,10 +3408,10 @@ def set_config_value(key: str, value: str, force: bool = False):
+@@ -3418,10 +3418,10 @@ def set_config_value(key: str, value: str, force: bool = False):
              _route_notice = color(
                  f"⚠ model.base_url ({user_config['model'].get('base_url')}) was set under {_old_provider} and "
                  f"still applies to {value} — requests go there. If it is not {value}'s endpoint: "
@@ -670,7 +655,7 @@ index efb88b8..5a3b35d 100644
          # set model.api_base ...` lands on the canonical key the runtime resolver actually reads, instead of
          # being silently ignored.
          user_config = _normalize_root_model_keys(user_config)
-@@ -3577,17 +3577,17 @@ def _run_write_command(fn, *args) -> None:
+@@ -3587,17 +3587,17 @@ def _run_write_command(fn, *args) -> None:
          _exit_invalid(f"✗ {exc}")
  
  
@@ -697,7 +682,7 @@ index efb88b8..5a3b35d 100644
  
  
  def _cmd_config_get(args):
-@@ -3687,7 +3687,7 @@ def _cmd_config_check(args):
+@@ -3697,7 +3697,7 @@ def _cmd_config_check(args):
      if missing_config:
          print()
          print(color(f"  {len(missing_config)} new config option(s) available", Colors.YELLOW))
@@ -706,7 +691,7 @@ index efb88b8..5a3b35d 100644
  
      from hermes_cli.config_check_diagnostics import config_check_diagnostics
  
-@@ -3719,15 +3719,15 @@ _CONFIG_SUBCOMMANDS = {
+@@ -3729,15 +3729,15 @@ _CONFIG_SUBCOMMANDS = {
      "check": _cmd_config_check}
  
  _CONFIG_USAGE = """Available commands:
@@ -731,7 +716,7 @@ index efb88b8..5a3b35d 100644
  
  
  def config_command(args):
-@@ -3900,7 +3900,7 @@ def platform_manifest_secret_scan(home: Optional[Path] = None) -> tuple[frozense
+@@ -3910,7 +3910,7 @@ def platform_manifest_secret_scan(home: Optional[Path] = None) -> tuple[frozense
  
  def _inject_platform_plugin_env_vars() -> frozenset[str] | None:
      """Populate OPTIONAL_ENV_VARS from platform plugin manifests (bundled AND user-installed) so
@@ -741,7 +726,7 @@ index efb88b8..5a3b35d 100644
      malformed plugin.yaml can't break CLI import. Returns the bundled manifests' secret names, or
      None when a bundled manifest could not be read (the policy then re-reads strictly).
 diff --git a/hermes_cli/doctor.py b/hermes_cli/doctor.py
-index d662092..425f5e3 100644
+index d662092c..425f5e39 100644
 --- a/hermes_cli/doctor.py
 +++ b/hermes_cli/doctor.py
 @@ -1,4 +1,4 @@
@@ -801,7 +786,7 @@ index d662092..425f5e3 100644
          print(color(line, Colors.CYAN))
      total = Finding()
 diff --git a/hermes_cli/doctor_platform.py b/hermes_cli/doctor_platform.py
-index 0a63a5c..df3016d 100644
+index 0a63a5cd..df3016d7 100644
 --- a/hermes_cli/doctor_platform.py
 +++ b/hermes_cli/doctor_platform.py
 @@ -1,4 +1,4 @@
@@ -959,7 +944,7 @@ index 0a63a5c..df3016d 100644
      else:
          if link.is_symlink():
 diff --git a/hermes_cli/gateway.py b/hermes_cli/gateway.py
-index e57bd45..a384674 100644
+index e57bd459..a3846741 100644
 --- a/hermes_cli/gateway.py
 +++ b/hermes_cli/gateway.py
 @@ -1,6 +1,6 @@
@@ -1662,7 +1647,7 @@ index e57bd45..a384674 100644
      yes = getattr(args, "yes", False)
      if not supports_systemd_services() and not is_macos():
 diff --git a/hermes_cli/logs.py b/hermes_cli/logs.py
-index 4b98c53..4d78f9c 100644
+index 4b98c538..4d78f9c7 100644
 --- a/hermes_cli/logs.py
 +++ b/hermes_cli/logs.py
 @@ -1,24 +1,24 @@
@@ -1753,7 +1738,7 @@ index 4b98c53..4d78f9c 100644
 -        print("  (no log files yet — run 'hermes chat' to generate logs)")
 +        print("  (no log files yet — run 'sci chat' to generate logs)")
 diff --git a/hermes_cli/main.py b/hermes_cli/main.py
-index e99ea11..566df0a 100644
+index e99ea118..566df0a2 100644
 --- a/hermes_cli/main.py
 +++ b/hermes_cli/main.py
 @@ -3,22 +3,22 @@
@@ -2216,7 +2201,7 @@ index e99ea11..566df0a 100644
      """
      import io as _io
 diff --git a/hermes_cli/model_switch.py b/hermes_cli/model_switch.py
-index 594f215..b888a26 100644
+index 594f215e..b888a266 100644
 --- a/hermes_cli/model_switch.py
 +++ b/hermes_cli/model_switch.py
 @@ -75,7 +75,7 @@ def _models_config_is_allowlist(value: Any, discovered: bool = False) -> bool:
@@ -2263,7 +2248,7 @@ index 594f215..b888a26 100644
      return None
  
 diff --git a/hermes_cli/profile_cmd.py b/hermes_cli/profile_cmd.py
-index dfde72a..8753c85 100644
+index dfde72ad..8753c851 100644
 --- a/hermes_cli/profile_cmd.py
 +++ b/hermes_cli/profile_cmd.py
 @@ -1,4 +1,4 @@
@@ -2407,7 +2392,7 @@ index dfde72a..8753c85 100644
      None: _profile_status,
      'list': _profile_list,
 diff --git a/hermes_cli/sessions_cmd.py b/hermes_cli/sessions_cmd.py
-index ae92efd..744f53c 100644
+index ae92efd1..744f53ca 100644
 --- a/hermes_cli/sessions_cmd.py
 +++ b/hermes_cli/sessions_cmd.py
 @@ -1,4 +1,4 @@
@@ -2528,7 +2513,7 @@ index ae92efd..744f53c 100644
      finally:
          db.close()
 diff --git a/hermes_cli/setup.py b/hermes_cli/setup.py
-index 42542a2..8da76a1 100644
+index 42542a28..8da76a12 100644
 --- a/hermes_cli/setup.py
 +++ b/hermes_cli/setup.py
 @@ -1,4 +1,4 @@
@@ -2698,7 +2683,7 @@ index 42542a2..8da76a1 100644
      else:
          # First-time setup (--reconfigure / --quick are meaningless here; fall through)
 diff --git a/hermes_cli/setup_summary.py b/hermes_cli/setup_summary.py
-index 4465b0d..5170481 100644
+index 4465b0d8..51704812 100644
 --- a/hermes_cli/setup_summary.py
 +++ b/hermes_cli/setup_summary.py
 @@ -14,21 +14,21 @@ _TTS_SUMMARY_ROWS = {
@@ -2802,7 +2787,7 @@ index 4465b0d..5170481 100644
          print()
  
 diff --git a/hermes_cli/skills_hub.py b/hermes_cli/skills_hub.py
-index 9da626a..1938eff 100644
+index 9da626af..1938effd 100644
 --- a/hermes_cli/skills_hub.py
 +++ b/hermes_cli/skills_hub.py
 @@ -1,5 +1,5 @@
@@ -3059,7 +3044,7 @@ index 9da626a..1938eff 100644
      # A handler reporting a real failure (install/update/uninstall's False) must exit non-zero: the
      # Desktop Hub reads the spawned action's exit code to decide whether to toast, so an exit-0
 diff --git a/hermes_cli/status.py b/hermes_cli/status.py
-index 6b071e3..ee1730d 100644
+index 6b071e30..ee1730df 100644
 --- a/hermes_cli/status.py
 +++ b/hermes_cli/status.py
 @@ -91,7 +91,7 @@ def _effective_provider_label() -> str:
@@ -3149,7 +3134,7 @@ index 6b071e3..ee1730d 100644
      _render_header, _render_environment, _render_api_keys, _render_auth_providers, _render_nous_gateway,
      _render_apikey_providers, _render_terminal, _render_platforms, _render_gateway, _render_cron,
 diff --git a/hermes_cli/subcommands/acp.py b/hermes_cli/subcommands/acp.py
-index f897202..0687d2f 100644
+index f8972021..0687d2ff 100644
 --- a/hermes_cli/subcommands/acp.py
 +++ b/hermes_cli/subcommands/acp.py
 @@ -10,19 +10,19 @@ from hermes_cli.subcommands._shared import add_accept_hooks_flag
@@ -3177,7 +3162,7 @@ index f897202..0687d2f 100644
          "--setup-browser", action="store_true",
          help="Install PM's pinned Chromium for browser_exec (idempotent).")
 diff --git a/hermes_cli/subcommands/approvals.py b/hermes_cli/subcommands/approvals.py
-index eeb2f87..c9cf3cc 100644
+index eeb2f870..c9cf3cc4 100644
 --- a/hermes_cli/subcommands/approvals.py
 +++ b/hermes_cli/subcommands/approvals.py
 @@ -1,4 +1,4 @@
@@ -3214,7 +3199,7 @@ index eeb2f87..c9cf3cc 100644
          "--env-type", dest="env_type", default="local",
          help="Terminal backend type to evaluate against (default: local; "
 diff --git a/hermes_cli/subcommands/backup.py b/hermes_cli/subcommands/backup.py
-index 00b9444..b14067e 100644
+index 00b94447..b14067e0 100644
 --- a/hermes_cli/subcommands/backup.py
 +++ b/hermes_cli/subcommands/backup.py
 @@ -1,4 +1,4 @@
@@ -3235,7 +3220,7 @@ index 00b9444..b14067e 100644
          "Use --quick for a fast snapshot of just critical state files.")
      backup_parser.add_argument(
 diff --git a/hermes_cli/subcommands/checkpoints.py b/hermes_cli/subcommands/checkpoints.py
-index b421d31..e154ba4 100644
+index b421d311..e154ba42 100644
 --- a/hermes_cli/subcommands/checkpoints.py
 +++ b/hermes_cli/subcommands/checkpoints.py
 @@ -1,4 +1,4 @@
@@ -3254,7 +3239,7 @@ index b421d31..e154ba4 100644
          "repo hermes uses to snapshot working directories before "
          "write_file/patch/terminal calls. Lets you see how much "
 diff --git a/hermes_cli/subcommands/codex_runtime.py b/hermes_cli/subcommands/codex_runtime.py
-index 19dd305..1485506 100644
+index 19dd305c..1485506f 100644
 --- a/hermes_cli/subcommands/codex_runtime.py
 +++ b/hermes_cli/subcommands/codex_runtime.py
 @@ -2,7 +2,7 @@
@@ -3267,7 +3252,7 @@ index 19dd305..1485506 100644
  """
  
 diff --git a/hermes_cli/subcommands/computer_use.py b/hermes_cli/subcommands/computer_use.py
-index b6a7340..93bed8c 100644
+index b6a73406..93bed8c0 100644
 --- a/hermes_cli/subcommands/computer_use.py
 +++ b/hermes_cli/subcommands/computer_use.py
 @@ -1,4 +1,4 @@
@@ -3357,7 +3342,7 @@ index b6a7340..93bed8c 100644
      computer_use_doctor = computer_use_sub.add_parser(
          "doctor", help="Run cua-driver `health_report` and surface the check matrix",
 diff --git a/hermes_cli/subcommands/computer_use_screen.py b/hermes_cli/subcommands/computer_use_screen.py
-index 711ec82..e9c0cfc 100644
+index 711ec824..e9c0cfca 100644
 --- a/hermes_cli/subcommands/computer_use_screen.py
 +++ b/hermes_cli/subcommands/computer_use_screen.py
 @@ -1,5 +1,5 @@
@@ -3405,7 +3390,7 @@ index 711ec82..e9c0cfc 100644
      inst.add_argument("-y", "--yes", action="store_true", help="Do not ask before running the package manager")
  
 diff --git a/hermes_cli/subcommands/config.py b/hermes_cli/subcommands/config.py
-index 0df9d4f..cb5d40c 100644
+index 0df9d4fb..cb5d40c2 100644
 --- a/hermes_cli/subcommands/config.py
 +++ b/hermes_cli/subcommands/config.py
 @@ -1,4 +1,4 @@
@@ -3424,7 +3409,7 @@ index 0df9d4f..cb5d40c 100644
  
      config_subparsers.add_parser("show", help="Show current configuration")
 diff --git a/hermes_cli/subcommands/console.py b/hermes_cli/subcommands/console.py
-index 00ebe2b..6128e77 100644
+index 00ebe2bb..6128e77f 100644
 --- a/hermes_cli/subcommands/console.py
 +++ b/hermes_cli/subcommands/console.py
 @@ -1,4 +1,4 @@
@@ -3445,7 +3430,7 @@ index 00ebe2b..6128e77 100644
 +            "does not expose the full sci CLI.")
      console_parser.set_defaults(func=cmd_console)
 diff --git a/hermes_cli/subcommands/cron.py b/hermes_cli/subcommands/cron.py
-index e491162..ecc553b 100644
+index e4911627..ecc553bb 100644
 --- a/hermes_cli/subcommands/cron.py
 +++ b/hermes_cli/subcommands/cron.py
 @@ -1,4 +1,4 @@
@@ -3521,7 +3506,7 @@ index e491162..ecc553b 100644
      cron_edit.add_argument("--monitor-url", dest="monitor_url",
          help=("Set/replace the monitor source URL. Pass empty string to clear."))
 diff --git a/hermes_cli/subcommands/dashboard.py b/hermes_cli/subcommands/dashboard.py
-index abae99a..84b0de7 100644
+index abae99a3..84b0de75 100644
 --- a/hermes_cli/subcommands/dashboard.py
 +++ b/hermes_cli/subcommands/dashboard.py
 @@ -1,4 +1,4 @@
@@ -3604,7 +3589,7 @@ index abae99a..84b0de7 100644
          "--name", default=None,
          help="Human-readable label for the dashboard (default: an auto-generated name)")
 diff --git a/hermes_cli/subcommands/debug.py b/hermes_cli/subcommands/debug.py
-index 8e5a15a..5bd5f9a 100644
+index 8e5a15a8..5bd5f9a4 100644
 --- a/hermes_cli/subcommands/debug.py
 +++ b/hermes_cli/subcommands/debug.py
 @@ -1,4 +1,4 @@
@@ -3653,7 +3638,7 @@ index 8e5a15a..5bd5f9a 100644
          "urls", nargs="*", default=[],
          help="One or more paste URLs to delete (e.g. https://paste.rs/abc123)")
 diff --git a/hermes_cli/subcommands/doctor.py b/hermes_cli/subcommands/doctor.py
-index 17fc1db..b5b4a92 100644
+index 17fc1db8..b5b4a923 100644
 --- a/hermes_cli/subcommands/doctor.py
 +++ b/hermes_cli/subcommands/doctor.py
 @@ -1,4 +1,4 @@
@@ -3680,7 +3665,7 @@ index 17fc1db..b5b4a92 100644
              "doctor` first to see active advisories and their IDs.")
      doctor_parser.set_defaults(func=cmd_doctor)
 diff --git a/hermes_cli/subcommands/fallback.py b/hermes_cli/subcommands/fallback.py
-index 3f248f3..c4aa4dc 100644
+index 3f248f3f..c4aa4dcc 100644
 --- a/hermes_cli/subcommands/fallback.py
 +++ b/hermes_cli/subcommands/fallback.py
 @@ -1,4 +1,4 @@
@@ -3699,7 +3684,7 @@ index 3f248f3..c4aa4dc 100644
          "remove", aliases=["rm"], help="Pick an entry to delete from the chain")
      fallback_subparsers.add_parser("clear", help="Remove all fallback entries")
 diff --git a/hermes_cli/subcommands/gateway.py b/hermes_cli/subcommands/gateway.py
-index 2ecf501..692d220 100644
+index 2ecf5016..692d2203 100644
 --- a/hermes_cli/subcommands/gateway.py
 +++ b/hermes_cli/subcommands/gateway.py
 @@ -1,4 +1,4 @@
@@ -3747,7 +3732,7 @@ index 2ecf501..692d220 100644
          help="Bind address (default: 127.0.0.1). Use 0.0.0.0 to expose on LAN.")
      proxy_start.add_argument("--port", type=int, default=None, help="Bind port (default: 8645)")
 diff --git a/hermes_cli/subcommands/login.py b/hermes_cli/subcommands/login.py
-index 06912c7..5a0866e 100644
+index 06912c79..5a0866e4 100644
 --- a/hermes_cli/subcommands/login.py
 +++ b/hermes_cli/subcommands/login.py
 @@ -1,4 +1,4 @@
@@ -3784,7 +3769,7 @@ index 06912c7..5a0866e 100644
      login_parser.add_argument(
          "--inference-url", help="Inference API base URL (default: production inference API)")
 diff --git a/hermes_cli/subcommands/logs.py b/hermes_cli/subcommands/logs.py
-index 8709a49..641654a 100644
+index 8709a49a..641654a5 100644
 --- a/hermes_cli/subcommands/logs.py
 +++ b/hermes_cli/subcommands/logs.py
 @@ -1,4 +1,4 @@
@@ -3835,7 +3820,7 @@ index 8709a49..641654a 100644
      logs_parser.add_argument(
          "log_name",
 diff --git a/hermes_cli/subcommands/mcp.py b/hermes_cli/subcommands/mcp.py
-index 5977969..3cc6b0d 100644
+index 5977969b..3cc6b0d0 100644
 --- a/hermes_cli/subcommands/mcp.py
 +++ b/hermes_cli/subcommands/mcp.py
 @@ -1,4 +1,4 @@
@@ -3869,7 +3854,7 @@ index 5977969..3cc6b0d 100644
  
      mcp_parser.set_defaults(func=cmd_mcp)
 diff --git a/hermes_cli/subcommands/memory.py b/hermes_cli/subcommands/memory.py
-index 9c9bad7..5e6665f 100644
+index 9c9bad75..5e6665f2 100644
 --- a/hermes_cli/subcommands/memory.py
 +++ b/hermes_cli/subcommands/memory.py
 @@ -1,4 +1,4 @@
@@ -3888,7 +3873,7 @@ index 9c9bad7..5e6665f 100644
              "Built-in memory (MEMORY.md/USER.md) is always active.")
      memory_sub = memory_parser.add_subparsers(dest="memory_command")
 diff --git a/hermes_cli/subcommands/migrate.py b/hermes_cli/subcommands/migrate.py
-index 4f17f15..8674ecb 100644
+index 4f17f152..8674ecb1 100644
 --- a/hermes_cli/subcommands/migrate.py
 +++ b/hermes_cli/subcommands/migrate.py
 @@ -1,4 +1,4 @@
@@ -3931,7 +3916,7 @@ index 4f17f15..8674ecb 100644
                  "agent-importers plugin (installed from the plugin catalog when missing). Always "
                  "previews first and asks before changing anything.")
 diff --git a/hermes_cli/subcommands/pause.py b/hermes_cli/subcommands/pause.py
-index 6416df0..6e64534 100644
+index 6416df09..6e645341 100644
 --- a/hermes_cli/subcommands/pause.py
 +++ b/hermes_cli/subcommands/pause.py
 @@ -1,4 +1,4 @@
@@ -3988,7 +3973,7 @@ index 6416df0..6e64534 100644
          description="Remove the ESTOP sentinel; dispatch resumes on the next tick.")
      resume_parser.set_defaults(func=cmd_resume)
 diff --git a/hermes_cli/subcommands/peer.py b/hermes_cli/subcommands/peer.py
-index a6b8968..41f2cba 100644
+index a6b89689..41f2cbaa 100644
 --- a/hermes_cli/subcommands/peer.py
 +++ b/hermes_cli/subcommands/peer.py
 @@ -1,11 +1,11 @@
@@ -4140,7 +4125,7 @@ index a6b8968..41f2cba 100644
              sp.add_argument("message", nargs="?", default=None, help="Message text (or stdin)")
              if name == "run":
 diff --git a/hermes_cli/subcommands/plugins.py b/hermes_cli/subcommands/plugins.py
-index a769151..6b2a713 100644
+index a7691513..6b2a7130 100644
 --- a/hermes_cli/subcommands/plugins.py
 +++ b/hermes_cli/subcommands/plugins.py
 @@ -1,4 +1,4 @@
@@ -4200,7 +4185,7 @@ index a769151..6b2a713 100644
      )
      plugins_check.add_argument(
 diff --git a/hermes_cli/subcommands/profile.py b/hermes_cli/subcommands/profile.py
-index a67300f..084ef60 100644
+index a67300f9..084ef609 100644
 --- a/hermes_cli/subcommands/profile.py
 +++ b/hermes_cli/subcommands/profile.py
 @@ -1,4 +1,4 @@
@@ -4280,7 +4265,7 @@ index a67300f..084ef60 100644
              "directory containing distribution.yaml at its root.")
      profile_install.add_argument("source", help="Distribution source (git URL or local directory)")
 diff --git a/hermes_cli/subcommands/security.py b/hermes_cli/subcommands/security.py
-index 0d2f3b4..43f8b29 100644
+index 0d2f3b44..43f8b29e 100644
 --- a/hermes_cli/subcommands/security.py
 +++ b/hermes_cli/subcommands/security.py
 @@ -1,4 +1,4 @@
@@ -4308,7 +4293,7 @@ index 0d2f3b4..43f8b29 100644
          "--skip-plugins", action="store_true", help="Skip scanning plugin requirements files")
      audit_parser.add_argument(
 diff --git a/hermes_cli/subcommands/sessions.py b/hermes_cli/subcommands/sessions.py
-index e4180e0..fb33889 100644
+index e4180e0c..fb33889d 100644
 --- a/hermes_cli/subcommands/sessions.py
 +++ b/hermes_cli/subcommands/sessions.py
 @@ -1,4 +1,4 @@
@@ -4408,7 +4393,7 @@ index e4180e0..fb33889 100644
      sessions_import.add_argument("--from", dest="from_source", choices=["claude", "codex"],
          help="Which tool to import from (default: pick across both)")
 diff --git a/hermes_cli/subcommands/setup.py b/hermes_cli/subcommands/setup.py
-index 1145f13..10a8e7e 100644
+index 1145f13e..10a8e7ec 100644
 --- a/hermes_cli/subcommands/setup.py
 +++ b/hermes_cli/subcommands/setup.py
 @@ -1,4 +1,4 @@
@@ -4439,7 +4424,7 @@ index 1145f13..10a8e7e 100644
          "--quick", action="store_true",
          help="On existing installs: only prompt for items that are missing "
 diff --git a/hermes_cli/subcommands/skills.py b/hermes_cli/subcommands/skills.py
-index 7f32096..4f0bf3e 100644
+index 7f320969..4f0bf3e4 100644
 --- a/hermes_cli/subcommands/skills.py
 +++ b/hermes_cli/subcommands/skills.py
 @@ -1,4 +1,4 @@
@@ -4499,7 +4484,7 @@ index 7f32096..4f0bf3e 100644
          help="Re-seed bundled skills immediately instead of waiting for update")
  
 diff --git a/hermes_cli/subcommands/skin.py b/hermes_cli/subcommands/skin.py
-index 14f418d..90684d4 100644
+index 14f418dc..90684d47 100644
 --- a/hermes_cli/subcommands/skin.py
 +++ b/hermes_cli/subcommands/skin.py
 @@ -1,4 +1,4 @@
@@ -4518,7 +4503,7 @@ index 14f418d..90684d4 100644
  
      skin_subparsers.add_parser("list", help="List available skins")
 diff --git a/hermes_cli/subcommands/status.py b/hermes_cli/subcommands/status.py
-index f1735f1..6a8a396 100644
+index f1735f1e..6a8a3966 100644
 --- a/hermes_cli/subcommands/status.py
 +++ b/hermes_cli/subcommands/status.py
 @@ -1,4 +1,4 @@
@@ -4537,7 +4522,7 @@ index f1735f1..6a8a396 100644
          "--full", "--all", dest="full", action="store_true",
          help="Show every section (keys redacted) instead of the one-screen summary")
 diff --git a/hermes_cli/subcommands/tools.py b/hermes_cli/subcommands/tools.py
-index 0a808e4..049303a 100644
+index 0a808e4a..049303a4 100644
 --- a/hermes_cli/subcommands/tools.py
 +++ b/hermes_cli/subcommands/tools.py
 @@ -1,4 +1,4 @@
@@ -4565,7 +4550,7 @@ index 0a808e4..049303a 100644
              "KittenTTS/Piper, ddgs, xAI, Codex). Stable,\n"
              "non-interactive target the dashboard spawns to drive backend\n"
 diff --git a/hermes_cli/subcommands/uninstall.py b/hermes_cli/subcommands/uninstall.py
-index a9d6906..4363964 100644
+index a9d69067..4363964a 100644
 --- a/hermes_cli/subcommands/uninstall.py
 +++ b/hermes_cli/subcommands/uninstall.py
 @@ -1,4 +1,4 @@
@@ -4595,7 +4580,7 @@ index a9d6906..4363964 100644
      )
      uninstall_parser.add_argument(
 diff --git a/hermes_cli/subcommands/update.py b/hermes_cli/subcommands/update.py
-index 5dc9dab..a08c63e 100644
+index 5dc9dabf..a08c63ea 100644
 --- a/hermes_cli/subcommands/update.py
 +++ b/hermes_cli/subcommands/update.py
 @@ -1,4 +1,4 @@
@@ -4650,7 +4635,7 @@ index 5dc9dab..a08c63e 100644
      update_parser.add_argument(
          "--force-venv", action="store_true", default=False,
 diff --git a/hermes_cli/subcommands/webapp.py b/hermes_cli/subcommands/webapp.py
-index 98631fb..1550658 100644
+index 98631fb2..1550658b 100644
 --- a/hermes_cli/subcommands/webapp.py
 +++ b/hermes_cli/subcommands/webapp.py
 @@ -1,4 +1,4 @@
@@ -4679,7 +4664,7 @@ index 98631fb..1550658 100644
 +                        help="Sign out every Webapp tab (each needs a new link from sci webapp)")
      parser.set_defaults(func=cmd_webapp)
 diff --git a/hermes_cli/subcommands/whatsapp.py b/hermes_cli/subcommands/whatsapp.py
-index f07b083..0701a74 100644
+index f07b083e..0701a74f 100644
 --- a/hermes_cli/subcommands/whatsapp.py
 +++ b/hermes_cli/subcommands/whatsapp.py
 @@ -1,4 +1,4 @@
@@ -4697,7 +4682,7 @@ index f07b083..0701a74 100644
              "the Baileys bridge for personal accounts.")
      whatsapp_cloud_parser.set_defaults(func=cmd_whatsapp_cloud)
 diff --git a/hermes_cli/subcommands/worktree.py b/hermes_cli/subcommands/worktree.py
-index 951f926..e10a2c7 100644
+index 951f9263..e10a2c74 100644
 --- a/hermes_cli/subcommands/worktree.py
 +++ b/hermes_cli/subcommands/worktree.py
 @@ -1,4 +1,4 @@
@@ -4725,7 +4710,7 @@ index 951f926..e10a2c7 100644
      worktree_restore.add_argument("--repo", help="Repo root (default: current repo)")
  
 diff --git a/hermes_cli/webapp_launcher.py b/hermes_cli/webapp_launcher.py
-index 4b98740..aa6cc5c 100644
+index 4b987405..aa6cc5c8 100644
 --- a/hermes_cli/webapp_launcher.py
 +++ b/hermes_cli/webapp_launcher.py
 @@ -1,4 +1,4 @@

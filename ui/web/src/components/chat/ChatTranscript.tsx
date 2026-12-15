@@ -51,6 +51,35 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
   const pinned = useRef(true);
   const [copied, setCopied] = useState('');
   const [copyError, setCopyError] = useState('');
+  const [openTools, setOpenTools] = useState<Record<string, boolean>>({});
+  const turnToolsAfterMessage = useMemo(() => {
+    const map = new Map<string, { ids: string[]; names: string[] }>();
+    let turnIds: string[] = [];
+    let turnNames: string[] = [];
+    let hasRunning = false;
+    let lastToolId = '';
+    const flush = () => {
+      if (turnIds.length > 0 && !hasRunning && lastToolId) {
+        map.set(lastToolId, { ids: turnIds, names: turnNames });
+      }
+      turnIds = [];
+      turnNames = [];
+      hasRunning = false;
+      lastToolId = '';
+    };
+    for (const message of state.messages) {
+      if (message.role === 'user') {
+        flush();
+      } else if (message.role === 'tool') {
+        turnIds.push(message.id);
+        turnNames.push(message.name || 'Tool activity');
+        if (message.running) hasRunning = true;
+        lastToolId = message.id;
+      }
+    }
+    flush();
+    return map;
+  }, [state.messages]);
   useEffect(() => {
     if (!scroll.current) return;
     // Empty-chat connection updates must not scroll the welcome logo out of view.
@@ -87,7 +116,17 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         const displayText = message.role === 'assistant'
           ? (parsedAssistantMessages.byId.get(message.id) ?? message.text)
           : message.text;
-        return message.role === 'tool' ? <div key={message.id}><details className="chat-tool">
+        const turnSummary = message.role === 'tool' ? turnToolsAfterMessage.get(message.id) : undefined;
+        const allTurnOpen = turnSummary ? turnSummary.ids.every(id => Boolean(openTools[id])) : false;
+        const isToolOpen = Boolean(openTools[message.id]);
+        return message.role === 'tool' ? <div key={message.id}><details
+          className="chat-tool"
+          open={isToolOpen}
+          onToggle={e => {
+            const nextOpen = (e.currentTarget as HTMLDetailsElement).open;
+            setOpenTools(prev => prev[message.id] === nextOpen ? prev : { ...prev, [message.id]: nextOpen });
+          }}
+        >
         <summary>
           <span className={message.running ? 'tpc-ok is-running' : 'tpc-ok'}>
             {message.running ? <LoaderCircle size={12} className="chat-spinning" /> : <Check size={12} />}
@@ -101,7 +140,25 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         </summary>
         {message.summary && <p className="chat-tool-summary">{message.summary}</p>}
         <pre className="tpc-out">{message.text || (message.running ? 'Waiting for output…' : message.outputAvailable ? 'No output returned.' : 'Output is not available in this transcript.')}</pre>
-      </details>{!message.running && <ToolFiles text={message.text} scope={fileScope} />}</div> : message.role === 'notice' ? <ChatTranscriptNotice key={message.id} text={displayText}>
+      </details>{!message.running && <ToolFiles text={message.text} scope={fileScope} />}{turnSummary && (
+        <div className="chat-steps-summary" role="status">
+          <span className="chat-steps-summary-label">
+            <Check size={12} />
+            {turnSummary.ids.length} {turnSummary.ids.length === 1 ? 'step' : 'steps'} completed ({turnSummary.names.join(', ')})
+          </span>
+          <button
+            type="button"
+            className="chat-steps-toggle"
+            onClick={() => setOpenTools(prev => {
+              const next = { ...prev };
+              for (const id of turnSummary.ids) next[id] = !allTurnOpen;
+              return next;
+            })}
+          >
+            {allTurnOpen ? 'Collapse all steps' : 'Expand all steps'}
+          </button>
+        </div>
+      )}</div> : message.role === 'notice' ? <ChatTranscriptNotice key={message.id} text={displayText}>
         <div className="chat-message-content"><Markdown content={displayText} fileScope={fileScope} /></div>
       </ChatTranscriptNotice> : <article className={`chat-message chat-message--${message.role}`} key={message.id} aria-label={message.role === 'user' ? 'You' : 'Agent Scientist'}>
         <div className="chat-message-content">{message.role === 'user' ? <p>{displayText}</p> : <Markdown content={displayText} fileScope={fileScope} />}</div>

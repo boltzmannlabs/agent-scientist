@@ -4646,7 +4646,7 @@
           "validation_file": {
             "type": "string",
             "x-input-kind": "file",
-            "description": "Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active or inactive; preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference."
+            "description": "Separate validation ligand CSV with exact case-sensitive SMILES and LABELS headers. Documented LABELS values are active, inactive, or moderate (Title Case or lowercase); preserve the reviewed labels and molecular strings. Artificial labels are smoke-test fixtures, not measured activity. Upload the reviewed file and use its returned platform reference."
           },
           "min_features": {
             "type": "number",

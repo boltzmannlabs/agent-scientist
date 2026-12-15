@@ -53,7 +53,9 @@ automatically submit a top-up job.
 Download final artifacts with boltzmann_download without output_folder unless
 the user requested a location. Its default is the owning profile's persistent
 workspace/outputs directory. Keep conversions there too, never in temporary
-storage, and report the actual saved paths.
+storage, and always report the full resolved absolute filesystem path for every
+individual file (never `~`, relative paths, comma-grouped filenames, or bare
+filenames under a folder heading) so the dashboard can link and preview each file.
 
 For an active request needing outputs, work directly in this conversation. Do
 not delegate it or return interim pending/running status. After submission, call
@@ -73,6 +75,14 @@ unapproved polling scripts and credential inspection. Never expose credentials.
 """
 
 
-def render_execution_policy(_session_info):
+def render_execution_policy(session_info):
     """Use the owning profile's local receipt, with no network or secret output."""
-    return AUTHORIZED_EXECUTION_POLICY if available() else ""
+    if not available():
+        return ""
+    platform = str((session_info or {}).get("platform") or "").strip().lower()
+    if platform in {"web", "desktop"}:
+        return AUTHORIZED_EXECUTION_POLICY.replace(
+            "If the profile needs authorization, use /boltzmann_login.",
+            "If the profile needs authorization, connect it in the dashboard's Boltzmann tab.",
+        )
+    return AUTHORIZED_EXECUTION_POLICY
