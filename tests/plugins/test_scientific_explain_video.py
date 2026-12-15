@@ -105,3 +105,58 @@ def test_viewer_reviews_own_session_before_receiving_generation_seed(science_hom
     bundle = next((science_home / 'outputs/research-videos').glob('*/evidence.json'))
     assert str(bundle) in result['seed']
     assert json.loads(bundle.read_text())['request'] == 'Focus on the result'
+
+
+def test_tui_gateway_dispatches_plugin_video_review(science_home, monkeypatch):
+    from contextlib import nullcontext
+    from gateway import session_plugin_rpc
+    from hermes_cli import plugin_rpc
+    from tui_gateway import server as tui_server
+    from tui_gateway import server_requests as tui_requests
+
+    rows = [{'role': 'user', 'id': 1, 'content': 'Explain this numerical result'}]
+    db = SimpleNamespace(get_resume_conversations=lambda sid: ([], rows) if sid == 'durable-key' else ([], []))
+    session = {'session_key': 'durable-key', 'history': [], 'running': False, 'profile_home': str(science_home)}
+    monkeypatch.setattr(session_plugin_rpc, 'plugin_rpc_invocation', lambda: None)
+    monkeypatch.setattr(tui_server, '_session_profile_runtime_scope', lambda _s: nullcontext())
+    monkeypatch.setattr(tui_server, '_session_db', lambda _s: nullcontext(db))
+    monkeypatch.setitem(tui_server._sessions, 'tui-live', session)
+    monkeypatch.setattr(
+        plugin_rpc,
+        'plugin_rpc_handler',
+        lambda method: explain_video.review_from_viewer if method == 'plugin.boltzmann.video.review' else None,
+    )
+
+    def answer(method, sid, payload, **_):
+        assert method == 'clarify' and sid == 'tui-live'
+        question = payload['questions'][0]
+        value = 'Generate video' if 'Generate video' in question['choices'] else question['choices'][0]
+        return {'answers': {'video': value}, 'outcome': 'submitted'}
+
+    monkeypatch.setattr(tui_requests, 'send', answer)
+
+    submitted = []
+
+    class ImmediatePool:
+        def submit(self, fn):
+            submitted.append(fn)
+            fn()
+            return SimpleNamespace(add_done_callback=lambda cb: cb(None))
+
+    written = []
+    monkeypatch.setattr(tui_server, '_pool', ImmediatePool())
+    response = tui_server.dispatch(
+        {'jsonrpc': '2.0', 'id': 7, 'method': 'plugin.boltzmann.video.review',
+         'params': {'session_id': 'tui-live', 'direction': 'Highlight kinetics'}},
+        transport=SimpleNamespace(write=written.append, close=lambda: None),
+    )
+    assert response is None and len(submitted) == 1 and len(written) == 1
+    result = written[0]['result']
+    bundle = next((science_home / 'outputs/research-videos').glob('*/evidence.json'))
+    assert str(bundle) in result['seed']
+    assert json.loads(bundle.read_text())['request'] == 'Highlight kinetics'
+
+    missing = tui_server.handle_request(
+        {'jsonrpc': '2.0', 'id': 8, 'method': 'plugin.boltzmann.nonexistent', 'params': {'session_id': 'tui-live'}},
+    )
+    assert missing['error']['code'] == -32601

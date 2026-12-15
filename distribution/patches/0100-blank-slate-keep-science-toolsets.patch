@@ -1,0 +1,12 @@
+diff --git a/hermes_cli/setup_quick.py b/hermes_cli/setup_quick.py
+--- a/hermes_cli/setup_quick.py
++++ b/hermes_cli/setup_quick.py
+@@ -207,7 +207,7 @@
+     needs ``skill_view``) stay on. Two layers enforce it: ``platform_toolsets["cli"]`` (explicit,
+     so defaults aren't re-expanded) and ``agent.disabled_toolsets`` (hard-suppression applied last
+     in ``_get_platform_tools``, overriding the recovery that would re-add e.g. ``kanban``)."""
+-    keep = {"file", "terminal", "vision", "skills"}
++    keep = {"file", "terminal", "vision", "skills", "boltzmann", "science_specialists"}
+     config.setdefault("platform_toolsets", {})["cli"] = sorted(keep)
+     try:
+         from toolsets import TOOLSETS, resolve_toolset
