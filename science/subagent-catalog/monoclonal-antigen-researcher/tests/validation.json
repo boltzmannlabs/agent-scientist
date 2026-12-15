@@ -1,14 +1,17 @@
 {
   "package_id": "monoclonal-antigen-researcher",
-  "package_version": "1.0.0",
+  "package_version": "1.2.1",
   "local": {
     "status": "passed",
-    "environment": "Linux 6.17.0-41-generic x86_64; Python 3.14.7; SCI source: worktree of origin/dev, branch subagents/antibody-specialist @ 561c5b19e4e784f6e7fe7c36a37c796414f26fe1; SCI_HOME: disposable mktemp home + fresh profile abx-test; model: glm via boltzmann_models",
+    "environment": "Linux x86_64; Python 3.14.9 (SCI candidate runtime release daef368b2a6b49e08a679c827c2cdcf5); disposable SCI profile under .sci/cache/scratch",
     "checks": [
-      "install: Reviewed installer installed catalog:antibody-specialist into a fresh disposable profile; all 7 definitions published, children resolved, installed definitions scanned for contributor machine paths (none).",
-      "execution: One-shot agent-sci -z research assignment through delegate_task: lead -> coordinator -> 5 workers; actual phase records written under work/out1/.",
-      "output_inspection: Worker phase records inspected: schema 2.0 findings JSON with actual content for the synthetic fixture.",
-      "missing_input_behavior: Workers are instructed to request missing inputs and not substitute; no substitution occurred in the run."
+      "schema: science_layer.subagent_package_schema.validate() passed for monoclonal-antigen-researcher v1.2.1 (schema_version=2, timeout_seconds=0, max_iterations=160).",
+      "graph: science_layer.subagent_package_graph.resolve_graph() passed across all 7 packages with >=1.2.1,<2.0.0 child version pins.",
+      "install: science_layer.subagent_package_install.install() installed antibody-specialist v1.2.1 hierarchy into a fresh disposable profile on release daef368b2a6b49e08a679c827c2cdcf5; 7/7 definitions state=ready, enabled=True, 0 store errors.",
+      "portability: catalog scanned for contributor machine paths; none found.",
+      "skills_v1.2.1: step-based tool_combination_matrix across general antibody formats/objectives, native sci_specialist_run handoff contract (schema_version 2.1), activation-wall recovery, dependent-artifact registration, and immutable-input separation synced identically across all 7 packages.",
+      "catalog_validate: science_layer.subagent_catalog_validate --base 5637e77105b23206f69d3b680443241f7948238c passed (18 catalog packages, version bump 1.0.0 -> 1.2.1 verified).",
+      "profile_isolation: installed antibody-specialist (default) in profile_a and antibody-team-renamed (renamed) in profile_b on release 91a0af2decc840dbb26e8052dda461fa; 7/7 v1.2.1 ready, enabled, 0 store errors, 0 leaked machine paths; A->B->A revision stability verified."
     ]
   },
   "integrated": {
