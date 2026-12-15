@@ -151,3 +151,63 @@ def test_failed_view_save_keeps_profile_and_never_publishes_transition(science_h
     assert 'Could not save the current conversation view' in messages[-1]
     assert cli.session_id == 'current-chat' and cli._sci_input.text == 'current draft'
     assert not (science_home / 'sci-next-view.json').exists()
+
+
+def test_sticky_active_profile_cannot_hijack_launch_or_transition_path(science_home, monkeypatch):
+    import os
+    import subprocess
+    import sys
+
+    other = profiles.create('o')
+    target = profiles.create('target_p')
+    (science_home / 'active_profile').write_text('o\n', encoding='utf-8')
+    tid = 'a' * 32
+
+    monkeypatch.setenv('SCI_TRANSITION_HOME', str(science_home))
+    with profile_scope(other):
+        views.request(target, 'main', transition_id=tid)
+    expected = science_home / f'sci-next-view-{tid}.json'
+    assert expected.is_file()
+    assert not (other / f'sci-next-view-{tid}.json').exists()
+    assert json.loads(expected.read_text())['home'] == str(target)
+
+    # Launch entry._main in a fresh interpreter so hermes_cli.main._apply_profile_override
+    # runs against active_profile='o' without an explicit -p flag.
+    import textwrap
+    script = textwrap.dedent("""\
+        import argparse, builtins, os
+        from contextlib import nullcontext
+        import science_layer.entry as entry
+        import science_layer.background_chat_launch as bcl
+        import science_layer.theme as theme
+        import hermes_cli.skin_engine as se
+        import hermes_cli.config as cfg
+        import hermes_cli.cli_factory as cf
+
+        se.init_skin_from_config = lambda *a, **k: None
+        cfg.load_config_readonly = lambda *a, **k: {}
+        theme.activate_product_default = lambda: None
+        bcl.launch_interactive = lambda *a, **k: None
+        cf.cli_factory = lambda *a, **k: nullcontext()
+        args = argparse.Namespace(
+            sci_view='main', sci_seed='', sci_transition_id='a' * 32,
+            sci_background_worker=False, sci_no_daemon=False,
+            sci_move_worker=None, sci_move_viewer=None, sci_login_result=None,
+        )
+        orig_import = __import__
+        seen = {}
+
+        def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+            mod = orig_import(name, globals, locals, fromlist, level)
+            if name == 'hermes_cli.main':
+                seen['home'] = os.environ.get('HERMES_HOME')
+                mod.main = lambda: None
+            return mod
+
+        builtins.__import__ = fake_import
+        entry._main(args, [])
+        assert seen['home'] == os.environ['EXPECTED_HOME'], f"{seen['home']} != {os.environ['EXPECTED_HOME']}"
+    """)
+    env = dict(os.environ, HERMES_HOME=str(science_home), EXPECTED_HOME=str(science_home))
+    env.pop('SCI_TRANSITION_HOME', None)
+    subprocess.run([sys.executable, '-c', script], env=env, check=True)
