@@ -56,10 +56,12 @@ def test_promoted_resources_preserve_identity_and_native_install_is_scoped(
     assert set(rows) == set(lock["packages"])
     for key, row in rows.items():
         original = yaml.safe_load(lock["packages"][key]["upstream_manifest"])
+        # A package its contributor updated fails here until its entry is recorded again;
+        # `python distribution/scripts/record_package_source.py --check` names it and the command.
         assert all(
             row["manifest"][field] == original[field]
             for field in ("id", "version", "authors", "license", "output")
-        )
+        ), f"{key}: its recorded source differs from the released package"
         root = CATALOG / key
         assert all(
             (root / name).is_file() for name in lock["packages"][key]["upstream_files"]

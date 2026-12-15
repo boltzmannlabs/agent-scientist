@@ -84,6 +84,8 @@ def register(ctx):
     migrate_saved_endpoints()
     from plugins.boltzmann.profile_boltzmann import migrate_saved_selection
     migrate_saved_selection()
+    from science_layer.subagent_package_legacy_workflow import retire_on_load
+    retire_on_load()
     from science_layer.clarification import register as register_clarification
     register_clarification(ctx,_clarify)
     from plugins.boltzmann.specialists.runtime import register as register_specialists

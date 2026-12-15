@@ -753,6 +753,6 @@
     "repository": "https://github.com/krish-200212/retrosynthesis-specialists",
     "commit": "fad2592691344ffe0b2ab9ef9c4131f5a7633e9d",
     "adapter": "science/integrations/hermes/cli_layer/data/retrosynthesis-v0.7.patch",
-    "adapter_sha256": "7cee187ba29042215a045173c6178a70cb886cd33d681b3584a25e493542c89d"
+    "adapter_sha256": "9dc367f4ff05826ac3808454ed8aab2eb88a08673d127cd1facbbebb73213cee"
   }
 }

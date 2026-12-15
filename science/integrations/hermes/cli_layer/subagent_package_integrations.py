@@ -73,10 +73,28 @@ def boltzmann(dep, home, owner, cli, ui, render):
             'verification': 'credential check and local authorization passed; scientific jobs not run'}
 
 
+def preparation(dep):
+    """The reviewed host preparation for a pinned plugin, or None for a plugin that is only installed.
+
+    A package's plugin is always installed into the specialist's private home. One whose tools need
+    more before they answer (a reviewed adaptation, an isolated backend, its private settings) has a
+    module here, keyed by source and dependency id and valid for one exact revision. The manifest's
+    ``owner_workflow`` plays no part: it asks hosts that give Main a workflow over the specialist,
+    and this installer makes the specialist the entry point instead."""
+    from science_layer import retrosynthesis_package
+
+    for adapter in (retrosynthesis_package,):
+        if dep.get('source') == adapter.SOURCE and dep.get('id') == adapter.DEPENDENCY:
+            adapter.check_dependency(dep)
+            return adapter
+    return None
+
+
 def plugin(dep, home, owner, cli, ui, render):
     from plugins.boltzmann.specialists.extensions import capability_scope
     from hermes_cli import plugins_cmd as pc
     from hermes_cli.plugin_capabilities import record_consent
+    prepared = preparation(dep)
     ui.show(f'Plugin source: {dep["source"]}\nExact revision: {dep["revision"]}\nDestination: {home / "plugins"}\n'
             'Plugin code has whole-plugin host access. Tool selection is not code isolation.')
     if ui.choose('Prepare this pinned plugin?', ['Install pinned plugin', 'Defer setup', 'Cancel']) == 'Defer setup':
@@ -85,16 +103,12 @@ def plugin(dep, home, owner, cli, ui, render):
         from hermes_cli.plugins_cmd_catalog import raise_if_removed
         git_url = pc._resolve_git_url(dep['source'])[0]
         raise_if_removed(dep['source'], git_url)
-        before_swap = None
-        if dep.get('owner_workflow'):
-            from science_layer.retrosynthesis_package import apply_overlay
-            before_swap = lambda manifest, tree: apply_overlay(manifest, tree, dep)
+        before_swap = (lambda manifest, tree: prepared.apply_overlay(manifest, tree, dep)) if prepared else None
         target, manifest, name = pc._install_plugin_core(dep['source'], force=False, ref=dep['revision'], before_swap=before_swap,
             scan_decision_cb=lambda scan: ui.choose(f'Scan: {scan.verdict}; review findings: {scan.findings}',
                                                   ['Accept scan warnings', 'Cancel']) == 'Accept scan warnings')
-        if dep.get('owner_workflow'):
-            from science_layer.retrosynthesis_package import prepare_backend, configure_private
-            configure_private(home, prepare_backend(home, ui))
+        if prepared is not None:
+            prepared.configure_private(home, prepared.prepare_backend(home, ui))
         from pm.plugin_declarations import read_python_declaration
         declaration = read_python_declaration(target)
         ui.show('Declared Python dependencies: ' + repr(declaration.install_requirements))
