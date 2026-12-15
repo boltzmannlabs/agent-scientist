@@ -1,0 +1,7 @@
+name: specdeck
+version: 0.1.0
+description: Auditable analytical chemistry & spectroscopy (NMR, MS, IR, UV-vis, XRD) via oxpig/SpecDeck (BSD-3-Clause).
+entry_point: science.specdeck:register
+tools:
+  - specdeck_status
+  - specdeck_mcp_config

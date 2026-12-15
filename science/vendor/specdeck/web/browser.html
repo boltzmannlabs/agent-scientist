@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpecDeck</title>
+    
+    
+    
+    
+  <style>/* Host backgrounds and text retain theme identity. Light-mode contrast follows
+   the Codex viewer; dark-mode and scientific colours remain independent. */
+:root {
+  color-scheme: light;
+  --app-bg: var(--color-background-primary, #ffffff);
+  --panel: var(--color-background-primary, #ffffff);
+  --panel-muted: color-mix(in srgb, var(--panel) 96%, transparent);
+  --border: color-mix(in srgb, var(--text) 8%, transparent);
+  --border-strong: color-mix(in srgb, var(--text) 11.8%, transparent);
+  --text: var(--color-text-primary, #0d0d0d);
+  --muted: color-mix(in srgb, var(--text) 49.4%, transparent);
+  --muted-2: color-mix(in srgb, var(--text) 49.4%, transparent);
+  --plot-bg: var(--panel);
+  --plot-grid: #eeeae5;
+  --plot-frame: #c9c3ba;
+  --plot-label: #8d877f;
+  --plot-ink: #171717;
+  --negative-signal: #be123c;
+  --plot-overlay: rgba(255,255,255,.9);
+  --accent: #0f766e;
+  --tab-highlight: #e9e8e5;
+  --tab-highlight-border: #dad8d3;
+  --canonical-observation: #0f766e;
+  --region-selection: #0f766e;
+  --positive-signal: var(--plot-ink);
+  --analyte-text: #0f766e;
+  --non-analyte-text: #dc2626;
+  --unclassified-text: #72777b;
+  --selection-ticks: #45413c;
+  --selection-bg: #e9f3f0;
+  --warning-bg: #fff1f2;
+  --danger-text: #b42318;
+  --shadow: 0 1px 2px rgba(0,0,0,.03);
+  --molecule-ink: #000000;
+  --molecule-muted: #78716c;
+  --molecule-nitrogen: #0000ff;
+  --molecule-carbon: #57534e;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: var(--color-background-primary, #212121);
+  --panel: var(--color-background-primary, #212121);
+  --panel-muted: var(--color-background-secondary, #262626);
+  --border: var(--color-border-secondary, #383838);
+  --border-strong: var(--color-border-primary, #555555);
+  --text: var(--color-text-primary, #ececec);
+  --muted: var(--color-text-secondary, #b4b4b4);
+  --muted-2: var(--color-text-tertiary, #999999);
+  --plot-grid: var(--border);
+  --plot-frame: var(--border-strong);
+  --plot-label: var(--muted);
+  --plot-ink: var(--text);
+  --negative-signal: #ef819b;
+  --plot-overlay: var(--panel);
+  --tab-highlight: var(--panel-muted);
+  --tab-highlight-border: var(--border-strong);
+  --analyte-text: #79c7bb;
+  --non-analyte-text: #ff9ba2;
+  --unclassified-text: #c0c0c0;
+  --selection-ticks: #d4d4d4;
+  --selection-bg: #23413d;
+  --warning-bg: #47272e;
+  --danger-text: #ff9ba2;
+  --molecule-ink: var(--text);
+  --molecule-muted: var(--muted);
+  --molecule-nitrogen: #7b9fdf;
+  --molecule-carbon: #b4b4b4;
+}
+/* Supplied image artwork retains its original colours. */
+.scheme-item-drawing img {background:white;}
+
+/* Layout and typography; shared colour tokens live in theme.css. */
+:root {
+  --detail-text-size: 0.7rem;
+  --evidence-text-size: 11px;
+  --ui-font-family:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+  max-width: 100vw;
+  overflow: hidden;
+  overflow-x: hidden;
+  background: var(--app-bg);
+  color: var(--text);
+  font-family: var(--ui-font-family);
+  letter-spacing: 0;
+}
+
+button {
+  font: inherit;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
+  max-width: 100vw;
+  overflow-x: hidden;
+  padding: 0;
+}
+
+.specdeck-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.spectrum-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 7px 8px 22px;
+}
+
+.spectra-list::-webkit-scrollbar {
+  display: none;
+}
+
+.spectra-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+/* One scrolling row contains library navigation and the view tab group.
+   Keep navigation outside role=tablist: it opens the library, not a plot. */
+.view-tabs {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.view-group-menu {
+  position: absolute;
+  z-index: 30;
+  top: 38px;
+  right: 24px;
+  width: min(310px, calc(100vw - 14px));
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 14px 36px rgba(17, 24, 39, 0.16);
+  overflow: hidden;
+}
+
+.view-group-menu[hidden] {
+  display: none;
+}
+
+.spectrum-item {
+  flex: 0 0 auto;
+}
+
+.empty-tabs {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+
+.spectrum-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.spectrum-button:hover,
+.spectrum-item.active .spectrum-button {
+  background: var(--tab-highlight);
+  border-color: var(--tab-highlight-border);
+}
+
+.spectrum-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.viewer-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.spectrum-view-active .viewer-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 210px;
+}
+
+.viewer-surface {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.canvas-wrap {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  overflow: hidden;
+  background: var(--plot-bg);
+}
+
+.spectrum-view-active .canvas-wrap {
+  flex: 1 1 0;
+}
+
+.plot-nav-button,
+.plot-reset-button {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.plot-reset-button {
+  top: 6px;
+}
+
+.plot-visibility-button {
+  top: 38px;
+}
+
+.plot-region-button {
+  top: 70px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.plot-signal-button {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.plot-signal-button[hidden] {
+  display: none;
+}
+
+.plot-signal-increase {
+  top: 102px;
+}
+
+.plot-signal-decrease {
+  top: 134px;
+}
+
+.annotation-visibility-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.annotation-hidden-icon {
+  display: none;
+}
+
+.plot-visibility-button[aria-pressed="false"]
+  .annotation-visible-icon {
+  display: none;
+}
+
+.plot-visibility-button[aria-pressed="false"]
+  .annotation-hidden-icon {
+  display: block;
+}
+
+.plot-region-button.active {
+  border-color: #99f6e4;
+  background: var(--selection-bg);
+  color: var(--accent);
+}
+
+.plot-nav-button:hover,
+.plot-reset-button:hover {
+  border-color: var(--border-strong);
+  background:var(--panel);
+  color: var(--text);
+}
+
+.annotation-panel {
+  display: none;
+}
+
+.annotation-tooltip {
+  position: absolute;
+  z-index: 5;
+  width: fit-content;
+  max-width: min(270px, calc(100% - 16px));
+  border: 1px solid var(--annotation-color, var(--border));
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.14);
+  color: var(--text);
+  padding: 7px 8px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.annotation-tooltip[hidden] {
+  display: none;
+}
+
+.tooltip-title {
+  color: var(--annotation-color, var(--accent));
+  font-weight: 750;
+  font-size: var(--detail-text-size);
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+
+
+.tooltip-meta {
+  color: var(--text);
+  font-size: var(--detail-text-size);
+  font-weight: 650;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+
+.tooltip-note {
+  color: var(--muted);
+  font-size: var(--detail-text-size);
+  line-height: 1.35;
+}
+
+
+.tooltip-assignment {
+  color: var(--canonical-observation);
+  font-weight: 650;
+}
+
+.annotation-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.spectrum-view-active .annotation-panel {
+  display: flex;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.annotation-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+  padding: 10px;
+}
+
+[hidden] {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+.annotation-tooltip {
+  position: absolute;
+  z-index: 20;
+  background:var(--panel);
+  border: 1px solid var(--annotation-color, var(--border));
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+:root:not([data-theme="dark"]) .annotation-tooltip {
+  border-color: color-mix(in srgb, var(--annotation-color, var(--border)) 28%, transparent);
+}
+
+/* Use the available viewport, including native-host full screen and wide windows.
+   Small or short panels keep the compact spectrum-above-details layout. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-view-active .annotation-panel {
+    min-width: 0;
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+  }
+}
+
+/* Interpolate the actual rectangles when details move below/beside the plot.
+   Text and canvas pixels are redrawn at their true size, never bitmap-scaled. */
+@property --details-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@media screen {
+  .spectrum-view-active .viewer-layout {
+    --details-progress: 0;
+    --sidebar-width: clamp(300px, 28vw, 380px);
+    display: block;
+    transition: --details-progress 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .spectrum-view-active .viewer-surface {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: calc(100% - var(--sidebar-width) * var(--details-progress));
+    height: calc(100% - 210px * (1 - var(--details-progress)));
+  }
+  .spectrum-view-active .annotation-panel {
+    position: absolute;
+    left: calc((100% - var(--sidebar-width)) * var(--details-progress));
+    top: calc((100% - 210px) * (1 - var(--details-progress)));
+    width: calc(100% - (100% - var(--sidebar-width)) * var(--details-progress));
+    height: calc(210px + (100% - 210px) * var(--details-progress));
+  }
+}
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-view-active .viewer-layout { --details-progress: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spectrum-view-active .viewer-layout { transition: none; }
+}
+
+/* Breadcrumb dropdowns share the existing scrolling spectrum row. */
+.view-group-breadcrumbs {display:flex;align-items:center;flex:0 0 auto;gap:6px;}
+.view-group-breadcrumbs[hidden] {display:none;}
+.view-group-button {flex:0 0 auto;max-width:180px;}
+.view-group-button .spectrum-label {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.view-group-menu {position:fixed;inset:auto;margin:0;padding:0;width:min(240px,calc(50vw - 12px));max-height:320px;overflow-y:auto;border-radius:6px;color:var(--text);font-family:var(--ui-font-family);}
+.group-menu-choice {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 12px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.group-menu-choice:last-child {border-bottom:0;}
+.group-menu-choice:hover,
+.group-menu-choice[aria-expanded="true"],
+.group-menu-choice[aria-current="true"] {background:var(--tab-highlight);}
+.spectrum-label, .group-menu-choice {font-family:var(--ui-font-family);font-size:0.78rem;font-weight:600;}
+.group-menu-chevron {color:var(--muted);font-size:12px;}
+.group-menu-choice:focus-visible {outline:1px solid var(--muted);outline-offset:-2px;}
+@media print {.view-group-breadcrumbs,.view-group-menu {display:none!important;}}
+
+#errorBanner pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font:inherit;}
+#errorBanner button {margin:6px 6px 0 0;}
+
+/* Shared shell, colours and controls come directly from SpecDeck styles.css. */
+#plotCanvas {
+  /* CSS owns layout; the backing bitmap is resized independently before paint. */
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+.spectrum-label {
+  white-space: nowrap;
+}
+#plotStatus {
+  position: absolute;
+  left: 60px;
+  top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.small-button {
+  border: 1px solid var(--border);
+  background:var(--panel);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.small-button:hover {
+  background: var(--panel-muted);
+}
+/* Shared frame and type scale for selected and molecular evidence. */
+.molecular-evidence-header-card,
+.observation-card {
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background:var(--panel);
+  font-size: var(--evidence-text-size);
+  line-height: 1.4;
+}
+.spectrum-inspector-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 7px 8px;
+  font-size: var(--evidence-text-size);
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Keep wide-sidebar guidance near the position where selected evidence opens. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-inspector-empty {
+    min-height: min(100%, 160px);
+    font-size: 0.78rem;
+  }
+}
+
+.spectrum-inspector-empty-title {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.spectrum-inspector-empty-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.spectrum-inspector-empty-status {
+  display: grid;
+  place-items: center;
+}
+.spectrum-inspector-empty-status > span { grid-area: 1 / 1; }
+.spectrum-inspector-empty-footer {
+  display: grid;
+  place-items: center;
+  min-height: 22px;
+  margin-top: 6px;
+}
+.spectrum-inspector-empty-footer .spectrum-inspector-empty-count { margin-top: 0; }
+.spectrum-inspector-empty .evidence-action {
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 2px 8px;
+}
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-inspector-empty-footer { min-height: 28px; }
+  .spectrum-inspector-empty .evidence-action {
+    min-height: 28px;
+    padding: 5px 10px;
+  }
+}
+
+.spectrum-inspector-empty-count {
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.spectrum-detail-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.spectrum-compact-inspector {
+  justify-content: flex-start;
+}
+
+.spectrum-compact-header {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.spectrum-compact-heading {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.agent-observation-title {
+  color: var(--annotation-color, var(--analyte-text));
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#errorBanner {
+  position: fixed;
+  bottom: 12px;
+  left: 20px;
+  right: 20px;
+  z-index: 100;
+  background: var(--warning-bg);
+  border: 1px solid #be123c;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+:is(#errorBanner, #nativeError):is([data-notice-kind="update"], [data-notice-kind="refresh"]) {
+  background: var(--panel);
+  border-color: var(--non-analyte-text, #dc2626);
+  color: var(--non-analyte-text, #dc2626);
+  padding: 0;
+}
+:is(#errorBanner, #nativeError):is([data-notice-kind="update"], [data-notice-kind="refresh"]) .report-update-refresh {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:is(#errorBanner, #nativeError) .report-update-refresh:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+#regionModeButton[aria-pressed="true"] {
+  color: var(--region-selection);
+  border-color: var(--region-selection);
+  background: var(--selection-bg);
+}
+.plot-visibility-button svg {
+  width: 16px;
+  height: 16px;
+}
+#annotationTooltip {
+  max-width: min(270px, calc(100% - 16px));
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.14);
+  pointer-events: none;
+  font-family: var(--ui-font-family);
+  font-size: var(--detail-text-size);
+  white-space: pre-wrap;
+  padding: 7px 8px;
+}
+@media print {
+  html,
+  body {
+    overflow: visible;
+    height: auto;
+  }
+  .app-shell {
+    height: 95vh;
+  }
+  .plot-nav-button,
+  .plot-reset-button {
+    display: none !important;
+  }
+  .spectrum-item:not(.active) {
+    display: none;
+  }
+  .annotation-list {
+    overflow: visible;
+  }
+  .viewer-layout {
+    grid-template-rows: minmax(0, 1fr) 150px !important;
+  }
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}
+
+.view-group-menu { max-width: calc(100% - 48px); max-height: calc(100% - 46px); overflow-y: auto; }
+
+.observation-body {
+  margin: 0;
+  color: var(--text);
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.observation-coordinates {
+  margin: 6px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tooltip-note { color: var(--text); white-space: pre-wrap; }
+
+.observation-body > strong,
+.tooltip-note > strong { font-weight: 600; }
+
+.observation-explanation { display: block; margin-top: 4px; font-weight: 400; }
+
+/* The selected finding is also the return target; its text remains selectable. */
+.observation-card { cursor: pointer; user-select: text; }
+.observation-card .spectrum-compact-heading {
+  display: block;
+  flex: 1;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.observation-card:hover { background: var(--panel-muted); }
+.observation-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.observation-card .observation-explanation { margin-top: 6px; }
+
+/* Tables share the spectrum frame, typography and evidence panel. */
+.table-view{position:absolute;inset:0 18px 44px;border:1px solid var(--plot-frame);overflow:auto;display:flex;padding:40px 48px;box-sizing:border-box;background:var(--plot-bg);font:12px var(--ui-font-family);font-variant-numeric:tabular-nums;user-select:none}
+.table-view[hidden]{display:none}
+.table-content{margin:auto;flex:0 0 auto;width:max-content;min-width:min(480px,100%)}
+.table-view table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+.table-view th,.table-view td{box-sizing:border-box;height:40px;padding:8px 12px;border-bottom:1px solid var(--border);font-weight:400;max-width:400px;overflow:hidden;text-overflow:ellipsis}
+.table-view .table-text-cell{white-space:normal;vertical-align:top;text-overflow:clip}
+.table-view .table-text-cell > span:not(.table-marker-group){display:block;max-width:376px;overflow-wrap:anywhere}
+.table-view .table-text-cell.table-annotated > span:not(.table-marker-group){max-width:368px}
+.table-view thead{position:sticky;top:-40px;z-index:1;background:var(--plot-bg)}
+.table-view thead th{font-weight:600;color:var(--muted);font-size:11px}
+.table-view tbody th{text-align:left;color:var(--muted)}
+.table-view button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.table-view td:focus-visible{outline:2px solid var(--canonical-observation);outline-offset:-2px}
+.table-view td:hover{background:var(--panel-muted)}
+.table-view th{cursor:pointer}
+.table-view th:hover{background:var(--panel-muted)}
+.table-view .table-annotated{position:relative;cursor:pointer;padding-right:20px}
+.table-view .table-marker-group{position:absolute;top:0;right:0;display:flex;gap:2px;pointer-events:none}
+.table-view .table-corner-tag{display:block;width:12px;height:12px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.observation-card + .observation-card{margin-top:8px}
+.observation-card[aria-pressed="true"]{border-color:var(--annotation-color)}
+.table-view .table-cell-evidence{background:var(--selection-bg)}
+.table-view .table-cell-selected{background:repeating-linear-gradient(135deg,#0f766e12,#0f766e12 1px,transparent 1px,transparent 7px),var(--selection-bg);outline:1px dashed #0f766e80;outline-offset:-2px}
+.table-view.collecting td{cursor:crosshair}
+.table-view-active #increaseSignalButton,.table-view-active #decreaseSignalButton{display:none}
+.table-view-active .plot-nav-button,.table-view-active .plot-reset-button{z-index:3}
+
+/* View notes occupy the existing inspector; the unselected summary stays quiet. */
+.spectrum-inspector-empty.view-note-open { display: block; text-align: left; }
+.view-note-card { width: 100%; box-sizing: border-box; }
+.spectrum-inspector-empty > [hidden] { display: none; }
+
+/* One quiet, keyboard-accessible target for the complete view-note prompt. */
+.view-note-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.view-note-trigger:hover { background: color-mix(in srgb, var(--tab-highlight) 40%, var(--panel)); }
+.view-note-trigger .spectrum-inspector-empty-title { display: flex; align-items: center; gap: 6px; }
+.view-note-trigger svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+
+.view-note-trigger:hover svg { color: var(--muted); }
+
+[hidden] {
+  display: none !important;
+}
+.annotation-panel.has-molecules {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+}
+#moleculePanel {
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  background:var(--panel);
+}
+.molecule-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  box-sizing: border-box;
+  gap: 2px;
+  padding: 6px 8px 10px;
+  width: 100%;
+  flex-shrink: 0;
+}
+.molecule-header > .molecule-name, .molecule-caption-size { grid-area: 1 / 1; }
+.molecule-caption-size { display: grid; visibility: hidden; pointer-events: none; }
+.molecule-caption-size > .molecule-name { grid-area: 1 / 1; }
+.compact button.molecule-name:hover,
+.compact button.molecule-name[aria-expanded="true"] { background: color-mix(in srgb, var(--tab-highlight) 40%, var(--panel)); }
+.compact button.molecule-name:focus-visible { outline: 2px solid var(--teal, #0f766e); outline-offset: 2px; }
+.compact button.molecule-name { width: 100%; border-radius: 8px; }
+.molecule-chooser-menu {
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--panel-muted);
+}
+.molecule-chooser-menu:popover-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  padding: 10px;
+}
+.molecule-choice[aria-current="true"] { background: var(--tab-highlight); }
+.molecule-card {
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+.molecule-name {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.molecule-drawing {
+  display: block;
+  width: 100%;
+  height: 220px;
+  overflow: visible;
+}
+.molecule-card.compact {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.compact .molecule-name {
+  font-size: var(--evidence-text-size);
+  line-height: 1.3;
+  text-align: center;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+}
+.compact .molecule-name { box-sizing: border-box; min-height: 26px; padding: 2px 0; }
+.compact .molecule-drawing {
+  flex: 1;
+  min-height: 0;
+  height: 150px;
+  width: 100%;
+}
+.atom-target {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.atom-target:hover,
+.atom-target:focus-visible {
+  fill: #0f766e22;
+  stroke: #0f766e;
+}
+.atom-target.selected {
+  fill: #0f766e44;
+  stroke: #0f766e;
+  stroke-width: 1.2;
+}
+.whole-molecule-highlight { visibility: hidden; }
+.whole-molecule-selected .whole-molecule-highlight { visibility: visible; }
+.whole-molecule-selected .atom-target.selected { fill: transparent; stroke: transparent; }
+#molecularView {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background:var(--panel);
+}
+/* Same stage rectangle as the spectral plot, including the axis-label gutter. */
+.molecule-stage {
+  position: absolute;
+  inset: 0 18px 44px;
+  border: 1px solid var(--plot-frame);
+  overflow: hidden;
+  background:var(--panel);
+  touch-action: none;
+  isolation: isolate;
+  outline: none;
+}
+.molecular-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  user-select: none;
+}
+.molecule-collection {
+  display: grid;
+  grid-auto-rows: 250px;
+  gap: 16px;
+}
+.molecule-collection > .molecule-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 220px auto;
+  align-content: start;
+  width: 360px;
+}
+.molecule-collection .molecule-drawing {
+  grid-area: 1 / 1;
+  height: 220px;
+  min-height: 0;
+}
+.molecule-collection .molecule-name {
+  grid-area: 2 / 1;
+  align-self: start;
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.molecule-selection {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+/* Inspector overflow becomes paged text, with the original content retained. */
+.annotation-list.paged-panel {
+  overflow: hidden;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.inspector-page-viewport {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.inspector-page-content {
+  height: 100%;
+  width: 100%;
+  column-fill: auto;
+  column-gap: 24px;
+  overflow-wrap: anywhere;
+}
+.inspector-page-content > .spectrum-detail-view {
+  display: block;
+  overflow: visible;
+}
+.inspector-page-content .spectrum-compact-header,
+.inspector-page-content button {
+  break-inside: avoid;
+}
+.inspector-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex: 0 0 28px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.inspector-pagination button {
+  width: 25px;
+  height: 23px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background:var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+.inspector-pagination button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media print {
+  .inspector-pagination {
+    display: none !important;
+  }
+  .molecule-name {
+    color: black;
+  }
+  .inspector-page-viewport {
+    overflow: visible;
+  }
+  .inspector-page-content {
+    transform: none !important;
+    column-width: auto !important;
+    height: auto;
+  }
+}
+.molecular-view-active #plotStatus {
+  pointer-events: none;
+}
+
+/* Stack the molecule and paginated details inside the wide-screen sidebar. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .annotation-panel.has-molecules {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(170px, 40%) minmax(0, 1fr);
+  }
+
+  #moleculePanel {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* Share the same progress as the outer layout, including during reversal. */
+@media screen {
+  .spectrum-view-active .annotation-panel.has-molecules {
+    display: block;
+  }
+  .spectrum-view-active
+    .annotation-panel.has-molecules
+    #moleculePanel {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: calc(42.5% + 57.5% * var(--details-progress));
+    height: calc(100% - 60% * var(--details-progress));
+  }
+  .spectrum-view-active
+    .annotation-panel.has-molecules
+    .annotation-list {
+    position: absolute;
+    left: calc(42.5% * (1 - var(--details-progress)));
+    top: calc(40% * var(--details-progress));
+    width: calc(100% - 42.5% * (1 - var(--details-progress)));
+    height: calc(100% - 40% * var(--details-progress));
+  }
+}
+
+.molecule-3d {
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.molecule-3d:active {
+  cursor: grabbing;
+}
+
+/* Molecular drawings enlarge to fit; interface labels remain readable UI text. */
+.molecular-scene .molecule-name {
+  font-size: calc(14px * var(--molecule-label-scale, 1));
+}
+
+/* Reaction composition owns layout only; molecular drawings retain their targets. */
+.scheme-scene { position: relative; }
+.scheme-decoration { position:absolute; inset:0; overflow:visible; pointer-events:none; }
+.scheme-item { position:absolute; }
+.scheme-item-drawing { width:100%; }
+.scheme-item .molecule-card { width:100%; height:100%; }
+.scheme-item .molecule-card > .molecule-name { display:none; }
+.scheme-item .molecule-drawing { width:100%; height:100%; }
+.scheme-item-content { border:0; background:transparent; padding:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:var(--text); }
+button.scheme-item-content { cursor:pointer; }
+.scheme-item-content img { width:100%; height:100%; object-fit:contain; }
+.scheme-formula { font:20px Arial,sans-serif; white-space:pre; }
+.scheme-caption-target { position:absolute; left:0; width:100%; border:0; padding:0; background:transparent; cursor:pointer; }
+.scheme-caption-target:focus-visible, button.scheme-item-content:focus-visible { outline:2px solid #0f766e; outline-offset:3px; border-radius:4px; }
+
+/* Molecular evidence is a source index; full observations stay in the spectrum inspector. */
+.evidence-index-panel .inspector-page-viewport { overflow-y: auto; }
+.evidence-index-panel .inspector-page-content { height: auto; columns: auto; transform: none !important; }
+.evidence-index-panel .inspector-pagination { display: none; }
+.evidence-index-panel .inspector-page-content:has(> .spectrum-inspector-empty) { height: 100%; }
+.molecular-evidence-navigation, .molecular-evidence-tabs, .spectrum-view-active:not(.molecular-view-active) .molecule-site-chips { padding: 2px 0 6px; }
+.molecular-evidence-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.molecular-evidence-navigation:empty { display: none; }
+.molecular-evidence-navigation .molecule-site-chips { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.molecular-evidence-navigation .molecule-site-chip { margin: 0; }
+.molecular-evidence-navigation .molecular-evidence-tabs { display: contents; }
+.molecular-evidence-tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; }
+.molecule-evidence-source, .molecule-site-chip, .molecular-scope-menu .group-menu-choice, .evidence-action { font: inherit; font-size: var(--evidence-text-size); font-weight: 600; line-height: 1.3; }
+.molecule-evidence-source, .evidence-action { flex: none; border: 1px solid var(--border); border-radius: 5px; background:var(--panel); color: var(--text); padding: 2px 6px; cursor: pointer; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.molecule-evidence-source:hover, .molecule-evidence-source[aria-selected="true"], .evidence-action:hover { background: var(--tab-highlight); }
+.molecule-evidence-source:focus-visible, .evidence-action:focus-visible { outline: 2px solid #0f766e; outline-offset: -2px; }
+.molecular-evidence-source-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; align-items: stretch; }
+.annotation-panel.has-molecules .molecular-evidence-source-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.molecular-evidence-source-group[hidden] { display: none; }
+.evidence-source-count { font-weight: normal; margin-left: 4px; color: var(--muted-2); }
+.molecular-evidence-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start; align-items: baseline; gap: 3px 6px; min-width: 0; width: 100%; padding: 7px 8px;
+  border: 1px solid var(--border); border-radius: 7px; background:var(--panel); color: #0f766e;
+  font: inherit; font-size: var(--evidence-text-size); line-height: 1.3; text-align: left; cursor: pointer;
+}
+.molecular-evidence-row:hover { background: var(--tab-highlight); }
+.molecular-evidence-row:focus-visible { outline: 2px solid #0f766e; outline-offset: -2px; }
+.evidence-row-coordinates { grid-column: 1 / -1; grid-row: 2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.evidence-row-title { grid-column: 1; grid-row: 1; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.evidence-row-status { grid-column: 1 / -1; grid-row: 3; color: var(--muted); }
+.evidence-row-arrow { grid-column: 2; grid-row: 1; color: var(--muted-2); }
+
+.evidence-index-panel .molecule-selection { margin: 6px 0 8px; }
+.molecular-view-active .molecule-selection { padding-inline-start: 2px; }
+
+.molecule-information { color: var(--text); font-size: 12px; line-height: 1.4; margin: 0 0 3px; }
+.molecule-information-header { display: block; }
+.molecule-information-header h3 { display: block; margin: 0; padding: 0; padding-inline-start: 2px; overflow-wrap: anywhere; }
+
+.molecule-site-chips { display: inline; }
+.molecule-site-chip { margin-right: 3px; border: 1px solid var(--border); border-radius: 5px; background:var(--panel); color: var(--text); padding: 2px 6px; cursor: pointer; }
+.molecule-site-chip:hover, .molecule-site-chip[aria-pressed="true"] { background: var(--tab-highlight); }
+.molecule-site-chip:focus-visible { outline: 2px solid #0f766e; outline-offset: -2px; }
+
+/* Spectrum site filters align with the cards and use the same vertical gap. */
+.spectrum-view-active:not(.molecular-view-active) .molecule-information { margin-bottom: 0; }
+.spectrum-view-active:not(.molecular-view-active) .molecule-site-chips { display: flex; flex-wrap: wrap; }
+
+.molecular-scope-trigger { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; gap: 5px; }
+/* Preserve the glyph's footprint while drawing an outlined chevron. */
+.molecular-scope-trigger .group-menu-chevron { font-size: inherit; position: relative; color: transparent; }
+.molecular-scope-trigger .group-menu-chevron::after { content: ""; position: absolute; left: 50%; top: 40%; width: 0.45em; height: 0.45em; border-right: 1.3px solid var(--muted); border-bottom: 1.3px solid var(--muted); transform: translate(-50%, -50%) rotate(45deg); }
+.molecular-scope-menu { width: max-content; min-width: 0; max-width: min(220px, calc(100vw - 14px)); }
+.molecular-scope-menu .group-menu-choice { min-height: 24px; padding: 4px 10px; color: var(--text); }
+
+/* Keep the selected molecular heading in the same frame as the empty summary. */
+.molecular-evidence-header-card { margin-bottom: 6px; }
+.molecular-evidence-header-card .molecule-information { font-size: inherit; }
+.molecular-evidence-header-card .molecule-information-header h3 { padding: 0; padding-inline-start: 2px; font-size: inherit; font-weight: 600; line-height: 1.3; }
+.molecular-evidence-header-card .molecular-evidence-navigation { padding-top: 4px; padding-bottom: 0; }
+
+/* Shared type with tighter control spacing in the compact layout. */
+.molecular-view-active { --evidence-control-height: 22px; --evidence-control-padding-block: 2px; --evidence-control-padding-inline: 8px; }
+.molecular-view-active .molecular-evidence-header-card .molecule-information-header h3 { font-size: 12px; }
+.molecular-view-active .molecular-evidence-navigation { gap: 6px; }
+.molecular-view-active .molecular-evidence-navigation .molecule-evidence-source,
+.molecular-view-active .molecular-evidence-navigation .molecule-site-chip,
+.molecular-view-active .molecular-scope-menu .group-menu-choice {
+  box-sizing: border-box;
+  min-height: var(--evidence-control-height);
+  padding: var(--evidence-control-padding-block) var(--evidence-control-padding-inline);
+}
+
+/* Dropdown choices have roomier hit targets than the horizontal tabs. */
+.molecular-view-active .molecular-scope-menu .group-menu-choice {
+  min-height: 26px;
+  padding-block: 5px;
+}
+
+/* Give the molecular heading more space in the wide sidebar. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .molecular-view-active .molecular-evidence-header-card { padding: 10px; }
+  .molecular-view-active .molecular-evidence-header-card .molecule-information { margin-bottom: 10px; }
+  .molecular-view-active { --evidence-control-height: 28px; --evidence-control-padding-block: 5px; --evidence-control-padding-inline: 10px; }
+}
+
+/* Molecule notes reuse observation cards; the heading is their opener. */
+.molecule-note-card[hidden], .molecular-evidence-header-card[hidden],
+.molecular-evidence-content[hidden] { display: none; }
+.molecule-info-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 20px; padding: 3px; margin: -3px 0 -3px 3px;
+  vertical-align: middle; transform: translateY(-1px);
+  border: 0; border-radius: 4px; background: transparent;
+  color: var(--muted); cursor: pointer;
+}
+.molecule-info-button svg { width: 14px; height: 14px; flex: none; }
+.molecule-info-button:hover { color: var(--text); background: var(--panel-muted); }
+.molecule-info-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.molecule-note-trigger {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere;
+  border: 0; border-radius: 6px; padding: 4px 6px; margin: -4px -6px;
+  background: transparent; cursor: pointer;
+}
+.molecule-note-trigger-title { min-width: 0; }
+.molecule-note-trigger svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.molecule-note-trigger:hover { background: var(--tab-highlight); }
+.molecule-note-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style></head>
+  <body class="spectrum-view-active">
+    <nav id="viewGroupMenu" class="view-group-menu" popover="auto" aria-label="View groups"></nav>
+    <div class="app-shell">
+      <main class="specdeck-workspace">
+        <header class="spectrum-strip">
+          <div class="spectra-list">
+            <button id="reportLibraryButton" class="spectrum-button report-library-button" type="button" aria-label="Reports" title="Reports" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="4" height="16" rx="1" />
+                <rect x="10" y="4" width="4" height="16" rx="1" />
+                <path d="m17 5 4-1 3 15-4 1Z" transform="translate(-1 0)" />
+              </svg>
+            </button>
+            <nav id="viewGroupBreadcrumbs" class="view-group-breadcrumbs" aria-label="Report location" hidden></nav>
+            <div
+              id="spectraList"
+              class="view-tabs"
+              role="tablist"
+              aria-label="Views"
+            ></div>
+          </div>
+        </header>
+        <div class="viewer-layout">
+          <section class="viewer-surface">
+            <div class="canvas-wrap">
+              <button
+                id="resetViewButton"
+                class="plot-reset-button"
+                aria-label="Reset view"
+                title="Reset view"
+              >
+                ↺
+              </button>
+              <button
+                id="annotationVisibilityButton"
+                class="plot-nav-button plot-visibility-button"
+                aria-label="Hide annotations"
+                aria-pressed="true"
+                title="Show / hide annotations"
+              >
+                <svg
+                  class="annotation-visibility-icon annotation-visible-icon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path
+                    d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"
+                  />
+                  <circle cx="12" cy="12" r="2.75" />
+                </svg>
+                <svg
+                  class="annotation-visibility-icon annotation-hidden-icon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M3 3l18 18M9.5 6.3A11 11 0 0 1 12 6c6 0 9.5 6 9.5 6a18 18 0 0 1-3.1 3.6M14.1 17.8A11 11 0 0 1 12 18c-6 0-9.5-6-9.5-6a18 18 0 0 1 3.1-3.6M10.1 10.1a2.75 2.75 0 0 0 3.8 3.8" />
+                </svg>
+              </button>
+              <button
+                id="regionModeButton"
+                class="plot-nav-button plot-region-button"
+                aria-label="Select regions" aria-pressed="false"
+                title="Select regions · Option/Alt-drag"
+              >
+                ✎
+              </button>
+              <button
+                id="increaseSignalButton"
+                class="plot-nav-button plot-signal-button plot-signal-increase"
+                aria-label="Increase signal"
+                title="Increase signal (⌘/Ctrl+↑)"
+              >
+                +
+              </button>
+              <button
+                id="decreaseSignalButton"
+                class="plot-nav-button plot-signal-button plot-signal-decrease"
+                aria-label="Decrease signal"
+                title="Decrease signal (⌘/Ctrl+↓)"
+              >
+                −
+              </button>
+              <section
+                id="molecularView"
+                aria-label="Molecular overview"
+                hidden
+              ></section>
+              <canvas
+                id="plotCanvas"
+                tabindex="0"
+                aria-label="Spectrum: drag to zoom, shift-drag to pan, Ctrl-wheel to zoom"
+              ></canvas>
+              <div id="plotStatus" role="status"></div>
+              <div
+                id="annotationTooltip"
+                class="annotation-tooltip"
+                hidden
+              ></div>
+            </div>
+          </section>
+          <aside class="annotation-panel" aria-label="Evidence">
+            <section
+              id="moleculePanel"
+              aria-label="Molecular structure"
+              hidden
+            ></section>
+            <div id="annotationList" class="annotation-list"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+    <div id="errorBanner" role="alert" hidden></div>
+    <script type="module" src="browser.mjs"></script>
+  </body>
+</html>

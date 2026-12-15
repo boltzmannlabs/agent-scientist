@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "specdeck",
+  "version": "0.1.0",
+  "description": "Explore analytical chemistry data with your AI assistant. Connect spectra, molecular structures and experimental evidence in one interactive workspace.",
+  "author": {
+    "name": "Nicholas Runcie",
+    "url": "https://github.com/nichrun"
+  },
+  "homepage": "https://github.com/oxpig/SpecDeck",
+  "repository": "https://github.com/oxpig/SpecDeck",
+  "license": "BSD-3-Clause",
+  "keywords": [
+    "spectroscopy",
+    "nmr",
+    "mass-spectrometry",
+    "infrared",
+    "experimental-data",
+    "viewer",
+    "evidence",
+    "codex"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SpecDeck",
+        "shortDescription": "Analytical chemistry workspace",
+        "longDescription": "Bring your spectra and molecular structures together in an interactive workspace built for chemists. Explore signals, follow assignments between experiments, and see the evidence behind a proposed structure. Work with your AI assistant to uncover patterns and derive chemical insights grounded in your experimental measurements.",
+        "developerName": "Nicholas Runcie",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/oxpig/SpecDeck",
+        "defaultPrompt": [
+          "Show me an NMR assignment demo using ethanol’s proton and carbon spectra.",
+          "Show me a mass spectrometry fragmentation demo with aspirin.",
+          "Show me a demo explaining bromothymol blue’s colour change using UV–Vis spectra, and draw the acid–base equilibrium."
+        ],
+        "brandColor": "#0F766E",
+        "composerIcon": "./assets/specdeck-icon.png",
+        "logo": "./assets/specdeck-icon.png"
+      },
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
+}

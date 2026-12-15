@@ -1,0 +1,421 @@
+/* Layout and typography; shared colour tokens live in theme.css. */
+:root {
+  --detail-text-size: 0.7rem;
+  --evidence-text-size: 11px;
+  --ui-font-family:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100vh;
+  max-width: 100vw;
+  overflow: hidden;
+  overflow-x: hidden;
+  background: var(--app-bg);
+  color: var(--text);
+  font-family: var(--ui-font-family);
+  letter-spacing: 0;
+}
+
+button {
+  font: inherit;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
+  max-width: 100vw;
+  overflow-x: hidden;
+  padding: 0;
+}
+
+.specdeck-workspace {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.spectrum-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 7px 8px 22px;
+}
+
+.spectra-list::-webkit-scrollbar {
+  display: none;
+}
+
+.spectra-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+/* One scrolling row contains library navigation and the view tab group.
+   Keep navigation outside role=tablist: it opens the library, not a plot. */
+.view-tabs {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.view-group-menu {
+  position: absolute;
+  z-index: 30;
+  top: 38px;
+  right: 24px;
+  width: min(310px, calc(100vw - 14px));
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 14px 36px rgba(17, 24, 39, 0.16);
+  overflow: hidden;
+}
+
+.view-group-menu[hidden] {
+  display: none;
+}
+
+.spectrum-item {
+  flex: 0 0 auto;
+}
+
+.empty-tabs {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+
+.spectrum-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.spectrum-button:hover,
+.spectrum-item.active .spectrum-button {
+  background: var(--tab-highlight);
+  border-color: var(--tab-highlight-border);
+}
+
+.spectrum-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.viewer-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.spectrum-view-active .viewer-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 210px;
+}
+
+.viewer-surface {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.canvas-wrap {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+  overflow: hidden;
+  background: var(--plot-bg);
+}
+
+.spectrum-view-active .canvas-wrap {
+  flex: 1 1 0;
+}
+
+.plot-nav-button,
+.plot-reset-button {
+  position: absolute;
+  z-index: 3;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.plot-reset-button {
+  top: 6px;
+}
+
+.plot-visibility-button {
+  top: 38px;
+}
+
+.plot-region-button {
+  top: 70px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.plot-signal-button {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.plot-signal-button[hidden] {
+  display: none;
+}
+
+.plot-signal-increase {
+  top: 102px;
+}
+
+.plot-signal-decrease {
+  top: 134px;
+}
+
+.annotation-visibility-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.annotation-hidden-icon {
+  display: none;
+}
+
+.plot-visibility-button[aria-pressed="false"]
+  .annotation-visible-icon {
+  display: none;
+}
+
+.plot-visibility-button[aria-pressed="false"]
+  .annotation-hidden-icon {
+  display: block;
+}
+
+.plot-region-button.active {
+  border-color: #99f6e4;
+  background: var(--selection-bg);
+  color: var(--accent);
+}
+
+.plot-nav-button:hover,
+.plot-reset-button:hover {
+  border-color: var(--border-strong);
+  background:var(--panel);
+  color: var(--text);
+}
+
+.annotation-panel {
+  display: none;
+}
+
+.annotation-tooltip {
+  position: absolute;
+  z-index: 5;
+  width: fit-content;
+  max-width: min(270px, calc(100% - 16px));
+  border: 1px solid var(--annotation-color, var(--border));
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.14);
+  color: var(--text);
+  padding: 7px 8px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.annotation-tooltip[hidden] {
+  display: none;
+}
+
+.tooltip-title {
+  color: var(--annotation-color, var(--accent));
+  font-weight: 750;
+  font-size: var(--detail-text-size);
+  line-height: 1.25;
+  margin-bottom: 3px;
+}
+
+
+.tooltip-meta {
+  color: var(--text);
+  font-size: var(--detail-text-size);
+  font-weight: 650;
+  line-height: 1.3;
+  margin-bottom: 3px;
+}
+
+.tooltip-note {
+  color: var(--muted);
+  font-size: var(--detail-text-size);
+  line-height: 1.35;
+}
+
+
+.tooltip-assignment {
+  color: var(--canonical-observation);
+  font-weight: 650;
+}
+
+.annotation-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.spectrum-view-active .annotation-panel {
+  display: flex;
+  border-top: 1px solid var(--border);
+  border-left: 0;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.annotation-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel);
+  padding: 10px;
+}
+
+[hidden] {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+.annotation-tooltip {
+  position: absolute;
+  z-index: 20;
+  background:var(--panel);
+  border: 1px solid var(--annotation-color, var(--border));
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+:root:not([data-theme="dark"]) .annotation-tooltip {
+  border-color: color-mix(in srgb, var(--annotation-color, var(--border)) 28%, transparent);
+}
+
+/* Use the available viewport, including native-host full screen and wide windows.
+   Small or short panels keep the compact spectrum-above-details layout. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-view-active .annotation-panel {
+    min-width: 0;
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+  }
+}
+
+/* Interpolate the actual rectangles when details move below/beside the plot.
+   Text and canvas pixels are redrawn at their true size, never bitmap-scaled. */
+@property --details-progress {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@media screen {
+  .spectrum-view-active .viewer-layout {
+    --details-progress: 0;
+    --sidebar-width: clamp(300px, 28vw, 380px);
+    display: block;
+    transition: --details-progress 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .spectrum-view-active .viewer-surface {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: calc(100% - var(--sidebar-width) * var(--details-progress));
+    height: calc(100% - 210px * (1 - var(--details-progress)));
+  }
+  .spectrum-view-active .annotation-panel {
+    position: absolute;
+    left: calc((100% - var(--sidebar-width)) * var(--details-progress));
+    top: calc((100% - 210px) * (1 - var(--details-progress)));
+    width: calc(100% - (100% - var(--sidebar-width)) * var(--details-progress));
+    height: calc(210px + (100% - 210px) * var(--details-progress));
+  }
+}
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-view-active .viewer-layout { --details-progress: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spectrum-view-active .viewer-layout { transition: none; }
+}
+
+/* Breadcrumb dropdowns share the existing scrolling spectrum row. */
+.view-group-breadcrumbs {display:flex;align-items:center;flex:0 0 auto;gap:6px;}
+.view-group-breadcrumbs[hidden] {display:none;}
+.view-group-button {flex:0 0 auto;max-width:180px;}
+.view-group-button .spectrum-label {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.view-group-menu {position:fixed;inset:auto;margin:0;padding:0;width:min(240px,calc(50vw - 12px));max-height:320px;overflow-y:auto;border-radius:6px;color:var(--text);font-family:var(--ui-font-family);}
+.group-menu-choice {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 12px;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.group-menu-choice:last-child {border-bottom:0;}
+.group-menu-choice:hover,
+.group-menu-choice[aria-expanded="true"],
+.group-menu-choice[aria-current="true"] {background:var(--tab-highlight);}
+.spectrum-label, .group-menu-choice {font-family:var(--ui-font-family);font-size:0.78rem;font-weight:600;}
+.group-menu-chevron {color:var(--muted);font-size:12px;}
+.group-menu-choice:focus-visible {outline:1px solid var(--muted);outline-offset:-2px;}
+@media print {.view-group-breadcrumbs,.view-group-menu {display:none!important;}}
+
+#errorBanner pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;font:inherit;}
+#errorBanner button {margin:6px 6px 0 0;}

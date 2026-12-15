@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "specdeck",
+  "display_name": "SpecDeck",
+  "version": "0.1.0",
+  "description": "Explore analytical chemistry data with your AI assistant. Connect spectra, molecular structures and experimental evidence in one interactive workspace.",
+  "author": {
+    "name": "Nicholas Runcie",
+    "url": "https://github.com/nichrun"
+  },
+  "homepage": "https://github.com/oxpig/SpecDeck",
+  "icon": "assets/specdeck-icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "hosts/claude/launch.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/hosts/claude/launch.mjs"
+      ]
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=22"
+    }
+  }
+}

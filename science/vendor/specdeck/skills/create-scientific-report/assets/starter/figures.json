@@ -1,0 +1,10 @@
+{
+  "export": "export",
+  "out": "figs",
+  "figures": [
+    {"name": "evidence", "size": "column", "height": 50,
+     "panels": [{"view": "VIEW-ID"}]},
+    {"name": "comparison", "size": "full", "height": 58,
+     "panels": [{"view": "VIEW-ID", "x": [0, 10]}, {"view": "VIEW-ID"}]}
+  ]
+}
