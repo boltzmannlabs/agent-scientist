@@ -3,8 +3,8 @@
 import os
 import sys
 
-from .background_chats import (BackgroundServiceTimeout, ensure_server, find_view_worker, request,
-                               terminal_environment)
+from .background_chats import (BackgroundServiceTimeout, BackgroundTerminalUnavailable, ensure_server,
+                               find_view_worker, request, terminal_environment)
 from .session_handoff import StartupReview, _conversation_id
 from .skill_add import Cancelled
 
@@ -108,8 +108,14 @@ def launch_interactive(options, arguments, home):
                 # fresh chat can enter the normal foreground path safely here.
                 print("The background chat service is busy. Opening a foreground SCI chat.", flush=True)
                 return None
-            worker = request('start', home=home, session_id=session, cols=size.columns,
-                             rows=size.lines, terminal_env=terminal_environment())
+            try:
+                worker = request('start', home=home, session_id=session, cols=size.columns,
+                                 rows=size.lines, terminal_env=terminal_environment())
+            except BackgroundTerminalUnavailable as error:
+                if target:
+                    raise
+                print(f"Background terminal unavailable ({error}). Opening a foreground SCI chat.", flush=True)
+                return None
             result = attach(worker['id'], home=home)
 
         if result:
