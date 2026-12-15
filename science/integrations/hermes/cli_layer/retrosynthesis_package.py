@@ -7,7 +7,7 @@ import subprocess
 
 KEY = "retrosynthesis_specialists"
 SOURCE = "https://github.com/krish-200212/retrosynthesis-specialists"
-REVISION = "d6da0f7f65e98cf46f77cca184b32ed0a70a4dde"
+REVISION = "fad2592691344ffe0b2ab9ef9c4131f5a7633e9d"
 REQUIREMENTS = ["rdkit>=2024.3,<2027", "jsonschema>=4.19.2,<5", "mcp==2.0.0"]
 
 
@@ -34,7 +34,8 @@ def apply_overlay(manifest, tree, dependency):
         line[6:] for line in patch.read_text().splitlines() if line.startswith("+++ b/")
     ]
     originals = {
-        name: sha256((tree / name).read_bytes()).hexdigest() for name in changed
+        name: sha256((tree / name).read_bytes()).hexdigest() if (tree / name).is_file() else ""
+        for name in changed
     }
     subprocess.run(
         ["git", "apply", "--check", str(patch)],

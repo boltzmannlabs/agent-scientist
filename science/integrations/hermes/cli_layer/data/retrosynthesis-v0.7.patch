@@ -1,17 +1,18 @@
 --- a/pyproject.toml
 +++ b/pyproject.toml
-@@ -1,5 +1,5 @@
+@@ -1,13 +1,13 @@
  [build-system]
 -requires = ["setuptools>=70"]
 +requires = ["setuptools>=70,<82"]
  build-backend = "setuptools.build_meta"
  
  [project]
-@@ -7,7 +7,7 @@
- version = "0.7.0"
+ name = "agent-scientist-retrosynthesis-specialists"
+-version = "0.6.0"
++version = "0.8.0"
  description = "Literature-supported general route proposals with explicit stereochemical control plans"
  requires-python = ">=3.11"
--dependencies = ["rdkit>=2024.3", "jsonschema>=4.19.2", "mcp==2.0.0"]
+-dependencies = ["rdkit>=2024.3", "jsonschema>=4.19.2"]
 +dependencies = []
  
  [project.optional-dependencies]
@@ -63,39 +64,6 @@
      _contained(owner, state / 'receipts')
      return state
  
---- a/retro_specialists/owner_workflow.py
-+++ b/retro_specialists/owner_workflow.py
-@@ -20,10 +20,10 @@
- 
- 
- def installation_paths():
--    import sci_constants
-+    import hermes_constants
-     from pm.environments import store_root
--    source = Path(sci_constants.__file__).resolve().parent
--    return source, Path(sci_constants.get_sci_home()).resolve(), Path(store_root(source)).resolve()
-+    source = Path(hermes_constants.__file__).resolve().parent
-+    return source, Path(hermes_constants.get_hermes_home()).resolve(), Path(store_root(source)).resolve()
- 
- 
- def portable_configuration(name, python):
-@@ -41,12 +41,14 @@
-     if _file(runner, 2_000_000) != expected:
-         raise ValueError('Owner workflow runner differs from the reviewed child dependency')
-     state.mkdir(mode=0o700, parents=True, exist_ok=True)
-+    import sys
-+    host_python = str(Path(sys.executable).absolute())
-     paths = {'source_path': str(source), 'sci_home': str(owner), 'runtime_dir': str(runtime)}
-     template = {
--        'native': {**paths, 'managed_python': str(python), 'specialist_name': name,
-+        'native': {**paths, 'managed_python': host_python, 'specialist_name': name,
-                    'state_dir': str(state)},
-         'pipeline': {'requested_count': 1, 'max_depth': 3, 'max_total_reactions': 3,
-                      'selection_limit': 3, 'max_intermediate_expansions': 0, 'until_search_finishes': True},
-     }
-     return {'pipeline_runner_file': str(runner), 'pipeline_runner_sha256': hashlib.sha256(expected).hexdigest(),
--            'portable_template': template, 'portable_science': {**paths, 'server_python': str(python)}}
-+            'portable_template': template, 'portable_science': {**paths, 'server_python': host_python}}
 --- a/retro_specialists/science.py
 +++ b/retro_specialists/science.py
 @@ -153,14 +153,15 @@

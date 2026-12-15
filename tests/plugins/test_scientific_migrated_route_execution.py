@@ -98,8 +98,8 @@ def test_installed_route_executes_real_private_receipt_tools_without_a_scientifi
     )
     assert item.enabled, item.package_info
     assert (
-        len(item.tools) == 5
-        and set(item.tools) == set(item.private_tools)
+        len(item.tools) == 7
+        and set(item.private_tools) <= set(item.tools)
         and not item.children
     )
     private = extension_home(item)
