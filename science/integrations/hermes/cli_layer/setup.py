@@ -35,4 +35,8 @@ def _run():
         from hermes_cli.setup import run_setup_wizard
         import argparse
         run_setup_wizard(argparse.Namespace())
+        from plugins.boltzmann.auth import available
+        if available():
+            from plugins.boltzmann.onboarding import enable_toolset
+            enable_toolset()
     return 0

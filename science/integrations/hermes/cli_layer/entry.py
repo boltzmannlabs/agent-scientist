@@ -49,6 +49,15 @@ def _main(args, remaining):
     # Native CLI import primes terminal detection. Load our authored skin first
     # so startup does not query a host background SCI will immediately replace.
     from .cli import ScientistCLI
+    import os
+    from pathlib import Path
+    env_home = os.environ.get('HERMES_HOME', '')
+    has_profile_flag = any(
+        arg == '-p' or arg == '--profile' or arg.startswith('--profile=')
+        for arg in remaining
+    )
+    if args.sci_transition_id and env_home and Path(env_home).parent.name != 'profiles' and not has_profile_flag:
+        sys.argv = [sys.argv[0], '-p', 'default', *remaining]
     from hermes_cli.main import main as native_main
     from .command_visibility import command_labels
     with command_labels():
