@@ -140,14 +140,14 @@ def test_distribution_update_check_detects_remote_commits_from_update_source(sci
         assert ahead['update_available'] is True
         assert ahead['behind'] == 3
         assert ahead['update_command'] == 'sci update'
-        assert ahead['can_apply'] is False
+        assert ahead['can_apply'] is True
         assert '3 new commits' in ahead['message']
         monkeypatch.setattr(urllib.request, 'urlopen', _make_urlopen_mock(json.dumps({'ahead_by': 0}).encode()))
         current = client.get('/api/plugins/boltzmann/distribution/update/check?force=true').json()
         assert current['update_available'] is False
         assert current['behind'] == 0
         assert current['update_command'] == 'sci update'
-        assert current['can_apply'] is False
+        assert current['can_apply'] is True
     assert any('boltzmannlabs/Agent-Scientist/compare/1111111111111111111111111111111111111111...main' in u for u in called)
 
 
@@ -214,3 +214,96 @@ def test_sci_distribution_cli_update_check_shows_commits_behind(science_home, mo
     offline = update_check.check_sci_updates(force=True, passive=True)
     assert offline['supported'] is False and offline['behind'] is None
     monkeypatch.setenv('PYTEST_CURRENT_TEST', 'test_scientific_ui_api')
+
+
+def test_dashboard_background_update_lifecycle_and_status(science_home, monkeypatch):
+    import json, sys, time
+    from plugins.boltzmann import host
+    from science_layer import update_runner
+
+    state = science_home / 'bg-update-home'
+    state.mkdir(parents=True)
+    (state / 'update-source.json').write_text(json.dumps({
+        'url': 'https://github.com/boltzmannlabs/Agent-Scientist.git',
+        'branch': 'main',
+        'commit': '1111111111111111111111111111111111111111',
+    }), encoding='utf-8')
+    monkeypatch.setattr(host, 'state_root', lambda: state)
+    update_runner._JOBS.clear()
+
+    success_script = (
+        "import time, sys\n"
+        "print('Pulling latest changes...', flush=True)\n"
+        "time.sleep(0.25)\n"
+        "print('Update completed cleanly.', flush=True)\n"
+    )
+    monkeypatch.setattr(
+        update_runner,
+        'resolve_update_plan',
+        lambda home=None, *, url=None, branch=None: {
+            'mode': 'managed',
+            'root': state,
+            'cwd': state,
+            'cmd': [sys.executable, '-u', '-c', success_script],
+        },
+    )
+
+    path = Path(plugin_file).parent / 'dashboard/plugin_api.py'
+    spec = importlib.util.spec_from_file_location('scientific_bg_update_api', path)
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    app = FastAPI(); app.include_router(module.router, prefix='/api/plugins/boltzmann')
+
+    with TestClient(app) as client:
+        idle = client.get('/api/plugins/boltzmann/distribution/update/status').json()
+        assert idle['status'] == 'idle' and idle['ok'] is True and idle['restart_required'] is False
+
+        started = client.post('/api/plugins/boltzmann/distribution/update').json()
+        assert started['ok'] is True and started['status'] == 'running' and started['pid']
+        assert started['already_running'] is False and started['mode'] == 'managed'
+
+        dedup = client.post('/api/plugins/boltzmann/distribution/update').json()
+        assert dedup['ok'] is True and dedup['already_running'] is True and dedup['pid'] == started['pid']
+
+        deadline = time.monotonic() + 10
+        final = {}
+        while time.monotonic() < deadline:
+            final = client.get('/api/plugins/boltzmann/distribution/update/status').json()
+            if final['status'] != 'running':
+                break
+            time.sleep(0.05)
+
+        assert final['status'] == 'succeeded'
+        assert final['ok'] is True
+        assert final['exit_code'] == 0
+        assert final['restart_required'] is True
+        assert 'Update completed cleanly.' in final['log_tail']
+        assert Path(final['log_path']).is_file()
+
+        # Verify failed update reporting
+        update_runner._JOBS.clear()
+        monkeypatch.setattr(
+            update_runner,
+            'resolve_update_plan',
+            lambda home=None, *, url=None, branch=None: {
+                'mode': 'checkout',
+                'root': state,
+                'cwd': state,
+                'cmd': [sys.executable, '-u', '-c', "import sys; print('boom error line', flush=True); sys.exit(2)"],
+            },
+        )
+        failed_start = client.post('/api/plugins/boltzmann/distribution/update').json()
+        assert failed_start['ok'] is True and failed_start['status'] == 'running'
+        deadline = time.monotonic() + 10
+        failed_final = {}
+        while time.monotonic() < deadline:
+            failed_final = client.get('/api/plugins/boltzmann/distribution/update/status').json()
+            if failed_final['status'] != 'running':
+                break
+            time.sleep(0.05)
+        assert failed_final['status'] == 'failed'
+        assert failed_final['ok'] is False
+        assert failed_final['exit_code'] == 2
+        assert failed_final['restart_required'] is False
+        assert 'boom error line' in (failed_final.get('error') or '')
+
+    update_runner._JOBS.clear()

@@ -5,7 +5,13 @@ import {
 } from "@sci/shared";
 
 import { dashboardServingProfile } from "./profile-bootstrap";
-import { readDistributionUpdate, readRuntimeStats, readRuntimeStatus, requestDistributionUpdate } from "./distribution-api";
+import {
+  readDistributionUpdate,
+  readDistributionUpdateStatus,
+  readRuntimeStats,
+  readRuntimeStatus,
+  requestDistributionUpdate,
+} from "./distribution-api";
 
 // The dashboard can be served either at the root of its host (e.g.
 // https://kanban.tilos.com/) or under a URL prefix when reverse-proxied
@@ -1207,8 +1213,9 @@ export const api = {
     fetchJSON<GatewayMigratePlan>("/api/gateway/migrate/plan"),
   migrateGatewayToMultiplex: () =>
     fetchJSON<ActionResponse>("/api/gateway/migrate", { method: "POST" }),
-  updateSci: () => requestDistributionUpdate(fetchJSON),
+  updateSci: (body?: { url?: string; branch?: string }) => requestDistributionUpdate(fetchJSON, body),
   checkSciUpdate: (force = false) => readDistributionUpdate(fetchJSON, force),
+  getSciUpdateStatus: () => readDistributionUpdateStatus(fetchJSON),
   getActionStatus: (name: string, lines = 200, options?: { signal?: AbortSignal }) =>
     fetchJSON<ActionStatusResponse>(
       `/api/actions/${encodeURIComponent(name)}/status?lines=${lines}`,
