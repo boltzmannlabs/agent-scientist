@@ -100,3 +100,31 @@ def test_saved_history_paints_full_chat_using_live_renderers(science_home, monke
         output.seek(0)
         cli._display_resumed_history()
         assert output.getvalue() == '' and len(repaint) == 2
+
+
+def test_resumed_user_message_styles_only_label_with_accent(monkeypatch):
+    from rich.console import Group
+    from rich.text import Text
+    from science_layer.cli import ScientistCLI
+    import cli as native
+
+    cli = ScientistCLI.__new__(ScientistCLI)
+    cli.resume_display = 'full'
+    cli.final_response_markdown = 'render'
+    cli.conversation_history = [{'role': 'user', 'content': 'tell me about inkling model'}]
+    cli._resume_display_history = cli.conversation_history
+    printed = []
+    cli._console_print = printed.append
+    monkeypatch.setattr(native, '_record_output_history_entry', lambda fn: None)
+
+    cli._display_resumed_history()
+
+    assert len(printed) == 1 and isinstance(printed[0], Group)
+    label = printed[0].renderables[1]
+    assert isinstance(label, Text)
+    assert label.plain == '● You: tell me about inkling model'
+    assert label.style == ''
+    assert len(label.spans) == 1
+    assert label.spans[0].start == 0
+    assert label.spans[0].end == len('● You:')
+    assert label.spans[0].style == f'bold {native._accent_hex()}'

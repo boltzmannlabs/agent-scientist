@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpecDeck scientific reports"
+  short_description: "Write and render evidence-led scientific PDFs"

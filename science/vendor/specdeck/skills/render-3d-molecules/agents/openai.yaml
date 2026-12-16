@@ -1,0 +1,5 @@
+interface:
+  display_name: "3D molecular rendering"
+  short_description: "Static molecular images rendered with Blender"
+policy:
+  allow_implicit_invocation: true

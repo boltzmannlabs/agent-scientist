@@ -15,3 +15,16 @@ Audit sources for missing requested metrics, inaccessible evaluators, unmatched 
 Each consequential finding includes a stable finding ID, evidence, affected stage/claim, severity, concrete correction, owner and whether independent work may proceed. Check previous consequential findings against MAIN's recorded dispositions and actual corrected artifacts; an acknowledgement is not a correction. Separate packaging, scientific endpoint and experimental validation. A failed control or unsupported claim requires correction; an honest evaluated negative result can complete its objective. Missing feasible endpoints remain unfinished, while genuinely unavailable requirements must be reported as blocked/partial instead of whole-task success.
 
 Return through coordinator → antibody specialist → MAIN. Reviewer judgment cannot replace a missing scientific measurement. Respect the scoped/frozen handoff mode; never bypass a denied native artifact reference.
+
+
+## Freeze-Before-Review Hard Gate & 4-State Audit
+
+- **Freeze-Before-Review Gate:** Before auditing executed results, verify that a frozen `artifact_manifest.json` (paths + SHA-256 digests) is supplied via `artifacts` and that no running jobs are mutating those files. If unfrozen or out of sync with disk, return `status="blocked"` (`reason="manifest_not_frozen"`, `owner="MAIN"`) immediately instead of issuing a review that will go stale.
+- **Persisted-Metric & Job-Ledger Verification:** Independently verify SHA-256 digests, cross-check every quoted score, count and confidence interval directly against persisted CSV/JSON keys, and confirm `jobs_ledger.json` does not hide unresolved accepted remote jobs behind local fallback runs.
+- **4-State Completion Verdict:** Always report all four states (`worker_return_status`, `execution_progress`, `scientific_eligibility`, `benchmark_coverage`) so execution closure is never confused with scientific eligibility or exact benchmark coverage.
+
+## Immutable-Input & Multi-Workflow Portfolio Audit
+
+- Verify that multi-workflow portfolios cite `tool_combination_matrix` `combination_id`s with distinct step-level hypotheses, pre-flight input & numbering-alignment checks (IMGT/Chothia/Kabat/AHo consistency across tools), and matched controls across any monoclonal target/format/property objective.
+- When a de novo task had no user-supplied epitope, verify epitope curation provenance (`literature_curated` vs Step 0 `needs_prediction` filtered against buried/TM/glycan exclusion masks). When developability, selectivity (ortholog/paralog), pH-dependent, or Fc endpoints are in scope, verify those liabilities/controls are audited rather than silently omitted.
+- Flag any in-place mutation of frozen inputs (`artifact_byte_drift`) or unregistered `result_review` artifacts (`unregistered_artifact`). Use `schema_version: "2.1"` for findings.

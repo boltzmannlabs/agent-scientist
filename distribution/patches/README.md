@@ -230,3 +230,8 @@ and `restart Hermes`) across `doctor_config.py`, `doctor_tools.py`,
 `doctor_connectivity.py`, and `doctor_state.py` with `sci` / `Agent Scientist` while
 preserving `HERMES_*` env vars and wrapper detection regexes. Baseline and candidate
 take the same patch.
+
+`0101-dashboard-gateway-restart-detach.patch` updates `start_restart_replacement()` in
+`hermes_cli/gateway_supervised_restart.py` so non-interactive callers
+(`HERMES_NONINTERACTIVE=1`, such as the Web Dashboard) always detach the replacement
+gateway instead of blocking in the foreground. Baseline and candidate take the same patch.

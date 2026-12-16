@@ -646,3 +646,65 @@ def test_ligand_pharmacophore_validation_accepts_moderate_and_title_case_labels(
     missing_col_csv = tmp_path / "validation_missing_col.csv"
     missing_col_csv.write_text("SMILES\nCCO\n", encoding="utf-8")
     assert validate_file(missing_col_csv, rule, {}).errors
+
+
+def test_qspr_screening_filters_schema_accepts_all_51_models_and_rejects_bad_types():
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    filters_schema = store.tool("QSPR_Screening")["request_schema"]["properties"]["filters"]
+    value_enum = filters_schema["items"]["properties"]["value"]["enum"]
+    type_enum = filters_schema["items"]["properties"]["type"]["enum"]
+    assert len(value_enum) == 51 and "PGP" not in value_enum
+    assert "Soluble" in type_enum and "Permeable" in type_enum
+
+    ok = store.validate_payload("QSPR_Screening", {
+        "path": "users/fixture/Test.Upload.file.csv",
+        "filters": [
+            {"value": "Solubility", "type": "Soluble"},
+            {"value": "BBB", "type": "Permeable"},
+        ],
+    })
+    assert not ok.errors
+
+    bad = store.validate_payload("QSPR_Screening", {
+        "path": "users/fixture/Test.Upload.file.csv",
+        "filters": [{"value": "PGP", "type": "Soluble"}],
+    })
+    assert bad.errors
+
+
+def test_substructure_screening_rejects_toxic_task_and_empty_substructures_path():
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    contract = store.tool("Substructure_Screening")
+    assert contract["request_schema"]["properties"]["task"]["enum"] == ["substructure"]
+    assert contract["request_schema"]["properties"]["substructures_path"]["x-input-kind"] == "file_or_value"
+
+    ok = store.validate_payload("Substructure_Screening", {
+        "library_path": "users/fixture/library.csv",
+        "substructures_path": "users/fixture/substructures.csv",
+        "method": "rdkit",
+        "task": "substructure",
+        "screening_type": "in",
+    })
+    assert not ok.errors
+
+    ok_inline = store.validate_payload("Substructure_Screening", {
+        "library_path": "users/fixture/library.csv",
+        "substructures_path": "c1ccccc1,NC(=O)",
+        "method": "rdkit",
+        "task": "substructure",
+        "screening_type": "in",
+    })
+    assert not ok_inline.errors
+
+    bad_toxic = store.validate_payload("Substructure_Screening", {
+        "library_path": "users/fixture/library.csv",
+        "substructures_path": "",
+        "method": "rdkit",
+        "task": "toxic",
+        "screening_type": "in",
+    })
+    assert bad_toxic.errors

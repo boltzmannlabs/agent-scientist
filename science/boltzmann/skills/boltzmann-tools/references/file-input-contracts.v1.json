@@ -934,7 +934,7 @@
           "formats": [
             "csv"
           ],
-          "notes": "Only used when task=\"substructure\": upload the required CSV. For task=\"toxic\", send substructures_path=\"\" and do not request or upload this file. The library CSV remains required in both modes."
+          "notes": "For task=\"substructure\": either upload a substructures CSV containing SMILES, or pass inline SMILES as a single string (\"smile1\" or comma-separated \"smile1,smile2,smile3\")."
         }
       }
     },
