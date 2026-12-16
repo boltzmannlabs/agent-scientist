@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "specdeck": {
+      "type": "stdio",
+      "command": "./scripts/launch-node",
+      "args": [
+        "${PLUGIN_ROOT}/src/mcp-launch.mjs"
+      ],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "SPECDECK_APP_LINK_BASE": "codex://plugins/specdeck@specdeck/app/specdeck_home"
+      }
+    }
+  }
+}

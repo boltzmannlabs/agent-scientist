@@ -1,0 +1,316 @@
+/* Shared shell, colours and controls come directly from SpecDeck styles.css. */
+#plotCanvas {
+  /* CSS owns layout; the backing bitmap is resized independently before paint. */
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+.spectrum-label {
+  white-space: nowrap;
+}
+#plotStatus {
+  position: absolute;
+  left: 60px;
+  top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.small-button {
+  border: 1px solid var(--border);
+  background:var(--panel);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.small-button:hover {
+  background: var(--panel-muted);
+}
+/* Shared frame and type scale for selected and molecular evidence. */
+.molecular-evidence-header-card,
+.observation-card {
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background:var(--panel);
+  font-size: var(--evidence-text-size);
+  line-height: 1.4;
+}
+.spectrum-inspector-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 7px 8px;
+  font-size: var(--evidence-text-size);
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Keep wide-sidebar guidance near the position where selected evidence opens. */
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-inspector-empty {
+    min-height: min(100%, 160px);
+    font-size: 0.78rem;
+  }
+}
+
+.spectrum-inspector-empty-title {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.spectrum-inspector-empty-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.spectrum-inspector-empty-status {
+  display: grid;
+  place-items: center;
+}
+.spectrum-inspector-empty-status > span { grid-area: 1 / 1; }
+.spectrum-inspector-empty-footer {
+  display: grid;
+  place-items: center;
+  min-height: 22px;
+  margin-top: 6px;
+}
+.spectrum-inspector-empty-footer .spectrum-inspector-empty-count { margin-top: 0; }
+.spectrum-inspector-empty .evidence-action {
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 2px 8px;
+}
+@media screen and (min-width: 1000px) and (min-height: 500px) {
+  .spectrum-inspector-empty-footer { min-height: 28px; }
+  .spectrum-inspector-empty .evidence-action {
+    min-height: 28px;
+    padding: 5px 10px;
+  }
+}
+
+.spectrum-inspector-empty-count {
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.spectrum-detail-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.spectrum-compact-inspector {
+  justify-content: flex-start;
+}
+
+.spectrum-compact-header {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
+
+.spectrum-compact-heading {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.agent-observation-title {
+  color: var(--annotation-color, var(--analyte-text));
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#errorBanner {
+  position: fixed;
+  bottom: 12px;
+  left: 20px;
+  right: 20px;
+  z-index: 100;
+  background: var(--warning-bg);
+  border: 1px solid #be123c;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+:is(#errorBanner, #nativeError):is([data-notice-kind="update"], [data-notice-kind="refresh"]) {
+  background: var(--panel);
+  border-color: var(--non-analyte-text, #dc2626);
+  color: var(--non-analyte-text, #dc2626);
+  padding: 0;
+}
+:is(#errorBanner, #nativeError):is([data-notice-kind="update"], [data-notice-kind="refresh"]) .report-update-refresh {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:is(#errorBanner, #nativeError) .report-update-refresh:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+#regionModeButton[aria-pressed="true"] {
+  color: var(--region-selection);
+  border-color: var(--region-selection);
+  background: var(--selection-bg);
+}
+.plot-visibility-button svg {
+  width: 16px;
+  height: 16px;
+}
+#annotationTooltip {
+  max-width: min(270px, calc(100% - 16px));
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 14px 34px rgba(17, 24, 39, 0.14);
+  pointer-events: none;
+  font-family: var(--ui-font-family);
+  font-size: var(--detail-text-size);
+  white-space: pre-wrap;
+  padding: 7px 8px;
+}
+@media print {
+  html,
+  body {
+    overflow: visible;
+    height: auto;
+  }
+  .app-shell {
+    height: 95vh;
+  }
+  .plot-nav-button,
+  .plot-reset-button {
+    display: none !important;
+  }
+  .spectrum-item:not(.active) {
+    display: none;
+  }
+  .annotation-list {
+    overflow: visible;
+  }
+  .viewer-layout {
+    grid-template-rows: minmax(0, 1fr) 150px !important;
+  }
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}
+
+.view-group-menu { max-width: calc(100% - 48px); max-height: calc(100% - 46px); overflow-y: auto; }
+
+.observation-body {
+  margin: 0;
+  color: var(--text);
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.observation-coordinates {
+  margin: 6px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.tooltip-note { color: var(--text); white-space: pre-wrap; }
+
+.observation-body > strong,
+.tooltip-note > strong { font-weight: 600; }
+
+.observation-explanation { display: block; margin-top: 4px; font-weight: 400; }
+
+/* The selected finding is also the return target; its text remains selectable. */
+.observation-card { cursor: pointer; user-select: text; }
+.observation-card .spectrum-compact-heading {
+  display: block;
+  flex: 1;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.observation-card:hover { background: var(--panel-muted); }
+.observation-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.observation-card .observation-explanation { margin-top: 6px; }
+
+/* Tables share the spectrum frame, typography and evidence panel. */
+.table-view{position:absolute;inset:0 18px 44px;border:1px solid var(--plot-frame);overflow:auto;display:flex;padding:40px 48px;box-sizing:border-box;background:var(--plot-bg);font:12px var(--ui-font-family);font-variant-numeric:tabular-nums;user-select:none}
+.table-view[hidden]{display:none}
+.table-content{margin:auto;flex:0 0 auto;width:max-content;min-width:min(480px,100%)}
+.table-view table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+.table-view th,.table-view td{box-sizing:border-box;height:40px;padding:8px 12px;border-bottom:1px solid var(--border);font-weight:400;max-width:400px;overflow:hidden;text-overflow:ellipsis}
+.table-view .table-text-cell{white-space:normal;vertical-align:top;text-overflow:clip}
+.table-view .table-text-cell > span:not(.table-marker-group){display:block;max-width:376px;overflow-wrap:anywhere}
+.table-view .table-text-cell.table-annotated > span:not(.table-marker-group){max-width:368px}
+.table-view thead{position:sticky;top:-40px;z-index:1;background:var(--plot-bg)}
+.table-view thead th{font-weight:600;color:var(--muted);font-size:11px}
+.table-view tbody th{text-align:left;color:var(--muted)}
+.table-view button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.table-view td:focus-visible{outline:2px solid var(--canonical-observation);outline-offset:-2px}
+.table-view td:hover{background:var(--panel-muted)}
+.table-view th{cursor:pointer}
+.table-view th:hover{background:var(--panel-muted)}
+.table-view .table-annotated{position:relative;cursor:pointer;padding-right:20px}
+.table-view .table-marker-group{position:absolute;top:0;right:0;display:flex;gap:2px;pointer-events:none}
+.table-view .table-corner-tag{display:block;width:12px;height:12px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.observation-card + .observation-card{margin-top:8px}
+.observation-card[aria-pressed="true"]{border-color:var(--annotation-color)}
+.table-view .table-cell-evidence{background:var(--selection-bg)}
+.table-view .table-cell-selected{background:repeating-linear-gradient(135deg,#0f766e12,#0f766e12 1px,transparent 1px,transparent 7px),var(--selection-bg);outline:1px dashed #0f766e80;outline-offset:-2px}
+.table-view.collecting td{cursor:crosshair}
+.table-view-active #increaseSignalButton,.table-view-active #decreaseSignalButton{display:none}
+.table-view-active .plot-nav-button,.table-view-active .plot-reset-button{z-index:3}
+
+/* View notes occupy the existing inspector; the unselected summary stays quiet. */
+.spectrum-inspector-empty.view-note-open { display: block; text-align: left; }
+.view-note-card { width: 100%; box-sizing: border-box; }
+.spectrum-inspector-empty > [hidden] { display: none; }
+
+/* One quiet, keyboard-accessible target for the complete view-note prompt. */
+.view-note-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.view-note-trigger:hover { background: color-mix(in srgb, var(--tab-highlight) 40%, var(--panel)); }
+.view-note-trigger .spectrum-inspector-empty-title { display: flex; align-items: center; gap: 6px; }
+.view-note-trigger svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+
+.view-note-trigger:hover svg { color: var(--muted); }

@@ -40,6 +40,8 @@ def sync_edges(version):
         (science / 'specialists', plugin / 'specialists'),
         (science / 'subagent-catalog', plugin / 'specialists/catalog'),
         (science / 'boltzmann', plugin),
+        (science / 'specdeck', build / 'plugins/specdeck'),
+        (science / 'vendor/specdeck', build / 'plugins/specdeck/vendor'),
         (adapter / 'dashboard', plugin / 'dashboard'),
         (adapter / 'desktop', plugin / 'desktop'),
         (adapter / 'model_provider', build / 'plugins/model-providers/boltzmann_models'),

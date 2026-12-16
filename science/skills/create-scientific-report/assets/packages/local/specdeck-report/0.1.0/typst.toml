@@ -1,0 +1,7 @@
+[package]
+name = "specdeck-report"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["SpecDeck"]
+description = "SpecDeck report style: two-column A4, Source Serif 4 body, Inter display, teal accent."
+compiler = "0.14.0"

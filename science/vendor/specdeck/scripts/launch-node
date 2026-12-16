@@ -1,0 +1,53 @@
+#!/bin/sh
+# Both MCP and science resolve through this entry point; selection survives sessions.
+set -f
+script_dir=$(CDPATH= cd -- "${0%/*}" && pwd) || exit 1
+if [ -n "${SPECDECK_NODE_HOME:-}" ]; then
+  node_home=$SPECDECK_NODE_HOME
+elif [ "$(/usr/bin/uname -s)" = Darwin ]; then
+  node_home="$HOME/Library/Application Support/SpecDeck2/node"
+else
+  node_home="${XDG_DATA_HOME:-$HOME/.local/share}/SpecDeck2/node"
+fi
+case "$node_home" in /*) ;; *) echo 'SpecDeck Node directory must be absolute.' >&2; exit 1 ;; esac
+select_node() {
+  case "$1" in /*) ;; *) return 1 ;; esac
+  [ -f "$1" ] && [ -x "$1" ] || return 1
+  resolved=$("$1" "$script_dir/node-selection.mjs" "$node_home") || return 1
+  [ -n "$resolved" ] || return 1
+  specdeck_node=$resolved
+}
+specdeck_node=
+if [ -r "$node_home/selected-node" ]; then
+  IFS= read -r candidate < "$node_home/selected-node"
+  select_node "$candidate"
+fi
+if [ -z "$specdeck_node" ]; then
+  for candidate in "${CODEX_MCP_NODE_PATH:-}" "${CODEX_BROWSER_USE_NODE_PATH:-}"; do
+    select_node "$candidate" && break
+  done
+fi
+if [ -z "$specdeck_node" ] && [ -n "${CODEX_ELECTRON_RESOURCES_PATH:-}" ]; then
+  select_node "$CODEX_ELECTRON_RESOURCES_PATH/cua_node/bin/node"
+fi
+if [ -z "$specdeck_node" ]; then
+  case "${CODEX_CLI_PATH:-}" in /*) select_node "${CODEX_CLI_PATH%/*}/cua_node/bin/node" ;; esac
+fi
+if [ -z "$specdeck_node" ] && [ -n "${XDG_CACHE_HOME:-}" ]; then
+  select_node "$XDG_CACHE_HOME/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node"
+fi
+if [ -z "$specdeck_node" ] && [ -n "${HOME:-}" ]; then
+  select_node "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node"
+fi
+if [ -z "$specdeck_node" ]; then
+  saved_ifs=$IFS
+  IFS=:
+  for directory in ${PATH:-}; do
+    select_node "$directory/node" && break
+  done
+  IFS=$saved_ifs
+fi
+if [ -z "$specdeck_node" ]; then
+  specdeck_node=$(/bin/sh "$script_dir/setup-node" "$node_home") || exit $?
+fi
+exec "$specdeck_node" "$@"

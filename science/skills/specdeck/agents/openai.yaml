@@ -1,0 +1,12 @@
+interface:
+  display_name: "SpecDeck"
+  short_description: "Display spectra, SMILES and schemes through SpecDeck"
+  default_prompt: "Use $specdeck to load my experimental files into SpecDeck before interpreting them."
+policy:
+  allow_implicit_invocation: true
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "specdeck"
+      description: "Local SpecDeck viewer and report tools"
