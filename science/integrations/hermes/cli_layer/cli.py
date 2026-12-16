@@ -662,6 +662,7 @@ class ScientistCLI(PickerMixin, PresentationMixin, HermesCLI):
     def process_command(self,command,*,redispatch=False):
         parts=command.strip().split(maxsplit=1);name=parts[0].lower();args=parts[1] if len(parts)>1 else ''
         if name=='/new':return self._cmd_new(command)
+        if name=='/clear':return self._cmd_clear(command)
         if name=='/model':
             from .provider_removal import dispatch
             if dispatch(self,args):return True

@@ -32,14 +32,13 @@ class PresentationMixin(ActivityLayoutMixin, ResponsePresentationMixin, UsagePre
         self._welcome_animation = WelcomeAnimation() if not self._resumed and science_skin() else None
         return super()._tui_print_startup()
 
-    def show_banner(self):
-        if not science_skin():
-            return super().show_banner()
+    def _render_science_banner(self, target_console, *, clear: bool = False, animate: bool = False):
         from hermes_cli.cli_info_mixin import banner_plan
         from .banner_art import _agentic_sciences_logo
         from .banner_science import science_welcome_panel
-        self.console.clear()
-        store, inventory, context, _ = banner_plan(self, self.console)
+        if clear:
+            target_console.clear()
+        store, inventory, context, _ = banner_plan(self, target_console)
         inventory = inventory or {}
         tools = inventory.get('tools', [])
         skills = inventory.get('skills_by_category', {})
@@ -49,9 +48,9 @@ class PresentationMixin(ActivityLayoutMixin, ResponsePresentationMixin, UsagePre
             tools, skills = snapshot.get('tools', []), snapshot.get('skills_by_category', {})
         if 'skills' not in self.enabled_toolsets:
             skills = {}
-        if self.console.width >= 95:
-            self.console.print(_agentic_sciences_logo(self.console.width))
-            self.console.print()
+        if target_console.width >= 95:
+            target_console.print(_agentic_sciences_logo(target_console.width))
+            target_console.print()
         setup = self._sci_model_setup()
         params = dict(skin=get_active_skin(), profile=profile_name_for_home(get_home()),
             model_status=setup[0] if setup else None,
@@ -59,11 +58,41 @@ class PresentationMixin(ActivityLayoutMixin, ResponsePresentationMixin, UsagePre
             tool_count=len(tools), skill_count=sum(len(names) for names in skills.values()),
             context_length=None if setup else inventory.get('context_length') or context,
             context_pinned=bool(inventory.get('context_pinned')),
-            yolo=self._is_session_yolo_active(), width=self.console.width, compact=self.compact)
-        welcome = getattr(self, '_welcome_animation', None)
-        if welcome is None or not welcome.capture(self.console, params):
-            self.console.print(science_welcome_panel(**params))
+            yolo=self._is_session_yolo_active(), width=target_console.width, compact=self.compact)
+        welcome = getattr(self, '_welcome_animation', None) if animate else None
+        if welcome is None or not welcome.capture(target_console, params):
+            target_console.print(science_welcome_panel(**params))
         self._print_gateway_tool_warnings(inventory.get('tool_availability_warnings', []))
+
+    def show_banner(self):
+        if not science_skin():
+            return super().show_banner()
+        self._render_science_banner(self.console, clear=True, animate=True)
+
+    def _cmd_clear(self, command):
+        from .resume_picker import require_ready
+        if getattr(self, '_side_surface', False):
+            return super()._cmd_clear(command)
+        try:
+            require_ready(self)
+        except ValueError as error:
+            self._console_print(str(error))
+            return True
+        if self._confirm_destructive_slash(
+            'clear',
+            'This clears the screen and starts a new session.\n'
+            'The current conversation will remain saved.',
+            cmd_original=command,
+        ) is None:
+            return True
+        if not getattr(getattr(self, '_app', None), 'is_running', False):
+            return super()._cmd_clear(command)
+        try:
+            require_ready(self)
+        except ValueError as error:
+            self._console_print(str(error))
+            return True
+        return self._sci_leave_view(get_home(), 'main', None)
 
     def _display_resumed_history(self):
         from .resume_transcript import replay

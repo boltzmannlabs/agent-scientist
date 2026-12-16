@@ -56,8 +56,9 @@ def replay(cli):
     def render(role, body):
         if role == 'assistant':
             return cli._build_response_panel(body, mode=mode)
-        label = Text(f'{USER_MESSAGE_LABEL} ', style=f'bold {_accent_hex()}')
-        label.append(body)
+        label = Text()
+        label.append(USER_MESSAGE_LABEL, style=f'bold {_accent_hex()}')
+        label.append(f' {body}')
         return Group(user_message_rule(), label)
 
     for row in history:
