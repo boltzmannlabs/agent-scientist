@@ -4,38 +4,25 @@
   "packages": {
     "antibody-specialist": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/antibody-specialist",
       "upstream_files": {
-        "README.md": "b549f61155d6e9b54aab3fbe3c663b6f7aa1eef0c87382ab24472a082451b730",
-        "instructions.md": "98000d4d666c2a6a6769c76e64c3504d8f17086ab70affb2b013cc2c8cfe929c",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "b3c540ab53d3af4a5d61b5d64c471a10812ffc5f51737da49261d2a3ee197170",
-        "tests/validation.json": "28804c0a0e14446cee2a04c3c77cf92c00401c67945f5221d21e27c25e7be18d",
+        "README.md": "b549f61155d6e9b54aab3fbe3c663b6f7aa1eef0c87382ab24472a082451b730",
+        "instructions.md": "c6f02f34c66693bbf05bb940ae6e46b287d7a0d30509043e634d8236f798095b",
+        "manifest.yaml": "9510580399d3fe20f6d9d843f0a5e3dd3b92e2156f3109137ac69ea0f8ece25b",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
+        "skills/monoclonal-research-team/SKILL.md": "a6849bd073cbb3b1dd0febfdf46a1cfc57131b0679bc77dece76dc63ecd6e2d5",
         "tests/expected.json": "c7c16ba14ba089b600347401cc70f6ac9b13f441ade7cfefbb9f97b371b653f3",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-research-team/SKILL.md": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "84e9915f304ae9abf65ce3afd9b1dbdbf024c87c3a6df72bc40315f75dbcee9d"
       },
-      "upstream_manifest": "schema_version: 2\nid: antibody-specialist\nname: antibody-specialist\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Lead monoclonal research for the owning MAIN executor.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - delegate_task\n    - read_file\n    - search_files\nskills:\n  - id: monoclonal-research-team\n    kind: package\n    path: skills/monoclonal-research-team\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n  - role: coordinator\n    package: monoclonal-research-coordinator\n    version: '>=1.0.0,<2.0.0'\n",
-      "host_adaptations": {
-        "instructions.md": {
-          "upstream_sha256": "98000d4d666c2a6a6769c76e64c3504d8f17086ab70affb2b013cc2c8cfe929c",
-          "adapted_sha256": "a486a89f3dc4fd998a78703f7e444334dd8f0cd8b05fc4993d7adac3c79a055f"
-        },
-        "manifest.yaml": {
-          "upstream_sha256": "b3c540ab53d3af4a5d61b5d64c471a10812ffc5f51737da49261d2a3ee197170",
-          "adapted_sha256": "1ae1517a64b4c8d7667c58fc212b9bce1e8afa99bda6777d270de739e4196548"
-        },
-        "skills/monoclonal-research-team/SKILL.md": {
-          "upstream_sha256": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
-          "adapted_sha256": "4486522e9279786c8ec3d6430ecbc69e435851968a75a915d6b1cb155f51dbad"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: antibody-specialist\nname: antibody-specialist\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Lead monoclonal research for the owning MAIN executor.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- sci_specialist_run\n- read_file\n- search_files\n- write_file\n- skill_view\nskills:\n- id: monoclonal-research-team\n  kind: package\n  path: skills/monoclonal-research-team\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n- role: coordinator\n  package: monoclonal-research-coordinator\n  version: '>=1.2.1,<2.0.0'\n",
+      "host_adaptations": {}
     },
     "application-aware-grna-designer": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
@@ -305,177 +292,139 @@
     },
     "monoclonal-antigen-researcher": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-antigen-researcher",
       "upstream_files": {
-        "README.md": "1876727bab194e9e5a3bba6092727edd7360a3276bf50baf48789f8505c794df",
-        "instructions.md": "7e84d588c66b32f99760f82308b6bb6db94b456c0a247e4f1578301aac8ff856",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "ccae2b8157e0faa760b85010ad79aabbbc5c643729fb9dcd503869100de647ec",
-        "tests/validation.json": "6be3e5b2c21238faae28daccc73e31264a987ddf72e7ec6e092ebc07c65b74c8",
+        "README.md": "1876727bab194e9e5a3bba6092727edd7360a3276bf50baf48789f8505c794df",
+        "instructions.md": "bcf895dc880acadb68879f70f89600ae4b1908da0dd1ef4547bc40cc72ed4aa0",
+        "manifest.yaml": "e573837b1713d6b5a3b4555179adf6273ebc957054a9679de1588e1ef5679b1e",
+        "skills/monoclonal-antigen-research/SKILL.md": "7611bdcdb6783bb04bda0e939cd038471ab28cc138d5c0aa7f31980cb2a58161",
+        "skills/monoclonal-antigen-research/references/evidence-procedure.md": "c6cee016fe180e54351344608d4c7db78f6c93ff1fbac5b20fca308a321f8c75",
+        "skills/monoclonal-antigen-research/references/examination-matrix.md": "58fbb500923cfb31b8d7ebb9c0069283a766c46b70c0abf75e315e63bed3e40e",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
         "tests/expected.json": "286c9560f967c24a93888c7ed45d8a4fd1ba895a0cdcf3c48a9bac4e80f9b5d2",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-antigen-research/SKILL.md": "045b7af046290716e0b37b3e0ada152f596b60003ad30312d726c160f9e8c9a4",
-        "skills/monoclonal-antigen-research/references/examination-matrix.md": "58fbb500923cfb31b8d7ebb9c0069283a766c46b70c0abf75e315e63bed3e40e",
-        "skills/monoclonal-antigen-research/references/evidence-procedure.md": "c6cee016fe180e54351344608d4c7db78f6c93ff1fbac5b20fca308a321f8c75",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "3f2021329fa1edfe7f0859233cfc68c45800c57fc31f48bb3ab8840800f1b10c"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-antigen-researcher\nname: monoclonal-antigen-researcher\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Research antigen identity, presentation, structural context and source conflicts.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-antigen-research\n    kind: package\n    path: skills/monoclonal-antigen-research\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
-      "host_adaptations": {
-        "manifest.yaml": {
-          "upstream_sha256": "ccae2b8157e0faa760b85010ad79aabbbc5c643729fb9dcd503869100de647ec",
-          "adapted_sha256": "cb8c4f46d6715cfe9a74b2c9a3c893bcb39f57d69d5fd0fdd1a8e55fd5f4afa3"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-antigen-researcher\nname: monoclonal-antigen-researcher\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Research antigen identity, presentation, structural context and source\n  conflicts.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- read_file\n- search_files\n- terminal\n- web_extract\n- web_search\n- write_file\nskills:\n- id: monoclonal-antigen-research\n  kind: package\n  path: skills/monoclonal-antigen-research\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {}
     },
     "monoclonal-benchmark-analyst": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-benchmark-analyst",
       "upstream_files": {
-        "README.md": "cf28e082f08de88e8db552bcc8d345eb8bba84cf35dacb90b791403159d21f6f",
-        "instructions.md": "e4c941661d170ef1b137c82cefb94de533ba60337a84f325f5bab3dd61618097",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "5e2be5aefbffadeda579b2107e78ef5f5a82d9079972e84676fbe8d727c3ffaf",
-        "tests/validation.json": "616ab23f00bb0561dca84d5906cf4159ff38ebb3edb0f8cbc3a64acbc71d4a9d",
+        "README.md": "cf28e082f08de88e8db552bcc8d345eb8bba84cf35dacb90b791403159d21f6f",
+        "instructions.md": "8e7cdf7671bff90d724b0613658a9619154a1e5f5628a53d7c1624f2c77426ea",
+        "manifest.yaml": "1d12d8b271a765f153c0b2feb27eb931115b054f179976b3a178537c028f3bb5",
+        "skills/monoclonal-benchmark-analysis/SKILL.md": "7aa055b56e706c2a5d1d35e3c8843ec74d0fc40a97c213205646dbb92dcbc085",
+        "skills/monoclonal-benchmark-analysis/references/comparison-guidance.md": "aea6e71ff665781fd7137cda8c738566d5a88c78cc48e3a329902f1732b01198",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
         "tests/expected.json": "3bbc1881e7c80c9d37d4ce1e9feb14c16acafa179ec911827a9065af965168a3",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-benchmark-analysis/SKILL.md": "6e96df7e23a6055670c369cea7dabb85543124deb14419686444815bd7465591",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
-        "skills/monoclonal-benchmark-analysis/references/comparison-guidance.md": "aea6e71ff665781fd7137cda8c738566d5a88c78cc48e3a329902f1732b01198"
+        "tests/validation.json": "5209cf63f04f99b7dd11b2fa5ede54f2cef7c01608f277f879bd31e712d295e5"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-benchmark-analyst\nname: monoclonal-benchmark-analyst\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Define benchmark protocols and interpret actual MAIN-produced comparison outputs.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-benchmark-analysis\n    kind: package\n    path: skills/monoclonal-benchmark-analysis\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
-      "host_adaptations": {
-        "manifest.yaml": {
-          "upstream_sha256": "5e2be5aefbffadeda579b2107e78ef5f5a82d9079972e84676fbe8d727c3ffaf",
-          "adapted_sha256": "7c71017e91e1c02d431e3c9f981065ae5cade349dc6ebc4070ee568b8e3a1aa1"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-benchmark-analyst\nname: monoclonal-benchmark-analyst\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Define benchmark protocols and interpret actual MAIN-produced comparison\n  outputs.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- read_file\n- search_files\n- terminal\n- web_extract\n- web_search\n- write_file\nskills:\n- id: monoclonal-benchmark-analysis\n  kind: package\n  path: skills/monoclonal-benchmark-analysis\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {}
     },
     "monoclonal-evidence-reviewer": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-evidence-reviewer",
       "upstream_files": {
-        "README.md": "357eefdec4b9cc2ad15c07be5976ff5d794237b56f65cb111fd351721264923a",
-        "instructions.md": "330f2f59b8c11db233b4207c2d03fc1d6a0aebd109022c2fb1c13fd6118c47e3",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "da0d1c7ad0ee2812a4f3b5b092adcddfa23c0f394c859e1cccd9bef67ae57e1b",
-        "tests/validation.json": "7b04ae99960e557ba2296f0bc657f23405fe0372cd22a7c22e690029881c8ab6",
+        "README.md": "357eefdec4b9cc2ad15c07be5976ff5d794237b56f65cb111fd351721264923a",
+        "instructions.md": "6efa85054aa61d8e67bd08091c738b4aa2d734df022cf80598b2b7cd737479d2",
+        "manifest.yaml": "2bc06e0c880f9ddba94eaddd498a0c5b02cb56245c79cfb016ff9633ce52e6f8",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
+        "skills/monoclonal-result-review/SKILL.md": "38a68bd361ff04bd21da4ad0a51f6a2ddf85fe21c9cf23d88d9c4725260ecc3c",
         "tests/expected.json": "f110753067c0bf28964637fbeaba9dd62f2627a67806ae49e83b381f8a716afb",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-result-review/SKILL.md": "97d5113ddac669088c9cf3de1652ed972e83c3531db773fead05f063b5772f13",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "fd566b121fd248904b3f5c4cc26a5a9bb98eeeee8305a6cfaace9cfb430adf54"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-evidence-reviewer\nname: monoclonal-evidence-reviewer\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Independently audit research readiness, artifacts and benchmark claims.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-result-review\n    kind: package\n    path: skills/monoclonal-result-review\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
-      "host_adaptations": {
-        "manifest.yaml": {
-          "upstream_sha256": "da0d1c7ad0ee2812a4f3b5b092adcddfa23c0f394c859e1cccd9bef67ae57e1b",
-          "adapted_sha256": "257636e63312bc5b876d867adb6f48df462505c071f447e7204b9a9fbb3399b1"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-evidence-reviewer\nname: monoclonal-evidence-reviewer\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Independently audit research readiness, artifacts and benchmark claims.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- read_file\n- search_files\n- terminal\n- web_extract\n- web_search\n- write_file\nskills:\n- id: monoclonal-result-review\n  kind: package\n  path: skills/monoclonal-result-review\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {}
     },
     "monoclonal-research-coordinator": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-research-coordinator",
       "upstream_files": {
-        "README.md": "209c027bc11628e8f99d39276c26ad10284bae349f3df999d1fc4361aacb6f47",
-        "instructions.md": "618a92a83e92dbdaa19a6e495726ec252211eb3019110d4ea30133b836991be9",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "237d4a4c0ee3c83249b469a56620a8caf43de1860e61d36b8855025b7559d17f",
-        "tests/validation.json": "1549f4f6b2480e41cf87a304bd7cff7b300880d5cd2ae5eec29a62948978d2a9",
+        "README.md": "209c027bc11628e8f99d39276c26ad10284bae349f3df999d1fc4361aacb6f47",
+        "instructions.md": "65df487f351a758743f941b83df8bb9aa810146423d7f09f11eddeee50ac90ae",
+        "manifest.yaml": "5a597f40844d489a1aeb23f3b826f8d99c11dd26dfe83b081972fa52c53f8a73",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
+        "skills/monoclonal-research-team/SKILL.md": "a6849bd073cbb3b1dd0febfdf46a1cfc57131b0679bc77dece76dc63ecd6e2d5",
         "tests/expected.json": "b0c92f37d90a45740375c15f5457241b319389bdc9febb7cf36ef69606d32e55",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-research-team/SKILL.md": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "30d1b19449f4bebc4b595c2771d2f6d56d9468fc994c32a8fbba52946c357cca"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-research-coordinator\nname: monoclonal-research-coordinator\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Coordinate five approved research and review workers for MAIN execution.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - delegate_task\n    - read_file\n    - search_files\nskills:\n  - id: monoclonal-research-team\n    kind: package\n    path: skills/monoclonal-research-team\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n  - role: antigen_researcher\n    package: monoclonal-antigen-researcher\n    version: '>=1.0.0,<2.0.0'\n  - role: tool_scout\n    package: monoclonal-tool-scout\n    version: '>=1.0.0,<2.0.0'\n  - role: workflow_scientist\n    package: monoclonal-workflow-scientist\n    version: '>=1.0.0,<2.0.0'\n  - role: benchmark_analyst\n    package: monoclonal-benchmark-analyst\n    version: '>=1.0.0,<2.0.0'\n  - role: evidence_reviewer\n    package: monoclonal-evidence-reviewer\n    version: '>=1.0.0,<2.0.0'\n",
-      "host_adaptations": {
-        "instructions.md": {
-          "upstream_sha256": "618a92a83e92dbdaa19a6e495726ec252211eb3019110d4ea30133b836991be9",
-          "adapted_sha256": "40a6d050cc98e54733dc6a968bbda4a0330519f1e2aad05063924128cf68de93"
-        },
-        "manifest.yaml": {
-          "upstream_sha256": "237d4a4c0ee3c83249b469a56620a8caf43de1860e61d36b8855025b7559d17f",
-          "adapted_sha256": "eee0afe1c9fdf94a66f6ca6c0c02e1aa4e8b9849cc853d17e2fff286521f3c5f"
-        },
-        "skills/monoclonal-research-team/SKILL.md": {
-          "upstream_sha256": "c3c47417d47cd71bdaef1839755bdd208c41753a8a5ef23e1b2621c9f0a27d51",
-          "adapted_sha256": "4486522e9279786c8ec3d6430ecbc69e435851968a75a915d6b1cb155f51dbad"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-research-coordinator\nname: monoclonal-research-coordinator\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Coordinate five approved research and review workers for MAIN execution.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- sci_specialist_run\n- read_file\n- search_files\n- write_file\n- skill_view\nskills:\n- id: monoclonal-research-team\n  kind: package\n  path: skills/monoclonal-research-team\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\nchildren:\n- role: antigen_researcher\n  package: monoclonal-antigen-researcher\n  version: '>=1.2.1,<2.0.0'\n- role: tool_scout\n  package: monoclonal-tool-scout\n  version: '>=1.2.1,<2.0.0'\n- role: workflow_scientist\n  package: monoclonal-workflow-scientist\n  version: '>=1.2.1,<2.0.0'\n- role: benchmark_analyst\n  package: monoclonal-benchmark-analyst\n  version: '>=1.2.1,<2.0.0'\n- role: evidence_reviewer\n  package: monoclonal-evidence-reviewer\n  version: '>=1.2.1,<2.0.0'\n",
+      "host_adaptations": {}
     },
     "monoclonal-tool-scout": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-tool-scout",
       "upstream_files": {
-        "README.md": "40986f06af5c8cfe864c44f56254e85a81d56d331203fe4a3d954b7d035f4177",
-        "instructions.md": "fae3f835c3d42f5a53645195476e329a1993eb6de7ceaf5b03bcc1c8944b0b5e",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "d64730d8be6aa38b5bb66b86ac70bff941fbe0f0f2d6cee522e957b3fd25ae0a",
-        "tests/validation.json": "afdf30ad26a9b84d94ba529171dca584ac4575a90099279d8826698112e04305",
+        "README.md": "40986f06af5c8cfe864c44f56254e85a81d56d331203fe4a3d954b7d035f4177",
+        "instructions.md": "37d216d43adddd8bad3da3ff5adfd2d6f7db2e3dfc4a6a86e09143c1d6ffa9c2",
+        "manifest.yaml": "c63fba12630a03e2e458c7ef34a46ef8cf14b8fd2d0606755b4136a5fd33246e",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
+        "skills/monoclonal-tool-discovery/SKILL.md": "c1ac65c4b60f0ec2f122eeace762a5ce0787ea1202f8f2480a6a5c676f8d9cd5",
+        "skills/monoclonal-tool-discovery/references/source-guidance.md": "c57135c2330d85be523b9e1045d8b3d1531ea45c89b6bc72144fdc573bec9ef0",
         "tests/expected.json": "fb8eb6ef0385a3b49b7c355689a55f4cb5902722297c7e158aac657b37da1965",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-tool-discovery/SKILL.md": "bf94f68594bf8d07f17058fd5503ca271e44e25257d1278eebe00162cd02ae4e",
-        "skills/monoclonal-tool-discovery/references/source-guidance.md": "c57135c2330d85be523b9e1045d8b3d1531ea45c89b6bc72144fdc573bec9ef0",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "a24e0cc0f89918cc6410c1ef402d94abc5e043711d3a347033dd3db7bce431cb"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-tool-scout\nname: monoclonal-tool-scout\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Inspect all supplied tool metadata and research task-matched design and evaluation tools.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-tool-discovery\n    kind: package\n    path: skills/monoclonal-tool-discovery\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
-      "host_adaptations": {
-        "manifest.yaml": {
-          "upstream_sha256": "d64730d8be6aa38b5bb66b86ac70bff941fbe0f0f2d6cee522e957b3fd25ae0a",
-          "adapted_sha256": "489add26d053a597d988f3d377219f1af58144504b89d615e268ef7fbaa74373"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-tool-scout\nname: monoclonal-tool-scout\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Inspect all supplied tool metadata and research task-matched design and\n  evaluation tools.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- read_file\n- search_files\n- terminal\n- web_extract\n- web_search\n- write_file\n- skill_view\nskills:\n- id: monoclonal-tool-discovery\n  kind: package\n  path: skills/monoclonal-tool-discovery\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {}
     },
     "monoclonal-workflow-scientist": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
-      "commit": "1aad9f2a05226657da83bbaa41843eadf1944d01",
+      "commit": "3b21ebc4a1dd867c8b970840c0a289e2941e8d6b",
       "path": "subagent-catalog/monoclonal-workflow-scientist",
       "upstream_files": {
-        "README.md": "b0f9d09664ca0dfe383f7a35ca24434dfe8a1d47599510c9c577ba5e5d8beff5",
-        "instructions.md": "bc2f08e2cb710d02d1e2078b6d1aea2fa2f6f0bbddd45d5dd2e1a99b9bbf6947",
         "LICENSE": "44bde56c1aeb4eb92282c7fdf98e5d1e2c320730cd48e8e444ad8bb86557a8a9",
-        "manifest.yaml": "8d00e6015a967eb3b9c477860b18aa8c4c1d81f5f513ed08b0bb19d7c6a649cb",
-        "tests/validation.json": "7604ea9c46619194f7a044b56c573c48d8c7baa4de3112c2297fb92e277ca79f",
+        "README.md": "b0f9d09664ca0dfe383f7a35ca24434dfe8a1d47599510c9c577ba5e5d8beff5",
+        "instructions.md": "2db6b0812e520e208371470d2dde014e913eda6b8f55c3a56091522c399a42b3",
+        "manifest.yaml": "355e443c909b4c04757014d929cc68c8fadff8186e4d4435a8d76322bb7d7c4c",
+        "skills/monoclonal-research-handoffs/SKILL.md": "07becdbdde081680dcbace82043168bb0a75cb2b73e028d94918d6e03a45935e",
+        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d06838cc88f3e7b15cd510c00f85090b7f6b0f9d33e1cafdef0a70df3f5f53e1",
+        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
+        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0",
+        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "672ecfd4a54c807f67bc0ba41049b7db9845c013cf265dcc46eae91cd447338b",
+        "skills/monoclonal-workflow-portfolio/SKILL.md": "be2b6410a2267da313e385fb16ebd483cde90d8b85bdf9afc1145351820d22e2",
         "tests/expected.json": "92083d49de18b0682953b11e9b672961953d2f12749a5aef727f689491cce085",
         "tests/fixture.json": "6db05f9a67bb0adb4d65a0bbd796489c026a6f6a43cda6f2e0fa22633f58cd8b",
-        "skills/monoclonal-research-handoffs/SKILL.md": "e1baa381b9c204803af242f6b89266ff2e798c77c335abe9f34685ba0282c8b8",
-        "skills/monoclonal-workflow-portfolio/SKILL.md": "ec787dd029819c1d204f9c6cecee134363e6f5d2e0bde1d71b07793449b27af2",
-        "skills/monoclonal-research-handoffs/references/research-handoff.schema.json": "d6964e866b302c58c068f803d577ac87ab5854e3a32a05229a7e8e91d1c87b37",
-        "skills/monoclonal-research-handoffs/scripts/assemble_handoff.py": "4640dffad6cdb1bb0390ac117428e4036ba66c00f4692f41a3edc6581c83d323",
-        "skills/monoclonal-research-handoffs/scripts/verify_handoff.py": "c6400078c85a70449f8939381fd1d26f0fe143abe5f89c395261179d32d12b5b",
-        "skills/monoclonal-research-handoffs/scripts/check_output_schema.py": "fde3f9f2ad50f120cba458809c543241f1be780858cf3143f9babd1cf19607c0"
+        "tests/validation.json": "b3da53496e74406f660e341efae60c747faa1102dcc885ed7e72094b16441cea"
       },
-      "upstream_manifest": "schema_version: 2\nid: monoclonal-workflow-scientist\nname: monoclonal-workflow-scientist\nversion: 1.0.0\nauthors:\n  - Naga Jyothi\nlicense: MIT\ndescription: Propose multiple compatible workflow graphs and conditional priorities.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact paths and hashes, uncertainties, stage blockers and next MAIN action; follow the selected handoff schema when requested.\nautomatic: false\ntools:\n    - read_file\n    - search_files\n    - terminal\n    - web_extract\n    - web_search\n    - write_file\nskills:\n  - id: monoclonal-workflow-portfolio\n    kind: package\n    path: skills/monoclonal-workflow-portfolio\n  - id: monoclonal-research-handoffs\n    kind: package\n    path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n  - any\nfixtures:\n  - input: tests/fixture.json\n    expected: tests/expected.json\n    description: Synthetic monoclonal research fixture with observable counts.\n",
-      "host_adaptations": {
-        "manifest.yaml": {
-          "upstream_sha256": "8d00e6015a967eb3b9c477860b18aa8c4c1d81f5f513ed08b0bb19d7c6a649cb",
-          "adapted_sha256": "cb03d26d82e096d01b50aa0d39fc5d9e057bbbe86f605db9fc798f9a61fb85c1"
-        }
-      }
+      "upstream_manifest": "schema_version: 2\nid: monoclonal-workflow-scientist\nname: monoclonal-workflow-scientist\nversion: 1.2.1\nauthors:\n- Naga Jyothi\nlicense: MIT\ndescription: Propose multiple compatible workflow graphs and conditional priorities.\nsci_requires: '>=0'\ninstructions: instructions.md\noutput: Concise evidence-backed phase return with actual run IDs, sources/artifact\n  paths and hashes, uncertainties, stage blockers and next MAIN action; follow the\n  selected handoff schema when requested.\nautomatic: true\ntools:\n- read_file\n- search_files\n- terminal\n- web_extract\n- web_search\n- write_file\nskills:\n- id: monoclonal-workflow-portfolio\n  kind: package\n  path: skills/monoclonal-workflow-portfolio\n- id: monoclonal-research-handoffs\n  kind: package\n  path: skills/monoclonal-research-handoffs\ndependencies: []\nreferences: []\nlimits:\n  max_iterations: 160\n  timeout_seconds: 0\nplatforms:\n- any\nfixtures:\n- input: tests/fixture.json\n  expected: tests/expected.json\n  description: Synthetic monoclonal research fixture with observable counts.\n",
+      "host_adaptations": {}
     },
     "postrun-workflow-reviewer": {
       "repository": "https://github.com/boltzmannlabs/agent-scientist",
