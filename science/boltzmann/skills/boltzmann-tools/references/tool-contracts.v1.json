@@ -5173,7 +5173,7 @@
             }
           },
           "global_models": {
-            "description": "Legacy model-name selection. For the documented fixed-filter mode, use filters objects; do not infer threshold objects here.",
+            "description": "Legacy model-name selection (rejected alone by the live backend). Use `filters` objects instead.",
             "type": "array",
             "items": {
               "enum": [
@@ -5239,10 +5239,98 @@
               "type": "object",
               "properties": {
                 "value": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "BBB",
+                    "HIA",
+                    "Bioavailability",
+                    "PGP_inh",
+                    "Cyp2c9_inh",
+                    "Cyp2c19_inh",
+                    "Cyp1a2_inh",
+                    "Cyp3a4_inh",
+                    "Cyp3a4_sub",
+                    "Cyp2d6_inh",
+                    "Cyp2c9_sub",
+                    "Cyp2d6_sub",
+                    "Hydration_Free_Energy",
+                    "CaCo2_permeability",
+                    "Clearance",
+                    "Half_Life",
+                    "Lipophilicity",
+                    "PAMPA",
+                    "hPPB",
+                    "PPBR",
+                    "Solubility",
+                    "VDss",
+                    "AMES",
+                    "Carcinogenicity",
+                    "DILI",
+                    "hERG",
+                    "LD50",
+                    "Skin_Reaction",
+                    "GIA",
+                    "Biodegradability",
+                    "Cyp2d9_inh",
+                    "Cyp2d9_sub",
+                    "PGP_sub",
+                    "Endocrine_disrupting",
+                    "Eye_corrosive",
+                    "Genotoxicity",
+                    "ClinTox",
+                    "rPPB",
+                    "Nephrotox_v3",
+                    "NR-AR",
+                    "NR-AR-LBD",
+                    "NR-AhR",
+                    "NR-Aromatase",
+                    "NR-ER",
+                    "NR-ER-LBD",
+                    "NR-PPAR-gamma",
+                    "SR-ARE",
+                    "SR-ATAD5",
+                    "SR-HSE",
+                    "SR-MMP",
+                    "SR-p53"
+                  ]
                 },
                 "type": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "Permeable",
+                    "Impermeable",
+                    "Absorbed",
+                    "Not absorbed",
+                    "Bioavailable",
+                    "Non Bioavailable",
+                    "inhibitor",
+                    "non-Inhibitor",
+                    "substrate",
+                    "non-substrate",
+                    "None",
+                    "High",
+                    "Low",
+                    "Long",
+                    "Short",
+                    "Soluble",
+                    "Insoluble",
+                    "Toxic",
+                    "Non toxic",
+                    "Carcinogenic",
+                    "Non Carcinogenic",
+                    "No skin reaction",
+                    "Skin reaction",
+                    "Biodegradable",
+                    "Non biodegradable",
+                    "Endocrine disrupting",
+                    "Non endocrine disrupting",
+                    "Corrosive",
+                    "Non corrosive",
+                    "Genotoxic",
+                    "Non genotoxic",
+                    "Active",
+                    "Inactive"
+                  ]
                 }
               },
               "required": [
@@ -5251,7 +5339,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Fixed-filter objects emitted by the platform. Preserve exact value/type pairs.",
+            "description": "Fixed-filter objects {value, type} required on the live backend (do not send global_models alone). Allowed value -> type pairs: BBB: Permeable/Impermeable; HIA: Absorbed/Not absorbed; Bioavailability: Bioavailable/Non Bioavailable; PGP_inh: inhibitor/non-Inhibitor; Cyp2c9_inh: inhibitor/non-Inhibitor; Cyp2c19_inh: inhibitor/non-Inhibitor; Cyp1a2_inh: inhibitor/non-Inhibitor; Cyp3a4_inh: non-Inhibitor/inhibitor; Cyp3a4_sub: substrate/non-substrate; Cyp2d6_inh: inhibitor/non-Inhibitor; Cyp2c9_sub: substrate/non-substrate; Cyp2d6_sub: substrate/non-substrate; Hydration_Free_Energy: None; CaCo2_permeability: High/Low; Clearance: High/Low; Half_Life: Long/Short; Lipophilicity: High/Low; PAMPA: High/Low; hPPB: High/Low; PPBR: High/Low; Solubility: Soluble/Insoluble; VDss: None; AMES: Toxic/Non toxic; Carcinogenicity: Carcinogenic/Non Carcinogenic; DILI: Toxic/Non toxic; hERG: Toxic/Non toxic; LD50: None; Skin_Reaction: No skin reaction/Skin reaction; GIA: High/Low; Biodegradability: Biodegradable/Non biodegradable; Cyp2d9_inh: inhibitor/non-Inhibitor; Cyp2d9_sub: substrate/non-substrate; PGP_sub: substrate/non-substrate; Endocrine_disrupting: Endocrine disrupting/Non endocrine disrupting; Eye_corrosive: Corrosive/Non corrosive; Genotoxicity: Genotoxic/Non genotoxic; ClinTox: Toxic/Non toxic; rPPB: High/Low; Nephrotox_v3: None; NR-AR: Active/Inactive; NR-AR-LBD: Active/Inactive; NR-AhR: Active/Inactive; NR-Aromatase: Active/Inactive; NR-ER: Active/Inactive; NR-ER-LBD: Active/Inactive; NR-PPAR-gamma: Active/Inactive; SR-ARE: Active/Inactive; SR-ATAD5: Active/Inactive; SR-HSE: Active/Inactive; SR-MMP: Active/Inactive; SR-p53: Active/Inactive.",
             "x-input-kind": "value"
           }
         },
@@ -5260,7 +5348,9 @@
         ],
         "additionalProperties": true
       },
-      "review_notes": [],
+      "review_notes": [
+        "Use filters ([{\"value\": ..., \"type\": ...}, ...]) for QSPR_Screening; global_models alone is rejected by the live backend. When asked to screen all global models, send all 98 documented (value, type) filter objects from the filters description above."
+      ],
       "examples": [],
       "submission": {
         "wire_job_name": "QSPR_Screening",
@@ -7511,21 +7601,22 @@
       "module_id": "small-molecule-screening",
       "status": "active",
       "source": "modules/small-molecule-screening.md",
-      "description": "Screen a molecule library with task-specific substructure inputs. For task=\"substructure\", upload the substructures CSV and supply its platform path. For task=\"toxic\", send substructures_path as exactly the empty string \"\"; do not request or upload a substructures file.",
+      "description": "Screen a molecule library against a required substructures CSV (`task=\"substructure\"`). The historical `task=\"toxic\"` mode is not accepted by the live backend; for toxicity prediction or screening, use `Property_Prediction` or `QSPR_Screening` toxicity models.",
       "execution_blocked": false,
       "request_schema": {
         "type": "object",
         "properties": {
           "library_path": {
-            "description": "S3 path to CSV (upload first)",
+            "description": "S3 path to library CSV (upload first)",
             "type": "string",
             "x-input-kind": "file"
           },
           "substructures_path": {
-            "description": "Always include this key. task=\"substructure\": required nonempty uploaded CSV path. task=\"toxic\": exactly \"\" (empty string); no substructures file upload. Never omit the key or send null.",
+            "description": "Required nonempty string: either an uploaded CSV path (containing SMILES) or inline SMILES as a single string (for one SMILES: \"smile1\"; for multiple SMILES: comma-separated \"smile1,smile2,smile3\").",
             "type": "string",
-            "x-input-kind": "file",
-            "x-allow-empty": true
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file_or_value"
           },
           "method": {
             "description": "`\"graph_matcher\"` or `\"rdkit\"`",
@@ -7537,10 +7628,9 @@
             "x-input-kind": "value"
           },
           "task": {
-            "description": "`\"toxic\"` or `\"substructure\"`",
+            "description": "`\"substructure\"` only (`\"toxic\"` is rejected by the live backend)",
             "type": "string",
             "enum": [
-              "toxic",
               "substructure"
             ],
             "x-input-kind": "value"
@@ -7562,34 +7652,7 @@
           "task",
           "screening_type"
         ],
-        "additionalProperties": true,
-        "if": {
-          "properties": {
-            "task": {
-              "const": "substructure"
-            }
-          },
-          "required": [
-            "task"
-          ]
-        },
-        "then": {
-          "properties": {
-            "substructures_path": {
-              "minLength": 1,
-              "pattern": "\\S"
-            }
-          },
-          "additionalProperties": {}
-        },
-        "else": {
-          "properties": {
-            "substructures_path": {
-              "const": ""
-            }
-          },
-          "additionalProperties": {}
-        }
+        "additionalProperties": true
       },
       "review_notes": [],
       "examples": [
@@ -7600,16 +7663,6 @@
             "substructures_path": "<uploaded substructures CSV path>",
             "method": "rdkit",
             "task": "substructure",
-            "screening_type": "in"
-          }
-        },
-        {
-          "description": "Illustrative toxic payload; replace upload placeholders. Not a live-test receipt.",
-          "experiment_data": {
-            "library_path": "<uploaded library CSV path>",
-            "substructures_path": "",
-            "method": "rdkit",
-            "task": "toxic",
             "screening_type": "in"
           }
         }

@@ -9,6 +9,17 @@ metadata:
 
 # Boltzmann tools
 
+## Tool resolution (read first)
+
+**Never open a module file by guessing from its filename.** Several modules share
+keywords (`QSPR`, `Pharmacophore`, `Property`, `Antibody`, `Peptide`, `Screening`).
+Before picking a tool, search `## ` headings in `references/modules/*.md` or
+`display_name`/`aliases`/`description` in `references/tool-contracts.v1.json` so
+you see every matching tool, confirm the exact `job_name` for the user's task
+(e.g. screening/filtering vs. prediction vs. generation), and then open that
+tool's `source` module. If the task name and requested parameters conflict across
+two tools, ask `clarify` rather than substituting another tool.
+
 Use the authorized Boltzmann plugin for matching platform-tools workflows.
 No Omics mode, direct HTTP calls, imported internal helpers, automatic provider
 fallback, or credential capture in chat. Authorization and profile restrictions
@@ -62,8 +73,16 @@ without another remote upload. Do not edit internal assignment or receipt files.
   and examples are not limits or permission to choose scientific parameters.
 
 Module Markdown is generated from these files and includes the relevant request,
-file rules and limits. Read the matching complete module; the connector loads
-the JSON rules itself, so ordinary execution need not dump all tools' contracts.
+file rules and limits. **Never open a single module file by guessing from its
+filename.** First search across `references/tool-contracts.v1.json` (matching
+`display_name`, `aliases`, and `description`) or `## ` headings in
+`references/modules/*.md` so you see every candidate tool that shares keywords
+(such as `QSPR`, `Pharmacophore`, `Property`, `Antibody`, or `Peptide`).
+Confirm the exact `job_name` and read the complete `source` module it points to.
+If the requested task name and parameters conflict or match different tools in
+the catalog, ask `clarify` to confirm the exact `job_name` instead of
+substituting another tool. The connector loads the JSON rules itself, so
+ordinary execution need not dump all tools' contracts.
 Each request field declares its input kind: inline `value`, uploaded `file`,
 `file_or_value`, or upstream `artifact`. Use that declaration, not the field name,
 to decide whether an upload is needed. Missing extra file rules or limits do not
