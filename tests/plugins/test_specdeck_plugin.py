@@ -2,7 +2,10 @@
 import json
 from types import SimpleNamespace
 
-from science.specdeck.tools import register, specdeck_mcp_config, specdeck_status
+try:
+    from plugins.specdeck.tools import register, specdeck_mcp_config, specdeck_status
+except ModuleNotFoundError:
+    from science.specdeck.tools import register, specdeck_mcp_config, specdeck_status
 
 
 def test_specdeck_status_and_mcp_config():

@@ -51,6 +51,10 @@ def verify(version):
               (ROOT/'science/integrations/hermes/cli_layer',build/'science_layer'),
               (ROOT/'science/vendor/reaction_draw',build/'science_layer/vendor/reaction_draw'),
               (ROOT/'science/integrations/hermes/model_provider',build/'plugins/model-providers/boltzmann_models')]
+    if (ROOT/'science/specdeck').is_dir():
+        mappings.append((ROOT/'science/specdeck',build/'plugins/specdeck'))
+    if (ROOT/'science/vendor/specdeck').is_dir():
+        mappings.append((ROOT/'science/vendor/specdeck',build/'plugins/specdeck/vendor'))
     count=0
     overlays=json.loads((build/'.sci-skill-overlays.json').read_text())
     mappings.extend((ROOT/'distribution/skills'/row['name'],build/row['path']) for row in overlays['installed'])
