@@ -219,3 +219,24 @@ figures and retain the existing repair limit. Deliver independently valid steps
 with their PNG directives and label any unresolved gap. A generic statement that
 "a figure was generated" is not image delivery. Withhold a demonstrably incorrect
 figure, but do not silently discard all valid figures because one step is unclear.
+
+## ReShiki Helper (Publication Figures, Properties & Offline NMR)
+
+For clean publication-style 2D molecule/reaction scheme exports (`PNG`, `SVG`, `PDF`), offline molecular properties (`formula`, `exact_mass`, `logp`, `tpsa`), or offline `1H`/`13C` NMR shift prediction, use `scripts/reshiki_helper.py`:
+
+```bash
+python3 scripts/reshiki_helper.py draw "<SMILES_OR_RXN_SMILES>" -o /abs/path/out.png
+python3 scripts/reshiki_helper.py props "<SMILES>"
+python3 scripts/reshiki_helper.py nmr "<SMILES>" --nucleus 1H
+```
+
+`draw` prints `MEDIA:/abs/path/out.png` for `.png` outputs so they render inline in CLI and dashboard. Use Octet Draw (`sci-prototype --run-module reaction_draw`) whenever curved electron-pushing arrows are required.
+
+## GFN2-xTB Quantum Chemistry Helper
+
+For fast 3D geometry optimization, total energies, HOMO–LUMO gaps, and dipole moments (with optional implicit ALPB solvation), use `scripts/xtb_helper.py`:
+
+```bash
+python3 scripts/xtb_helper.py "<SMILES>" --solvent water
+python3 scripts/xtb_helper.py "<SMILES>" --no-opt -o /abs/path/opt.xyz
+```
