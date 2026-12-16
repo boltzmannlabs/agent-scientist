@@ -1,0 +1,14 @@
+diff --git a/hermes_cli/gateway_supervised_restart.py b/hermes_cli/gateway_supervised_restart.py
+--- a/hermes_cli/gateway_supervised_restart.py
++++ b/hermes_cli/gateway_supervised_restart.py
+@@ -142,8 +142,9 @@
+     ``gateway ensure`` starts an absent owner. In the foreground that caller became the long-lived
+     gateway it only meant to restart: a child its own timeout killed, holding the app's quit open.
+     """
++    import os
+     from hermes_cli import gateway as gw
+-    if getattr(args, "detach", False):
++    if getattr(args, "detach", False) or os.environ.get("HERMES_NONINTERACTIVE") == "1":
+         from hermes_cli.gateway_runtime_start import start_detached_replacement
+         sys.exit(start_detached_replacement(gw.get_hermes_home(), force=force))
+     gw.run_gateway(verbose=0, force=force)

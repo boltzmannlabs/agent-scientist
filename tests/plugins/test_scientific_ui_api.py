@@ -307,3 +307,25 @@ def test_dashboard_background_update_lifecycle_and_status(science_home, monkeypa
         assert 'boom error line' in (failed_final.get('error') or '')
 
     update_runner._JOBS.clear()
+
+
+def test_dashboard_gateway_restart_detaches_when_noninteractive(science_home, monkeypatch):
+    from types import SimpleNamespace
+    import pytest
+    from hermes_cli import gateway, gateway_runtime_start, gateway_supervised_restart
+
+    calls = []
+    monkeypatch.setattr(gateway, "get_hermes_home", lambda: science_home)
+    monkeypatch.setattr(gateway_runtime_start, "start_detached_replacement", lambda home, *, force=False: calls.append(("detached", home, force)) or 0)
+    monkeypatch.setattr(gateway, "run_gateway", lambda verbose=0, force=False: calls.append(("foreground", force)))
+
+    monkeypatch.setenv("HERMES_NONINTERACTIVE", "1")
+    with pytest.raises(SystemExit) as exc:
+        gateway_supervised_restart.start_restart_replacement(SimpleNamespace(detach=False), force=False)
+    assert exc.value.code == 0
+    assert calls == [("detached", science_home, False)]
+
+    calls.clear()
+    monkeypatch.delenv("HERMES_NONINTERACTIVE", raising=False)
+    gateway_supervised_restart.start_restart_replacement(SimpleNamespace(detach=False), force=True)
+    assert calls == [("foreground", True)]
