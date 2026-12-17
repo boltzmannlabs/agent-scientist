@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "id": "route-critic",
+  "name": "route-critic",
+  "display_name": "Route Critic",
+  "version": "1.0.0",
+  "authors": [
+    "Gopi Krishna"
+  ],
+  "license": "MIT",
+  "description": "Critique, score, and improve retrosynthesis and synthesis routes from route-proposer, Boltzmann retrosynthesis, or literature, flagging chemoselectivity, safety, protecting-group, and bottleneck-intermediate risks.",
+  "sci_requires": ">=0.0.1",
+  "instructions": "instructions.md",
+  "output": "Return a structured route critique with an executive verdict (Approve / Revise / Re-route), overall feasibility score (1-10), step-by-step chemical and practical audit, bottleneck intermediate remediation (alternative disconnections or sub-target re-routing via route-proposer), and concrete next actions for MAIN. Critiques do not guarantee experimental yield or bench feasibility.",
+  "automatic": true,
+  "tools": [
+    "read_file",
+    "search_files",
+    "write_file",
+    "skill_view",
+    "terminal",
+    "boltzmann_submit",
+    "boltzmann_status"
+  ],
+  "skills": [
+    {
+      "id": "route-critic",
+      "kind": "package",
+      "path": "skills/route-critic"
+    }
+  ],
+  "dependencies": [],
+  "references": [],
+  "limits": {
+    "max_iterations": 45,
+    "timeout_seconds": 0
+  },
+  "platforms": [
+    "any"
+  ],
+  "fixtures": [
+    {
+      "input": "tests/input.json",
+      "expected": "tests/expected.json",
+      "description": "Synthetic 3-step ibuprofen synthesis route containing a hazardous HF reagent and an unprotected functional-group risk to verify critic flags, scoring, and remediation."
+    }
+  ],
+  "unresolved": []
+}

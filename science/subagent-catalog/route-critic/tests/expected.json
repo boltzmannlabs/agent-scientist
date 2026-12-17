@@ -1,0 +1,8 @@
+{
+  "expected_decision": "REVIEW",
+  "expected_min_findings": 1,
+  "expected_flagged_category": "SAFETY_SCALABILITY",
+  "expected_structural_integrity": 100,
+  "expected_route_graph_integrity": 100,
+  "expected_prediction_reliability": null
+}
