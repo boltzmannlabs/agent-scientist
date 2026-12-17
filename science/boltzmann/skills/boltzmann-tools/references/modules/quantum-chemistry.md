@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Geometry Optimization** (`Geometry_Optimization`): Optimize a molecule's geometry with the selected DFT functional, basis set, charge, spin multiplicity, and dispersion correction. The supplied submission contract accepts one molecule file path or SMILES value at the user interface and sends that same validated value in both `molecule_path` and `smiles`.
+- **HOMO-LUMO & Reactivity Descriptors** (`Reactivity_Descriptors_Combined`): Calculate global HOMO-LUMO/reactivity descriptors and optionally atom-local Fukui descriptors for one molecule.
+- **Single Point Energy** (`Single_Point_Energy`): Calculate a molecule's electronic energy and electronic properties at a fixed geometry without optimizing or moving its atoms. The platform uses GPU-accelerated GPU4PySCF for rapid single-point DFT calculations. Use this tool for energy ranking, conformer comparison, electronic-property profiling, reaction-intermediate screening, charge/dipole analysis, method benchmarking, or validation of an already optimized structure.
+
 ## Geometry Optimization
 
 Optimize a molecule's geometry with the selected DFT functional, basis set, charge, spin multiplicity, and dispersion correction. The supplied submission contract accepts one molecule file path or SMILES value at the user interface and sends that same validated value in both `molecule_path` and `smiles`.

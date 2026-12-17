@@ -708,3 +708,242 @@ def test_substructure_screening_rejects_toxic_task_and_empty_substructures_path(
         "screening_type": "in",
     })
     assert bad_toxic.errors
+
+
+def test_mars_plus_accepts_inline_smiles_or_uploaded_csv_and_separator_insensitive_lookup(tmp_path):
+    from plugins.boltzmann.catalog import catalog_rows
+    from plugins.boltzmann.contracts import ContractStore
+    from plugins.boltzmann.file_validation import validate_file
+    from plugins.boltzmann.preflight import preflight_submission
+
+    store = ContractStore()
+    # Both Mars Plus and Graph GA accept inline SMILES or uploaded SMILES CSV
+    for job in ("Lead_Generation_Mars_Plus", "Lead_Generation_Graph_GA"):
+        contract = store.tool(job)
+        assert contract["request_schema"]["properties"]["smiles"]["x-input-kind"] == "file_or_value"
+
+        # Inline SMILES with string thresholds (matching live payload)
+        inline_payload = {
+            "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+            "n_mols": 10,
+            "n_steps": 1,
+            "global_models": [
+                {"name": "CaCo2 permeability", "min_threshold": "-4", "max_threshold": "0.4"},
+            ],
+        }
+        assert not store.validate_payload(job, inline_payload).errors
+
+        # Uploaded SMILES CSV validates cleanly under file rules
+        csv_file = tmp_path / f"{job}_seed_mols.csv"
+        csv_file.write_text("SMILES\nCC(=O)Oc1ccccc1C(=O)O\nCCO\n", encoding="utf-8")
+        file_report = validate_file(csv_file, store.file_rule(job, "smiles"), inline_payload)
+        assert not file_report.errors
+        assert not file_report.warnings
+
+        # Empty smiles and un-uploaded local paths are rejected
+        bad_empty = store.validate_payload(job, {**inline_payload, "smiles": ""})
+        assert bad_empty.errors
+        local_path_report = preflight_submission(
+            job,
+            {**inline_payload, "smiles": str(csv_file)},
+        )
+        assert any("upload the local file" in err for err in local_path_report.errors)
+
+    # Separator-insensitive catalog lookup finds compound tool names without hardcoding
+    mars_rows = catalog_rows(store.root / "tool-contracts.v1.json", query="marsplus")
+    assert any(r["name"] == "Mars Plus" for r in mars_rows)
+    ga_rows = catalog_rows(store.root / "tool-contracts.v1.json", query="graphga")
+    assert any(r["name"] == "Graph GA" for r in ga_rows)
+
+    # Multi-tool module sheets include a top-level tool index before individual schemas
+    opt_doc = (store.root / "modules/small-molecule-optimization.md").read_text(encoding="utf-8")
+    top_lines = "\n".join(opt_doc.splitlines()[:30])
+    assert "### Tools in this module" in top_lines
+    assert "`Lead_Generation_Mars_Plus`" in top_lines
+
+
+def test_boltzmann_find_tool_resolves_named_tools_across_entire_catalog():
+    import json
+
+    from plugins.boltzmann import tools
+    from plugins.boltzmann.catalog import _compact, resolve_boltzmann_tools
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    active = {
+        k: v for k, v in store.tools.items()
+        if v.get("status") == "active" and not v.get("execution_blocked")
+    }
+
+    # Every active tool resolves uniquely to itself by job_name and by unique display_name.
+    display_counts = {}
+    for t in active.values():
+        key = _compact(t["display_name"])
+        display_counts[key] = display_counts.get(key, 0) + 1
+
+    for job, tool in active.items():
+        by_job = resolve_boltzmann_tools(job_name=job)
+        assert by_job["exact_match"] is not None, job
+        assert by_job["exact_match"]["job_name"] == job
+        assert by_job["exact_match"]["request_schema"] == tool["request_schema"]
+
+        if display_counts[_compact(tool["display_name"])] == 1:
+            by_display = resolve_boltzmann_tools(query=tool["display_name"])
+            assert by_display["exact_match"] is not None, (job, tool["display_name"])
+            assert by_display["exact_match"]["job_name"] == job
+
+    # Natural-language prompts naming specific tools resolve to that exact tool (ignoring paths).
+    prompt_cases = [
+        (
+            "Run QSPR screening from boltzmann tools, using all Global model available "
+            "with /home/boltzmann20/prodigy_her2/Test.Upload.file.csv",
+            "QSPR_Screening",
+        ),
+        ("run marsplus with /home/boltzmann20/prodigy_her2/Test.Upload.file.csv", "Lead_Generation_Mars_Plus"),
+        ("run property prediction on /home/boltzmann20/mols.csv", "Property_Prediction"),
+        ("run substructure screening with /home/boltzmann20/mols.csv", "Substructure_Screening"),
+        ("run graphga starting from CCO", "Lead_Generation_Graph_GA"),
+        ("run single point energy on /tmp/water.xyz", "Single_Point_Energy"),
+    ]
+    for prompt, expected_job in prompt_cases:
+        res = json.loads(tools.handle_boltzmann_find_tool(query=prompt))
+        assert res["exact_match"] is not None, (prompt, res)
+        assert res["exact_match"]["job_name"] == expected_job, (prompt, res["exact_match"]["job_name"])
+
+    # Broad / ambiguous queries return ranked candidates instead of silently picking one tool.
+    ambiguous = json.loads(tools.handle_boltzmann_find_tool(query="pharmacophore"))
+    assert ambiguous["exact_match"] is None
+    candidate_jobs = {c["job_name"] for c in ambiguous["candidates"]}
+    assert "ligand_pharmacophore" in candidate_jobs
+    assert "Pharmacophore_Screening" in candidate_jobs
+
+    # Retired tools are flagged explicitly rather than silently substituted.
+    retired = json.loads(tools.handle_boltzmann_find_tool(query="boltzgen"))
+    assert retired["exact_match"] is None
+    assert retired["retired"] is True
+
+    # Empty query returns full grouped catalog inventory.
+    inventory = json.loads(tools.handle_boltzmann_find_tool())
+    assert inventory["exact_match"] is None
+    assert inventory["active_count"] == len(active)
+    assert inventory["modules"]
+
+
+def test_lead_generation_augmented_live_conditions_and_numeric_thresholds():
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    props = store.tool("Lead_Generation_Augmented")["request_schema"]["properties"]
+    assert "method" not in props
+    assert "name" not in props
+
+    # finetune=False + dataType=Global passes without method/name, with numeric strings or empty global_models
+    assert not store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10,
+        "steps": 1,
+        "finetune": "False",
+        "dataType": "Global",
+        "global_models": [{"name": "CaCo2 permeability", "min_threshold": "-4", "max_threshold": "0.4"}],
+    }).errors
+    assert not store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10,
+        "steps": 1,
+        "finetune": "False",
+        "dataType": "Global",
+        "global_models": [],
+    }).errors
+
+    # Empty threshold strings are rejected (live backend rejects "" as NaN)
+    assert store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10,
+        "steps": 1,
+        "finetune": "False",
+        "dataType": "Global",
+        "global_models": [{"name": "CaCo2 permeability", "min_threshold": "", "max_threshold": ""}],
+    }).errors
+
+    # Conditional rules verified against live backend:
+    # 1. finetune=True requires data_path (and does NOT require dataType or model_path)
+    assert store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10, "steps": 1, "finetune": "True",
+    }).errors
+    assert not store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10, "steps": 1, "finetune": "True", "data_path": "users/fixture/mols.csv",
+    }).errors
+    # 2. finetune=False requires dataType
+    assert store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10, "steps": 1, "finetune": "False",
+    }).errors
+    # 3. finetune=False + dataType=CMD requires model_path
+    assert store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10, "steps": 1, "finetune": "False", "dataType": "CMD",
+    }).errors
+    assert not store.validate_payload("Lead_Generation_Augmented", {
+        "no_of_molecules": 10, "steps": 1, "finetune": "False", "dataType": "CMD", "model_path": "users/fixture/model.ckpt",
+    }).errors
+
+
+def test_vina_basic_docking_auto_populates_target_name_from_experiment_name(monkeypatch):
+    import json
+
+    from plugins.boltzmann import tools
+    from plugins.boltzmann.contracts import ContractStore
+
+    store = ContractStore()
+    schema = store.tool("Vina_basic_docking")["request_schema"]
+    assert "target_name" not in schema["required"]
+    assert schema["properties"]["target_name"].get("x-default-from") == "experiment_name"
+
+    base_payload = {
+        "processed_pdb": "fixture/receptor.pdb",
+        "center_x": "0",
+        "center_y": "0",
+        "center_z": "0",
+        "max_radius_size": "15",
+        "exhaustivness": "8",
+        "upload_sdf": "False",
+        "smiles": "fixture/ligands.csv",
+    }
+    assert not store.validate_payload("Vina_basic_docking", base_payload).errors
+
+    captured = []
+    monkeypatch.setattr(tools, "require_authorized", lambda: None)
+    monkeypatch.setattr(tools, "_get_api_key", lambda: "fixture-key")
+    monkeypatch.setattr(tools, "time", type("T", (), {"sleep": staticmethod(lambda *_: None)})())
+
+    def fake_submit(experiment_data, job_name, experiment_name, **kwargs):
+        captured.append((job_name, experiment_name, dict(experiment_data)))
+        return "doc-vina-1"
+
+    monkeypatch.setattr(tools, "submit_request", fake_submit)
+
+    # 1. Omitting both target_name and experiment_name auto-fills target_name from generated experiment_name
+    res1 = json.loads(tools.handle_boltzmann_submit(
+        job_name="Vina_basic_docking",
+        experiment_data=dict(base_payload),
+        allow_partial_validation=True,
+    ))
+    assert res1["status"] == "accepted"
+    assert captured[-1][2]["target_name"] == captured[-1][1]
+    assert captured[-1][2]["target_name"].startswith("Molecular Docking")
+
+    # 2. Providing experiment_name populates target_name with that exact name
+    res2 = json.loads(tools.handle_boltzmann_submit(
+        job_name="Vina_basic_docking",
+        experiment_data=dict(base_payload),
+        experiment_name="her2_docking_run",
+        allow_partial_validation=True,
+    ))
+    assert res2["status"] == "accepted"
+    assert captured[-1][1] == "her2_docking_run"
+    assert captured[-1][2]["target_name"] == "her2_docking_run"
+
+    # 3. Providing explicit target_name preserves it
+    res3 = json.loads(tools.handle_boltzmann_submit(
+        job_name="Vina_basic_docking",
+        experiment_data={**base_payload, "target_name": "HER2_1S78"},
+        experiment_name="custom_run",
+        allow_partial_validation=True,
+    ))
+    assert res3["status"] == "accepted"
+    assert captured[-1][2]["target_name"] == "HER2_1S78"

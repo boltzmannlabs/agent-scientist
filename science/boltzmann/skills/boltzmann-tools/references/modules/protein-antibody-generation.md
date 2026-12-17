@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Random Antibody Generation** (`Random_Antibody_Generation`): Random Antibody Generation
+- **EvoDiff (Antibody CDR Generator)** (`CDR_Generator_agent`): EvoDiff regenerates a selected heavy-chain CDR loop (HCDR1, HCDR2, or HCDR3) within a supplied antibody heavy-chain sequence using the sequence-based discrete diffusion model EvoDiff. Returns CSV or FASTA in evodiff.zip.
+
 ## Random Antibody Generation
 
 Random Antibody Generation

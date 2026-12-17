@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Protein-RNA Interaction Prediction** (`Rna_Inter_Pred`): Predict interaction between RNA and protein sequences supplied as FASTA files.
+- **RNA Pocket Prediction** (`rna_pocket_pred`): Predict RNA binding pockets from one or more RNA structures.
+- **RNA_Binding_Specificity_Prediction** (`rna_bind_specificity_pred`): Predict ligand-binding specificity for an RNA sequence.
+
 ## Protein-RNA Interaction Prediction
 
 Predict interaction between RNA and protein sequences supplied as FASTA files.

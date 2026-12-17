@@ -7,6 +7,18 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **BindCraft2** (`bindcraft2_agent`): BindCraft2 designs protein binders against supplied targets using a native campaign settings file, sequence optimization, ProteinMPNN redesign and structural filtering. Use it to configure a binder campaign with target structures and optional modality, length and search-budget overrides. The requested final-design count is an acceptance goal; the trajectory limit may be reached with fewer or zero passing designs.
+- **RFD4-Proteina** (`rfd4_proteina_agent`): RFD4-Proteina generates antibody amino-acid identities and all-atom structures conditioned on design annotations in a prepared antibody-target CIF. Use an annotated native input and the released antibody/autoencoder checkpoints; choose replicate count, batch size, recycling preset and precision. Outputs include generated annotated CIFs and native run records.
+- **BoltzGen 0.3.2** (`boltzgen_agent`): BoltzGen 0.3.2 is an all-atom generative design pipeline for de novo proteins, peptides, cyclic peptides, nanobodies, antibodies, and small-molecule binders, returning ranked structures and analysis tables in boltzgen.zip.
+- **PPIFlow (Protein Binder)** (`ppiflowprotein_agent`): PPIFlow generates de novo protein backbones via SE(3) flow matching (protein binder design mode). Outputs backbones and metadata in ppiflow.zip.
+- **PPIFlow (Nanobody Binder)** (`ppiflownanobody_agent`): PPIFlow generates de novo protein backbones via SE(3) flow matching (nanobody CDR/framework binder design mode). Outputs backbones and metadata in ppiflow.zip.
+- **PPIFlow (Antibody Binder)** (`ppiflowantibody_agent`): PPIFlow generates de novo protein backbones via SE(3) flow matching (full antibody CDR/framework binder design mode). Outputs backbones and metadata in ppiflow.zip.
+- **PPIFlow (Monomer)** (`ppiflowmonomer_agent`): PPIFlow generates de novo protein backbones via SE(3) flow matching (unconditional monomer backbone generation mode). Outputs backbones and metadata in ppiflow.zip.
+- **PXDesign (Infer)** (`pxdesigninfer_agent`): PXDesign (direct diffusion inference mode) generates de novo protein binders conditioned on a target mmCIF structure. Returns pxdesign.zip.
+- **PXDesign (Pipeline)** (`pxdesignpipeline_agent`): PXDesign (multi-stage sampling, inverse-folding, and ranking pipeline mode) generates and ranks de novo protein binders on a target mmCIF. Returns pxdesign.zip.
+
 ## BindCraft2
 
 BindCraft2 designs protein binders against supplied targets using a native campaign settings file, sequence optimization, ProteinMPNN redesign and structural filtering. Use it to configure a binder campaign with target structures and optional modality, length and search-budget overrides. The requested final-design count is an acceptance goal; the trajectory limit may be reached with fewer or zero passing designs.

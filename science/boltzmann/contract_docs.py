@@ -38,6 +38,12 @@ def render_module(module, catalog, files, limits):
              "experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll",
              "and inspect all returned artifacts. Never invent inputs or reuse another user's references.", ""]
     entries = [t for t in catalog["tools"].values() if t.get("module_id") == module["id"]]
+    if len(entries) > 1:
+        lines += ["### Tools in this module", ""]
+        for tool in entries:
+            desc = " ".join(str(tool.get("description", "")).split())
+            lines.append(f"- **{tool['display_name']}** (`{tool['job_name']}`): {desc}")
+        lines += [""]
     for tool in entries:
         job = tool["job_name"]
         schema = tool["request_schema"]

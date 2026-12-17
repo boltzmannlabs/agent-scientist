@@ -7,6 +7,21 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **NetsolP (Solubility)** (`Netsolp`): NetsolP (Solubility)
+- **Catalytic Geometry** (`Catalytic_Geometry`): Measure or validate evidence-linked reaction-specific geometry.
+- **ANARCI** (`anarci_agent`): ANARCI identifies antibody and T-cell receptor variable domains in amino acid sequences and assigns standardized residue numbering, receptor chain types and species classifications. It can also find the closest supported V- and J-germline sequences. Use it to locate and compare antibody regions consistently, prepare sequences for CDR analysis, classify mixed sequence collections or number many sequences before downstream design work. Supply sequences directly or upload a FASTA or CSV file. The selected numbering scheme controls the numbering convention; IMGT and AHo also support T-cell receptor numbering in the bundled implementation.
+- **PoseBusters** (`posebusters_agent`): Checks molecular pose geometry and ligand/receptor plausibility using pinned PoseBusters 0.6.5 native modules.
+- **PLIP** (`plip_agent`): Reports protein-ligand, peptide, and selected-region non-covalent interactions from PDB structures using pinned PLIP 3.0.1 native analysis.
+- **Artios** (`artios_agent`): Generates ligand-binding protein scaffolds around catalytic/binding motifs, designs sequences on uploaded PDB/mmCIF or generated backbones, scores sequences, and exports Potts fields/couplings using pinned Artios 0.1.1.
+- **US-align** (`usalign_agent`): Universal structural alignment for protein monomers, oligomers/multimers, RNA/DNA, circular permutations, MSTA, non-sequential, and flexible alignments using US-align v20261019.
+- **P2Rank** (`p2rank_agent`): Ligand-binding pocket prediction, rescoring, and evaluation on protein structures using P2Rank 2.5.1.
+- **MolProbity** (`mol_probity_agent`): All-atom structure validation (clashscore, Ramachandran, rotamer, C-beta, CaBLAM, omega, bonds/angles, Rama-Z), custom ligand restraint handling (AceDRG), and Top8000 Ramachandran plotting.
+- **IgDesign** (`igdesign_agent`): IgDesign performs structure- and ESM-2 language-model-conditioned antibody CDR sequence design on a supplied antibody-antigen complex PDB. Returns designed sequences, scoring tables, and igdesign.zip.
+- **PRODIGY** (`Prodigy_agent`): PRODIGY predicts binding free energy (Delta G, kcal/mol) and dissociation constant (Kd) of protein-protein complexes from interfacial contacts and non-interacting surface properties. Returns prodigy_results.csv and prodigy.zip.
+- **ThermoMPNN-D** (`Thermal_MPNN_agent`): ThermoMPNN-D predicts protein thermodynamic stability changes (ddG, kcal/mol) for single-site saturation mutagenesis as well as additive and epistatic double-mutation scans from a PDB or ZIP of PDBs. Returns thermompnn.zip.
+
 ## NetsolP (Solubility)
 
 NetsolP (Solubility)

@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **CDS Property Prediction** (`CodonRLBERTPropPred`): Calculate selected coding-sequence properties with the CodonRLBERT property workflow. Product surfaces also call this contract **mRNA Property Prediction**; that name is an alias, not a separate backend.
+- **mRNA Property Calculation** (`rna_property_calculation`): Compute mRNA objective/property metrics (e.g. CAI, GC content, MFE) for sequences in a FASTA file.
+- **RNA Property Prediction — In-Cell Stability** (`rna_property_prediction_incell_stabilty`): Predict in-cell stability (half-life) for 3'UTR sequences.
+- **RNA Property Prediction — Mean Ribosomal Load** (`rna_property_prediction_mean_ribosomal_load`): Predict mean ribosomal load (MRL) for 5'UTR sequences.
+- **siRNA Efficacy Prediction** (`rna_siRNA_efficacy_pred`): Predict and rank on-target efficacy for candidate siRNAs against a target mRNA.
+- **siRNA Property Prediction** (`siRNA_obj_pred`): Score siRNA candidates for sequence, duplex, thermodynamic, transcriptome, and miRNA off-target properties, then filter them by GC limits and composite rules. This tool is also labeled siRNA off-target prediction in parts of the inventory.
+
 ## CDS Property Prediction
 
 Calculate selected coding-sequence properties with the CodonRLBERT property workflow. Product surfaces also call this contract **mRNA Property Prediction**; that name is an alias, not a separate backend.

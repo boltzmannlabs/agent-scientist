@@ -235,6 +235,18 @@ def _handle_boltzmann_submit_inner(**kwargs):
     if not experiment_name:
         experiment_name = _generated_experiment_name(job_name, experiment_data)
 
+    if isinstance(experiment_data, dict):
+        try:
+            schema_props = ContractStore().tool(job_name).get("request_schema", {}).get("properties", {})
+        except ValueError:
+            schema_props = {}
+        for field_name, spec in schema_props.items():
+            if isinstance(spec, dict) and spec.get("x-default-from") == "experiment_name":
+                current_val = experiment_data.get(field_name)
+                if not isinstance(current_val, str) or not current_val.strip():
+                    experiment_data = deepcopy(experiment_data)
+                    experiment_data[field_name] = experiment_name
+
     if job_name == "Enzyme_RFD3" and isinstance(experiment_data, dict):
         from .enzyme_validation import prepare_rfd3_payload
         experiment_data = prepare_rfd3_payload(experiment_data, experiment_name)
@@ -420,3 +432,17 @@ def _handle_boltzmann_upload_inner(**kwargs):
 
 def handle_boltzmann_upload(**kwargs):
     return _run_with_timeout(_handle_boltzmann_upload_inner, "boltzmann_upload", kwargs)
+
+
+def handle_boltzmann_find_tool(**kwargs):
+    """Pure local read-only lookup of Boltzmann tool contracts; never submits jobs or incurs charges."""
+    from .catalog import resolve_boltzmann_tools
+
+    query = kwargs.get("query") or ""
+    job_name = kwargs.get("job_name") or ""
+    result = resolve_boltzmann_tools(
+        query=query,
+        job_name=job_name,
+        retired_names=_RETIRED_JOB_NAMES,
+    )
+    return json.dumps(result, ensure_ascii=False)

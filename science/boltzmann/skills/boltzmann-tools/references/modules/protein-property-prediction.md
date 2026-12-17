@@ -7,6 +7,20 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Antibody Property Prediction** (`Antibody_Prediction`): Run selected antibody property analyses on paired heavy- and light-chain sequences. Available task identifiers documented for the Antibody properties area are BioPhi Sapiens, DeepSP, DeepStabP, DeepViscosity, Heavy-Light Pairing and PolyXpert.
+- **Peptide Property Prediction** (`Peptide_Property_Prediction`): Peptide Property Prediction
+- **EasIFA-2** (`easifa2_agent`): Predicts enzyme residue functional site labels (non-site, BINDING, ACT_SITE, SITE) from a protein structure or amino-acid sequence, optionally conditioned on a reaction SMILES, using pinned EasIFA 2.0 model families.
+- **PEP_PROP** (`pep_prop_agent`): Peptide sequence property prediction and linear B-cell epitope scoring using ESM-2 (8M) sequence embeddings, Monte Carlo uncertainty classifier heads, and IEDB propensity scales.
+- **PepPatch** (`pep_patch_agent`): Protein electrostatic (APBS/PDB2PQR/PROPKA) and hydrophobic surface patch analysis with complex ligand support and 3D PLY/NPZ/CSV exports.
+- **PLM_Sol** (`plm_sol_agent`): Protein solubility prediction in E. coli using ProtT5-XL-UniRef50 embeddings and PLM_Sol biLSTM/TextCNN.
+- **CLEAN** (`clean_agent`): Contrastive learning enzyme function (EC number) prediction supporting multi-EC maximum_separation, empirical p-value, and top-K inference with ESM-1b.
+- **CatPred** (`catpred_agent`): Enzyme kinetic parameter prediction (kcat [s^-1], Km [mM], Ki [mM]) with aleatoric and epistemic uncertainty quantification using CatPred and GPU-accelerated ESM2-650M.
+- **ENZ_PROP** (`enz_prop_agent`): Multi-property enzyme profiler predicting melting temperature (TemBERTure), optimum pH (EpHod), solubility, function, and substrate interaction properties.
+- **Kcat/Km** (`kcat_agent`): Deterministic multi-encoder XGBoost prediction of enzyme turnover number (kcat [s^-1]) and Michaelis constant (Km [mM]) from enzyme sequences and substrate SMILES.
+- **PeptiVerse** (`peptiverse_agent`): PeptiVerse predicts therapeutic and ADMET properties (hemolysis, non-fouling, solubility, cell-penetration, half-life, plus toxicity/PAMPA/Caco-2 for SMILES) for peptides and peptide-like molecules. Returns peptiverse_results.csv and peptiverse.zip.
+
 ## Antibody Property Prediction
 
 Run selected antibody property analyses on paired heavy- and light-chain sequences. Available task identifiers documented for the Antibody properties area are BioPhi Sapiens, DeepSP, DeepStabP, DeepViscosity, Heavy-Light Pairing and PolyXpert.

@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **RNA Tertiary Structure Prediction** (`rna_structure_prediction`): Predict the 3D structure of an RNA from its sequence (RhoFold).
+- **Secondary Structure Prediction** (`sec_struct_pred`): Predict RNA secondary structure from a nucleotide sequence.
+
 ## RNA Tertiary Structure Prediction
 
 Predict the 3D structure of an RNA from its sequence (RhoFold).

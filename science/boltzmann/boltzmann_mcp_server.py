@@ -13,6 +13,7 @@ from mcp.server import MCPServer
 
 from boltzmann.tools import (
     handle_boltzmann_download,
+    handle_boltzmann_find_tool,
     handle_boltzmann_status,
     handle_boltzmann_submit,
     handle_boltzmann_upload,
@@ -24,6 +25,12 @@ mcp = MCPServer(
     "boltzmann",
     description="Authenticated Boltzmann scientific platform tools",
 )
+
+
+@mcp.tool()
+def boltzmann_find_tool(query: str = "", job_name: str = "") -> str:
+    """Search the Boltzmann catalog and return exact contracts (job_name, schema, file_rules, limits)."""
+    return handle_boltzmann_find_tool(query=query, job_name=job_name)
 
 
 @mcp.tool()

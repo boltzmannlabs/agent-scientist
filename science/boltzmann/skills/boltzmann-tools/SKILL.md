@@ -11,14 +11,24 @@ metadata:
 
 ## Tool resolution (read first)
 
-**Never open a module file by guessing from its filename.** Several modules share
-keywords (`QSPR`, `Pharmacophore`, `Property`, `Antibody`, `Peptide`, `Screening`).
-Before picking a tool, search `## ` headings in `references/modules/*.md` or
-`display_name`/`aliases`/`description` in `references/tool-contracts.v1.json` so
-you see every matching tool, confirm the exact `job_name` for the user's task
-(e.g. screening/filtering vs. prediction vs. generation), and then open that
-tool's `source` module. If the task name and requested parameters conflict across
-two tools, ask `clarify` rather than substituting another tool.
+**Always resolve the exact tool before uploading or submitting — never guess a module filename or stop at a truncated module file.**
+Several modules share keywords (`QSPR`, `Pharmacophore`, `Property`, `Antibody`, `Peptide`, `Screening`,
+`Lead Generation`, `Optimization`), and multi-tool module sheets can exceed a single read window.
+Before picking a tool:
+1. Call **`boltzmann_find_tool(query=...)`** (or `boltzmann_find_tool(job_name=...)`) first. It searches
+   every active tool across `job_name`, `display_name`, `aliases`, `module`, `description`, and schema
+   fields (case- and separator-insensitive) and returns the exact contract (`request_schema`,
+   `file_rules`, `input_limits`, `review_notes`) when a named tool matches uniquely — or all ranked
+   candidates when a query is broad. (If `boltzmann_find_tool` is unavailable, search
+   `references/tool-contracts.v1.json` directly or check the `### Tools in this module` index in
+   `references/modules/*.md`.)
+2. **Exact named-tool rule (zero silent substitution):** Whenever the user explicitly names or specifies
+   a tool or algorithm, lock onto that exact `job_name` and inspect its complete contract first. Never
+   silently switch to a sibling tool in the same module or domain — even if another tool appears earlier
+   in a doc file or uses different field names.
+3. If `boltzmann_find_tool` reports the named tool is retired/unavailable, or if the matched tool's
+   contract genuinely conflicts with the user's requested parameters, explain the conflict and ask via
+   `clarify` rather than substituting another tool.
 
 Use the authorized Boltzmann plugin for matching platform-tools workflows.
 No Omics mode, direct HTTP calls, imported internal helpers, automatic provider
