@@ -1,6 +1,6 @@
 ---
 name: reaction-draw
-description: Automatically draw chemical structures, reaction schemes and curved-arrow mechanism diagrams whenever explaining chemical reactions or mechanisms, even without an explicit request to draw.
+description: Automatically draw chemical structures, reaction schemes, curved-arrow mechanism diagrams, reaction-path energy profiles (Reactants -> Transition State -> Products), 3D reaction animations, GFN2-xTB properties, and offline NMR predictions.
 version: "1.0.0+sci.10"
 author: Takuto Ohmura (@t-0hmura); Gopi Krishna; Sci Agent
 license: Apache-2.0
@@ -8,7 +8,7 @@ platforms: [linux, macos, windows]
 metadata:
   sci:
     category: science/chemistry
-    tags: [chemistry, synthesis, mechanisms, drawing]
+    tags: [chemistry, synthesis, mechanisms, drawing, reaction-path, transition-state, xtb, nmr, animation]
     related_skills: [rdkit]
   upstream:
     url: https://github.com/t-0hmura/reaction-draw
@@ -23,6 +23,12 @@ This draws the supplied or proposed
 chemistry; a passing drawing check does not establish a mechanism or synthesis route.
 
 ## When to Use
+
+> **Quick Dispatch (use these local scripts directly — do NOT route to `boltzmann:tools`):**
+> - **Reaction path / Transition state / NEB / 3D animation:** `scripts/reaction_path_helper.py` (uses `ase` + local `xtb` + `pymol`)
+> - **3D geometry / energy / HOMO–LUMO gap / dipole:** `scripts/xtb_helper.py`
+> - **Publication 2D scheme / properties / offline NMR:** `scripts/reshiki_helper.py`
+> - **Curved-arrow electron-pushing mechanism:** Octet Draw (`sci-prototype --run-module reaction_draw`)
 
 Select this skill automatically for a chemical reaction discussed in the current
 conversation when a diagram helps explain the reaction or its electron movement.
@@ -239,4 +245,12 @@ For fast 3D geometry optimization, total energies, HOMO–LUMO gaps, and dipole 
 ```bash
 python3 scripts/xtb_helper.py "<SMILES>" --solvent water
 python3 scripts/xtb_helper.py "<SMILES>" --no-opt -o /abs/path/opt.xyz
+```
+
+## Reaction-Path Energy Profile & 3D Animation (NEB + PyMOL)
+
+For Reactants → Transition State → Products energy barriers (`kcal/mol`), a 2D energy diagram PNG (`MEDIA:`), and an atom-labeled 3D `.gif` animation, use `scripts/reaction_path_helper.py` with `/home/boltzmann16/anaconda3/envs/xtb_env/bin/python`:
+
+```bash
+/home/boltzmann16/anaconda3/envs/xtb_env/bin/python scripts/reaction_path_helper.py /abs/reactant.xyz /abs/product.xyz --out-png /abs/energy.png --out-gif /abs/path.gif --title "Reaction Path"
 ```
