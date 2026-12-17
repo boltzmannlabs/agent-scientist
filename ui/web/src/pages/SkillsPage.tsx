@@ -402,18 +402,18 @@ export default function SkillsPage() {
         />
       )}
 
-      <div className="flex flex-col sm:flex-row gap-4">
-        <aside aria-label={t.skills.title} className="sm:w-56 sm:shrink-0">
-          <div className="sm:sticky sm:top-3">
+      <div className="flex flex-col md:flex-row gap-4">
+        <aside aria-label={t.skills.title} className="md:w-56 lg:w-60 md:shrink-0">
+          <div className="md:sticky md:top-3">
             <div className="flex flex-col rounded-none border border-border bg-muted/20">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-2 border-b border-border">
+              <div className="hidden md:flex items-center gap-2 px-3 py-2 border-b border-border">
                 <Filter className="h-3 w-3 text-text-tertiary" />
                 <span className="font-mondwest text-display text-xs tracking-[0.12em] text-text-secondary">
                   {t.skills.filters}
                 </span>
               </div>
 
-              <div className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible scrollbar-none p-2">
+              <div className="flex md:flex-col gap-1 overflow-x-auto md:overflow-x-visible scrollbar-none p-2">
                 <PanelItem
                   icon={Package}
                   label={`${t.skills.all} (${skills.length})`}
@@ -447,7 +447,7 @@ export default function SkillsPage() {
               {view === "skills" &&
                 !isSearching &&
                 allCategories.length > 0 && (
-                  <div className="hidden sm:flex flex-col border-t border-border">
+                  <div className="hidden md:flex flex-col border-t border-border">
                     <div className="px-3 pt-2 pb-1 font-mondwest text-display text-xs tracking-[0.12em] text-text-tertiary">
                       {t.skills.categories}
                     </div>

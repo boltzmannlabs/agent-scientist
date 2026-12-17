@@ -11,7 +11,11 @@ import {
   readRuntimeStats,
   readRuntimeStatus,
   requestDistributionUpdate,
+  type DistributionUpdateJobStatus,
+  type DistributionUpdateStartResponse,
 } from "./distribution-api";
+
+export type { DistributionUpdateJobStatus, DistributionUpdateStartResponse };
 
 // The dashboard can be served either at the root of its host (e.g.
 // https://kanban.tilos.com/) or under a URL prefix when reverse-proxied
@@ -2057,11 +2061,18 @@ export interface HookCreate {
 export interface UpdateCheckResponse {
   install_method: string;
   current_version: string;
+  distribution_version?: string;
+  runtime_release?: string;
+  runtime_commit?: string;
   // commits behind: >=1 known count, 0 up to date, -1 behind by unknown
   // count (nix/pypi), or null when the check could not run.
   behind: number | null;
   update_available: boolean;
   can_apply: boolean;
+  updating?: boolean;
+  update_status?: "idle" | "running" | "succeeded" | "failed";
+  branch?: string;
+  currentSha?: string;
   update_command: string;
   message: string | null;
 }

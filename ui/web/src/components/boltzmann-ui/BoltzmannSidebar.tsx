@@ -28,6 +28,7 @@ import type { SystemAction } from "@/contexts/system-actions-context";
 import { useI18n } from "@/i18n";
 import type { Translations } from "@/i18n/types";
 import { api, type StatusResponse, type UpdateCheckResponse } from "@/lib/api";
+import { SCI_UPDATE_FINISHED_EVENT } from "@/lib/distribution-api";
 import { sharedGatewayProfiles, sharedGatewayRestartDescription } from "@/lib/shared-gateway";
 import { cn } from "@/lib/utils";
 import { PluginSlot } from "@/plugins";
@@ -340,7 +341,6 @@ function SidebarGatewayDock({
   const navigate = useNavigate();
   const { activeAction, isBusy, isRunning, pendingAction, runAction, statusMessage } =
     useSystemActions();
-  const canUpdateSci = status?.can_update_sci === true;
   const sharedGateway = sharedGatewayProfiles(status);
   const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
   const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
@@ -350,54 +350,66 @@ function SidebarGatewayDock({
   const [sidebarUpdateInfo, setSidebarUpdateInfo] =
     useState<UpdateCheckResponse | null>(null);
 
+  const restartBusy =
+    pendingAction === "restart" || (activeAction === "restart" && isRunning);
+  const updateBusy =
+    pendingAction === "update" || (activeAction === "update" && isRunning);
+  const canUpdateSci =
+    sidebarUpdateInfo?.can_apply === true &&
+    (sidebarUpdateInfo.update_available || sidebarUpdateInfo.updating === true || updateBusy);
+
   useEffect(() => {
     let cancelled = false;
-    api
-      .checkSciUpdate(false)
-      .then((info) => {
-        if (!cancelled) setSidebarUpdateInfo(info);
-      })
-      .catch(() => {
-        if (!cancelled) setSidebarUpdateInfo(null);
-      });
+    const refreshCheck = () => {
+      if (typeof api.checkSciUpdate !== "function") return;
+      api
+        .checkSciUpdate(false)
+        .then((info) => {
+          if (!cancelled) setSidebarUpdateInfo(info);
+        })
+        .catch(() => {
+          if (!cancelled) setSidebarUpdateInfo(null);
+        });
+    };
+    refreshCheck();
+    window.addEventListener(SCI_UPDATE_FINISHED_EVENT, refreshCheck);
     return () => {
       cancelled = true;
+      window.removeEventListener(SCI_UPDATE_FINISHED_EVENT, refreshCheck);
     };
   }, []);
 
   useEffect(() => {
     if (!updateConfirmOpen) {
-      setUpdateConfirmInfo(null);
       return;
     }
     let cancelled = false;
-    setUpdateConfirmChecking(true);
-    api
-      .checkSciUpdate(false)
-      .then((info) => {
+    const loadConfirmInfo = async () => {
+      setUpdateConfirmChecking(true);
+      try {
+        const info = await api.checkSciUpdate(false);
         if (!cancelled) setUpdateConfirmInfo(info);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setUpdateConfirmInfo(null);
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setUpdateConfirmChecking(false);
-      });
+      }
+    };
+    void loadConfirmInfo();
     return () => {
       cancelled = true;
     };
   }, [updateConfirmOpen]);
 
   const updateConfirmDescription = useMemo(() => {
+    const cmd = updateConfirmInfo?.update_command || "sci update";
     if (updateConfirmInfo?.behind && updateConfirmInfo.behind > 0) {
-      const cmd = updateConfirmInfo.update_command;
       const n = updateConfirmInfo.behind;
-      return `This will run 'sci update' (${cmd}) and pull ${n} new commit${n === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`;
+      return `This will run '${cmd}' and pull ${n} new commit${n === 1 ? "" : "s"}. Restart Agent Scientist after the update finishes to use the new release.`;
     }
-    const cmd = updateConfirmInfo?.update_command ?? "sci update";
     return (
       t.status.updateSciConfirmMessage ??
-      `This will run 'sci update' (${cmd}) and restart the gateway when it finishes.`
+      `This will run '${cmd}' in the background. Restart Agent Scientist after the update finishes to use the new release.`
     );
   }, [t.status.updateSciConfirmMessage, updateConfirmInfo]);
 
@@ -426,7 +438,7 @@ function SidebarGatewayDock({
   const confirmUpdate = () => {
     setUpdateConfirmOpen(false);
     void runAction("update");
-    navigate("/sessions");
+    navigate("/system");
     onNavigate();
   };
 
@@ -440,11 +452,6 @@ function SidebarGatewayDock({
         : gw.tone === "text-destructive"
           ? "is-err"
           : "is-muted";
-
-  const restartBusy =
-    pendingAction === "restart" || (activeAction === "restart" && isRunning);
-  const updateBusy =
-    pendingAction === "update" || (activeAction === "update" && isRunning);
 
   return (
     <>
@@ -461,19 +468,18 @@ function SidebarGatewayDock({
           >
             {restartBusy ? <Spinner className="h-3 w-3" /> : <RotateCw className="h-3 w-3" />}
           </button>
-          {canUpdateSci && (
+          {canUpdateSci ? (
             <button
               type="button"
               onClick={() => handleClick("update")}
               disabled={isBusy && !updateBusy}
               aria-label={t.status.updateSci}
               title={t.status.updateSci}
-              className="boltz-sb-collapse"
+              className={cn("boltz-sb-collapse", sidebarUpdateInfo?.update_available && "text-warning")}
             >
               {updateBusy ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
             </button>
-          )}
-          {sidebarUpdateInfo?.update_available && (
+          ) : sidebarUpdateInfo?.update_available ? (
             <Link
               to="/system"
               onClick={onNavigate}
@@ -491,7 +497,7 @@ function SidebarGatewayDock({
             >
               <Download className="h-3 w-3" />
             </Link>
-          )}
+          ) : null}
         </div>
       ) : (
         <div className="boltz-sb-dock">
@@ -558,7 +564,7 @@ function SidebarGatewayDock({
             {canUpdateSci && (
               <button
                 type="button"
-                className="boltz-dock-btn"
+                className="boltz-dock-btn min-w-0"
                 title={t.status.updateSci}
                 disabled={isBusy && !updateBusy}
                 aria-busy={updateBusy}
@@ -569,7 +575,7 @@ function SidebarGatewayDock({
                 ) : (
                   <Download className="h-3 w-3 shrink-0" />
                 )}
-                <span>
+                <span className="truncate">
                   {activeAction === "update" && isRunning && statusMessage
                     ? statusMessage
                     : t.status.updateSci}

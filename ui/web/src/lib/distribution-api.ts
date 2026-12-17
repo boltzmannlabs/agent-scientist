@@ -68,6 +68,9 @@ export function requestDistributionUpdate(
   return fetchJSON(`${distributionPath}/update`, { method: "POST" });
 }
 
+export const SCI_UPDATE_STARTED_EVENT = "sci:distribution-update-started";
+export const SCI_UPDATE_FINISHED_EVENT = "sci:distribution-update-finished";
+
 export function readDistributionUpdateStatus(fetchJSON: JsonFetcher): Promise<DistributionUpdateJobStatus> {
   return fetchJSON(`${distributionPath}/update/status`);
 }
