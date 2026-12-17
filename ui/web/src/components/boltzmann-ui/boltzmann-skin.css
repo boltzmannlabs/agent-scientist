@@ -386,6 +386,30 @@ html, body {
   }
 }
 
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .boltz-app-canvas {
+    gap: 8px;
+    padding: 8px;
+  }
+  .boltz-sidebar:not(.is-collapsed) {
+    width: 224px;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .boltz-sidebar {
+    gap: 6px;
+    padding: 10px 10px 8px;
+  }
+  .boltz-sb-nav {
+    gap: 7px;
+  }
+  .boltz-sb-dock {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+}
+
 .boltz-sidebar.is-collapsed .boltz-sb-nav {
   gap: 3px;
 }
@@ -964,10 +988,16 @@ html, body {
   overflow-y: auto;
 }
 
+@media (min-width: 1440px) {
+  .boltz-launchpad {
+    padding-inline: max(24px, calc((100% - 1380px) / 2));
+  }
+}
+
 .boltz-hero-card {
   position: relative;
   flex: 1 0 auto;
-  min-height: 320px;
+  min-height: clamp(230px, 34dvh, 320px);
   width: 100%;
   border-radius: 0;
   border: 0;
@@ -1025,8 +1055,8 @@ html, body {
 
 .boltz-hero-orbit {
   position: relative;
-  width: 220px;
-  height: 220px;
+  width: clamp(148px, 15vw, 220px);
+  height: clamp(148px, 15vw, 220px);
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -1067,7 +1097,7 @@ html, body {
   flex-shrink: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .boltz-cmd-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1135,8 +1165,14 @@ html, body {
   flex-shrink: 0;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
+  .boltz-bento-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boltz-bento-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
   .boltz-bento-strip { grid-template-columns: 1fr; }
+  .boltz-bento-strip > :last-child:nth-child(odd) { grid-column: auto; }
 }
 
 .boltz-bento-card {
@@ -3090,7 +3126,7 @@ html, body {
 
 .boltz-sess-workspace {
   display: grid;
-  grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+  grid-template-columns: clamp(228px, 24vw, 310px) minmax(0, 1fr);
   gap: 14px;
   width: 100%;
   min-width: 0;
@@ -3341,6 +3377,15 @@ html, body {
 .boltz-sess-mobile-bar {
   display: none;
   margin-bottom: 8px;
+}
+
+@media (max-width: 1200px) {
+  .boltz-sess-chat-pane .chat-transcript {
+    padding: 16px 16px 20px;
+  }
+  .boltz-sess-chat-pane .thread-composer {
+    padding: 0 14px 12px;
+  }
 }
 
 @media (max-width: 960px) {
@@ -3706,7 +3751,13 @@ html, body {
   color: var(--boltz-text-secondary);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
+  .boltz-model-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
   .boltz-model-settings-grid {
     grid-template-columns: 1fr;
   }
@@ -4373,13 +4424,16 @@ html, body {
   background: rgba(239, 68, 68, 0.08);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1280px) {
   .boltz-stat-grid.cols-5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .boltz-stat-grid.cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+@media (max-width: 1120px) {
   .boltz-sw-grid-top {
     grid-template-columns: 1fr;
   }
@@ -4395,6 +4449,13 @@ html, body {
   }
   .boltz-sw-hero {
     padding: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .boltz-stat-grid.cols-5,
+  .boltz-stat-grid.cols-4 {
+    grid-template-columns: 1fr;
   }
 }
 

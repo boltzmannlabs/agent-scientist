@@ -54,7 +54,7 @@ export function PageHeaderProvider({
         {!isChatRoute && <header
           className={cn(
             "boltz-stage-topbar z-1 w-full shrink-0",
-            "min-h-0 overflow-x-hidden overflow-y-visible py-3 sm:h-14 sm:min-h-[3.5rem] sm:overflow-hidden sm:py-0",
+            "min-h-0 overflow-x-hidden overflow-y-visible py-3 sm:min-h-[3.5rem] sm:py-2 xl:h-14 xl:overflow-hidden xl:py-0",
           )}
           role="banner"
         >

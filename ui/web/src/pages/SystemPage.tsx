@@ -41,6 +41,7 @@ import { useConfirmDelete } from "@sci/ui/hooks/use-confirm-delete";
 import { ConfirmDialog } from "@sci/ui/ui/components/confirm-dialog";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
+import { DistributionUpdatePanel } from "@/components/DistributionUpdatePanel";
 import { SciConsoleModal } from "@/components/SciConsoleModal";
 import { cn, themedBody } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -260,7 +261,6 @@ export default function SystemPage() {
     null,
   );
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [updateConfirmOpen, setUpdateConfirmOpen] = useState(false);
 
   const loadAll = useCallback(() => {
     Promise.allSettled([
@@ -569,9 +569,8 @@ export default function SystemPage() {
   }, [shareRedact, showToast]);
 
 
-  // ── Update check / apply ───────────────────────────────────────────
   const checkForUpdate = useCallback(
-    async (force = false) => {
+    async (force = false): Promise<UpdateCheckResponse | null> => {
       setCheckingUpdate(true);
       try {
         const info = await api.checkSciUpdate(force);
@@ -590,42 +589,16 @@ export default function SystemPage() {
             showToast(info.message, "error");
           }
         }
+        return info;
       } catch (e) {
         showToast(`Update check failed: ${errorMessage(e)}`, "error");
+        return null;
       } finally {
         setCheckingUpdate(false);
       }
     },
     [showToast],
   );
-
-  // Auto-check (cached) runs inside loadAll on mount; this is the
-  // user-triggered forced re-check from the "Check for updates" button.
-  const applyUpdate = async () => {
-    setUpdateConfirmOpen(false);
-    if (status?.can_update_sci === false) {
-      showToast(
-        "Sci updates are managed outside this dashboard.",
-        "success",
-      );
-      return;
-    }
-    try {
-      const resp = await api.updateSci();
-      if (!resp.ok) {
-        showToast(
-          resp.message ??
-            "Updates don't apply from this dashboard.",
-          "success",
-        );
-        return;
-      }
-      setActiveAction(resp.name ?? "sci-update");
-      showToast("Update started", "success");
-    } catch (e) {
-      showToast(`Update failed: ${errorMessage(e)}`, "error");
-    }
-  };
 
   const checkpointsPrune = useConfirmDelete({
     onDelete: useCallback(async () => {
@@ -696,7 +669,6 @@ export default function SystemPage() {
   }
 
   const gatewayRunning = status?.gateway_running;
-  const canUpdateSci = status?.can_update_sci !== false;
   const activeMemoryProvider = memory?.active
     ? memory.providers.find((provider) => provider.name === memory.active)
     : null;
@@ -727,19 +699,6 @@ export default function SystemPage() {
         title="Restart the shared gateway?"
         description={sharedGatewayRestartDescription(sharedGateway ?? [])}
         confirmLabel="Restart all"
-      />
-
-      <ConfirmDialog
-        open={canUpdateSci && updateConfirmOpen}
-        onCancel={() => setUpdateConfirmOpen(false)}
-        onConfirm={() => void applyUpdate()}
-        title="Update Sci?"
-        description={
-          updateInfo && updateInfo.behind && updateInfo.behind > 0
-            ? `This will run 'sci update' (${updateInfo.update_command}) and pull ${updateInfo.behind} new commit${updateInfo.behind === 1 ? "" : "s"}. The gateway restarts when the update finishes; the current session keeps its prompt cache until then.`
-            : `This will run 'sci update' (${updateInfo?.update_command ?? "sci update"}) and restart the gateway when it finishes.`
-        }
-        confirmLabel="Update now"
       />
 
       <DeleteConfirmDialog
@@ -828,7 +787,7 @@ export default function SystemPage() {
                   onChange={(e) => setHookCommand(e.target.value)}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="hook-matcher">Matcher (optional)</Label>
                   <Input
@@ -900,7 +859,7 @@ export default function SystemPage() {
         </H2>
         <Card>
           <CardContent className="p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 text-sm">
               <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OS</div>
                 <div className="mt-1 font-medium text-foreground">{stats?.os} {stats?.os_release}</div>
@@ -918,27 +877,13 @@ export default function SystemPage() {
                 <div className="mt-1 font-medium text-foreground">{stats?.python_impl} {stats?.python_version}</div>
               </div>
               <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</span>
-                  <button
-                    type="button"
-                    onClick={() => void checkForUpdate(true)}
-                    disabled={checkingUpdate}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
-                    title="Check for updates"
-                  >
-                    {checkingUpdate ? (
-                      <Spinner className="h-3 w-3" />
-                    ) : (
-                      <RotateCw className="h-3 w-3" />
-                    )}
-                    <span>Check</span>
-                  </button>
-                </div>
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sci</div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 font-medium text-foreground">
-                  <span>{stats?.sci_version ? `v${stats.sci_version}` : "—"}</span>
+                  <span>{stats?.sci_version ? `v${stats.sci_version}` : updateInfo?.current_version ? `v${updateInfo.current_version}` : "—"}</span>
                   {updateInfo &&
-                    (updateInfo.update_available ? (
+                    (updateInfo.updating ? (
+                      <Badge tone="warning">updating</Badge>
+                    ) : updateInfo.update_available ? (
                       <Badge tone="warning">
                         {updateInfo.behind && updateInfo.behind > 0
                           ? `${updateInfo.behind} behind`
@@ -948,11 +893,6 @@ export default function SystemPage() {
                       <Badge tone="success">latest</Badge>
                     ) : null)}
                 </div>
-                {updateInfo?.update_available && updateInfo.update_command && (
-                  <div className="mt-1 text-[11px] text-muted-foreground">
-                    Run <code className="font-mono text-foreground">{updateInfo.update_command}</code>
-                  </div>
-                )}
               </div>
               <div className="rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] px-3.5 py-2.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
@@ -1002,53 +942,13 @@ export default function SystemPage() {
                 CPU / memory / disk metrics.
               </p>
             )}
-            {(canUpdateSci || updateInfo) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                <Button
-                  size="sm"
-                  ghost
-                  disabled={checkingUpdate}
-                  prefix={
-                    checkingUpdate ? (
-                      <Spinner className="h-3.5 w-3.5" />
-                    ) : (
-                      <RotateCw className="h-3.5 w-3.5" />
-                    )
-                  }
-                  onClick={() => void checkForUpdate(true)}
-                >
-                  Check for updates
-                </Button>
-                {canUpdateSci && updateInfo?.update_available && updateInfo.can_apply && (
-                  <Button
-                    size="sm"
-                    prefix={<Download className="h-3.5 w-3.5" />}
-                    onClick={() => setUpdateConfirmOpen(true)}
-                  >
-                    Update now
-                  </Button>
-                )}
-                {updateInfo &&
-                  (!canUpdateSci || !updateInfo.can_apply) &&
-                  updateInfo.update_available && (
-                    <span className="text-xs text-muted-foreground">
-                      {updateInfo.update_command ? (
-                        <>
-                          Update with{" "}
-                          <span className="font-mono">{updateInfo.update_command}</span>
-                        </>
-                      ) : (
-                        updateInfo.message
-                      )}
-                    </span>
-                  )}
-                {updateInfo?.message && !updateInfo.update_available && (
-                  <span className="text-xs text-muted-foreground">
-                    {updateInfo.message}
-                  </span>
-                )}
-              </div>
-            )}
+            <DistributionUpdatePanel
+              updateInfo={updateInfo}
+              onUpdateInfoChange={setUpdateInfo}
+              checking={checkingUpdate}
+              onCheck={checkForUpdate}
+              onToast={showToast}
+            />
           </CardContent>
         </Card>
       </section>
@@ -1232,7 +1132,7 @@ export default function SystemPage() {
         </H2>
         <Card>
           <CardContent className="flex flex-col gap-4 py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
               <div className="grid gap-2">
                 <Label htmlFor="cred-provider">Provider</Label>
                 <Input id="cred-provider" value={credProvider} onChange={(e) => setCredProvider(e.target.value)} placeholder="openrouter" />
@@ -1241,7 +1141,7 @@ export default function SystemPage() {
                 <Label htmlFor="cred-key">API key</Label>
                 <Input id="cred-key" type="password" value={credKey} onChange={(e) => setCredKey(e.target.value)} placeholder="sk-…" />
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-2 sm:col-span-2 lg:col-span-1">
                 <Label htmlFor="cred-label">Label</Label>
                 <Input id="cred-label" value={credLabel} onChange={(e) => setCredLabel(e.target.value)} placeholder="optional" />
               </div>
@@ -1262,7 +1162,7 @@ export default function SystemPage() {
                   {prov.provider}
                 </span>
                 {prov.entries.map((entry) => (
-                  <div key={`${prov.provider}-${entry.index}`} className="flex items-center gap-3 border border-border bg-background/40 px-3 py-2">
+                  <div key={`${prov.provider}-${entry.index}`} className="flex flex-wrap items-center gap-2 sm:gap-3 border border-border bg-background/40 px-3 py-2 min-w-0">
                     <span className="text-sm font-medium">{entry.label}</span>
                     <span className="font-mono text-xs text-muted-foreground">{entry.token_preview}</span>
                     <Badge tone="outline">{entry.auth_type}</Badge>
@@ -1518,17 +1418,17 @@ export default function SystemPage() {
                 {Object.entries(shareResult.urls).map(([label, url]) => (
                   <div
                     key={label}
-                    className="flex items-center gap-2 bg-background/50 border border-border px-3 py-2"
+                    className="flex min-w-0 items-center gap-2 bg-background/50 border border-border px-3 py-2"
                   >
                     <Link2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="font-mono text-xs shrink-0 w-24 truncate text-muted-foreground">
+                    <span className="font-mono text-xs shrink-0 max-w-24 truncate text-muted-foreground">
                       {label}
                     </span>
                     <a
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-mono text-xs truncate flex-1 text-primary hover:underline"
+                      className="font-mono text-xs min-w-0 truncate flex-1 text-primary hover:underline"
                     >
                       {url}
                     </a>
@@ -1596,7 +1496,7 @@ export default function SystemPage() {
               {h.matcher && (
                 <span className="text-xs text-muted-foreground">matcher: {h.matcher}</span>
               )}
-              <span className="font-mono text-xs truncate flex-1">{h.command}</span>
+              <span className="font-mono text-xs min-w-0 truncate flex-1">{h.command}</span>
               {h.executable === false && (
                 <Badge tone="destructive">not executable</Badge>
               )}

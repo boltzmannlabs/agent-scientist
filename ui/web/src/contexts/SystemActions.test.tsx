@@ -7,7 +7,7 @@ import { SystemActionsProvider } from './SystemActions';
 import { useSystemActions } from './useSystemActions';
 
 vi.mock('@/lib/api', () => ({ api: {
-  updateSci: vi.fn(), restartGateway: vi.fn(), getActionStatus: vi.fn(), getStatus: vi.fn(),
+  updateSci: vi.fn(), restartGateway: vi.fn(), getActionStatus: vi.fn(), getStatus: vi.fn(), getSciUpdateStatus: vi.fn(),
 } }));
 const messages = { status: { actionFinished: 'Finished', actionFailed: 'Failed' } };
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: messages }) }));
@@ -75,4 +75,28 @@ it('reconnects without resubmitting and does not accept stale or partial results
   expect(container.textContent).not.toContain('Finished');
   expect(container.textContent).toContain('attention');
   expect(api.updateSci).toHaveBeenCalledTimes(1);
+});
+
+it('polls getSciUpdateStatus for sci-distribution-update jobs until succeeded', async () => {
+  vi.mocked(api.updateSci).mockResolvedValue({
+    ok: true, name: 'sci-distribution-update', status: 'running', pid: 42,
+  });
+  vi.mocked(api.getSciUpdateStatus)
+    .mockResolvedValueOnce({
+      ok: true, name: 'sci-distribution-update', status: 'running', pid: 42, mode: 'managed',
+      started_at: null, finished_at: null, exit_code: null, restart_required: false,
+      log_path: null, log_tail: ['Working...'], message: 'Running', error: null,
+    })
+    .mockResolvedValueOnce({
+      ok: true, name: 'sci-distribution-update', status: 'succeeded', pid: 42, mode: 'managed',
+      started_at: null, finished_at: null, exit_code: 0, restart_required: true,
+      log_path: null, log_tail: ['Done'], message: 'Update complete.', error: null,
+    });
+  await click('Update');
+  expect(api.getSciUpdateStatus).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('output')!.textContent).toContain('"busy":true');
+  await act(async () => vi.advanceTimersByTimeAsync(2500));
+  expect(api.getSciUpdateStatus).toHaveBeenCalledTimes(2);
+  expect(container.querySelector('output')!.textContent).toContain('"busy":false');
+  expect(container.textContent).toContain('Update complete.');
 });

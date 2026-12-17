@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import type { ActionStatusResponse } from "@/lib/api";
+import type { ActionStatusResponse, DistributionUpdateJobStatus } from "@/lib/api";
+import {
+  SCI_UPDATE_FINISHED_EVENT,
+  SCI_UPDATE_STARTED_EVENT,
+} from "@/lib/distribution-api";
 import { Toast } from "@sci/ui/ui/components/toast";
 import { sharedGatewayProfiles, sharedGatewayRestartedMessage } from "@/lib/shared-gateway";
 import { useI18n } from "@/i18n";
@@ -14,15 +18,35 @@ const ACTION_NAMES: Record<SystemAction, string> = {
   update: "sci-update",
 };
 
-interface ActionAttempt { action: SystemAction; generation: number; actionId?: string }
+interface ActionAttempt {
+  action: SystemAction;
+  generation: number;
+  actionId?: string;
+  distribution?: boolean;
+}
 
 const PENDING_UPDATE_KEY = "sci.pendingUpdate";
+
+function toActionStatus(job: DistributionUpdateJobStatus): ActionStatusResponse {
+  return {
+    name: job.name,
+    running: job.status === "running",
+    exit_code: job.exit_code,
+    pid: job.pid,
+    lines: job.log_tail ?? [],
+  };
+}
 
 function restoreUpdate(): ActionAttempt | null {
   try {
     const saved = JSON.parse(sessionStorage.getItem(PENDING_UPDATE_KEY) ?? "null");
     if (saved?.action === "update" && (!saved.actionId || typeof saved.actionId === "string")) {
-      return { action: "update", generation: 0, actionId: saved.actionId };
+      return {
+        action: "update",
+        generation: 0,
+        actionId: saved.actionId,
+        distribution: saved.distribution === true,
+      };
     }
   } catch {
     // Browser privacy settings can disable storage; in-page monitoring still works.
@@ -33,7 +57,14 @@ function restoreUpdate(): ActionAttempt | null {
 function rememberUpdate(attempt: ActionAttempt | null): void {
   try {
     if (attempt?.action === "update") {
-      sessionStorage.setItem(PENDING_UPDATE_KEY, JSON.stringify({ action: "update", actionId: attempt.actionId }));
+      sessionStorage.setItem(
+        PENDING_UPDATE_KEY,
+        JSON.stringify({
+          action: "update",
+          actionId: attempt.actionId,
+          distribution: attempt.distribution === true,
+        }),
+      );
     } else {
       sessionStorage.removeItem(PENDING_UPDATE_KEY);
     }
@@ -49,7 +80,8 @@ export function SystemActionsProvider({
 }) {
   const [pendingAction, setPendingAction] = useState<SystemAction | null>(null);
   const [attempt, setAttempt] = useState<ActionAttempt | null>(restoreUpdate);
-  const activeAction = attempt?.action ?? null;
+  const [externalUpdating, setExternalUpdating] = useState(false);
+  const activeAction = attempt?.action ?? (externalUpdating ? "update" : null);
   const generation = useRef(0);
   const submitting = useRef(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -66,8 +98,44 @@ export function SystemActionsProvider({
   }, [toast]);
 
   useEffect(() => {
+    const onStarted = () => {
+      if (!attempt) setExternalUpdating(true);
+    };
+    const onFinished = () => setExternalUpdating(false);
+    window.addEventListener(SCI_UPDATE_STARTED_EVENT, onStarted);
+    window.addEventListener(SCI_UPDATE_FINISHED_EVENT, onFinished);
+    return () => {
+      window.removeEventListener(SCI_UPDATE_STARTED_EVENT, onStarted);
+      window.removeEventListener(SCI_UPDATE_FINISHED_EVENT, onFinished);
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    if (attempt || typeof api.checkSciUpdate !== "function") return;
+    let cancelled = false;
+    api
+      .checkSciUpdate(false)
+      .then((info) => {
+        if (cancelled || !info?.updating) return;
+        const next: ActionAttempt = {
+          action: "update",
+          generation: generation.current,
+          distribution: true,
+        };
+        rememberUpdate(next);
+        setAttempt(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  useEffect(() => {
     if (!attempt) return;
     const name = ACTION_NAMES[attempt.action];
+    const isDistribution = attempt.distribution === true;
+    const pollDelay = isDistribution ? 2500 : 1500;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | undefined;
@@ -76,6 +144,30 @@ export function SystemActionsProvider({
 
     const poll = async () => {
       try {
+        if (isDistribution && typeof api.getSciUpdateStatus === "function") {
+          const job = await api.getSciUpdateStatus();
+          if (!current()) return;
+          failures = 0;
+          setStatusMessage(job.status === "running" ? "Updating…" : null);
+          setActionStatus(toActionStatus(job));
+          if (job.status === "succeeded" || job.status === "failed" || job.status === "idle") {
+            rememberUpdate(null);
+            window.dispatchEvent(new Event(SCI_UPDATE_FINISHED_EVENT));
+            if (job.status !== "idle") {
+              setToast({
+                type: job.status === "succeeded" ? "success" : "error",
+                message:
+                  job.status === "succeeded"
+                    ? job.message || t.status.actionFinished
+                    : job.error || job.message || t.status.actionFailed,
+              });
+            }
+            return;
+          }
+          if (current()) timer = setTimeout(poll, pollDelay);
+          return;
+        }
+
         request = new AbortController();
         const timeout = setTimeout(() => request?.abort(), 10000);
         let resp: ActionStatusResponse;
@@ -121,7 +213,7 @@ export function SystemActionsProvider({
         setStatusMessage(failures < 10 ? "Reconnecting…" : "Dashboard unavailable");
         if (failures === 10) setToast({ type: "error", message: "The dashboard is unreachable. The update outcome is unknown. Relaunch sci dashboard on its previous port, then reload; the saved update result will be checked." });
       }
-      if (current()) timer = setTimeout(poll, 1500);
+      if (current()) timer = setTimeout(poll, pollDelay);
     };
 
     poll();
@@ -149,10 +241,6 @@ export function SystemActionsProvider({
         } else {
           const resp = await api.updateSci();
           if (generation.current !== token) return;
-          // Some installs cannot apply updates from inside the dashboard. The
-          // endpoint returns a structured {ok:false, message, update_command}
-          // envelope instead of spawning the action; surface that guidance
-          // rather than polling a synthetic failed action.
           if (!resp.ok) {
             const cmd = resp.update_command ? `  ${resp.update_command}` : "";
             setToast({
@@ -164,8 +252,19 @@ export function SystemActionsProvider({
             });
             return;
           }
-          const next = { action, generation: token, actionId: resp.action_id };
+          const isDistribution =
+            resp.name === "sci-distribution-update" ||
+            ("status" in resp && resp.status === "running");
+          const next: ActionAttempt = {
+            action,
+            generation: token,
+            actionId: resp.action_id,
+            distribution: isDistribution,
+          };
           rememberUpdate(next);
+          if (isDistribution) {
+            window.dispatchEvent(new Event(SCI_UPDATE_STARTED_EVENT));
+          }
           setAttempt(next);
         }
       } catch (err) {

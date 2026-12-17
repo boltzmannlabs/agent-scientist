@@ -390,7 +390,7 @@ export default function FilesPage() {
       <div className="boltz-files-toolbar flex min-w-0 flex-wrap items-center gap-2.5">
         {canChangePath ? (
           <form
-            className="flex min-w-[16rem] flex-1 items-center gap-2"
+            className="flex min-w-0 flex-1 basis-64 items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               void goToPath();
@@ -413,7 +413,7 @@ export default function FilesPage() {
           </div>
         )}
         <form
-          className="flex min-w-0 items-center gap-2"
+          className="flex min-w-0 flex-1 basis-52 items-center gap-2 sm:flex-initial"
           onSubmit={(event) => {
             event.preventDefault();
             void runSearch();
@@ -424,7 +424,7 @@ export default function FilesPage() {
             onChange={(event) => setSearchInput(event.target.value)}
             aria-label="Search files"
             placeholder="Search files by name"
-            className="h-9 w-52 min-w-0"
+            className="h-9 w-full min-w-0 sm:w-52"
           />
           <Button type="submit" size="sm" outlined className="boltz-files-toolbar-btn shrink-0 uppercase" prefix={searching ? <Spinner /> : <Search />}>
             Search

@@ -73,7 +73,16 @@
   display: none;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1200px) {
+  .chat-history {
+    width: clamp(212px, 22vw, 256px);
+  }
+  .conv-pane {
+    padding: 12px 16px 14px;
+  }
+}
+
+@media (max-width: 1080px) {
   .chat-split {
     padding: 4px 10px 10px;
   }
@@ -159,7 +168,7 @@
 
 .chat-transcript {
   width: 100%;
-  max-width: clamp(720px, 95%, 1340px);
+  max-width: min(100%, 1340px);
   margin: 0 auto;
   padding: 18px clamp(8px, 2vw, 24px) 28px;
   display: flex;
@@ -611,7 +620,7 @@
 
 .thread-composer {
   width: 100%;
-  max-width: clamp(720px, 95%, 1340px);
+  max-width: min(100%, 1340px);
   margin: auto auto 0;
   padding: 8px clamp(8px, 2vw, 24px) 0;
   flex-shrink: 0;
@@ -947,7 +956,7 @@
 
 .chat-model-notice {
   width: 100%;
-  max-width: clamp(720px, 95%, 1340px);
+  max-width: min(100%, 1340px);
   margin: 6px auto 0;
   color: var(--boltz-text-muted);
   font-size: 12px;

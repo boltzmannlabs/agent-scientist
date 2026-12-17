@@ -584,7 +584,7 @@ export default function App() {
               (isDocsRoute || isChatRoute || isSessionsRoute) && "min-h-0 flex-1",
               !isChatRoute &&
                 !isSessionsRoute &&
-                "px-3 sm:px-6 pt-2 sm:pt-4 lg:pt-5",
+                "px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 lg:pt-5",
               isSessionsRoute && "px-2.5 sm:px-3.5 pt-2.5 pb-2.5 sm:pb-3.5",
             )}
           >
@@ -594,7 +594,7 @@ export default function App() {
                 "w-full min-w-0",
                 !isChatRoute &&
                   !isSessionsRoute &&
-                  "pb-[calc(2rem+env(safe-area-inset-bottom,0px))] lg:pb-8",
+                  "mx-auto max-w-[1520px] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] lg:pb-8",
                 (isDocsRoute || isChatRoute || isSessionsRoute) &&
                   "min-h-0 flex flex-1 flex-col",
               )}
