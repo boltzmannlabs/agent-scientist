@@ -7,6 +7,7 @@ import {
 } from "@/lib/distribution-api";
 import { Toast } from "@sci/ui/ui/components/toast";
 import { sharedGatewayProfiles, sharedGatewayRestartedMessage } from "@/lib/shared-gateway";
+import { notifyGatewayStatusChanged } from "@/hooks/useSidebarStatus";
 import { useI18n } from "@/i18n";
 import {
   SystemActionsContext,
@@ -26,6 +27,17 @@ interface ActionAttempt {
 }
 
 const PENDING_UPDATE_KEY = "sci.pendingUpdate";
+
+function lastActionErrorLine(lines?: string[]): string | null {
+  if (!Array.isArray(lines)) return null;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const trimmed = lines[i]?.trim() ?? "";
+    if (!trimmed) continue;
+    if (trimmed.startsWith("===") && trimmed.endsWith("===")) continue;
+    return trimmed.length > 160 ? `${trimmed.slice(0, 157)}…` : trimmed;
+  }
+  return null;
+}
 
 function toActionStatus(job: DistributionUpdateJobStatus): ActionStatusResponse {
   return {
@@ -185,25 +197,31 @@ export function SystemActionsProvider({
           timer = setTimeout(poll, 1500);
           return;
         }
-        setStatusMessage(null);
+        setStatusMessage(attempt.action === "restart" && resp.running ? "Restarting…" : null);
         setActionStatus(resp);
         if (!resp.running) {
           rememberUpdate(null);
           const partial = resp.receipt?.outcome === "partial";
           const ok = resp.exit_code === 0 && !partial && resp.receipt?.outcome !== "failed";
+          if (attempt.action === "restart") {
+            notifyGatewayStatusChanged();
+          }
           // A restart of the shared multiplexer reconnected every bot on the device: name the count.
           const shared =
             ok && attempt.action === "restart"
               ? sharedGatewayProfiles(await api.getStatus().catch(() => null))
               : null;
           if (!current()) return;
+          const failDetail = ok || partial ? null : lastActionErrorLine(resp.lines);
           setToast({
             type: ok ? "success" : "error",
             message: partial ? "Update installed, but some steps need attention. See the update log." : ok
               ? shared
                 ? sharedGatewayRestartedMessage(shared.length)
-                : t.status.actionFinished
-              : `${t.status.actionFailed} (exit ${resp.exit_code ?? "?"})`,
+                : attempt.action === "restart"
+                  ? "Gateway restarted"
+                  : t.status.actionFinished
+              : `${t.status.actionFailed} (exit ${resp.exit_code ?? "?"})${failDetail ? `: ${failDetail}` : ""}`,
           });
           return;
         }
@@ -237,7 +255,11 @@ export function SystemActionsProvider({
       try {
         if (action === "restart") {
           await api.restartGateway();
-          if (generation.current === token) setAttempt({ action, generation: token });
+          notifyGatewayStatusChanged();
+          if (generation.current === token) {
+            setStatusMessage("Restarting…");
+            setAttempt({ action, generation: token });
+          }
         } else {
           const resp = await api.updateSci();
           if (generation.current !== token) return;

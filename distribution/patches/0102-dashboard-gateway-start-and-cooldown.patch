@@ -1,0 +1,32 @@
+diff --git a/hermes_cli/gateway.py b/hermes_cli/gateway.py
+--- a/hermes_cli/gateway.py
++++ b/hermes_cli/gateway.py
+@@ -5310,6 +5310,13 @@
+                 _wait_for_api_server_port_free()
+         if _service_mgmt_blocked():
+             _no_backend_exit("start", "termux")
++        if os.environ.get("HERMES_NONINTERACTIVE") == "1" and _installed_service_kind() is None:
++            pids = find_gateway_pids()
++            if pids:
++                print(f"✓ Gateway is already running (PID {pids[0]})")
++                return
++            from hermes_cli.gateway_runtime_start import start_detached_replacement
++            sys.exit(start_detached_replacement(get_hermes_home(), force=force))
+         backend = _service_backend()
+         if backend is not None:
+             _service_call(backend, "start", system)
+diff --git a/hermes_cli/web_server.py b/hermes_cli/web_server.py
+--- a/hermes_cli/web_server.py
++++ b/hermes_cli/web_server.py
+@@ -723,8 +723,10 @@
+     recent = _LAST_GATEWAY_RESTART
+     if recent is not None:
+         spawned_at, recent_proc, recent_command = recent
++        recent_poll = getattr(recent_proc, "poll", None)
++        recent_exit = recent_poll() if callable(recent_poll) else None
+         age = time.monotonic() - spawned_at if recent_command == tuple(subcommand) else None
+-        if age is not None and age < GATEWAY_RESTART_COOLDOWN_SECONDS:
++        if age is not None and age < GATEWAY_RESTART_COOLDOWN_SECONDS and recent_exit in (None, 0):
+             _log.info(
+                 "Coalescing gateway restart: one was started %.1fs ago "
+                 "(pid %s) and the gateway may still be coming back; not "

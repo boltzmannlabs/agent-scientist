@@ -750,26 +750,55 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--boltz-success-border);
+  background: var(--boltz-success-bg);
   font-family: var(--boltz-font-mono);
   font-size: 10px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--boltz-success);
+  white-space: nowrap;
 }
 
-.boltz-sys-gw.is-warn { color: var(--boltz-warning); }
-.boltz-sys-gw.is-err { color: var(--boltz-danger); }
-.boltz-sys-gw.is-muted { color: var(--boltz-text-muted); }
+.boltz-sys-gw.is-warn {
+  color: var(--boltz-warning);
+  border-color: var(--boltz-warning-border);
+  background: var(--boltz-warning-bg);
+}
+.boltz-sys-gw.is-err {
+  color: var(--boltz-danger);
+  border-color: var(--boltz-danger-border);
+  background: var(--boltz-danger-bg);
+}
+.boltz-sys-gw.is-muted {
+  color: var(--boltz-text-secondary);
+  border-color: var(--boltz-border-strong);
+  background: var(--boltz-surface-pill);
+}
 
 .boltz-gw-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--boltz-success-dot);
+  box-shadow: 0 0 6px var(--boltz-success-dot);
   flex-shrink: 0;
 }
-.boltz-sys-gw.is-warn .boltz-gw-dot { background: var(--boltz-warning); }
-.boltz-sys-gw.is-err .boltz-gw-dot { background: var(--boltz-danger); }
-.boltz-sys-gw.is-muted .boltz-gw-dot { background: var(--boltz-text-tertiary); }
+.boltz-sys-gw.is-warn .boltz-gw-dot {
+  background: var(--boltz-warning);
+  box-shadow: 0 0 6px var(--boltz-warning);
+}
+.boltz-sys-gw.is-err .boltz-gw-dot {
+  background: var(--boltz-danger);
+  box-shadow: 0 0 6px var(--boltz-danger);
+}
+.boltz-sys-gw.is-muted .boltz-gw-dot {
+  background: transparent;
+  border: 1.5px solid var(--boltz-text-muted);
+  box-shadow: none;
+}
 
 .boltz-dock-sess {
   font-family: var(--boltz-font-mono);

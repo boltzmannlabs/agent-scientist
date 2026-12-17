@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '@/lib/api';
+import { GATEWAY_STATUS_REFRESH_EVENT } from '@/hooks/useSidebarStatus';
 import { SystemActionsProvider } from './SystemActions';
 import { useSystemActions } from './useSystemActions';
 
@@ -19,6 +20,7 @@ function Harness() {
   const actions = useSystemActions();
   return <>
     <button onClick={() => void actions.runAction('update')}>Update</button>
+    <button onClick={() => void actions.runAction('restart')}>Restart</button>
     <button onClick={actions.dismissLog}>Dismiss</button>
     <output>{JSON.stringify({ busy: actions.isBusy, running: actions.isRunning, message: actions.statusMessage })}</output>
   </>;
@@ -99,4 +101,36 @@ it('polls getSciUpdateStatus for sci-distribution-update jobs until succeeded', 
   expect(api.getSciUpdateStatus).toHaveBeenCalledTimes(2);
   expect(container.querySelector('output')!.textContent).toContain('"busy":false');
   expect(container.textContent).toContain('Update complete.');
+});
+
+it('surfaces restart log detail on failure and notifies sidebar status refresh', async () => {
+  const onRefresh = vi.fn();
+  window.addEventListener(GATEWAY_STATUS_REFRESH_EVENT, onRefresh);
+  try {
+    vi.mocked(api.restartGateway).mockResolvedValue({ ok: true, name: 'gateway-restart', pid: 55 });
+    vi.mocked(api.getActionStatus).mockResolvedValueOnce({
+      name: 'gateway-restart',
+      running: false,
+      exit_code: 1,
+      pid: 55,
+      lines: ['=== gateway-restart started ===', '✗ Could not start the gateway in the background'],
+    });
+    await click('Restart');
+    expect(container.textContent).toContain('Failed (exit 1): ✗ Could not start the gateway in the background');
+    expect(onRefresh).toHaveBeenCalledTimes(2);
+
+    vi.mocked(api.getActionStatus).mockResolvedValueOnce({
+      name: 'gateway-restart',
+      running: false,
+      exit_code: 0,
+      pid: 56,
+      lines: ['✓ Started the gateway in the background'],
+    });
+    vi.mocked(api.getStatus).mockResolvedValueOnce({} as never);
+    await click('Restart');
+    expect(container.textContent).toContain('Gateway restarted');
+    expect(onRefresh).toHaveBeenCalledTimes(4);
+  } finally {
+    window.removeEventListener(GATEWAY_STATUS_REFRESH_EVENT, onRefresh);
+  }
 });
