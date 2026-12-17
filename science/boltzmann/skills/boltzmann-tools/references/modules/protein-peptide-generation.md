@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Structure-Based Peptide Generation** (`Structure_based_peptide_generation`): Structure-Based Peptide Generation
+- **Cyclic Binder Design (ColabDesign)** (`cyclic_binder_agent`): Cyclic Binder Design generates de novo head-to-tail cyclic peptide binders against a supplied target protein PDB using AlphaFold2-guided gradient hallucination via ColabDesign. Outputs cyclic_binder_design.zip.
+- **EvoBind** (`Evobind_agent`): EvoBind designs linear or cyclic peptide binders against a target protein sequence using AlphaFold2-guided Monte Carlo sequence optimization conditioned on a precomputed target A3M MSA. Returns metrics.csv and evobind.zip.
+
 ## Structure-Based Peptide Generation
 
 Structure-Based Peptide Generation

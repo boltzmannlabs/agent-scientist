@@ -431,7 +431,6 @@ function SidebarGatewayDock({
   const confirmRestart = () => {
     setRestartConfirmOpen(false);
     void runAction("restart");
-    navigate("/sessions");
     onNavigate();
   };
 
@@ -443,15 +442,26 @@ function SidebarGatewayDock({
   };
 
   const gw = status ? gatewayLine(status, t) : null;
-  const gwClass = !gw
-    ? "is-muted"
-    : gw.tone === "text-success"
-      ? ""
-      : gw.tone === "text-warning"
-        ? "is-warn"
-        : gw.tone === "text-destructive"
-          ? "is-err"
-          : "is-muted";
+  const gwLabel = restartBusy
+    ? "Restarting…"
+    : gw
+      ? gw.label
+      : t.common.loading;
+  const gwClass = restartBusy
+    ? "is-warn"
+    : !gw
+      ? "is-muted"
+      : gw.tone === "text-success"
+        ? ""
+        : gw.tone === "text-warning"
+          ? "is-warn"
+          : gw.tone === "text-destructive"
+            ? "is-err"
+            : "is-muted";
+  const gwTooltip =
+    status?.gateway_running && status.gateway_pid != null
+      ? `${t.status.gateway} ${gwLabel} (PID ${status.gateway_pid}) — open System`
+      : `${t.status.gateway} ${gwLabel} — open System`;
 
   return (
     <>
@@ -502,17 +512,17 @@ function SidebarGatewayDock({
       ) : (
         <div className="boltz-sb-dock">
           <Link
-            to="/sessions"
-            title={t.app.statusOverview}
+            to="/system"
+            title={gwTooltip}
             onClick={onNavigate}
             className="boltz-sb-dock-top"
           >
             <span className={cn("boltz-sys-gw", gwClass)}>
               <span className="boltz-gw-dot" />
-              {gw ? `${t.status.gateway} ${gw.label}` : t.common.loading}
+              {`${t.status.gateway} · ${gwLabel}`}
             </span>
             <span className="boltz-dock-sess">
-              {status ? `${status.active_sessions} sessions` : "—"}
+              {status ? `${status.active_sessions} sess` : "—"}
             </span>
           </Link>
 

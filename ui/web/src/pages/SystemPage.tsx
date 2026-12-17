@@ -40,6 +40,7 @@ import { useToast } from "@sci/ui/hooks/use-toast";
 import { useConfirmDelete } from "@sci/ui/hooks/use-confirm-delete";
 import { ConfirmDialog } from "@sci/ui/ui/components/confirm-dialog";
 import { useModalBehavior } from "@/hooks/useModalBehavior";
+import { notifyGatewayStatusChanged } from "@/hooks/useSidebarStatus";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { DistributionUpdatePanel } from "@/components/DistributionUpdatePanel";
 import { SciConsoleModal } from "@/components/SciConsoleModal";
@@ -101,6 +102,16 @@ function backupFileName(path: string | null): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }
 
+function lastMeaningfulLogLine(lines: string[]): string | null {
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const trimmed = lines[i]?.trim() ?? "";
+    if (!trimmed) continue;
+    if (trimmed.startsWith("===") && trimmed.endsWith("===")) continue;
+    return trimmed.length > 160 ? `${trimmed.slice(0, 157)}…` : trimmed;
+  }
+  return null;
+}
+
 /**
  * Live action-log viewer for the spawn-based admin actions (doctor, audit,
  * backup, import, skills update, checkpoints prune, gateway start/stop).
@@ -113,7 +124,7 @@ function ActionLogViewer({
 }: {
   action: string;
   onClose: () => void;
-  onComplete?: (action: string, exitCode: number | null) => void;
+  onComplete?: (action: string, exitCode: number | null, lines: string[]) => void;
 }) {
   const [lines, setLines] = useState<string[]>([]);
   const [running, setRunning] = useState(true);
@@ -133,11 +144,17 @@ function ActionLogViewer({
         setExitCode(st.exit_code);
         if (!st.running && !completeRef.current) {
           completeRef.current = true;
-          onComplete?.(action, st.exit_code);
+          onComplete?.(action, st.exit_code, st.lines);
         }
         if (st.running) timer.current = setTimeout(poll, 1200);
       } catch {
-        if (!cancelled) setRunning(false);
+        if (!cancelled) {
+          setRunning(false);
+          if (!completeRef.current) {
+            completeRef.current = true;
+            onComplete?.(action, null, []);
+          }
+        }
       }
     };
     poll();
@@ -215,6 +232,10 @@ export default function SystemPage() {
   const [loading, setLoading] = useState(true);
 
   const [activeAction, setActiveAction] = useState<string | null>(null);
+  const [actionRunId, setActionRunId] = useState(0);
+  const [activeGatewayVerb, setActiveGatewayVerb] = useState<"start" | "stop" | "restart" | null>(null);
+  const pendingSharedRestartBotsRef = useRef<number | null>(null);
+  const statusFollowUpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [migratePlan, setMigratePlan] = useState<GatewayMigratePlan | null>(null);
 
@@ -292,6 +313,9 @@ export default function SystemPage() {
 
   useEffect(() => {
     loadAll();
+    return () => {
+      if (statusFollowUpTimerRef.current) clearTimeout(statusFollowUpTimerRef.current);
+    };
   }, [loadAll]);
 
   // ── Gateway lifecycle ──────────────────────────────────────────────
@@ -301,8 +325,12 @@ export default function SystemPage() {
   const sharedGateway = sharedGatewayProfiles(status);
   const [sharedRestartOpen, setSharedRestartOpen] = useState(false);
   const [servedNotice, setServedNotice] = useState<string | null>(null);
-  const runGateway = async (verb: "start" | "stop" | "restart"): Promise<boolean> => {
+  const runGateway = async (
+    verb: "start" | "stop" | "restart",
+    sharedBotCount: number | null = null,
+  ): Promise<boolean> => {
     setServedNotice(null);
+    pendingSharedRestartBotsRef.current = verb === "restart" ? sharedBotCount : null;
     try {
       if (verb === "start") {
         await api.startGateway();
@@ -314,10 +342,12 @@ export default function SystemPage() {
         await api.restartGateway();
         setActiveAction("gateway-restart");
       }
-      showToast(`Gateway ${verb} started`, "success");
-      setTimeout(loadAll, 3000);
+      setActionRunId((n) => n + 1);
+      setActiveGatewayVerb(verb);
+      notifyGatewayStatusChanged();
       return true;
     } catch (e) {
+      pendingSharedRestartBotsRef.current = null;
       const refusal = servedProfileRefusal(e);
       if (refusal) {
         setServedNotice(refusal);
@@ -334,22 +364,9 @@ export default function SystemPage() {
     }
     void runGateway("restart");
   };
-  // Same completion rule as the Desktop: the restart child exiting 0, or still running when the
-  // bounded poll ends (in a no-service install it BECOMES the gateway and never exits), is
-  // success — then the "(N bots)" toast; a non-zero exit is the action log's failure to show.
   const restartShared = async () => {
     const bots = sharedGateway?.length ?? 0;
-    const started = await runGateway("restart");
-    if (!started) return;
-    for (let attempt = 0; attempt < 18; attempt += 1) {
-      await new Promise((r) => setTimeout(r, 1200));
-      const st = await api.getActionStatus("gateway-restart", 1).catch(() => null);
-      if (st && !st.running) {
-        if (st.exit_code != null && st.exit_code !== 0) return;
-        break;
-      }
-    }
-    showToast(sharedGatewayRestartedMessage(bots), "success");
+    await runGateway("restart", bots);
   };
 
   const migrateToMultiplex = async () => {
@@ -462,7 +479,7 @@ export default function SystemPage() {
   };
 
   const handleActionComplete = useCallback(
-    (action: string, exitCode: number | null) => {
+    (action: string, exitCode: number | null, lines: string[] = []) => {
       if (action === "backup" && pendingBackupArchive) {
         if (exitCode === 0) {
           setDownloadableBackupArchive(pendingBackupArchive);
@@ -470,9 +487,40 @@ export default function SystemPage() {
         } else {
           setPendingBackupArchive(null);
         }
+        return;
+      }
+      if (action === "gateway-start" || action === "gateway-stop" || action === "gateway-restart") {
+        setActiveGatewayVerb(null);
+        const sharedBots = pendingSharedRestartBotsRef.current;
+        pendingSharedRestartBotsRef.current = null;
+        if (exitCode === 0) {
+          const msg =
+            action === "gateway-start"
+              ? "Gateway started"
+              : action === "gateway-stop"
+                ? "Gateway stopped"
+                : sharedBots && sharedBots > 0
+                  ? sharedGatewayRestartedMessage(sharedBots)
+                  : "Gateway restarted";
+          showToast(msg, "success");
+        } else {
+          const verb = action.replace("gateway-", "");
+          const detail = lastMeaningfulLogLine(lines);
+          showToast(
+            `Gateway ${verb} failed (exit ${exitCode ?? "?"})${detail ? `: ${detail}` : ""}`,
+            "error",
+          );
+        }
+        loadAll();
+        notifyGatewayStatusChanged();
+        if (statusFollowUpTimerRef.current) clearTimeout(statusFollowUpTimerRef.current);
+        statusFollowUpTimerRef.current = setTimeout(() => {
+          loadAll();
+          notifyGatewayStatusChanged();
+        }, 2500);
       }
     },
-    [pendingBackupArchive, showToast],
+    [loadAll, pendingBackupArchive, showToast],
   );
 
   const downloadBackup = async () => {
@@ -843,9 +891,10 @@ export default function SystemPage() {
         </div>
       )}
 
-      {/* Live action log */}
-      {activeAction && (
+      {/* Live action log (non-gateway actions stay at the top; gateway actions render inline below) */}
+      {activeAction && !activeAction.startsWith("gateway-") && (
         <ActionLogViewer
+          key={`${activeAction}-${actionRunId}`}
           action={activeAction}
           onComplete={handleActionComplete}
           onClose={() => setActiveAction(null)}
@@ -995,8 +1044,21 @@ export default function SystemPage() {
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div className="flex flex-wrap items-center gap-3">
               <Badge tone={gatewayRunning ? "success" : "secondary"}>
-                {gatewayRunning ? "running" : "stopped"}
+                {activeGatewayVerb === "restart"
+                  ? "restarting"
+                  : activeGatewayVerb === "start"
+                    ? "starting"
+                    : activeGatewayVerb === "stop"
+                      ? "stopping"
+                      : gatewayRunning
+                        ? "running"
+                        : "stopped"}
               </Badge>
+              {gatewayRunning && status?.gateway_pid != null && (
+                <span className="rounded-md border border-border bg-background/50 px-2 py-0.5 font-mono text-xs text-muted-foreground">
+                  PID {status.gateway_pid}
+                </span>
+              )}
               <span className="text-sm text-muted-foreground">
                 {gatewayStateDescription(status?.gateway_state, gatewayRunning)}
               </span>
@@ -1011,28 +1073,29 @@ export default function SystemPage() {
                 size="sm"
                 className="uppercase"
                 onClick={() => runGateway("start")}
-                disabled={gatewayRunning}
-                prefix={<Play className="h-3.5 w-3.5" />}
+                disabled={gatewayRunning || activeGatewayVerb !== null}
+                prefix={activeGatewayVerb === "start" ? <Spinner className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               >
-                Start
+                {activeGatewayVerb === "start" ? "Starting…" : "Start"}
               </Button>
               <Button
                 size="sm"
                 className="uppercase"
                 onClick={requestRestart}
-                prefix={<RotateCw className="h-3.5 w-3.5" />}
+                disabled={activeGatewayVerb !== null}
+                prefix={activeGatewayVerb === "restart" ? <Spinner className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
               >
-                Restart
+                {activeGatewayVerb === "restart" ? "Restarting…" : "Restart"}
               </Button>
               <Button
                 size="sm"
                 className="uppercase text-warning"
                 ghost
                 onClick={() => runGateway("stop")}
-                disabled={!gatewayRunning}
-                prefix={<Power className="h-3.5 w-3.5" />}
+                disabled={!gatewayRunning || activeGatewayVerb !== null}
+                prefix={activeGatewayVerb === "stop" ? <Spinner className="h-3.5 w-3.5" /> : <Power className="h-3.5 w-3.5" />}
               >
-                Stop
+                {activeGatewayVerb === "stop" ? "Stopping…" : "Stop"}
               </Button>
             </div>
           </CardContent>
@@ -1065,6 +1128,17 @@ export default function SystemPage() {
             </CardContent>
           )}
         </Card>
+        {activeAction && activeAction.startsWith("gateway-") && (
+          <ActionLogViewer
+            key={`${activeAction}-${actionRunId}`}
+            action={activeAction}
+            onComplete={handleActionComplete}
+            onClose={() => {
+              setActiveAction(null);
+              setActiveGatewayVerb(null);
+            }}
+          />
+        )}
       </section>
 
       {/* ── Memory ────────────────────────────────────────────────── */}

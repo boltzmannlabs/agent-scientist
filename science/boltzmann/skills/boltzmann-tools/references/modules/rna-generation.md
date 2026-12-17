@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **BiomambaRna** (`BiomambaRna`): Analyze an RNA sequence with the BiomambaRna workflow.
+- **RNA 3'UTR Generation** (`rnagen_3utr`): Generate 3'UTR sequence variants (GEMORNA model).
+- **RNA 5'UTR Generation** (`rnagen_5utr`): Generate 5'UTR sequence variants (GEMORNA model).
+- **RNA CDS Generation** (`rnagen_cds`): Generate coding DNA sequence (CDS) variants for a protein sequence (GEMORNA model). Each CDS encodes the input protein.
+- **RNA mRNA Generation** (`rnagen_cds_mrna-gen`): Generate a full mRNA construct — CDS plus 5'UTR and 3'UTR variants — for a protein sequence (GEMORNA model).
+- **siRNA Generation** (`rna_siRNA_gen`): Generate and rank candidate siRNAs from a target RNA/mRNA FASTA sequence using the OligoFormer generation backend.
+
 ## BiomambaRna
 
 Analyze an RNA sequence with the BiomambaRna workflow.

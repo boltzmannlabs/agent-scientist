@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **PLACER** (`placer_agent`): PLACER (Protein-Ligand Atomistic Conformational Ensemble Resolver) predicts conformational ensembles of ligands and protein active-site sidechains using an SE(3)-equivariant graph neural network, supporting holo/multi-ligand docking, apo sidechain prediction, covalent bonds, mutations, and custom CCD definitions.
+- **MEGADOCK v02 (GPU)** (`MegaDock_agent`): MEGADOCK v02 performs GPU-accelerated FFT rigid-body protein-protein docking using shape complementarity, electrostatics, and desolvation scoring. Outputs docked poses and scores in megadockv02.zip.
+
 ## PLACER
 
 PLACER (Protein-Ligand Atomistic Conformational Ensemble Resolver) predicts conformational ensembles of ligands and protein active-site sidechains using an SE(3)-equivariant graph neural network, supporting holo/multi-ligand docking, apo sidechain prediction, covalent bonds, mutations, and custom CCD definitions.

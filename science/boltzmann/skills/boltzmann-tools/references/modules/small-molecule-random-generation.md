@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Random based generation training** (`Random_based_generation_training`): Fine-tune a molecular generator on a user-supplied SMILES library. The trained checkpoint becomes a private **Custom Generator** option in Random Generation — Inference. Training supports **VAE and CharRNN only**. TransVAE is inference-only in the current product and must never be sent to this training job.
+- **Random Generation — Inference** (`Random_based_generation_nontrans`): Generate chemically valid, diverse ligand-like molecules from either a global pretrained generator or a private fine-tuned generator. The product exposes three global models—**VAE, CharRNN, and TransVAE**—but TransVAE uses a different job and payload. Route by model before submitting.
+- **Random Generation — Inference** (`Random_based_generation_Inference_transvaegen`): Generate chemically valid, diverse ligand-like molecules from either a global pretrained generator or a private fine-tuned generator. The product exposes three global models—**VAE, CharRNN, and TransVAE**—but TransVAE uses a different job and payload. Route by model before submitting.
+
 ## Random based generation training
 
 Fine-tune a molecular generator on a user-supplied SMILES library. The trained checkpoint becomes a private **Custom Generator** option in Random Generation — Inference. Training supports **VAE and CharRNN only**. TransVAE is inference-only in the current product and must never be sent to this training job.

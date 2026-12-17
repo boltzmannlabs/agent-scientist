@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **CodonRLBERT** (`CodonRLBERT`): Optimize / predict codon usage for a protein sequence (CodonRL + BERT).
+- **RNA Translation Prediction** (`RNA_Translation`): Predict translation / expression properties for CDS sequences.
+- **RNA Translational Efficiency Prediction** (`transla_score`): Predict translational efficiency for sequences (organism-specific model).
+
 ## CodonRLBERT
 
 Optimize / predict codon usage for a protein sequence (CodonRL + BERT).

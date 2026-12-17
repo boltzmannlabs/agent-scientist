@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Genzyme Generation** (`Genzyme_Generation`): Generate candidate enzyme structures conditioned on substrate and product SMILES.
+- **RFD4-Enzymes** (`rfd4_enzymes_agent`): Generates protein sequences and all-atom structures conditioned on annotated structures or native condition specifications using the pinned RFD4-Proteina general-release checkpoint (native execution).
+- **HyInv-2** (`hyinv_agent`): Designs amino-acid sequences for supplied protein backbones using the pinned HyInv 1.0.0 inverse-folding model.
+- **LigandMPNN** (`ligand_mpnn_agent`): Unified inverse-folding sequence design and side-chain packing supporting all 5 upstream LigandMPNN model families (ligand_mpnn, protein_mpnn, soluble_mpnn, global_label_membrane_mpnn, per_residue_label_membrane_mpnn) and 15 pinned checkpoints.
+- **CFP-Gen** (`cfpgen_agent`): CFP-Gen is a conditional masked diffusion protein language model built on ESM-2 650M supporting enzyme design (EC + GO + InterPro + catalytic residue motifs) and general protein design (GO + InterPro + motifs).
+- **Enzyme RFD3** (`rfd3_agent`): RFD3 (RosettaCommons Foundry v1.0.0) performs all-atom biomolecular design including unindexed enzyme scaffolding with optional post-generation geometry constraints, protein/peptide binder design with hotspots & CFG, symmetric oligomers (C/D groups), nucleic-acid binders, cyclic peptides, and partial diffusion.
+
 ## Genzyme Generation
 
 Generate candidate enzyme structures conditioned on substrate and product SMILES.

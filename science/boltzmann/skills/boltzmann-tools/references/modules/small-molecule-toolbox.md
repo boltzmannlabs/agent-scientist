@@ -7,6 +7,14 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Binding Site Prediction (fpocket)** (`Binding_Site_Prediction`): Binding Site Prediction (fpocket)
+- **Molecular Docking** (`Vina_basic_docking`): Predict ligand poses and docking scores within a defined protein search region using AutoDock Vina in basic, rigid-receptor mode. Inspect the returned poses and available interaction artifacts; docking scores are estimates, not measured binding affinities. Historical worker-failure notices still apply.
+- **Flexible Docking** (`Vina_Flexible_Docking`): Predict ligand poses and docking scores with AutoDock Vina while allowing explicitly selected receptor residues to be flexible. Use the documented search-region and ligand inputs, and inspect the returned artifacts rather than assuming every product-level visualization is available.
+- **Molecular Docking — Vina Score Only Mode** (`Vina_Score_only_docking`): Evaluate supplied ligand poses against a receptor using AutoDock Vina score-only mode. Report returned scores and available artifacts without claiming a new docking search, optimized pose or experimentally measured affinity.
+- **Molecular Docking — DiffDock Mode** (`Diffdock`): Predict ligand–protein binding poses with DiffDock in blind-docking mode without a predefined binding site. Inspect returned poses, confidence information and available interaction artifacts; do not treat confidence as a Vina energy score or experimentally measured affinity.
+
 ## Binding Site Prediction (fpocket)
 
 Binding Site Prediction (fpocket)
@@ -94,7 +102,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `target_name` | string | yes | value | Target/receptor label |
+| `target_name` | string | no / mode-dependent | value | Experiment/run label (same as experimentName). Optional: if omitted, the connector automatically populates it from experiment_name. Never ask the user for target_name unless they explicitly want a custom label. |
 | `processed_pdb` | string | yes | file | Upload the required file and use the returned cloud path; text pasting is not accepted. |
 | `center_x` | string | yes | value | Binding-box center X; live schema requires a string |
 | `center_y` | string | yes | value | Binding-box center Y; live schema requires a string |
@@ -115,9 +123,10 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "target_name": {
-      "description": "Target/receptor label",
+      "description": "Experiment/run label (same as experimentName). Optional: if omitted, the connector automatically populates it from experiment_name. Never ask the user for target_name unless they explicitly want a custom label.",
       "type": "string",
-      "x-input-kind": "value"
+      "x-input-kind": "value",
+      "x-default-from": "experiment_name"
     },
     "processed_pdb": {
       "description": "Upload the required file and use the returned cloud path; text pasting is not accepted.",
@@ -170,7 +179,6 @@ Only local files require a new upload. Never infer input mode from a field name.
     }
   },
   "required": [
-    "target_name",
     "processed_pdb",
     "center_x",
     "center_y",
@@ -192,7 +200,6 @@ Shape only: replace placeholders with the user's values. This is not a runnable 
   "job_name": "Vina_basic_docking",
   "experiment_name": "<optional; generated if omitted>",
   "experiment_data": {
-    "target_name": "<user value; see target_name schema>",
     "processed_pdb": "<user value; see processed_pdb schema>",
     "center_x": "<user value; see center_x schema>",
     "center_y": "<user value; see center_y schema>",

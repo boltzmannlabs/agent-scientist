@@ -7,6 +7,16 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Antibody RFD3** (`agcdr_diff`): Generate alternative antibody CDR backbone conformations while preserving the framework and antigen.
+- **Target-Aware CDR Designer / Epitope Conditioned Antibody Generation** (`epitope_abgen`): Generate antigen- and epitope-conditioned antibody CDR backbones.
+- **AbFlow** (`abflow_agent`): AbFlow generates antibody CDR amino acid sequences and matching structures within a supplied antibody-antigen complex. Use an IMGT-numbered complex PDB with explicit heavy, light and antigen chain identifiers. The selected released model controls paratope-centric design, multi-CDR design or structure prediction. Outputs include generated complexes, references and a design-region summary.
+- **DiffAb** (`diffab_agent`): DiffAb uses diffusion models to generate or refine antibody CDR sequences and structures within an antibody-antigen complex. Choose a released configuration for single or multiple CDR design, optimization, fixed-backbone design, or structure prediction. The complex supplies framework and antigen context; outputs include generated PDBs, references and selected-CDR metadata.
+- **AntiBMPNN** (`AntiBMPNN_agent`): AntiBMPNN performs antibody-specialized fixed-backbone inverse folding using the official AntiBMPNN checkpoint (antibmpnn_020.pt) built on ProteinMPNN. Returns antibmpnn_results.csv and antibmpnn.zip.
+- **RFantibody (RFdiffusion + ProteinMPNN)** (`rfdiffusion_proteinmpnn_agent`): RFantibody de novo CDR backbone diffusion followed by ProteinMPNN sequence design on an antigen PDB and HLT-annotated antibody/nanobody framework PDB. Returns rf_antibody.zip.
+- **RFantibody (RoseTTAFold2)** (`rf2_agent`): RFantibody RoseTTAFold2 structure prediction and refinement on a ZIP archive of HLT-formatted antibody-antigen complex PDBs. Returns rf_antibody.zip.
+
 ## Antibody RFD3
 
 Generate alternative antibody CDR backbone conformations while preserving the framework and antigen.

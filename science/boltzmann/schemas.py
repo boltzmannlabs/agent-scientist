@@ -2,10 +2,36 @@
 
 SCHEMAS = [
     {
+        "name": "boltzmann_find_tool",
+        "description": (
+            "Search the Boltzmann scientific tool catalog and return exact contracts "
+            "(job_name, request_schema, file_rules, input_limits). Call this BEFORE "
+            "boltzmann_upload or boltzmann_submit whenever selecting a Boltzmann tool, "
+            "especially when the user names a specific tool or algorithm. Pure local "
+            "read-only lookup; never submits jobs or incurs charges."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Tool name, alias, keyword, or task description to match across all Boltzmann tools (case- and separator-insensitive).",
+                },
+                "job_name": {
+                    "type": "string",
+                    "description": "Exact job_name to retrieve its full request_schema, file_rules, and input_limits.",
+                },
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "boltzmann_submit",
         "description": (
-            "Submit one validated platform-tools job. Use the exact job name and payload "
-            "from the selected Boltzmann skill module. First load skill_view(name='boltzmann:tools'). "
+            "Submit one validated platform-tools job. First resolve the exact job_name and "
+            "contract with boltzmann_find_tool and load skill_view(name='boltzmann:tools'). "
+            "Always use the exact tool the user named; never silently substitute a sibling tool. "
             "Never resubmit after an ambiguous timeout."
         ),
         "input_schema": {
@@ -77,7 +103,10 @@ SCHEMAS = [
     },
     {
         "name": "boltzmann_upload",
-        "description": "Upload one validated local input file to Boltzmann platform storage.",
+        "description": (
+            "Upload one validated local input file to Boltzmann platform storage. "
+            "First confirm the exact job_name and input_field (file or file_or_value) with boltzmann_find_tool."
+        ),
         "input_schema": {
             "type": "object",
             "properties": {

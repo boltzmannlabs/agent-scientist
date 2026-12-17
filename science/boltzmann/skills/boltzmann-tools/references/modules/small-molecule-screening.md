@@ -7,6 +7,16 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Butina Clustering** (`Butina_Clustering`): Cluster a SMILES library by whole-molecule or Murcko-scaffold fingerprints and optionally configure sampling and dimensionality reduction.
+- **K-Means Clustering** (`K_Means_Clustering`): K-Means Clustering
+- **Novelty Check** (`Novelty`): Compare an uploaded SMILES library against a selected reference collection by exact identity or molecular similarity.
+- **Pharmacophore Screening** (`Pharmacophore_Screening`): The receptor workflow was live-verified but cost 200 credits in the observed run. Confirm that cost with the user before submitting.
+- **QSPR Screening** (`QSPR_Screening`): Screen an uploaded molecule library against selected property or ADMET filters.
+- **Similarity Screening** (`Similarity_Screening`): Similarity Screening
+- **Substructure Screening** (`Substructure_Screening`): Screen a molecule library against a required substructures CSV (`task="substructure"`). The historical `task="toxic"` mode is not accepted by the live backend; for toxicity prediction or screening, use `Property_Prediction` or `QSPR_Screening` toxicity models.
+
 ## Butina Clustering
 
 Cluster a SMILES library by whole-molecule or Murcko-scaffold fingerprints and optionally configure sampling and dimensionality reduction.

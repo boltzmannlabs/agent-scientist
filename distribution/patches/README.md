@@ -235,3 +235,10 @@ take the same patch.
 `hermes_cli/gateway_supervised_restart.py` so non-interactive callers
 (`HERMES_NONINTERACTIVE=1`, such as the Web Dashboard) always detach the replacement
 gateway instead of blocking in the foreground. Baseline and candidate take the same patch.
+
+`0102-dashboard-gateway-start-and-cooldown.patch` adds a detached background fallback to
+`_cmd_start()` in `hermes_cli/gateway.py` when invoked non-interactively
+(`HERMES_NONINTERACTIVE=1`) without an installed OS service (matching `gateway restart`),
+and updates `_spawn_gateway_restart()` in `hermes_cli/web_server.py` so a failed restart
+(non-zero exit code) is not coalesced during the 10s cooldown window. Baseline and
+candidate take the same patch.

@@ -634,6 +634,44 @@
         }
       }
     },
+    "Lead_Generation_Mars_Plus": {
+      "source": "modules/small-molecule-optimization.md",
+      "files": {
+        "smiles": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "SMILES"
+          ],
+          "values": {
+            "SMILES": "smiles"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "Accepts either an uploaded CSV file containing a `SMILES` column (upload local CSV first with boltzmann_upload) or an inline starting SMILES string."
+        }
+      }
+    },
+    "Lead_Generation_Graph_GA": {
+      "source": "modules/small-molecule-optimization.md",
+      "files": {
+        "smiles": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "SMILES"
+          ],
+          "values": {
+            "SMILES": "smiles"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "Accepts either an uploaded CSV file containing a `SMILES` column (upload local CSV first with boltzmann_upload) or an inline starting SMILES string."
+        }
+      }
+    },
     "rna_property_calculation": {
       "source": "modules/rna-property-prediction.md",
       "files": {

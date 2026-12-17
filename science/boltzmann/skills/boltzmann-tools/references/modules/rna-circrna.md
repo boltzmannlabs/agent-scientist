@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Circular RNA Design** (`CircRNA`): Design and generate circular RNA constructs from an input FASTA (circRNA generation).
+- **Circular RNA Evaluation** (`CircRNAEvaluate`): Evaluate circular RNA constructs (properties / quality scoring).
+
 ## Circular RNA Design
 
 Design and generate circular RNA constructs from an input FASTA (circRNA generation).

@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **CRISPR Base Editing** (`crispr_base_editing`): Design guide RNAs for adenine or cytosine base editing of a target gene.
+- **CRISPR Bystander Effect Prediction** (`BE_bystander_prediction`): Predict unintended bystander edits for base-editing targets supplied in an uploaded FASTA file.
+- **CRISPR Base-Editing Efficacy Prediction** (`BE_efficacy_pred`): Predict editing efficiency for base-editing targets supplied in an uploaded FASTA file.
+- **CRISPR gRNA Design** (`gRNA_design`): Design SpCas9 knockout guide RNAs for a target gene.
+- **CRISPR IndelShift Prediction** (`crispr_fs_score`): Predict CRISPR indel / frameshift outcomes for guide RNAs (Lindel-based on-/off-target model).
+- **CRISPR Off-Target Prediction** (`crispr_score`): Predict CRISPR on-/off-target activity scores for guide RNAs (Azimuth-based model).
+
 ## CRISPR Base Editing
 
 Design guide RNAs for adenine or cytosine base editing of a target gene.

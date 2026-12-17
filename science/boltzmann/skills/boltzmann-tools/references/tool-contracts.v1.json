@@ -2581,6 +2581,9 @@
       "job_name": "Lead_Generation_Graph_GA",
       "aliases": [
         "Graph GA",
+        "GraphGA",
+        "graphga",
+        "graph_ga",
         "Lead Generation Graph GA",
         "Lead_Generation_Graph_GA",
         "graph genetic algorithm"
@@ -2588,15 +2591,17 @@
       "module_id": "small-molecule-optimization",
       "status": "active",
       "source": "modules/small-molecule-optimization.md",
-      "description": "Generate and optimize molecules with the graph genetic algorithm workflow.",
+      "description": "Generate and optimize molecules with the graph genetic algorithm workflow from either a starting SMILES string or an uploaded SMILES CSV file.",
       "execution_blocked": false,
       "request_schema": {
         "type": "object",
         "properties": {
           "smiles": {
-            "description": "Validated starting molecule SMILES. Screenshot text is not a default.",
+            "description": "Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload). Screenshot text is not a default.",
             "type": "string",
-            "x-input-kind": "value"
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file_or_value"
           },
           "n_mols": {
             "description": "Number of molecules to generate.",
@@ -2999,43 +3004,44 @@
       "job_name": "Lead_Generation_Augmented",
       "aliases": [
         "Lead Generation — Augmented",
-        "Lead_Generation_Augmented"
+        "Lead Generation Augmented",
+        "Lead_Generation_Augmented",
+        "augmented"
       ],
       "module_id": "small-molecule-optimization",
       "status": "active",
       "source": "modules/small-molecule-optimization.md",
-      "description": "Lead Generation — Augmented",
+      "description": "Generate and optimize molecules with the Augmented Memory workflow, optionally fine-tuning on an uploaded SMILES CSV.",
       "execution_blocked": false,
       "request_schema": {
         "type": "object",
         "properties": {
-          "method": {
-            "description": "Default: `\"smiles_aug_mem\"`",
-            "type": "string",
-            "x-input-kind": "value"
-          },
           "no_of_molecules": {
-            "description": "Number of molecules",
+            "description": "Number of molecules to generate.",
             "type": "integer",
             "x-input-kind": "value"
           },
           "steps": {
-            "description": "Number of steps",
+            "description": "Number of generation/fine-tuning steps.",
             "type": "integer",
             "x-input-kind": "value"
           },
+          "finetune": {
+            "type": "string",
+            "enum": [
+              "True",
+              "False"
+            ],
+            "description": "Required: \"True\" requires data_path (CSV with SMILES header); \"False\" requires dataType (\"Global\" or \"CMD\") and does not return a fine-tuned model.",
+            "x-input-kind": "value"
+          },
           "data_path": {
-            "description": "S3 path to CSV (upload first)",
+            "description": "Uploaded CSV file with header SMILES (upload first with boltzmann_upload); required when finetune is \"True\".",
             "type": "string",
             "x-input-kind": "file"
           },
-          "name": {
-            "description": "Experiment name",
-            "type": "string",
-            "x-input-kind": "value"
-          },
           "dataType": {
-            "description": "Type of models tobe used; preserve the exact documented choices.",
+            "description": "Model source when finetune is \"False\" (\"Global\" or \"CMD\"); required when finetune is \"False\".",
             "type": "string",
             "enum": [
               "CMD",
@@ -3043,8 +3049,13 @@
             ],
             "x-input-kind": "value"
           },
+          "model_path": {
+            "type": "string",
+            "x-input-kind": "artifact",
+            "description": "Authorized existing fine-tuned platform model reference; required when finetune is \"False\" and dataType is \"CMD\". Not a local executable-model upload."
+          },
           "global_models": {
-            "description": "Optional selected model objects with name and numeric min_threshold/max_threshold.",
+            "description": "Optional selected global property models with name and finite numeric min_threshold/max_threshold bounds (empty strings are rejected by the service).",
             "type": "array",
             "items": {
               "type": "object",
@@ -3106,10 +3117,18 @@
                   ]
                 },
                 "min_threshold": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -3122,7 +3141,7 @@
             "x-input-kind": "value"
           },
           "custom_models": {
-            "description": "Selected custom models using the documented object fields below; use authorized model identifiers.",
+            "description": "Optional selected custom models with authorized document id and numeric min_threshold/max_threshold bounds.",
             "type": "array",
             "x-input-kind": "value",
             "items": {
@@ -3132,10 +3151,18 @@
                   "type": "string"
                 },
                 "min_threshold": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "x-numeric-string": true
                 },
                 "max_threshold": {
-                  "type": "number"
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "x-numeric-string": true
                 }
               },
               "required": [
@@ -3145,26 +3172,11 @@
               ],
               "additionalProperties": false
             }
-          },
-          "finetune": {
-            "type": "string",
-            "enum": [
-              "True",
-              "False"
-            ],
-            "description": "if true, required data_path (or) if false, no finetuned model will be returned",
-            "x-input-kind": "value"
-          },
-          "model_path": {
-            "type": "string",
-            "x-input-kind": "artifact",
-            "description": "Authorized existing fine-tuned platform model reference; required for dataType CMD. Not a local executable-model upload."
           }
         },
         "required": [
           "no_of_molecules",
           "steps",
-          "name",
           "finetune"
         ],
         "additionalProperties": true,
@@ -3179,6 +3191,15 @@
           },
           {
             "when": {
+              "finetune": "False"
+            },
+            "required": [
+              "dataType"
+            ]
+          },
+          {
+            "when": {
+              "finetune": "False",
               "dataType": "CMD"
             },
             "required": [
@@ -3587,6 +3608,9 @@
       "job_name": "Lead_Generation_Mars_Plus",
       "aliases": [
         "Mars Plus",
+        "MarsPlus",
+        "marsplus",
+        "mars_plus",
         "Lead Generation Mars Plus",
         "Lead_Generation_Mars_Plus",
         "mars plus lead generation"
@@ -3594,15 +3618,17 @@
       "module_id": "small-molecule-optimization",
       "status": "active",
       "source": "modules/small-molecule-optimization.md",
-      "description": "Generate and optimize molecules from a starting SMILES string.",
+      "description": "Generate and optimize molecules from either a starting SMILES string or an uploaded SMILES CSV file.",
       "execution_blocked": false,
       "request_schema": {
         "type": "object",
         "properties": {
           "smiles": {
-            "description": "Starting molecule SMILES string.",
+            "description": "Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload).",
             "type": "string",
-            "x-input-kind": "value"
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file_or_value"
           },
           "n_mols": {
             "description": "Number of molecules to generate.",
@@ -3761,7 +3787,8 @@
         "Molecular Docking",
         "Vina_basic_docking",
         "basic docking",
-        "vina basic docking"
+        "vina basic docking",
+        "basic docking vina"
       ],
       "module_id": "small-molecule-toolbox",
       "status": "active",
@@ -3772,9 +3799,10 @@
         "type": "object",
         "properties": {
           "target_name": {
-            "description": "Target/receptor label",
+            "description": "Experiment/run label (same as experimentName). Optional: if omitted, the connector automatically populates it from experiment_name. Never ask the user for target_name unless they explicitly want a custom label.",
             "type": "string",
-            "x-input-kind": "value"
+            "x-input-kind": "value",
+            "x-default-from": "experiment_name"
           },
           "processed_pdb": {
             "description": "Upload the required file and use the returned cloud path; text pasting is not accepted.",
@@ -3827,7 +3855,6 @@
           }
         },
         "required": [
-          "target_name",
           "processed_pdb",
           "center_x",
           "center_y",

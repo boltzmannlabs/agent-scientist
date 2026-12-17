@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Fragment-Based Optimization** (`Fragment_Based_Optimization`): Optimize a reference molecule using fragments derived from an uploaded SMILES library. This is distinct from the removed Fragment-Based Generation workflow.
+- **Graph GA** (`Lead_Generation_Graph_GA`): Generate and optimize molecules with the graph genetic algorithm workflow from either a starting SMILES string or an uploaded SMILES CSV file.
+- **Lead Generation — Augmented** (`Lead_Generation_Augmented`): Generate and optimize molecules with the Augmented Memory workflow, optionally fine-tuning on an uploaded SMILES CSV.
+- **Lead Generation — Reinvent** (`Lead_Generation_Reinvent`): Lead Generation — Reinvent
+- **Lead Optimization MCTS** (`Lead_Optimization_Mcts`): Optimize a reference molecule with Monte Carlo tree search.
+- **Mars Plus** (`Lead_Generation_Mars_Plus`): Generate and optimize molecules from either a starting SMILES string or an uploaded SMILES CSV file.
+
 ## Fragment-Based Optimization
 
 Optimize a reference molecule using fragments derived from an uploaded SMILES library. This is distinct from the removed Fragment-Based Generation workflow.
@@ -222,7 +231,7 @@ Report actual service errors and incomplete outputs. Refresh status for expired 
 
 ## Graph GA
 
-Generate and optimize molecules with the graph genetic algorithm workflow.
+Generate and optimize molecules with the graph genetic algorithm workflow from either a starting SMILES string or an uploaded SMILES CSV file.
 
 Exact job name: `Lead_Generation_Graph_GA`.
 
@@ -232,7 +241,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `smiles` | string | yes | value | Validated starting molecule SMILES. Screenshot text is not a default. |
+| `smiles` | string | yes | file_or_value | Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload). Screenshot text is not a default. |
 | `n_mols` | integer | yes | value | Number of molecules to generate. |
 | `n_steps` | integer | yes | value | Number of optimization steps. |
 | `global_models` | array | yes | value | Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection. |
@@ -249,9 +258,11 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "smiles": {
-      "description": "Validated starting molecule SMILES. Screenshot text is not a default.",
+      "description": "Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload). Screenshot text is not a default.",
       "type": "string",
-      "x-input-kind": "value"
+      "minLength": 1,
+      "pattern": "\\S",
+      "x-input-kind": "file_or_value"
     },
     "n_mols": {
       "description": "Number of molecules to generate.",
@@ -414,6 +425,27 @@ Shape only: replace placeholders with the user's values. This is not a runnable 
 
 For mode-dependent fields, include the fields required by the selected schema branch.
 
+### File checks
+
+```json
+{
+  "smiles": {
+    "formats": [
+      "csv"
+    ],
+    "columns": [
+      "SMILES"
+    ],
+    "values": {
+      "SMILES": "smiles"
+    },
+    "extra_columns": true,
+    "header_case_sensitive": true,
+    "notes": "Accepts either an uploaded CSV file containing a `SMILES` column (upload local CSV first with boltzmann_upload) or an inline starting SMILES string."
+  }
+}
+```
+
 ### Results
 
 Accepted is not completed. Poll the returned job ID without resubmitting.
@@ -422,7 +454,7 @@ Report actual service errors and incomplete outputs. Refresh status for expired 
 
 ## Lead Generation — Augmented
 
-Lead Generation — Augmented
+Generate and optimize molecules with the Augmented Memory workflow, optionally fine-tuning on an uploaded SMILES CSV.
 
 Exact job name: `Lead_Generation_Augmented`.
 
@@ -432,16 +464,14 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `method` | string | no / mode-dependent | value | Default: `"smiles_aug_mem"` |
-| `no_of_molecules` | integer | yes | value | Number of molecules |
-| `steps` | integer | yes | value | Number of steps |
-| `data_path` | string | no / mode-dependent | file | S3 path to CSV (upload first) |
-| `name` | string | yes | value | Experiment name |
-| `dataType` | string | no / mode-dependent | value | Type of models tobe used; preserve the exact documented choices. |
-| `global_models` | array | no / mode-dependent | value | Optional selected model objects with name and numeric min_threshold/max_threshold. |
-| `custom_models` | array | no / mode-dependent | value | Selected custom models using the documented object fields below; use authorized model identifiers. |
-| `finetune` | string | yes | value | if true, required data_path (or) if false, no finetuned model will be returned |
-| `model_path` | string | no / mode-dependent | artifact | Authorized existing fine-tuned platform model reference; required for dataType CMD. Not a local executable-model upload. |
+| `no_of_molecules` | integer | yes | value | Number of molecules to generate. |
+| `steps` | integer | yes | value | Number of generation/fine-tuning steps. |
+| `finetune` | string | yes | value | Required: "True" requires data_path (CSV with SMILES header); "False" requires dataType ("Global" or "CMD") and does not return a fine-tuned model. |
+| `data_path` | string | no / mode-dependent | file | Uploaded CSV file with header SMILES (upload first with boltzmann_upload); required when finetune is "True". |
+| `dataType` | string | no / mode-dependent | value | Model source when finetune is "False" ("Global" or "CMD"); required when finetune is "False". |
+| `model_path` | string | no / mode-dependent | artifact | Authorized existing fine-tuned platform model reference; required when finetune is "False" and dataType is "CMD". Not a local executable-model upload. |
+| `global_models` | array | no / mode-dependent | value | Optional selected global property models with name and finite numeric min_threshold/max_threshold bounds (empty strings are rejected by the service). |
+| `custom_models` | array | no / mode-dependent | value | Optional selected custom models with authorized document id and numeric min_threshold/max_threshold bounds. |
 
 Input kinds: `value` is inline data; `file` requires a platform file reference;
 `file_or_value` supports either documented mode; `artifact` is an authorized upstream result reference.
@@ -453,33 +483,32 @@ Only local files require a new upload. Never infer input mode from a field name.
 {
   "type": "object",
   "properties": {
-    "method": {
-      "description": "Default: `\"smiles_aug_mem\"`",
-      "type": "string",
-      "x-input-kind": "value"
-    },
     "no_of_molecules": {
-      "description": "Number of molecules",
+      "description": "Number of molecules to generate.",
       "type": "integer",
       "x-input-kind": "value"
     },
     "steps": {
-      "description": "Number of steps",
+      "description": "Number of generation/fine-tuning steps.",
       "type": "integer",
       "x-input-kind": "value"
     },
+    "finetune": {
+      "type": "string",
+      "enum": [
+        "True",
+        "False"
+      ],
+      "description": "Required: \"True\" requires data_path (CSV with SMILES header); \"False\" requires dataType (\"Global\" or \"CMD\") and does not return a fine-tuned model.",
+      "x-input-kind": "value"
+    },
     "data_path": {
-      "description": "S3 path to CSV (upload first)",
+      "description": "Uploaded CSV file with header SMILES (upload first with boltzmann_upload); required when finetune is \"True\".",
       "type": "string",
       "x-input-kind": "file"
     },
-    "name": {
-      "description": "Experiment name",
-      "type": "string",
-      "x-input-kind": "value"
-    },
     "dataType": {
-      "description": "Type of models tobe used; preserve the exact documented choices.",
+      "description": "Model source when finetune is \"False\" (\"Global\" or \"CMD\"); required when finetune is \"False\".",
       "type": "string",
       "enum": [
         "CMD",
@@ -487,8 +516,13 @@ Only local files require a new upload. Never infer input mode from a field name.
       ],
       "x-input-kind": "value"
     },
+    "model_path": {
+      "type": "string",
+      "x-input-kind": "artifact",
+      "description": "Authorized existing fine-tuned platform model reference; required when finetune is \"False\" and dataType is \"CMD\". Not a local executable-model upload."
+    },
     "global_models": {
-      "description": "Optional selected model objects with name and numeric min_threshold/max_threshold.",
+      "description": "Optional selected global property models with name and finite numeric min_threshold/max_threshold bounds (empty strings are rejected by the service).",
       "type": "array",
       "items": {
         "type": "object",
@@ -550,10 +584,18 @@ Only local files require a new upload. Never infer input mode from a field name.
             ]
           },
           "min_threshold": {
-            "type": "number"
+            "type": [
+              "number",
+              "string"
+            ],
+            "x-numeric-string": true
           },
           "max_threshold": {
-            "type": "number"
+            "type": [
+              "number",
+              "string"
+            ],
+            "x-numeric-string": true
           }
         },
         "required": [
@@ -566,7 +608,7 @@ Only local files require a new upload. Never infer input mode from a field name.
       "x-input-kind": "value"
     },
     "custom_models": {
-      "description": "Selected custom models using the documented object fields below; use authorized model identifiers.",
+      "description": "Optional selected custom models with authorized document id and numeric min_threshold/max_threshold bounds.",
       "type": "array",
       "x-input-kind": "value",
       "items": {
@@ -576,10 +618,18 @@ Only local files require a new upload. Never infer input mode from a field name.
             "type": "string"
           },
           "min_threshold": {
-            "type": "number"
+            "type": [
+              "number",
+              "string"
+            ],
+            "x-numeric-string": true
           },
           "max_threshold": {
-            "type": "number"
+            "type": [
+              "number",
+              "string"
+            ],
+            "x-numeric-string": true
           }
         },
         "required": [
@@ -589,26 +639,11 @@ Only local files require a new upload. Never infer input mode from a field name.
         ],
         "additionalProperties": false
       }
-    },
-    "finetune": {
-      "type": "string",
-      "enum": [
-        "True",
-        "False"
-      ],
-      "description": "if true, required data_path (or) if false, no finetuned model will be returned",
-      "x-input-kind": "value"
-    },
-    "model_path": {
-      "type": "string",
-      "x-input-kind": "artifact",
-      "description": "Authorized existing fine-tuned platform model reference; required for dataType CMD. Not a local executable-model upload."
     }
   },
   "required": [
     "no_of_molecules",
     "steps",
-    "name",
     "finetune"
   ],
   "additionalProperties": true,
@@ -623,6 +658,15 @@ Only local files require a new upload. Never infer input mode from a field name.
     },
     {
       "when": {
+        "finetune": "False"
+      },
+      "required": [
+        "dataType"
+      ]
+    },
+    {
+      "when": {
+        "finetune": "False",
         "dataType": "CMD"
       },
       "required": [
@@ -643,7 +687,6 @@ Shape only: replace placeholders with the user's values. This is not a runnable 
   "experiment_data": {
     "no_of_molecules": "<user value; see no_of_molecules schema>",
     "steps": "<user value; see steps schema>",
-    "name": "<user value; see name schema>",
     "finetune": "<user value; see finetune schema>"
   }
 }
@@ -1112,7 +1155,7 @@ Report actual service errors and incomplete outputs. Refresh status for expired 
 
 ## Mars Plus
 
-Generate and optimize molecules from a starting SMILES string.
+Generate and optimize molecules from either a starting SMILES string or an uploaded SMILES CSV file.
 
 Exact job name: `Lead_Generation_Mars_Plus`.
 
@@ -1122,7 +1165,7 @@ Fields below belong in `experiment_data`. The connector generates `experiment_na
 
 | Field | Type | Required | Input kind | Description |
 |---|---|---|---|---|
-| `smiles` | string | yes | value | Starting molecule SMILES string. |
+| `smiles` | string | yes | file_or_value | Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload). |
 | `n_mols` | integer | yes | value | Number of molecules to generate. |
 | `n_steps` | integer | yes | value | Number of optimization steps. |
 | `global_models` | array | yes | value | Required: select at least one global property model with name and numeric min_threshold and max_threshold bounds. Empty bounds are rejected by the service. Custom models are optional and do not replace this selection. |
@@ -1139,9 +1182,11 @@ Only local files require a new upload. Never infer input mode from a field name.
   "type": "object",
   "properties": {
     "smiles": {
-      "description": "Starting molecule SMILES string.",
+      "description": "Starting molecule input: either an inline SMILES string or an uploaded CSV file path containing a SMILES column (upload local CSV first with boltzmann_upload).",
       "type": "string",
-      "x-input-kind": "value"
+      "minLength": 1,
+      "pattern": "\\S",
+      "x-input-kind": "file_or_value"
     },
     "n_mols": {
       "description": "Number of molecules to generate.",
@@ -1303,6 +1348,27 @@ Shape only: replace placeholders with the user's values. This is not a runnable 
 ```
 
 For mode-dependent fields, include the fields required by the selected schema branch.
+
+### File checks
+
+```json
+{
+  "smiles": {
+    "formats": [
+      "csv"
+    ],
+    "columns": [
+      "SMILES"
+    ],
+    "values": {
+      "SMILES": "smiles"
+    },
+    "extra_columns": true,
+    "header_case_sensitive": true,
+    "notes": "Accepts either an uploaded CSV file containing a `SMILES` column (upload local CSV first with boltzmann_upload) or an inline starting SMILES string."
+  }
+}
+```
 
 ### Results
 

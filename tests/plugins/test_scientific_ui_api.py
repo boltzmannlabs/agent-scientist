@@ -329,3 +329,74 @@ def test_dashboard_gateway_restart_detaches_when_noninteractive(science_home, mo
     monkeypatch.delenv("HERMES_NONINTERACTIVE", raising=False)
     gateway_supervised_restart.start_restart_replacement(SimpleNamespace(detach=False), force=True)
     assert calls == [("foreground", True)]
+
+
+def test_dashboard_gateway_start_detaches_when_noninteractive_without_service(science_home, monkeypatch, capsys):
+    from types import SimpleNamespace
+    import pytest
+    from hermes_cli import gateway, gateway_profile_lifecycle, gateway_runtime_start
+
+    calls = []
+    monkeypatch.setattr(gateway_profile_lifecycle, "profile_lifecycle", lambda verb, args: False)
+    monkeypatch.setattr(gateway, "_guard_named_profile_under_multiplexer", lambda *, force=False: None)
+    monkeypatch.setattr(gateway, "_dispatch_via_service_manager_if_s6", lambda verb: False)
+    monkeypatch.setattr(gateway, "_service_mgmt_blocked", lambda: False)
+    monkeypatch.setattr(gateway, "_installed_service_kind", lambda: None)
+    monkeypatch.setattr(gateway, "get_hermes_home", lambda: science_home)
+    monkeypatch.setattr(gateway, "find_gateway_pids", lambda: [])
+    monkeypatch.setattr(
+        gateway_runtime_start,
+        "start_detached_replacement",
+        lambda home, *, force=False: calls.append(("detached", home, force)) or 0,
+    )
+    monkeypatch.setattr(gateway, "_service_backend", lambda: "systemd")
+    monkeypatch.setattr(gateway, "_service_call", lambda backend, verb, system: calls.append(("service", backend, verb, system)))
+
+    args = SimpleNamespace(system=False, all=False, force=False)
+
+    monkeypatch.setenv("HERMES_NONINTERACTIVE", "1")
+    with pytest.raises(SystemExit) as exc:
+        gateway._cmd_start(args)
+    assert exc.value.code == 0
+    assert calls == [("detached", science_home, False)]
+
+    # Already running in non-interactive mode: no duplicate spawn
+    calls.clear()
+    monkeypatch.setattr(gateway, "find_gateway_pids", lambda: [43210])
+    gateway._cmd_start(args)
+    assert calls == []
+    assert "43210" in capsys.readouterr().out
+
+    # Interactive mode still delegates to the OS service backend
+    calls.clear()
+    monkeypatch.delenv("HERMES_NONINTERACTIVE", raising=False)
+    gateway._cmd_start(args)
+    assert calls == [("service", "systemd", "start", False)]
+
+
+def test_dashboard_gateway_restart_cooldown_does_not_coalesce_failed_restart(monkeypatch):
+    from unittest.mock import MagicMock
+    from hermes_cli import web_server, web_server_gateway
+
+    failed = MagicMock()
+    failed.poll.return_value = 1
+    failed.pid = 111
+    fresh = MagicMock()
+    fresh.poll.return_value = None
+    fresh.pid = 222
+
+    spawned = [failed, fresh]
+    monkeypatch.setattr(web_server, "_LAST_GATEWAY_RESTART", None)
+    monkeypatch.setattr(web_server_gateway, "_ACTION_PROCS", {})
+    monkeypatch.setattr(web_server_gateway, "_ACTION_COMMANDS", {})
+    monkeypatch.setattr(web_server_gateway, "_gateway_subcommand", lambda profile, verb: ["gateway", verb])
+    monkeypatch.setattr(web_server_gateway, "_spawn_hermes_action", lambda subcommand, name: spawned.pop(0))
+    times = iter([100.0, 102.0, 102.0])
+    monkeypatch.setattr(web_server.time, "monotonic", lambda: next(times))
+
+    first, first_reused = web_server._spawn_gateway_restart()
+    second, second_reused = web_server._spawn_gateway_restart()
+
+    assert first is failed and first_reused is False
+    assert second is fresh and second_reused is False
+    monkeypatch.setattr(web_server, "_LAST_GATEWAY_RESTART", None)

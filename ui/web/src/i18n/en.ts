@@ -149,7 +149,7 @@ export const en: Translations = {
     stopped: "Stopped",
     updateSci: "Update Sci",
     updateSciConfirmMessage:
-      "This runs sci update and restarts the gateway when it finishes. Active sessions keep their prompt cache until then.",
+      "This runs sci update in the background. Restart Agent Scientist after the update finishes to use the new release.",
     updateSciConfirmNow: "Update now",
     updateSciConfirmTitle: "Update Sci?",
     updatingSci: "Updating Sci…",

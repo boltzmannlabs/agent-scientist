@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Create Dataset** (`dataset_creation`): Create a project-linked dataset of SMILES and associated bioactivity or assay measurements, organized by target gene, assay type and measurement endpoint. Saved datasets provide the required training data for the platform's Custom Property Model regression and classification workflows.
+- **R-Group Enumeration** (`Molecule_Enumeration`): R-Group Enumeration
+
 ## Create Dataset
 
 Create a project-linked dataset of SMILES and associated bioactivity or assay measurements, organized by target gene, assay type and measurement endpoint. Saved datasets provide the required training data for the platform's Custom Property Model regression and classification workflows.

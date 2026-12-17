@@ -7,6 +7,11 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **MDS OpenMM** (`MDS_openMM`): Run a molecular-dynamics simulation with the platform's OpenMM workflow.
+- **MDS Gromacs** (`MDS_Gromacs`): Run a protein-ligand molecular-dynamics simulation with the platform's Gromacs workflow.
+
 ## MDS OpenMM
 
 Run a molecular-dynamics simulation with the platform's OpenMM workflow.

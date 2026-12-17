@@ -7,6 +7,15 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Custom Property Model DL** (`Custom_Property_Model_DL`): Custom Property Model DL
+- **Custom Property Model ML** (`Custom_Property_Model_Automl`): Custom Property Model ML
+- **Binding Affinity Energy** (`global_binding_affinity`): Predict the binding affinity of a compound–protein pair from direct SMILES and protein sequence input or a CSV of paired inputs. Returns NESSO's affinity score: lower values indicate stronger predicted binding for comparable predictions. No physical energy units or experimentally measured affinity are established by this contract.
+- **global_ic50** (`global_ic50`): Predict inhibitory potency for compound–protein pairs from direct SMILES and protein-sequence input or a CSV of paired inputs. The product describes pIC50, IC50 in nanomolar units and an activity label; confirm the columns actually returned. Higher pIC50 and lower IC50 indicate greater predicted inhibitory potency, not necessarily binding affinity or experimentally established activity.
+- **Property Prediction (propinf)** (`Property_Prediction`): Property Prediction (propinf)
+- **Agriculture Properties** (`global_agriculture_properties`): Predict agricultural and environmental endpoints for molecules supplied as one SMILES string or an uploaded CSV (use CSV for multiple molecules; never send a SMILES array). Select one or more of 14 exact property IDs or scalar all. The documented result is one predictions.csv with one row per molecule, selected predictions and molecular descriptors. Preserve raw values: units, transformations, class definitions, failure sentinels and model versions were not supplied.
+
 ## Custom Property Model DL
 
 Custom Property Model DL

@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Ligand-Based Pharmacophore Hypothesis** (`ligand_pharmacophore`): Generate ligand-based pharmacophore hypotheses from separate training and validation ligand CSV files. This is distinct from receptor-based Pharmacophore_Hypothesis: no receptor PDB or ligand residue code is required. Inspect the returned hypothesis and archive artifacts before reporting completion; historical runs reported missing artifacts despite a Success status.
+- **Pharmacophore Hypothesis (phcore_gen)** (`Pharmacophore_Hypothesis`): Pharmacophore Hypothesis (phcore_gen)
+- **Pharmacophore-Based Generator (pgmg_molgen)** (`Pharmacophore_Based_Generator`): Pharmacophore-Based Generator (pgmg_molgen)
+
 ## Ligand-Based Pharmacophore Hypothesis
 
 Generate ligand-based pharmacophore hypotheses from separate training and validation ligand CSV files. This is distinct from receptor-based Pharmacophore_Hypothesis: no receptor PDB or ligand residue code is required. Inspect the returned hypothesis and archive artifacts before reporting completion; historical runs reported missing artifacts despite a Success status.

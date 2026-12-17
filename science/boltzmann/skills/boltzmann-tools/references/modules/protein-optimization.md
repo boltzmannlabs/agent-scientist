@@ -7,6 +7,12 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **tmol** (`tmol_agent`): GPU-accelerated Rosetta energy scoring (beta2016, beta_soft, per-residue decomposition, interface ddG), rotamer side-chain packing/design (Dunbrack/OptH), Cartesian/kinematic L-BFGS minimization, and FastRelax refinement via TMol v1.0.0.
+- **ActSeek** (`actseek_agent`): Active-site structural motif search and cavity comparison across candidate PDB structures against an active-site-annotated reference PDB using ActSeek and pyKVFinder.
+- **StaB-ddG** (`stability-binding-ddg_agent`): StaB-ddG predicts binding free energy changes (ddG) upon single or multi-site mutations in protein-protein complexes using a Monte Carlo ensemble graph neural network. Supports native scoring mode or legacy random mutant library mode. Returns stabddg.zip.
+
 ## tmol
 
 GPU-accelerated Rosetta energy scoring (beta2016, beta_soft, per-residue decomposition, interface ddG), rotamer side-chain packing/design (Dunbrack/OptH), Cartesian/kinematic L-BFGS minimization, and FastRelax refinement via TMol v1.0.0.

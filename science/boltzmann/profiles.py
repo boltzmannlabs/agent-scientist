@@ -405,7 +405,7 @@ def create_command(args='',**kwargs):
 
 def capability_guard(tool_name,tool_args=None,**kwargs):
     selected=read_config().get('science',{}).get('modules')
-    if not tool_name.startswith('boltzmann_') or selected is None:return None
+    if not tool_name.startswith('boltzmann_') or tool_name == 'boltzmann_find_tool' or selected is None:return None
     args=tool_args or kwargs.get('args') or {}
     job=args.get('job_name')
     if not selected:

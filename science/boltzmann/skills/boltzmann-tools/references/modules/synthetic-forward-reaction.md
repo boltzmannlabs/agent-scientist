@@ -7,6 +7,13 @@ and substitute the returned platform references. The connector generates a reada
 experiment name when one is omitted; report the returned name. Submit once, retain the job ID, poll
 and inspect all returned artifacts. Never invent inputs or reuse another user's references.
 
+### Tools in this module
+
+- **Atom Mapping** (`atom_mapping`): Atom Mapping
+- **Condition Recommendation** (`condition_recommendation`): Condition Recommendation
+- **Forward Reaction Prediction** (`forward_reaction`): Forward Reaction Prediction
+- **Impurity Prediction** (`impurity_prediction`): Impurity Prediction
+
 ## Atom Mapping
 
 Atom Mapping
