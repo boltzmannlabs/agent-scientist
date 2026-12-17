@@ -136,7 +136,7 @@ def test_bridge_success_with_isolated_interpreter_and_clean_env(tmp_path):
 
     assert proc.returncode == 0, proc.stderr
     assert 'v0.1' in proc.stdout
-    assert 'v0.2.1' in proc.stdout
+    assert 'v0.2.3' in proc.stdout
     assert '~/.sci.legacy-<timestamp>' in proc.stdout
     assert 'stub install_sci ran' in proc.stdout
 

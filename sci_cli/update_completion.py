@@ -324,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
         update_id = request['receipt']['update_id']
         old_home = Path(request['home']).expanduser()
 
-        _say('Upgrading from legacy Agent Scientist v0.1 to the new managed v0.2.1 architecture under ~/.sci.')
+        _say('Upgrading from legacy Agent Scientist v0.1 to the new managed v0.2.3 architecture under ~/.sci.')
         _say('Your existing ~/.sci directory will be safely archived to ~/.sci.legacy-<timestamp> (nothing will be deleted).')
 
         env = build_clean_env()

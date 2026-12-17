@@ -77,7 +77,7 @@ afterEach(async () => {
 it("starts update, polls status with log tail, stops on succeeded, and refreshes check", async () => {
   const initial: UpdateCheckResponse = {
     install_method: "sci-distribution",
-    current_version: "0.2.1",
+    current_version: "0.2.3",
     behind: 3,
     update_available: true,
     can_apply: true,
@@ -155,7 +155,7 @@ it("starts update, polls status with log tail, stops on succeeded, and refreshes
 it("resumes polling on load when updating is true and shows failure details", async () => {
   const initial: UpdateCheckResponse = {
     install_method: "sci-distribution",
-    current_version: "0.2.1",
+    current_version: "0.2.3",
     behind: 1,
     update_available: true,
     can_apply: true,
@@ -189,7 +189,7 @@ it("resumes polling on load when updating is true and shows failure details", as
 it("shows Update button after manual check when can_apply is true and surfaces managed_distribution refusal", async () => {
   const initial: UpdateCheckResponse = {
     install_method: "sci-distribution",
-    current_version: "0.2.1",
+    current_version: "0.2.3",
     behind: 0,
     update_available: false,
     can_apply: true,
