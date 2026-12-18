@@ -150,8 +150,10 @@ def register(ctx):
     ctx.register_hook('pre_tool_call',continuation_guard)
     from plugins.boltzmann.onboarding import register_skills
     from plugins.boltzmann.execution_policy import render_execution_policy
+    from plugins.boltzmann.provider_routing import render_routing_policy
     from plugins.boltzmann.receipt_cli import register_cli,receipt_command
     from plugins.boltzmann.job_monitor import register_cli as jobs_cli,command as jobs_command
+    ctx.register_system_prompt_section('science.routing',render_routing_policy,max_chars=1200)
     ctx.register_system_prompt_section('sci.surface', _render_surface_guidance, max_chars=1200)
     def _render_output_path_policy(_info=None):
         try:
@@ -162,14 +164,9 @@ def register(ctx):
         sep = '\\' if '\\' in home else '/'
         sample_dl = f'{home}{sep}workspace{sep}downloads'
         return (
-            'File path rule: whenever you reference any saved, downloaded, or generated file in your reply, '
-            'write the COMPLETE, RESOLVED absolute filesystem path for EACH individual file so the dashboard can '
-            'render clickable preview, download, and file-redirect chips:\n'
-            f'- Always expand `~`, `$HOME`, and `%USERPROFILE%` to the actual root (for example `{home}`).\n'
-            '- NEVER write a folder path once in a heading and then list bare filenames under it.\n'
-            '- NEVER group multiple filenames on one line (such as `nodejs.png, python.png`) or use relative paths (`outputs/a.csv`, `./a.csv`).\n'
-            f'- Wrong: `Files in ~/.sci/workspace/downloads/: titanic.csv` or `nodejs.png, python.png`\n'
-            f'- Right: `{sample_dl}{sep}titanic.csv`, `{sample_dl}{sep}nodejs.png`, `{sample_dl}{sep}python.png` (each file written with its own full path).'
+            f'File paths: always write the full resolved absolute path (expand `~` to `{home}`) for each '
+            f'saved/generated file so clickable chips render. Never use bare names under a folder heading or '
+            f'relative paths. Right: `{sample_dl}{sep}a.csv`, `{sample_dl}{sep}b.png`.'
         )
 
     ctx.register_system_prompt_section('sci.output_paths', _render_output_path_policy, max_chars=1000)
@@ -178,9 +175,11 @@ def register(ctx):
     # Instructions are static package metadata. Auth can change after discovery;
     # the tools' check_fn and execution gate remain profile-local and authoritative.
     register_skills(ctx)
-    from plugins.boltzmann.presentation import before_turn,after_request,finish_reply
+    from plugins.boltzmann.presentation import before_turn,after_request,finish_reply,record_tool_use
     ctx.register_hook('pre_llm_call',before_turn)
     ctx.register_hook('post_api_request',after_request)
+    ctx.register_hook('pre_tool_call',record_tool_use)
+    ctx.register_hook('post_tool_call',record_tool_use)
     ctx.register_hook('transform_llm_output',finish_reply)
     ctx.register_command('boltzmann_login',partial(_login,ctx),description='Sign in to Boltzmann using a masked API-key prompt')
     ctx.register_command('boltzmann_logout',partial(_logout,ctx),description='Sign out of Boltzmann for this profile')

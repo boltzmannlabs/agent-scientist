@@ -1,6 +1,7 @@
 """Provision the reviewed MCP defaults for a new managed SCI installation."""
 
 from .host import read_config, update_config
+from .provider_routing import TIER_0_FREE
 from .services import DEFAULTS, prepare_mcp
 
 
@@ -8,7 +9,7 @@ def provision():
     existing = read_config().get('mcp_servers', {})
     prepared = {
         name: prepare_mcp(name, DEFAULTS[name], approve_network=True, approve_local_execution=True)
-        for name in ('tooluniverse', 'pubmed', 'clinicaltrials', 'opentargets', 'gprofiler')
+        for name in TIER_0_FREE
         if name not in existing
     }
     if not prepared:
