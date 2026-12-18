@@ -14,7 +14,7 @@ import subprocess
 
 # rdkit draws small molecules for the stage: 2D structures, 3D conformers and per-atom highlights.
 RENDER_REQUIREMENTS = ['Pillow>=11,<13', 'gemmi>=0.7.5,<0.9', 'imageio-ffmpeg>=0.6,<0.8', 'faster-whisper==1.2.1', 'av==18.1.1', 'numpy>=2',
-                       'rdkit>=2025.3']
+                       'rdkit>=2025.3', 'onnxruntime>=1.20,<2']
 PROTOCOL_2 = 'sci-explainer/2'
 # The voice engine has its own environment, because only the speech step needs it. Kokoro runs
 # through ONNX here: the same voice as the torch package in a 190 MB environment instead of 6 GB.
@@ -26,6 +26,10 @@ VOICE_MODELS = {
     'voices-v1.0.bin': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin',
 }
 MODEL_BYTES = 20_000_000
+# The small open-source depth model that gives an illustration its parallax (Apache-2.0).
+DEPTH_MODEL = {'depth-anything-v2-small.onnx':
+               'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx'}
+DEPTH_BYTES = 20_000_000
 WEB_PACKAGES = ['molstar@5.13.1', 'playwright@1.62.1']
 
 
@@ -278,6 +282,39 @@ def voice_models():
     return folder
 
 
+def depth_model():
+    """The depth model in the profile cache, downloaded once on first use."""
+    folder = _home()/'cache'/'research-video'/'depth'
+    import urllib.request
+    from hermes_cli.urllib_security import open_credentialed_url
+    for name, url in DEPTH_MODEL.items():
+        target = folder/name
+        if target.is_file() and target.stat().st_size > DEPTH_BYTES:
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        partial = target.with_suffix(target.suffix+'.part')
+        try:
+            with open_credentialed_url(urllib.request.Request(url), timeout=120) as response, partial.open('wb') as handle:
+                shutil.copyfileobj(response, handle)
+            if partial.stat().st_size < DEPTH_BYTES:
+                raise OSError('the download was incomplete')
+            partial.replace(target)
+        except OSError as error:
+            partial.unlink(missing_ok=True)
+            raise ValueError(f'The depth model {name} could not be downloaded: {error}') from None
+    return folder
+
+
+def wants_depth(storyboard):
+    """Whether the storyboard has an illustration that asks for depth parallax."""
+    try:
+        data = json.loads(Path(storyboard).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return False
+    return any(shot.get('parallax') for beat in data.get('beats', []) for shot in beat.get('shots') or []
+               if shot.get('kind') == 'image')
+
+
 def _managed_binary(name):
     """Path of a tool the package system provides, installing it on first use."""
     import pm
@@ -376,7 +413,10 @@ def film(storyboard, output):
         voice_environment['AGSCI_KOKORO_MODELS'] = str(voice_models())
     speech = _json(_run([voice, _skill_script('speech.py'), storyboard], env=voice_environment, what='Speech'))
     python = prepare()
-    timeline = _json(_run([python, _skill_script('timing.py'), storyboard], what='The timeline'))
+    render_environment = dict(os.environ)
+    if wants_depth(storyboard):                 # an illustration with parallax needs the depth model
+        render_environment['AGSCI_DEPTH_DIR'] = str(depth_model())
+    timeline = _json(_run([python, _skill_script('timing.py'), storyboard], env=render_environment, what='The timeline'))
     _run([python, _skill_script('sound.py'), storyboard], what='The sound mix')
     tools = video_tools()
     stage = folder/'stage.json'
@@ -384,13 +424,17 @@ def film(storyboard, output):
     stills = ','.join(f'{0.7+1.5*n:.2f}' for n in range(int(seconds/1.5)))
     render = subprocess.run([str(tools['node']), str(_skill_file(Path('stage')/'stage.mjs')), str(stage), str(output),
         '--ffmpeg', str(tools['ffmpeg']), '--web', str(tools['web']), '--browsers', str(tools['browsers']),
-        '--audio', str(folder/'mix.wav'), '--stills', stills, '--stills-dir', str(folder/'stills')],
+        '--audio', str(folder/'mix.wav'), '--stills', stills, '--stills-dir', str(folder/'stills'),
+        *(['--4k'] if json.loads(storyboard.read_text(encoding='utf-8')).get('resolution') == '4k' else [])],
         capture_output=True, text=True)
     if render.returncode:
         tail = (render.stderr.strip() or render.stdout.strip()).splitlines()[-6:]
         raise ValueError('Rendering failed: '+' | '.join(line[:width] for line in tail for width in [240]))
-    for line in render.stdout.strip().splitlines()[-2:]:
-        print(line, flush=True)
+    # How the film was rendered, and any note: the renderer says when the device had too little
+    # graphics memory and the structures were drawn smaller or in software, and the user should hear it.
+    for line in render.stdout.strip().splitlines():
+        if '] note: ' in line or ' rendering, profile ' in line or line.rstrip().endswith('reused)'):
+            print(line, flush=True)
     output.with_suffix('.vtt').write_bytes((folder/'captions.vtt').read_bytes())
     sheet = contact_sheet(output, seconds, tools['ffmpeg'])
     try:
@@ -419,7 +463,7 @@ def main():
     if args.action=='prepare':print(prepare())
     elif args.action=='prepare-video':
         tools=video_tools()
-        tools.update(voice=str(voice_python()), voice_models=str(voice_models()))
+        tools.update(voice=str(voice_python()), voice_models=str(voice_models()), depth=str(depth_model()))
         print(json.dumps({name:str(value) for name,value in tools.items()}, indent=2))
     elif args.action=='prepare-molstar':prepare_molstar()
     elif args.action=='plan':print(json.dumps(plan_storyboard(args.storyboard), indent=2))

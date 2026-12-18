@@ -3,13 +3,72 @@
  * window.SciStage.init(config) builds the page and returns when every structure is loaded.
  * window.SciStage.seek(t) puts the stage at time t (seconds). Nothing animates on its own:
  * every property is a pure function of t, so frames can be captured in any order at a fixed rate.
+ * window.SciStage.warm() draws every 3D layer once and steps the stage down while graphics memory is short.
  */
 (() => {
   'use strict';
 
   const W = 1920, H = 1080;
-  const S = { ready: false, atomColours: new WeakMap() };
-  const stage = (window.SciStage = { init, seek, state: S });
+  const S = { ready: false, atomColours: new WeakMap(), groupColours: new WeakMap(), groupIndex: new WeakMap(),
+    groupVersion: 0, scenes: {}, losses: 0, handled: 0, level: 0, rebuilt: 0, notes: [], loading: new Set() };
+  const stage = (window.SciStage = { init, seek, signature, warm, state: S, scenes: S.scenes });   // scenes: renderers added by stage/scenes/*.js
+
+  // Graphics memory is the stage's scarcest resource. One full-resolution structure is about
+  // 400 MB of it, and when the device runs short the browser does not fail one drawing call: it
+  // loses every WebGL context in the page at once, and a structure that was on screen a moment
+  // ago draws nothing. So every context is watched, and after a loss the stage is built again one
+  // step lighter (recover); the frames that follow are the frames that setting would have drawn.
+  const CONTEXTS = [];
+  let DENSITY = 1;                                      // device pixels per stage pixel (2 for a 4K film)
+  const ENGINE_STEPS = [1, 0.75, 0.5, 1 / 3];          // how far the three.js engine steps down after a loss
+  const nativeGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attributes, ...rest) {
+    const context = nativeGetContext.call(this, type, attributes, ...rest);
+    if (context && type === '2d' && this.__dense && !this.__denseDone) {
+      context.scale(this.__dense, this.__dense);       // a picture canvas draws in stage pixels
+      this.__denseDone = true;
+    }
+    if (context && /webgl/i.test(String(type)) && !CONTEXTS.includes(context)) {
+      CONTEXTS.push(context);
+      // A context that recover() gave up on reports its loss one turn later; it is no longer listed then.
+      this.addEventListener('webglcontextlost', () => { if (!S.tearing && CONTEXTS.includes(context)) S.losses += 1; });
+    } else if (!context && type === 'webgl2') S.refused = true;      // or the browser would not open one more at all
+    return context;
+  };
+  // True from the moment memory ran short until the stage has been built again.
+  const contextLost = () => CONTEXTS.some(gl => gl.isContextLost());
+
+  // A canvas for a picture: `density` device pixels per stage pixel, drawn in stage pixels. Its width and
+  // height read and write as stage pixels, so the drawing code never learns about the density.
+  function picture(width, height) {
+    const canvas = document.createElement('canvas');
+    const size = { w: width, h: height };
+    const fit = () => {
+      canvas.setAttribute('width', String(Math.max(1, Math.round(size.w * DENSITY))));
+      canvas.setAttribute('height', String(Math.max(1, Math.round(size.h * DENSITY))));
+    };
+    Object.defineProperties(canvas, {
+      width: { get: () => size.w, set: value => { size.w = Number(value) || 0; fit(); }, configurable: true },
+      height: { get: () => size.h, set: value => { size.h = Number(value) || 0; fit(); }, configurable: true },
+    });
+    fit();
+    canvas.__dense = DENSITY;
+    return canvas;
+  }
+  const shortage = () => contextLost() || S.losses !== S.handled || Boolean(S.refused);
+  stage.shortage = () => Boolean(shortage());
+
+  // Steps down in structure resolution. The first two steps cost resolution only; the third also
+  // drops ambient occlusion and the last the outline, which is the picture the software renderer draws.
+  const STEPS = [1, 0.75, 0.5, 1 / 3];
+  function quality() {
+    const asked = Math.max(0.25, Math.min(1, Number(S.cfg.structure_scale) || 1));
+    const steps = [asked, ...STEPS.filter(step => step < asked - 1e-6)];
+    const level = Math.min(S.level, steps.length - 1), scale = steps[level];
+    return { scale, last: level >= steps.length - 1,
+      occlusion: level === 0 ? S.cfg.profile !== 'cpu' : scale > 0.6,
+      outline: level === 0 ? S.cfg.outline !== false : scale > 0.4 };
+  }
 
   const SLOTS = {
     top: {
@@ -19,11 +78,13 @@
       under_left: { x: 88, y: 822, w: 980, h: 34 },
       right: { x: 1150, y: 272, w: 682, h: 540 },
       full: { x: 188, y: 250, w: 1544, h: 610 },
+      frame: { x: 0, y: 0, w: 1920, h: 1080 },
     },
     lower: {
       headline: { x: 88, y: 700, w: 1000, h: 180 },
       full: { x: 188, y: 230, w: 1544, h: 400 },
       hero: { x: 480, y: 96, w: 1352, h: 836 },
+      frame: { x: 0, y: 0, w: 1920, h: 1080 },
     },
   };
 
@@ -35,7 +96,9 @@
   };
   // Complete parameters: Mol* replaces a settings object wholesale and crashes on missing fields.
   const STAGE_COLOUR = 0x0b111e;
-  const DRIFT = 0.12;            // radians per second when a camera's keys do not move
+  const DRIFT = 0.12;            // radians per second when a camera's keys do not move and drift is on
+  const REST = 0.04;             // radians per second otherwise: a hold that never looks frozen
+  const rest = () => (S.cfg.drift ? DRIFT : REST);
   const AMBIENT_PUSH = 0.02;     // panels push in slowly so no panel is ever a still frame
   const OCCLUSION = { multiScale: { name: 'off', params: {} }, radius: 5, bias: 0.8, blurKernelSize: 15,
     blurDepthBias: 0.5, samples: 32, resolutionScale: 1, color: 0, transparentThreshold: 0.4 };
@@ -59,17 +122,32 @@
     return node;
   }
 
+  // Scene packs (stage/scenes/*.js) build their own layers; these are the page's small tools for them.
+  // A pack that loads a picture hands its promise to `loading`, and no frame is drawn before every
+  // picture handed over has arrived, or has had long enough: a broken file never stalls a render.
+  const LOAD_GUARD = 10_000;
+  const loading = promise => { S.loading.add(promise); promise.catch(() => {}).then(() => S.loading.delete(promise)); return promise; };
+  const settled = async () => {
+    while (S.loading.size) {
+      const arrived = Promise.all([...S.loading]).then(() => false);
+      if (await Promise.race([arrived, new Promise(resolve => setTimeout(() => resolve(true), LOAD_GUARD))])) {
+        S.loading.clear();
+        S.notes.push('a picture did not arrive in time');
+      }
+    }
+  };
+  stage.util = { esc, el, ease, clamp01, lerp, num, W, H, SLOTS, loading, canvas: picture, density: 1, engine: 1 };
+
   /* ------------------------------------------------------------------ init */
 
   async function init(config) {
     S.cfg = config;
+    DENSITY = Math.max(1, Math.min(2, Number(config.density) || 1));
+    Object.assign(stage.util, { density: DENSITY, engine: DENSITY });
     S.byId = {};
-    S.live = {};
-    S.hosts = {};
-    S.anchors = {};
-    S.placed = {};
     S.ghosts = null;
     S.cues = (config.cues || []).slice().sort((a, b) => a.at - b.at);
+    Object.assign(S, { losses: 0, handled: 0, level: 0, rebuilt: 0, notes: [], tearing: false, refused: false, warmed: false });
 
     const root = document.getElementById('stage');
     root.innerHTML = '';
@@ -86,15 +164,22 @@
     S.traveller = el('div', 'trav');
     document.getElementById('traveller').appendChild(S.traveller);
 
-    const chrome = config.chrome || {};
-    const top = el('div', '', `<span class="kicker">${esc(chrome.kicker || 'AGENT SCIENTIST')}</span>` +
-      `<span class="pill">${esc(chrome.status || 'Research explainer')}</span>`);
-    top.id = 'chrome-top';
-    root.appendChild(top);
-    const bottom = el('div', '', `<span>${esc((chrome.provenance || []).join(' · '))}</span>` +
-      `<span class="status">${esc(chrome.credit || '')}</span>`);
-    bottom.id = 'chrome-bottom';
-    root.appendChild(bottom);
+    // By default the stage carries only a small epistemic badge; the kicker and the provenance
+    // footer come when the storyboard asks for chrome.
+    const status = el('div', 'pill', esc((config.chrome && config.chrome.status) || config.status || 'Research explainer'));
+    status.id = 'status';
+    if (config.chrome) {
+      const top = el('div', '', `<span class="kicker">${esc(config.chrome.kicker || 'AGENT SCIENTIST')}</span>`);
+      top.id = 'chrome-top';
+      top.appendChild(status);
+      root.appendChild(top);
+      const bottom = el('div', '', `<span>${esc((config.chrome.provenance || []).join(' · '))}</span>` +
+        `<span class="status">${esc(config.chrome.credit || '')}</span>`);
+      bottom.id = 'chrome-bottom';
+      root.appendChild(bottom);
+    } else {
+      root.appendChild(status);
+    }
     S.captionBox = el('div', '', '');
     S.captionBox.id = 'captions';
     root.appendChild(S.captionBox);
@@ -121,21 +206,130 @@
     S.transitions = (config.transitions || []).slice().sort((a, b) => a.at - b.at);
     S.fx = (config.fx && config.fx.sweep) || [];
 
+    try {
+      await buildContent();
+    } catch (error) {
+      // Memory ran out while the structures were being opened: warm() then steps down and builds again.
+      if (!shortage()) throw error;
+    }
+    S.ready = true;
+    return { shots: S.shots.length, structures: Object.keys(S.hosts).length, duration: config.duration };
+  }
+
+  // Everything that holds graphics memory: the layer nodes (scene packs open their WebGL contexts
+  // when they build) and one Mol* viewer per structure. Called again after a context is lost.
+  async function buildContent() {
+    S.live = {}; S.hosts = {}; S.anchors = {}; S.placed = {};
     // Build one node per non-structure layer key.
     for (const shot of S.shots) {
       for (const layer of shot.layers) {
         if (layer.type === 'structure' || S.live[layer.key]) continue;
-        const def = (config.layers || {})[layer.key] || {};
+        const def = (S.cfg.layers || {})[layer.key] || {};
         const node = buildLayer(layer.type, def, layer.key);
         S.liveBox.appendChild(node);
         S.live[layer.key] = { key: layer.key, type: layer.type, node, def, cues: [...node.querySelectorAll('[data-cue]')] };
       }
     }
     measureAnchors();
+    for (const def of S.cfg.structures || []) S.hosts[def.ref] = await createStructure(def);
+  }
 
-    for (const def of config.structures || []) S.hosts[def.ref] = await createStructure(def);
-    S.ready = true;
-    return { shots: S.shots.length, structures: Object.keys(S.hosts).length, duration: config.duration };
+  // Two readable texts that sit on top of each other, anywhere on the stage: a callout over a note, a
+  // headline over a title. Dashboard layers are left out: that picture copies a real interface.
+  function textOverlaps() {
+    const shown = node => {
+      let opacity = 1;
+      for (let n = node; n && n !== document.body; n = n.parentElement) {
+        if (n.style && n.style.visibility === 'hidden') return 0;
+        opacity *= parseFloat(getComputedStyle(n).opacity || '1');
+      }
+      return opacity;
+    };
+    const boxes = [], found = [];
+    for (const [key, L] of Object.entries(S.live)) {
+      if (L.type === 'dashboard' || shown(L.node) < 0.5) continue;
+      for (const node of L.node.querySelectorAll('*')) {
+        if (node.closest('canvas, svg, img, .molstar-host') || shown(node) < 0.5) continue;
+        const text = [...node.childNodes].filter(child => child.nodeType === 3).map(child => child.textContent.trim()).join('');
+        if (!text) continue;
+        const r = node.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8) continue;
+        for (const other of boxes) {
+          if (other.node.contains(node) || node.contains(other.node)) continue;
+          const w = Math.min(r.right, other.r.right) - Math.max(r.left, other.r.left);
+          const h = Math.min(r.bottom, other.r.bottom) - Math.max(r.top, other.r.top);
+          if (w > 2 && h > 2 && w * h > 0.3 * Math.min(r.width * r.height, other.r.width * other.r.height)) {
+            const name = `${node.className || node.tagName} over ${other.node.className || other.node.tagName}`;
+            if (!found.includes(name)) found.push(name);
+          }
+        }
+        boxes.push({ node, r });
+      }
+    }
+    return found;
+  }
+
+  // Drop every drawing surface and build them again one step lighter. A seek is a pure function
+  // of time, so the frame drawn afterwards is the frame the lighter setting always draws.
+  async function recover() {
+    if (S.recovering) return S.recovering;
+    S.recovering = (async () => {
+      S.handled = S.losses;
+      if (quality().last) throw new Error('STAGE_UNSTABLE graphics memory ran short even at the lightest setting');
+      S.level += 1;
+      S.tearing = true;
+      clearGhosts();
+      S.ghostBox.innerHTML = '';
+      for (const st of Object.values(S.hosts)) { try { st.viewer.dispose(); } catch (error) { /* already gone */ } }
+      S.liveBox.innerHTML = '';
+      S.mol.innerHTML = '';
+      S.live = {}; S.hosts = {};
+      for (const gl of CONTEXTS.splice(0)) {
+        const lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) { try { lose.loseContext(); } catch (error) { /* already lost */ } }
+      }
+      S.tearing = false;
+      await raf2();                                    // the browser releases the memory between frames
+      S.refused = false;
+      try {
+        await buildContent();
+      } catch (error) {
+        // After a loss the browser may refuse to open a context at all: nothing more can be drawn in
+        // this page. The driver then starts over, in software if it has to.
+        const why = S.refused ? 'the browser refused to open a new WebGL context' : String(error.message || error).split('\n')[0].slice(0, 120);
+        throw new Error(`STAGE_UNSTABLE graphics memory ran short and the stage could not be rebuilt: ${why}`);
+      }
+      S.rebuilt += 1;
+      stage.util.engine = DENSITY * ENGINE_STEPS[Math.min(S.level, ENGINE_STEPS.length - 1)];
+      S.notes.push(`graphics memory ran short; structures are drawn at ${Math.round(quality().scale * 100)}% resolution`);
+    })();
+    try { await S.recovering; } finally { S.recovering = null; }
+  }
+
+  // Draw every shot once before the first frame is encoded, so a shortage of graphics memory shows
+  // now, while nothing has been rendered, and not in the middle of the film; this is also where the
+  // stage looks for two texts lying on top of each other.
+  async function warm() {
+    const status = () => ({ level: S.level, rebuilt: S.rebuilt, notes: S.notes });
+    if (S.warmed && !shortage()) return status();         // called again once the driver has taken a picture
+    let rebuilt;
+    do {
+      rebuilt = S.rebuilt;
+      for (const shot of S.shots) {
+        {
+          await seek(shot.start + Math.min(0.6, (shot.end - shot.start) / 2));
+          if (shot.end - shot.start > 1.4) await seek(shot.end - 0.3);   // by then everything the shot reveals is on screen
+          const crowded = textOverlaps();                        // two readable texts on top of each other are a fault
+          if (crowded.length && !S.notes.some(note => note.includes(`shot ${shot.id}:`))) {
+            S.notes.push(`text overlaps in shot ${shot.id}: ${crowded.slice(0, 3).join('; ')}`);
+          }
+        }
+      }
+      await raf2();                                    // a loss arrives as an event, one turn later
+      if (shortage()) await recover();                 // seek() rebuilt already whenever it saw the loss first
+    } while (S.rebuilt !== rebuilt);
+    S.warmed = true;
+    return status();
   }
 
   function buildLayer(type, def, key) {
@@ -175,8 +369,12 @@
     } else if (type === 'pipeline') {
       node.appendChild(el('div', 'pipeline', (def.steps || []).map((s, i) => `${i ? '<span class="link"></span>' : ''}<div class="step" data-cue="${esc(s.cue)}">${esc(s.name)}${s.sub ? `<small>${esc(s.sub)}</small>` : ''}</div>`).join('')));
     } else if (type === 'end') {
+      // The card carries the conclusion: a short one set large, a long one small enough to read.
+      const words = String(def.text || '').split(/\s+/).filter(Boolean).length;
+      node.style.setProperty('--end-size', `${words <= 8 ? 76 : words <= 14 ? 60 : 48}px`);
       node.innerHTML = `<div class="rule"></div><div class="big">${esc(def.text || '')}</div>` +
-        `<div class="sign"><b>${esc(def.sign || 'AGENT SCIENTIST')}</b>${def.note ? ` · ${esc(def.note)}` : ''}</div>`;
+        `<div class="sign"><b>${esc(def.sign || 'AGENT SCIENTIST')}</b>${def.note ? ` · ${esc(def.note)}` : ''}</div>` +
+        ((def.sources || []).length && !S.cfg.chrome ? `<div class="sources">${esc(def.sources.join(' · '))}</div>` : '');
     } else if (type === 'scheme') {
       node.appendChild(el('div', 'scheme', (def.compounds || []).map((compound, index) => {
         // An operator arrives together with the compound that follows it, never on its own.
@@ -184,13 +382,13 @@
         return `${operator}<figure class="compound ${compound.role || ''}" data-cue="${esc(compound.cue)}"><img alt="" src="${compound.image}">` +
           `<figcaption>${esc(compound.label || '')}${compound.note ? `<small>${esc(compound.note)}</small>` : ''}</figcaption></figure>`;
       }).join('')));
-    } else if (type === 'table') {
-      node.innerHTML = `<table><thead><tr>${(def.columns || []).map(column => `<th>${esc(column)}</th>`).join('')}</tr></thead><tbody>` +
-        (def.rows || []).map(row => `<tr class="${row.lead ? 'lead' : ''}${row.struck ? ' struck' : ''}" data-cue="${esc(row.cue)}">` +
-          row.cells.map(cell => `<td>${esc(cell)}</td>`).join('') + '</tr>').join('') +
-        `</tbody></table>${def.caption ? `<p class="table-caption">${esc(def.caption)}</p>` : ''}`;
     } else if (type === 'scrim') {
       node.className = 'layer scrim';
+    } else if (type === 'statement') {
+      node.innerHTML = `<div class="statement">${esc(def.text || '')}</div>`;
+    } else if (S.scenes[type]) {
+      node.remove();
+      return S.scenes[type].build(def, key);
     }
     return node;
   }
@@ -233,21 +431,29 @@
   /* --------------------------------------------------------------- Mol* */
 
   async function createStructure(def) {
+    if (def.style === 'ball_and_stick' && stage.models && def.geometry) return createModel(def);
     const host = el('div', 'molstar-host');
     const id = 'mol-' + def.ref;
     host.id = id;
+    const q = quality();                              // fewer pixels after a loss; no GPU: fewer pixels, no ambient occlusion
+    const scale = q.scale;
+    const pixels = scale * DENSITY;                      // what the viewer draws, per stage pixel
+    host.style.width = `${Math.round(W * pixels)}px`; host.style.height = `${Math.round(H * pixels)}px`;
     S.mol.appendChild(host);
     const viewer = await window.molstar.Viewer.create(id, VIEWER_OPTIONS);
     const plugin = viewer.plugin;
     if (!plugin.canvas3d) throw new Error('Mol* could not start WebGL for ' + def.ref);
     if (def.style === 'ball_and_stick') ensureAtomTheme(plugin);
+    if (def.pose) ensureGroupTheme(plugin);
     await viewer.loadStructureFromData(def.data, def.format || 'pdb');
     const structure = plugin.managers.structure.hierarchy.current.structures[0];
     if (!structure) throw new Error('Mol* loaded no structure for ' + def.ref);
+    if (def.pose) await applyPose(plugin, structure);
     const canvas = plugin.canvas3d;
     const props = { ...canvas.props };
     canvas.setProps({
-      postprocessing: { ...props.postprocessing, occlusion: { name: 'on', params: OCCLUSION }, outline: { name: 'on', params: OUTLINE } },
+      postprocessing: { ...props.postprocessing, occlusion: q.occlusion ? { name: 'on', params: OCCLUSION } : { name: 'off', params: {} },
+        outline: { name: q.outline ? 'on' : 'off', params: q.outline ? OUTLINE : {} } },
       renderer: { ...props.renderer, transparentBackground: false, backgroundColor: STAGE_COLOUR },
       camera: { ...props.camera, helper: { ...props.camera.helper, axes: { name: 'off', params: {} } } },
     });
@@ -255,13 +461,13 @@
     canvas.requestCameraReset({ durationMs: 0 });
     await raf2();
     const base = canvas.camera.getSnapshot();
-    const view = document.createElement('canvas');
-    view.width = W; view.height = H;
+    const view = picture(W, H);
     view.className = 'layer structure-view';
     S.liveBox.prepend(view);
-    const st = { def, host, view, plugin, canvas, structure, base, palette: null, cam: '', keyed: null, offset: [0, 0, 0], focus: [0, 0, 0] };
+    const st = { def, host, view, plugin, canvas, viewer, structure, base, palette: null, cam: '', keyed: null, offset: [0, 0, 0], focus: [0, 0, 0] };
     const centre = def.centre || base.target;
     st.offset = base.target.map((n, i) => n - centre[i]);
+    if (def.pose) st.offset = [0, 0, 0];              // a pose keeps the file's own coordinates
     st.focus = (def.focus && def.focus.interface) || centre;
     if (def.style === 'ball_and_stick') S.atomColours.set(structure.cell.obj.data.model, def.palettes[def.defaultPalette]);
     await applyPalette(st, def.defaultPalette || Object.keys(def.palettes || {})[0]);
@@ -276,10 +482,17 @@
     const ctx = st.view.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(st.host.querySelector('canvas'), 0, 0, W, H);
-    const image = ctx.getImageData(0, 0, W, H), data = image.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const distance = Math.max(Math.abs(data[i] - 11), Math.abs(data[i + 1] - 17), Math.abs(data[i + 2] - 30));
-      if (distance < 14) data[i + 3] = distance <= 2 ? 0 : ((distance - 2) * 255 / 12) | 0;
+    const image = ctx.getImageData(0, 0, Math.round(W * DENSITY), Math.round(H * DENSITY)), data = image.data;
+    // The picture also fades out toward its own edges, so a ribbon or a loop that leaves the canvas
+    // dissolves instead of ending on a straight line.
+    const featherX = W * 0.09, featherY = H * 0.09, columns = Math.round(W * DENSITY);
+    for (let p = 0; p < data.length; p += 4) {
+      const distance = Math.max(Math.abs(data[p] - 11), Math.abs(data[p + 1] - 17), Math.abs(data[p + 2] - 30));
+      if (distance < 14) data[p + 3] = distance <= 2 ? 0 : ((distance - 2) * 255 / 12) | 0;
+      if (!data[p + 3]) continue;
+      const pixel = p >> 2, x = (pixel % columns) / DENSITY, y = ((pixel / columns) | 0) / DENSITY;
+      const edge = Math.min(x / featherX, (W - x) / featherX, y / featherY, (H - y) / featherY, 1);
+      if (edge < 1) data[p + 3] = (data[p + 3] * edge * edge * (3 - 2 * edge)) | 0;
     }
     ctx.putImageData(image, 0, 0);
     st.keyed = st.cam;
@@ -323,8 +536,50 @@
     }
   }
 
+  // A small molecule is drawn by the three.js engine (stage/three/cinema.js) in the material of the
+  // film's opening, driven through the same camera and palette calls as a Mol* viewer. Without that
+  // engine it is a Mol* viewer like any other structure.
+  async function createModel(def) {
+    const q = quality();
+    const scale = q.scale;
+    const model = stage.models.create(def, { scale: scale * DENSITY, engine: stage.util.engine });
+    const host = el('div', 'molstar-host');
+    host.id = 'model-' + def.ref;
+    host.style.width = `${Math.round(W * scale * DENSITY)}px`; host.style.height = `${Math.round(H * scale * DENSITY)}px`;
+    host.appendChild(model.canvas);
+    S.mol.appendChild(host);
+    const view = picture(W, H);
+    view.className = 'layer structure-view';
+    S.liveBox.prepend(view);
+    const base = model.base;
+    const st = { def, host, view, model, viewer: { dispose() {} }, plugin: null, structure: null, base, palette: null, cam: '', keyed: null,
+      offset: [0, 0, 0], focus: [0, 0, 0],
+      canvas: { props: {}, setProps() {}, requestCameraReset() {}, commit() { model.draw(); },
+        camera: { getSnapshot: () => base, setState(next) { model.state = next; } } } };
+    const centre = def.centre || base.target;
+    st.offset = base.target.map((n, i) => n - centre[i]);
+    st.focus = (def.focus && def.focus.interface) || centre;
+    S.atomColours.set(def, def.palettes[def.defaultPalette]);
+    await applyPalette(st, def.defaultPalette || Object.keys(def.palettes || {})[0]);
+    S.live[def.ref] = { key: def.ref, type: 'structure', node: view, cues: [] };
+    return st;
+  }
+
   async function applyPalette(st, name) {
-    if (!name || st.palette === name || !st.def.palettes || !st.def.palettes[name]) return;
+    if (!name || st.palette === name) return;
+    if (st.def.pose) {                        // per-residue palettes are named outside def.palettes
+      await applyResiduePalette(st, name);
+      st.palette = name;
+      st.cam = '';
+      return;
+    }
+    if (!st.def.palettes || !st.def.palettes[name]) return;
+    if (st.model) {
+      st.model.palette(name);
+      st.palette = name;
+      st.cam = '';
+      return;
+    }
     if (st.def.style === 'ball_and_stick') {
       ensureAtomTheme(st.plugin);
       S.atomColours.set(st.structure.cell.obj.data.model, st.def.palettes[name]);
@@ -343,6 +598,92 @@
     });
     st.palette = name;
     st.cam = '';
+  }
+
+  // A pose shot shows the pocket: the receptor as a cartoon, the ligand as ball-and-stick, water
+  // and ions out of the picture.
+  async function applyPose(plugin, entry) {
+    await plugin.builders.structure.representation.applyPreset(entry.cell, 'preset-structure-representation-polymer-and-ligand',
+      { ignoreHydrogens: true, theme: { carbonColor: 'element-symbol' } });
+    const hidden = entry.components.filter(c => /static-(water|ion|lipid|coarse)/.test(String(c.key)));
+    if (hidden.length) plugin.managers.structure.component.toggleVisibility(hidden);
+  }
+
+  // Whole residues take one colour each, from a per-residue palette the pipeline prepares for a
+  // pose shot. Mol* refreshes a representation only when the theme's context hash changes, so
+  // every palette change bumps a version that the theme reports back.
+  function ensureGroupTheme(plugin) {
+    const registry = plugin.representation.structure.themes.colorThemeRegistry;
+    try {
+      registry.add({
+        name: 'video-groups', label: 'Video groups', category: 'Misc',
+        factory: ctx => {
+          const colours = S.groupColours.get(ctx.structure.model);
+          const version = S.groupVersion;
+          return {
+            factory: () => null,
+            granularity: 'group',                 // in a cartoon unit every residue is its own group
+            preferSmoothing: false,
+            props: { version }, contextHash: String(version), description: 'Video groups',
+            color: location => {
+              if (!colours) return 0xaaaaaa;
+              const [r, g, b] = colours[Math.min(residueIndex(location), colours.length - 1)] || colours[0];
+              return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+            },
+          };
+        },
+        getParams: () => ({}), defaultValues: {}, isApplicable: () => true,
+      });
+    } catch (error) {
+      // The viewer rebuilds its registries as it starts; registering once per viewer is enough.
+      if (!/already registered/.test(String(error))) throw error;
+    }
+  }
+
+  // The residue a colour is asked for: the atom's residue, in the model's own residue order.
+  function residueIndex(location) {
+    const unit = location.unit;
+    if (!unit) return 0;
+    const segments = unit.model.atomicHierarchy.residueAtomSegments;
+    return segments ? segments.index[atomIndex(location)] || 0 : 0;
+  }
+
+  // Per-residue palettes are keyed by residue identity ("MET769.A"), so the pipeline never has to
+  // agree with Mol* about residue numbering. The theme colours only the receptor's cartoon: the
+  // ligand keeps its element colours.
+  async function applyResiduePalette(st, name) {
+    const map = st.def.residuePalettes && st.def.residuePalettes[name];
+    if (!map) return;
+    const model = st.structure.cell.obj.data.model;
+    const hier = model.atomicHierarchy;
+    const count = hier.residueAtomSegments.count;
+    let keys = S.groupIndex.get(model);
+    if (!keys) {
+      keys = {};
+      const chainField = hier.chains.auth_asym_id ? 'auth_asym_id' : 'label_asym_id';
+      for (let r = 0; r < count; r++) {
+        const atom = hier.residueAtomSegments.offsets[r];
+        const chain = hier.chainAtomSegments.index[atom];
+        const code = `${hier.residues.auth_seq_id.value(r)}.${hier.chains[chainField].value(chain)}`.toUpperCase();
+        if (!(code in keys)) keys[code] = r;                 // the first alternate location stands for the residue
+      }
+      S.groupIndex.set(model, keys);
+    }
+    const [dr, dg, db] = map.default || [0.5, 0.5, 0.5];
+    const colours = Array.from({ length: count }, () => [dr, dg, db]);
+    for (const [residue, rgb] of Object.entries(map)) {
+      if (residue === 'default') continue;
+      const code = /^(?:[A-Za-z]+)?(\d+[A-Za-z]?)\.(.+)$/.exec(residue);   // "MET769.A" is the residue, "769.A" is its key
+      const index = code ? keys[`${code[1]}.${code[2]}`.toUpperCase()] : undefined;
+      if (index !== undefined) colours[index] = rgb;
+    }
+    S.groupColours.set(model, colours);
+    S.groupVersion = (S.groupVersion || 0) + 1;
+    ensureGroupTheme(st.plugin);
+    const components = st.plugin.managers.structure.hierarchy.current.structures[0].components;
+    const polymer = components.filter(c => String(c.key) === 'structure-component-static-polymer');
+    await st.plugin.managers.structure.component.updateRepresentationsTheme(
+      polymer.length ? polymer : components, { color: 'video-groups' });
   }
 
   function renderCamera(st, k) {
@@ -366,7 +707,7 @@
     const keys = (layer.camera && layer.camera.keys) || [[0, { angle: 0, zoom: 1, slide: 0 }]];
     const first = keys[0], last = keys[keys.length - 1];
     const motionless = Math.abs(last[1].angle - first[1].angle) < 0.02 && Math.abs((last[1].zoom || 1) - (first[1].zoom || 1)) < 0.01;
-    const drift = motionless ? DRIFT * Math.max(0, tau - first[0]) : 0;
+    const drift = motionless ? rest() * Math.max(0, tau - first[0]) : 0;
     const focusPoint = layer.focus && st.def.focus ? st.def.focus[layer.focus] : undefined;
     if (tau <= first[0]) return { ...first[1], angle: first[1].angle + drift, focusPoint };
     if (tau >= last[0]) return { ...last[1], angle: last[1].angle + drift, focusPoint };
@@ -392,8 +733,24 @@
     return found;
   }
 
+  // Puts the stage at time t. Returns false outside the film and 'rebuilt' when a lost context was
+  // replaced during the call; the driver then draws the last few frames again.
   async function seek(t) {
     if (!S.ready) return false;
+    if (shortage()) { await recover(); await seek(t); return 'rebuilt'; }
+    await settled();                                  // no frame before every picture a pack asked for has arrived
+    try {
+      if (await drawAt(t) === false) return false;
+    } catch (error) {
+      // A drawing call that ran into the loss is not a fault of the film: build again and draw once more.
+      if (!shortage()) throw error;
+      await recover(); await seek(t); return 'rebuilt';
+    }
+    if (shortage()) { await recover(); await seek(t); return 'rebuilt'; }
+    return true;
+  }
+
+  async function drawAt(t) {
     const cur = shotAt(t);
     if (!cur) return false;
     const tr = S.transitions.find(x => t >= x.at - 1e-6 && t < x.at + x.duration - 1e-6 && x.to === cur.id) || null;
@@ -420,7 +777,14 @@
           st.dx = (layer.enter === 'left' ? -1 : 1) * 90 * (1 - e);
           st.dy = layer.enter === 'up' ? 30 * (1 - e) : 0;
         } else if (tr.type === 'cross_dissolve') {
-          st.opacity = e; st.s = lerp(1.03, 1, e);
+          // The outgoing picture is gone before the incoming one can be read, so no two texts ever
+          // sit on top of each other (a caption over a callout, two headlines in one place).
+          st.opacity = ease.in(clamp01((p - 0.4) / 0.6)); st.s = lerp(1.03, 1, e);
+        } else if (tr.type === 'handover') {
+          // The dashboard zoomed into a card; the next picture opens out of that card while the
+          // dashboard grows past the camera, so the camera never stops moving.
+          if (layer.type === 'structure') { st.s = lerp(0.8, 1, ease.out(p)); st.opacity = clamp01((p - 0.1) / 0.5); }
+          else { st.opacity = ease.in(clamp01((p - 0.5) / 0.5)); st.dy = 14 * (1 - e); }
         } else if (tr.type === 'push_through') {
           st.opacity = clamp01(p / 0.45); st.s = lerp(1.4, 1, ease.out(p));
         } else if (tr.type === 'whip_pan') {
@@ -434,7 +798,8 @@
         }
       }
       const tau = t - cur.start, length = Math.max(0.4, cur.end - cur.start);
-      if (!['structure', 'scrim', 'headline'].includes(layer.type)) st.s *= 1 + AMBIENT_PUSH * Math.min(1, tau / length);
+      // The push advances in 24 small steps, so frames between steps are identical and can be encoded once.
+      if (!['structure', 'scrim', 'headline', 'statement'].includes(layer.type)) st.s *= 1 + AMBIENT_PUSH * Math.min(1, Math.floor(Math.min(1, tau / length) * 24) / 24);
       place(layer, st, cur);
     }
 
@@ -494,9 +859,13 @@
       }
     }
 
+    // Scene packs draw their own picture: a pure function of time, like everything else.
+    for (const layer of cur.layers) {
+      const scene = S.scenes[layer.type], live = S.live[layer.key];
+      if (scene && scene.frame && live) scene.frame(live, layer, t);
+    }
     renderCaption(t);
     renderSweep(t);
-    return true;
   }
 
   // Placement of a layer: top-left and a uniform scale relative to its natural size.
@@ -535,7 +904,7 @@
       n.style.left = `${target.rect.x}px`;
       n.style.top = `${target.rect.y}px`;
       n.style.width = `${target.rect.w}px`;
-      n.style.height = ['scrim', 'pipeline', 'cards', 'end', 'number'].includes(layer.type) ? `${target.rect.h}px` : 'auto';
+      n.style.height = ['scrim', 'pipeline', 'cards', 'end', 'number', 'table'].includes(layer.type) ? `${target.rect.h}px` : 'auto';
       if (layer.type === 'chart') n.classList.toggle('hero', layer.slot === 'full');
       n.style.transformOrigin = layer.type === 'scrim' ? '0 0' : '50% 50%';
       n.style.transform = `translate(${x - target.rect.x + st.dx}px, ${y - target.rect.y + st.dy}px) scale(${s * st.s})`;
@@ -547,7 +916,8 @@
   }
 
   function ghostState(type, p, e) {
-    if (type === 'cross_dissolve') return { opacity: 1 - e, s: lerp(1, 0.97, e), blur: 6 * e, dx: 0 };
+    if (type === 'cross_dissolve') return { opacity: 1 - ease.out(clamp01(p / 0.6)), s: lerp(1, 0.97, e), blur: 6 * e, dx: 0 };
+    if (type === 'handover') return { opacity: 1 - ease.in(clamp01(p / 0.55)), s: lerp(1, 1.28, ease.in(p)), blur: 10 * e, dx: 0 };
     if (type === 'push_through') return { opacity: 1 - clamp01((p - 0.4) / 0.6), s: lerp(1, 2.4, ease.in(p)), blur: 18 * p, dx: 0 };
     if (type === 'whip_pan') return { opacity: 1, s: 1, blur: 18 * p, dx: -ease.in(p) * W * 0.55 };
     if (type === 'rack_focus') return { opacity: 1 - e, s: 1, blur: 12 * e, dx: 0 };
@@ -566,8 +936,7 @@
         renderCamera(st, cameraAt(st, layer, Math.max(0, tr.at - prev.start)));
         await raf2();
         keyStructure(st);
-        const node = document.createElement('canvas');
-        node.width = W; node.height = H;
+        const node = picture(W, H);
         node.className = 'layer';
         node.getContext('2d').drawImage(st.view, 0, 0);
         const g = stateFor(prev, layer);
@@ -578,7 +947,8 @@
         if (tr.type === 'match_cut') continue;
         const L = S.live[layer.key];
         if (!L) continue;
-        const node = L.node.cloneNode(true);
+        const scene = S.scenes[layer.type];
+        const node = scene && scene.snapshot ? scene.snapshot(L) : L.node.cloneNode(true);   // a canvas needs its own copy
         node.style.cssText = L.node.style.cssText;
         S.ghostBox.appendChild(node);
         made.push({ node, type: layer.type, x: 0, y: 0, s: 1, origin: '50% 50%' });
@@ -647,7 +1017,7 @@
   // Headline words rise in one after another; the underline draws on its own cue.
   function revealWords(L, t, cur, tr) {
     const beat = cur.beatData;
-    const start = tr && tr.type !== 're_layout' ? tr.at + 0.08 : beat.start;
+    const start = tr && tr.type !== 're_layout' ? tr.at + (tr.type === 'cross_dissolve' ? 0.36 * tr.duration : tr.type === 'handover' ? 0.5 * tr.duration : 0.08) : beat.start;
     L.node.querySelectorAll('.w').forEach((w, i) => {
       const a = clamp01((t - start - i * 0.06) / 0.4);
       const e = ease.out(a);
@@ -665,6 +1035,10 @@
   // Captions follow the speech word by word. A sentence of one or two lines shows whole; a longer
   // sentence slides up so the line being spoken is always the bottom one.
   function renderCaption(t) {
+    if (!S.cfg.captions) {                                      // captions are a file unless asked for on screen
+      if (S.captionLine !== null) { S.captionBox.innerHTML = ''; S.captionLine = null; }
+      return;
+    }
     let beat = null, line = null;
     for (const candidate of S.cfg.beats || []) {
       if (t >= candidate.start - 0.05 && t <= candidate.end + 0.2) beat = candidate;
@@ -688,6 +1062,23 @@
       const on = t >= parseFloat(span.dataset.s) - 0.02 && t < parseFloat(span.dataset.e) + 0.04;
       span.classList.toggle('on', on);
     }
+  }
+
+  // A fingerprint of everything on screen. Equal fingerprints mean an identical frame, and the
+  // driver then encodes the previous picture again instead of capturing a new one.
+  function signature() {
+    let hash = 5381;
+    const add = value => { for (let i = 0; i < value.length; i++) hash = ((hash << 5) + hash + value.charCodeAt(i)) | 0; };
+    for (const [key, L] of Object.entries(S.live)) {
+      if (L.node.style.visibility === 'hidden' || L.node.style.opacity === '0') continue;
+      add(key + L.node.style.cssText);
+      const scene = S.scenes[L.type];
+      if (scene) add(scene.signature ? String(scene.signature(L)) : String(Math.random()));
+    }
+    for (const st of Object.values(S.hosts)) add((st.cam || '') + (st.keyed || '') + (st.fitKey || ''));
+    for (const g of S.ghosts || []) add(g.node.style.cssText);
+    add(S.captionBox.innerHTML + S.traveller.style.cssText + S.sweep.style.cssText);
+    return String(hash);
   }
 
   function renderSweep(t) {

@@ -32,6 +32,11 @@ storyboard and run `film` again with a new output name. Finished videos are neve
 Never rerun a scientific job, never type a number that is not in the ledger, never use a hosted
 speech service. If a step fails, report the exact blocker and the partial outputs.
 
+`film` ends with a `note:` line when the machine had too little graphics memory for the film at
+full size. The renderer then draws the structures at a lower resolution, or in software, and the
+film is still finished and checked; say so when you deliver the video. A structure that is missing
+from the picture is never that note: it is a wrong frame, so look at the stills.
+
 ## 2. Read the science before writing a word
 
 - Open every result file the evidence points to and type it by what is inside: a structure (chains,
@@ -49,14 +54,24 @@ speech service. If a step fails, report the exact blocker and the partial output
 
 ## 3. Find the story
 
-Write four lines in `story` before any narration:
+Write five lines in `story` before any narration:
 
 - `question`: the scientific question in one sentence, with no tool names.
 - `stakes`: what was uncertain, or what changes if it works.
-- `travelling_fact`: the one takeaway every beat must advance. It is also the end-card line.
+- `travelling_fact`: the one takeaway every beat must advance.
+- `conclusion`: the one or two sentences the video ends with, shown on the end card. At most 30
+  words, with every number in the claims ledger. When the request recorded a conclusion the user
+  chose, copy it word for word. If the result files contradict it, do not render: report what the
+  files show instead. Say it as the last sentence of the last beat when the word budget allows; a
+  conclusion that is only read holds the end card until it can be read, which lengthens the video.
 - `next_step`: one concrete thing to do next.
 
 Choose one angle and stay in it: discovery, comparison, mechanism, negative result, or method.
+
+The film opens on its question and closes on its conclusion, and never announces either. The first
+beat's narration asks `story.question`, or a shorter form of it, and the gate rejects a first beat
+without a question. The words purpose, objective and aim, and phrases like "in this video", are
+rejected anywhere in the narration or on screen: a viewer is shown the question, not told about it.
 
 The narrator is neutral and speaks in the present tense about the run ("this run generated…").
 
@@ -87,19 +102,58 @@ Budget, at about 2.3 spoken words per second:
 Never pad and never rush. If the evidence only fills 20 seconds of a 30-second request, shorten
 the narration and drop the optional beats; the preset you were given is fixed.
 
+### Long films: 5 and 10 minutes
+
+| Preset | Beats | Spoken words | Chapters | End-card hold |
+|---|---|---|---|---|
+| 5m | 10–14 | 600–720 | 4–8 | 3 s |
+| 10m | 16–24 | 1250–1450 | 5–12 | 3 s |
+
+A long film is an essay in chapters, not a short one stretched. The gate enforces the shape:
+
+- every beat names its `chapter`; chapters run one after another;
+- the first sentence of a chapter's first beat is its signpost, in 14 words or fewer ("To see
+  what is new here, start with how an AI learns.");
+- the last beat of a chapter ends with `pause` of 2 seconds or more, and usually holds a
+  `statement` card;
+- at least three `evidence` beats; a beat may run up to 20 seconds when spoken.
+
+The rest is craft the gate cannot see. Do it anyway:
+
+- open on the question in one short sentence, then one sentence that says what the answer rests on
+  (a structure, a run, a measurement);
+- put the analogy before the mechanism it explains, and say the mapping in one sentence ("Our swarm
+  breaks symmetry in the same way");
+- follow every technical term with a plain-language sentence ("In plain terms, each agent has a
+  personality, a memory and a plan");
+- give every number its baseline or its chance level in the same sentence;
+- name the specific thing: the sample, the round, the candidate;
+- tell failures and removals as events ("when we removed the board, no new law emerged");
+- return to the hero molecule at every chapter turn;
+- end by returning to the opening question; speak the conclusion as the last sentence.
+
+The film opens on 3D, always. The dashboard, when the user asked for it, appears only in the beat
+that says how the run went, and takes at most a fifth of the video.
+
 ## 5. Write the narration
 
 - Write for the ear. Sentences of at most 20 words, one idea each, active voice, present tense.
 - Cold open. Start on the question or on the finding. Never "In this video we will".
-- One number per sentence. A 30-second video carries two to four numbers in total.
+- One number per sentence, and at most one number for every 15 seconds of the preset. The gate
+  counts the numbers the narration names from the ledger. A ratio or a percentage says what it is
+  measured against, in the same sentence ("97% fewer than a search by connectivity alone").
 - Speak numbers rounded to what matters ("zero point eight eight", "thirty-two") and show the exact
   figure on screen. Both forms live in the claim (`say` and `show`).
 - Prefer a comparison to a bare figure when the comparison is the point ("more than four times the
   runner-up").
 - Calibrate verbs to the evidence. `predicted` and `derived` claims take predicted, modelled,
   suggests. Only `measured` claims take measured or showed.
+- The default narrator is a female voice at a measured narrator pace; `story.voice` and `story.speed`
+  choose another.
 - Respell identifiers for the voice in the beat's `say` map ("H05L05": "H five L five",
-  "PD-L1": "P D L one") and write them normally everywhere else.
+  "PD-L1": "P D L one") and write them normally everywhere else. The science vocabulary is respelled
+  automatically the same way (CRISPR is said "crisper", Cas9 "cas nine", ΔG "delta G"); a `say` entry
+  always wins when both would apply.
 - Leave a short pause before the key number: end the previous sentence there.
 - End each beat on a word worth cutting on.
 
@@ -109,7 +163,9 @@ Never in narration:
 - camera or interface talk: "as you can see", "the chart shows", "the camera rotates";
 - hype: revolutionary, groundbreaking, stunning, incredible;
 - unsupported certainty: validated, proven, confirmed binding, demonstrated, unless the beat cites
-  a `measured` claim.
+  a `measured` claim;
+- a SMILES or a sequence read out letter by letter: name it ("paracetamol", "variant five") and show
+  it as a drawing or in a table. The gate rejects both, and any identifier without a `say` respelling.
 
 On-screen text complements the narration. A headline is an editorial claim of at most six words.
 A phrase of four or more words on screen (a card, an end-card line, a chart note) must not repeat
@@ -128,14 +184,22 @@ one visual on that idea; a beat may have several.
 | `number` | one large figure counting up | `claim`, `unit`, `label` |
 | `scheme` | a reaction drawn with real structures: reactants, an arrow, the product | `reactants`, `product` |
 | `table` | rows that appear in turn, one accented, one crossed out | `columns`, `rows` |
+| `statement` | a short line on black, held through a pause between chapters | `text` (3 to 6 words) |
 | `cards` | two to four short cards | `cards` (five words or fewer each) |
 | `pipeline` | a flow of steps that appear in turn | `steps` (`name`, optional `sub`) |
-| `end` | the end card | optional `text` (default: the travelling fact) |
+| `end` | the end card with the conclusion | none; the text is `story.conclusion` |
 
 Rules:
 
-- Something is always moving. Every structure shot needs camera keys, and the first and last key
-  must differ (angle, zoom or slide).
+- A picture builds when its word is spoken and may then hold. Every structure shot still needs
+  camera keys whose first and last key differ (angle, zoom or slide); the stage adds a very slow
+  orbit so that a hold never looks frozen.
+- Quiet by default: no captions are burned in (the `.vtt` file is delivered beside the video) and the
+  stage shows only a small epistemic badge. `captions: "burn"` puts captions on screen; `chrome: true`
+  adds the kicker and the provenance footer; `drift: true` brings back the faster camera drift.
+- `pause` on a beat is the silence after it, in seconds (0.3 by default, up to 12). A `statement` shot
+  last in a beat holds its line through that pause, the way the reference films place a card between
+  chapters.
 - `angle` is degrees around the structure, `zoom` 1 is the whole structure (1.2–1.4 is a medium
   shot, 1.8–2.2 a close-up), `slide` moves the camera target toward the shot's `focus` (0 to 1).
   A key's time is seconds, or a fraction of the shot when it is 1 or less.
@@ -152,7 +216,8 @@ Rules:
 ### Small molecules
 
 A structure may come from SMILES instead of a coordinate file. The pipeline generates a 3D
-conformer and shows it ball-and-stick. `highlights` names SMARTS patterns; each becomes a palette
+conformer and shows it ball-and-stick, drawn in the same material as the film's opening: ivory carbon,
+coloured heteroatoms, and bonds that take the colour of the atom they leave. `highlights` names SMARTS patterns; each becomes a palette
 that lights the matched atoms and dims the rest, and `palette` cues switch between them.
 
 ```json
@@ -189,6 +254,44 @@ on a word. Every number in a cell must be in the claims ledger.
 Show the chemistry. For a reaction, the scheme and the 3D product are the pictures; for a set of
 candidates, a table or a chart with structures.
 
+### Scene packs
+
+More shot kinds come from scene packs. Each has its own reference with the exact storyboard schema;
+read the one you need before you write the shot.
+
+| Shot kind | What it shows | Reference |
+|---|---|---|
+| `cinema` | the opening: a cinematic 3D pass over the real molecule, built from its coordinates | `scenes-cinema.md` |
+| `dashboard` | the session replayed as the dashboard, ending in a zoom into a card; only when the user asked | `scenes-dashboard.md` |
+| `image` | an illustrative still that moves (push, pan, zoom, depth parallax), labelled "Illustrative" | `scenes-images.md` |
+| `line`, `dot`, `scatter`, `matrix` | data from result files, read through series claims and drawn as the voice speaks | `scenes-data.md` |
+| `interaction_map`, `pose_scores` | a ligand and the residues it touches; every pose on one score axis | `scenes-docking.md` |
+| `pose` | the ligand inside its pocket in 3D: receptor cartoon, contact lines, each residue lighting on its word | `scenes-pose.md` |
+| `cells` | an early embryo dividing, a labelled schematic in the material of the opening; never evidence | `scenes-cells.md` |
+| `route`, `spectrum`, `tracks`, `lattice`, `panel` | reaction routes, spectra, sequence tracks, crystal lattices, result images | `scenes-areas.md` |
+
+Rules that hold for every pack:
+
+- every number on screen is read from a file the ledger points at, or is itself a ledger value;
+- a pack's `check` rejects what it cannot ground; read its message and fix the storyboard;
+- illustration is never evidence: invented artwork is labelled, and claims still come from files;
+- a pack that loads a picture or a model hands its promise to the stage (`SciStage.util.loading`),
+  so no frame is drawn before it has arrived.
+
+A `table` carries its own visuals. A column may show an inline bar (`bar`), a heat tint (`heat`) or
+a structure thumbnail drawn from the SMILES in its cells (`image`); the rows may glide into sorted
+order on a word (`sort`); a column lights on its word (`focus`); and a closing row gives the mean of
+named columns (`footer`), whose number must be in the ledger as a derived claim.
+
+```json
+{"kind": "table", "columns": ["Ligand", "Best pose", "Score"],
+ "rows": [{"cells": ["CCO", "-1.696", "0.42"]}, {"cells": ["CC(=O)Oc1ccccc1C(=O)O", "-3.597", "0.88"], "lead": true}],
+ "visual": {"Ligand": "image", "Best pose": "bar", "Score": "heat"},
+ "sort": {"on_word": "better", "by": "Best pose", "order": "asc"},
+ "focus": [{"on_word": "score", "column": "Score"}],
+ "footer": {"label": "mean", "columns": ["Score"]}, "caption": "Predicted poses · uncalibrated"}
+```
+
 ## 7. Cuts and transitions
 
 ### 7.1 Principles
@@ -212,7 +315,8 @@ candidates, a table or a chart with structures.
 | `split_slide` | 0.6 s | "versus" | a comparison |
 | `whip_pan` | 0.4 s | new chapter | a fast change of scene |
 | `rack_focus` | 0.45 s | attention shift | from chart to molecule |
-| `cross_dissolve` | 0.5 s | time passing | into the caveat or the end card |
+| `cross_dissolve` | 0.9 s | time passing | the default between chapters; the old picture is gone before the new one can be read |
+| `handover` | 1.3 s | automatic after a `dashboard` shot with a `zoom` | the zoom into the card carries on: the dashboard grows past the camera while the next picture opens out of the card |
 
 ### 7.3 Budget and defaults
 
@@ -224,7 +328,8 @@ Expressive cuts are `push_through`, `match_cut`, `split_slide` and `whip_pan`.
 
 | From, to | Default cut |
 |---|---|
-| hook, evidence | `hard_cut` on the candidate's name, then a `re_layout` when the chart enters |
+| hook, evidence | `cross_dissolve` on the candidate's name, then a `re_layout` when a chart enters |
+| a new idea or a new scale on the same subject | `hard_cut` |
 | evidence, meaning | `match_cut` on the leading bar |
 | anything, the last beat | `cross_dissolve` |
 | inside the last beat | `cross_dissolve` on "next", and again on the last word for the end card |
@@ -290,6 +395,7 @@ its own `enter`. This is a complete 30-second storyboard:
     "question": "Can an AI pipeline design an antibody that binds PD-L1?",
     "stakes": "Candidates are easy to generate; a credible binding pose is the hard part.",
     "travelling_fact": "H05L05 leads the predicted binders",
+    "conclusion": "H05L05 is the strongest predicted binder, and binding is still unmeasured",
     "next_step": "Simulate the H05L05 complex, then test binding experimentally."
   },
   "provenance": ["heavy_H-3.csv", "ipsae_H05L05.csv"],
@@ -389,7 +495,9 @@ The gate cannot see. After `film`, check in the contact sheet and the stills:
 - colours match the legend and the palette cue fires on its word;
 - no text overlaps other text or the molecule's centre;
 - the bar that matches into the next headline starts and ends where expected;
-- every number on screen equals its ledger value.
+- every number on screen equals its ledger value;
+- the end card shows the conclusion word for word and stays long enough to be read;
+- statement cards hold through their pause and can be read at a glance.
 
 ## 11. Style presets
 
