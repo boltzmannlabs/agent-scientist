@@ -1,0 +1,13 @@
+{
+  "package_id": "route-critic",
+  "package_version": "1.0.0",
+  "local": {
+    "status": "passed",
+    "environment": "Linux x86_64, Python 3.12, RDKit 2026.9.1, SCI candidate",
+    "checks": [
+      "route_audit.py verified on synthetic 3-step ibuprofen fixture: flagged anhydrous HF hazard, suggested AlCl3/FeCl3/TfOH alternative, returned verdict=Revise.",
+      "pytest tests/plugins/test_route_critic.py passed.",
+      "validate_subagent_catalog.py catalog check passed."
+    ]
+  }
+}

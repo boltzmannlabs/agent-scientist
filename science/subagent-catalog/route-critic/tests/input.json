@@ -1,0 +1,29 @@
+{
+  "target": {
+    "name": "Ibuprofen",
+    "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1"
+  },
+  "steps": [
+    {
+      "name": "Friedel-Crafts acylation",
+      "reactants": ["CC(C)Cc1ccccc1", "CC(=O)OC(=O)C"],
+      "product": "CC(C)Cc1ccc(C(=O)C)cc1",
+      "reagents": ["HF"],
+      "conditions": "anhydrous HF, 20 C"
+    },
+    {
+      "name": "Ketone reduction",
+      "reactants": ["CC(C)Cc1ccc(C(=O)C)cc1"],
+      "product": "CC(C)Cc1ccc(C(O)C)cc1",
+      "reagents": ["H2", "Raney Ni"],
+      "conditions": "EtOH, 60 C"
+    },
+    {
+      "name": "Pd-catalyzed carbonylation",
+      "reactants": ["CC(C)Cc1ccc(C(O)C)cc1"],
+      "product": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
+      "reagents": ["CO", "PdCl2(PPh3)2", "HCl"],
+      "conditions": "130 C, 50 bar CO"
+    }
+  ]
+}
