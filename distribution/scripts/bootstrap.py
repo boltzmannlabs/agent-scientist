@@ -1,6 +1,7 @@
 """Prepare a clean pinned official reference without touching installed runtimes."""
 from pathlib import Path
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -106,9 +107,14 @@ def prepare_reference(lock, reference):
     return reference
 
 
+def default_reference() -> Path:
+    override = os.environ.get('SCI_UPSTREAM_REFERENCE', '').strip()
+    return Path(override) if override else ROOT.parent / 'upstream/hermes'
+
+
 def main():
     lock = json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())
-    prepare_reference(lock, ROOT.parent/'upstream/hermes')
+    prepare_reference(lock, default_reference())
     print('Pinned official reference available; pushes disabled. No global installation was changed.')
 
 

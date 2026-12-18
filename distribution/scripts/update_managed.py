@@ -102,7 +102,7 @@ def installed_surface():
     return surface if surface in VALID_SURFACES else None
 
 
-def install(non_interactive):
+def install(non_interactive, *, keep_previous=False):
     installer = SOURCE / 'distribution' / 'scripts' / 'install_sci.py'
     if not installer.is_file():
         raise RuntimeError('the pulled source has no installer; repository layout changed')
@@ -111,8 +111,25 @@ def install(non_interactive):
     surface = installed_surface()
     if surface:
         argv.extend(['--surface', surface])
+    if keep_previous:
+        argv.append('--keep-previous')
     done = subprocess.run(argv)
     return done.returncode
+
+
+def sweep_old_releases():
+    """Remove previously-locked superseded release folders that are no longer in use."""
+    try:
+        import install_sci as _installer
+    except ImportError:
+        scripts_dir = str(Path(__file__).resolve().parent)
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        try:
+            import install_sci as _installer
+        except ImportError:
+            return [], [], []
+    return _installer.sweep_superseded_releases(HOME)
 
 
 def status():
@@ -136,6 +153,10 @@ def main(argv=None):
     parser.add_argument('--pull-only', action='store_true', help='Fetch the source without installing.')
     parser.add_argument('--force', action='store_true',
                         help='Rebuild even when the pulled source matches the running release.')
+    parser.add_argument('--keep-previous', action='store_true',
+                        help='Keep the previous release folder on disk for rollback after updating.')
+    parser.add_argument('--clean', action='store_true',
+                        help='Remove superseded old release folders that are no longer in use, without updating.')
     parser.add_argument('--yes', action='store_true', help='Never prompt (non-interactive).')
     args = parser.parse_args(argv)
 
@@ -149,6 +170,17 @@ def main(argv=None):
         return 1
     if args.status:
         return status()
+    if args.clean:
+        removed, kept, not_removed = sweep_old_releases()
+        for name in removed:
+            print(f'Removed superseded release {name}.', flush=True)
+        for name in kept:
+            print(f'Kept old release folder {name}: it is still in use or being built.', flush=True)
+        for name in not_removed:
+            print(f'Could not remove old release folder {name}; it can be deleted by hand.', flush=True)
+        if not removed and not kept and not not_removed:
+            print('No superseded releases to remove.', flush=True)
+        return 0
 
     recorded = record()
     url = args.url or (recorded or {}).get('url') or DEFAULT_URL
@@ -179,9 +211,13 @@ def main(argv=None):
     if not args.force and not changed:
         running = installed_commit()
         if running and (running == commit or running.startswith(commit) or commit.startswith(running)):
+            if not args.keep_previous:
+                removed, _, _ = sweep_old_releases()
+                for name in removed:
+                    print(f'Removed superseded release {name}.', flush=True)
             print(f'Already on {commit}; nothing to update.', flush=True)
             return 0
-    code = install(non_interactive=args.yes)
+    code = install(non_interactive=args.yes, keep_previous=args.keep_previous) if args.keep_previous else install(non_interactive=args.yes)
     if code:
         # The installer removed its unfinished release, so nothing is half-installed;
         # packages it downloaded stay in the shared cache for the next attempt.
