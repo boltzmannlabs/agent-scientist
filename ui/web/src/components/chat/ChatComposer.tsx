@@ -23,6 +23,23 @@ interface ChatComposerProps {
   permissions?: ChatPermissionsOptions;
   variant?: 'launchpad' | 'thread';
 }
+function shouldSkipComposerFocus(field: HTMLTextAreaElement | null): boolean {
+  if (typeof document === 'undefined') return true;
+  const activeElement = document.activeElement;
+  if (!activeElement || activeElement === field || activeElement === document.body) {
+    return false;
+  }
+  if (activeElement.closest('[hidden], [aria-hidden="true"]')) {
+    return false;
+  }
+  return (
+    activeElement instanceof HTMLInputElement ||
+    activeElement instanceof HTMLTextAreaElement ||
+    activeElement instanceof HTMLSelectElement ||
+    (activeElement instanceof HTMLElement && activeElement.isContentEditable)
+  );
+}
+
 export function ChatComposer({ active = true, disabled, busy, prefill, onSend, onStop, modelLabel, onChooseModel, contextPercent, contextEstimated, onCompact, onQueue, onSteer, commands, toolbar, queue, permissions, variant = 'thread' }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<File[]>([]);
@@ -34,7 +51,11 @@ export function ChatComposer({ active = true, disabled, busy, prefill, onSend, o
   const [selectedCommand, setSelectedCommand] = useState(0);
   useEffect(() => { if (!busy) setBusyMode('queue'); }, [busy]);
   useEffect(() => { if (prefill) setText(prefill); }, [prefill]);
-  useEffect(() => { if (active && !disabled) field.current?.focus({ preventScroll: true }); }, [active, disabled, prefill]);
+  useEffect(() => {
+    if (active && !disabled && !shouldSkipComposerFocus(field.current)) {
+      field.current?.focus({ preventScroll: true });
+    }
+  }, [active, disabled, prefill]);
   useEffect(() => {
     if (field.current) { field.current.style.height = 'auto'; field.current.style.height = `${Math.min(field.current.scrollHeight, 200)}px`; }
     setSelectedCommand(0);

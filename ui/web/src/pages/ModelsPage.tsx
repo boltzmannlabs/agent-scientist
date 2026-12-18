@@ -1305,31 +1305,31 @@ export default function ModelsPage() {
     // sit immediately next to the page title instead of being pinned to
     // the far-right `end` slot. The active period is conveyed by the
     // filled (non-outlined) button — no redundant period badge.
-    setAfterTitle(
-      <div className="flex flex-wrap items-center gap-1.5">
-        {PERIODS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => setDays(p.days)}
-            className={cn("boltz-env-jump-pill uppercase", days === p.days && "is-active")}
-          >
-            {p.label}
-          </button>
-        ))}
-        <Button
-          type="button"
-          ghost
-          size="icon"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={load}
-          disabled={loading}
-          aria-label={t.common.refresh}
-        >
-          {loading ? <Spinner /> : <RefreshCw />}
-        </Button>
-      </div>,
-    );
+    // setAfterTitle(
+    //   <div className="flex flex-wrap items-center gap-1.5">
+    //     {PERIODS.map((p) => (
+    //       <button
+    //         key={p.label}
+    //         type="button"
+    //         onClick={() => setDays(p.days)}
+    //         className={cn("boltz-env-jump-pill uppercase", days === p.days && "is-active")}
+    //       >
+    //         {p.label}
+    //       </button>
+    //     ))}
+    //     <Button
+    //       type="button"
+    //       ghost
+    //       size="icon"
+    //       className="text-muted-foreground hover:text-foreground"
+    //       onClick={load}
+    //       disabled={loading}
+    //       aria-label={t.common.refresh}
+    //     >
+    //       {loading ? <Spinner /> : <RefreshCw />}
+    //     </Button>
+    //   </div>,
+    // );
     setEnd(null);
     return () => {
       setAfterTitle(null);

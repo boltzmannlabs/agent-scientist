@@ -6,7 +6,7 @@ function dashboardAuthRequired(): boolean {
   return typeof window !== "undefined" && !!window.__HERMES_AUTH_REQUIRED__;
 }
 
-function reloadDashboardWindow(): void {
+export function reloadDashboardWindow(): void {
   if (typeof window !== "undefined") {
     window.location.reload();
   }

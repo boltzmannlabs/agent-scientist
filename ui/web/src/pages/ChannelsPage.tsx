@@ -38,6 +38,7 @@ import { useModalBehavior } from "@/hooks/useModalBehavior";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";
 import { errorMessage } from "@/lib/api-error";
+import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 
 // State → badge mapping. The backend emits a small, fixed vocabulary plus
 // whatever the live gateway runtime reports (connected/disconnected/fatal).
@@ -274,8 +275,7 @@ export default function ChannelsPage() {
       await api.restartGateway();
       showToast("Gateway restarting…", "success");
       setRestartNeeded(false);
-      // Give the gateway a moment to come up, then refresh status.
-      setTimeout(() => void load(), 4000);
+      reloadDashboardWindow();
     } catch (e) {
       showToast(`Failed to restart: ${errorMessage(e)}`, "error");
     } finally {

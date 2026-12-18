@@ -4,12 +4,16 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '@/lib/api';
 import { GATEWAY_STATUS_REFRESH_EVENT } from '@/hooks/useSidebarStatus';
+import { reloadDashboardWindow } from '@/lib/dashboard-auth-reload';
 import { SystemActionsProvider } from './SystemActions';
 import { useSystemActions } from './useSystemActions';
 
 vi.mock('@/lib/api', () => ({ api: {
   updateSci: vi.fn(), restartGateway: vi.fn(), getActionStatus: vi.fn(), getStatus: vi.fn(), getSciUpdateStatus: vi.fn(),
 } }));
+vi.mock('@/lib/dashboard-auth-reload', () => ({
+  reloadDashboardWindow: vi.fn(),
+}));
 const messages = { status: { actionFinished: 'Finished', actionFailed: 'Failed' } };
 vi.mock('@/i18n', () => ({ useI18n: () => ({ t: messages }) }));
 vi.mock('@sci/ui/ui/components/toast', () => ({ Toast: ({ toast }: { toast: { message: string } | null }) => <div>{toast?.message}</div> }));
@@ -19,6 +23,7 @@ let container: HTMLDivElement;
 function Harness() {
   const actions = useSystemActions();
   return <>
+    <button onClick={() => void actions.runAction('restart')}>Restart</button>
     <button onClick={() => void actions.runAction('update')}>Update</button>
     <button onClick={() => void actions.runAction('restart')}>Restart</button>
     <button onClick={actions.dismissLog}>Dismiss</button>
@@ -133,4 +138,17 @@ it('surfaces restart log detail on failure and notifies sidebar status refresh',
   } finally {
     window.removeEventListener(GATEWAY_STATUS_REFRESH_EVENT, onRefresh);
   }
+});
+
+it('reloads the browser window after restart succeeds and skips reload on failure', async () => {
+  vi.mocked(api.restartGateway).mockRejectedValueOnce(new Error('offline'));
+  await click('Restart');
+  expect(api.restartGateway).toHaveBeenCalledTimes(1);
+  expect(reloadDashboardWindow).not.toHaveBeenCalled();
+
+  vi.mocked(api.restartGateway).mockResolvedValueOnce({ ok: true, name: 'gateway-restart', pid: 10 });
+  vi.mocked(api.getActionStatus).mockResolvedValueOnce({ name: 'gateway-restart', running: false, exit_code: 0, pid: null, lines: [] });
+  await click('Restart');
+  expect(api.restartGateway).toHaveBeenCalledTimes(2);
+  expect(reloadDashboardWindow).toHaveBeenCalledTimes(1);
 });

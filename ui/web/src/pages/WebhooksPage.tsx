@@ -28,6 +28,7 @@ import { Label } from "@sci/ui/ui/components/label";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";
 import { errorMessage } from "@/lib/api-error";
+import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 
 interface CreatedWebhook {
   url: string;
@@ -136,10 +137,8 @@ export default function WebhooksPage() {
       await api.restartGateway();
       setRestartNeeded(false);
       setRestartError(null);
-      setRestartMessage("Gateway restarting…");
       showToast("Gateway restarting…", "success");
-      setTimeout(() => void loadWebhooks(), 4000);
-      void watchRestartOutcome();
+      reloadDashboardWindow();
     } catch (e) {
       setRestartNeeded(true);
       setRestartError(errorMessage(e));
@@ -147,7 +146,7 @@ export default function WebhooksPage() {
     } finally {
       setRestarting(false);
     }
-  }, [loadWebhooks, showToast, watchRestartOutcome]);
+  }, [showToast]);
 
   const handleEnableWebhooks = useCallback(async () => {
     setEnabling(true);

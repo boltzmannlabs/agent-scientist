@@ -8,6 +8,7 @@ import {
 import { Toast } from "@sci/ui/ui/components/toast";
 import { sharedGatewayProfiles, sharedGatewayRestartedMessage } from "@/lib/shared-gateway";
 import { notifyGatewayStatusChanged } from "@/hooks/useSidebarStatus";
+import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 import { useI18n } from "@/i18n";
 import {
   SystemActionsContext,
@@ -260,6 +261,8 @@ export function SystemActionsProvider({
             setStatusMessage("Restarting…");
             setAttempt({ action, generation: token });
           }
+          if (generation.current === token) setAttempt({ action, generation: token });
+          reloadDashboardWindow();
         } else {
           const resp = await api.updateSci();
           if (generation.current !== token) return;

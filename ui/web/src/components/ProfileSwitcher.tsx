@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, Users, X } from "lucide-react";
+import { Link } from "react-router";
+import { Plus, Search, Users, X } from "lucide-react";
 import { Input } from "@sci/ui/ui/components/input";
 import {
   Select,
@@ -26,7 +27,7 @@ function profileNameRank(name: string, needle: string): number {
  * Keys, Skills, MCP, Models) reads/writes the selected profile via the
  * fetchJSON ?profile= injection. Hidden when only one profile exists.
  */
-export function ProfileSwitcher({ collapsed, alwaysShow = false, showActiveLabel = false }: ProfileSwitcherProps) {
+export function ProfileSwitcher({ collapsed, alwaysShow = false, showActiveLabel = false, onNavigate }: ProfileSwitcherProps) {
   const { profile, currentProfile, profiles, setProfile } = useProfileScope();
   const { t } = useI18n();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -121,6 +122,18 @@ export function ProfileSwitcher({ collapsed, alwaysShow = false, showActiveLabel
         aria-expanded={searchOpen} aria-controls="profile-name-search"
         className={cn("shrink-0 rounded p-1 text-text-secondary hover:bg-primary/10 hover:text-primary", collapsed && "lg:hidden")}
         onClick={() => { setQuery(""); setSearchOpen(open => !open); }}><Search size={14} /></button>
+      <Link
+        to="/profiles"
+        onClick={onNavigate}
+        aria-label="Open profiles page"
+        title="Manage profiles"
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center rounded p-1 text-text-secondary transition-colors hover:bg-primary/10 hover:text-primary",
+          collapsed && "lg:hidden",
+        )}
+      >
+        <Plus size={14} />
+      </Link>
       {searchOpen && <div id="profile-name-search" role="dialog" aria-label="Search profile names"
         className="absolute right-0 top-full z-[120] mt-1.5 min-w-[260px] w-full max-w-[min(320px,calc(100vw-2rem))] rounded-xl border border-border bg-background-base p-2 shadow-lg"
         onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setSearchOpen(false); searchButton.current?.focus(); } }}>
@@ -148,4 +161,5 @@ interface ProfileSwitcherProps {
   collapsed?: boolean;
   alwaysShow?: boolean;
   showActiveLabel?: boolean;
+  onNavigate?: () => void;
 }

@@ -193,10 +193,10 @@ export function ScientificWorkspace() {
             <BoltzmannHexLogo className="h-8 w-8" />
           </div>
           <div className="min-w-0">
-            <span className="boltz-sw-eyebrow">
+            {/* <span className="boltz-sw-eyebrow">
               <FlaskConical size={11} aria-hidden="true" />
               Boltzmann Scientific Workspace
-            </span>
+            </span> */}
             <h1>Agent Scientist</h1>
             <p className="boltz-sw-sub">
               {catalog.authorized
