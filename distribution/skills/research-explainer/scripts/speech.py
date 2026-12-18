@@ -1,6 +1,8 @@
 """Speak the beats of a storyboard with a local neural voice.
 
-    python speech.py <storyboard.json> [--voice af_heart] [--speed 1.1]
+    python speech.py <storyboard.json> [--voice am_michael] [--speed 1.0]
+
+The storyboard may choose its own `story.voice` and `story.speed`; they override the defaults below.
 
 Writes speech/<beat id>.wav (24 kHz mono PCM) and a receipt beside each file, so unchanged beats are
 reused on a rerun. Only local engines are used and nothing is sent to a hosted service:
@@ -9,7 +11,10 @@ reused on a rerun. Only local engines are used and nothing is sent to a hosted s
   kokoro       Kokoro-82M through torch.
   piper        Piper; needs downloaded voices in AGSCI_PIPER_VOICES.
 
-"speak" entries in a beat respell identifiers for the voice ("H05L05": "H five L five").
+"speak" entries in a beat respell identifiers for the voice ("H05L05": "H five L five"), and
+`pronounce.py` then respells the science automatically: explicit `say` respellings win, and the
+dictionary turns CRISPR into "crisper", Cas9 into "cas nine", ΔG into "delta G" and so on, so
+domain terms are spoken the way a researcher says them rather than letter by letter.
 """
 from __future__ import annotations
 
@@ -26,8 +31,12 @@ from typing import Any
 from timing import spoken_text
 
 RATE = 24000
-DEFAULT_VOICE = {'kokoro-onnx': 'af_heart', 'kokoro': 'af_heart', 'piper': 'en_US-lessac-medium'}
+# A female expert narrator: af_alloy is the lowest, steadiest female pitch in the model
+# (measured 146 Hz median, interquartile spread 23 Hz over the other 14 female voices) and
+# speed 0.8 slows its 3.3 words a second to 2.67, inside the calm 2.3-2.8 narrator range.
+DEFAULT_VOICE = {'kokoro-onnx': 'af_alloy', 'kokoro': 'af_alloy', 'piper': 'en_US-lessac-medium'}
 DEFAULT_ENGINE = 'kokoro-onnx'
+DEFAULT_SPEED = 0.8
 _MODELS: dict[str, Any] = {}
 
 
@@ -89,10 +98,12 @@ def _speak_piper(text: str, target: Path, voice: str, speed: float) -> str:
 SPEAKERS = {'kokoro-onnx': _speak_kokoro_onnx, 'kokoro': _speak_kokoro, 'piper': _speak_piper}
 
 
-def synthesize(storyboard_path: Path, voice: str | None = None, speed: float = 1.1) -> dict[str, Any]:
+def synthesize(storyboard_path: Path, voice: str | None = None, speed: float | None = None) -> dict[str, Any]:
     storyboard = json.loads(storyboard_path.read_text(encoding='utf-8'))
     name = engine()
-    voice = voice or os.environ.get('AGSCI_TTS_VOICE') or DEFAULT_VOICE[name]
+    story = storyboard.get('story') or {}
+    voice = voice or os.environ.get('AGSCI_TTS_VOICE') or story.get('voice') or DEFAULT_VOICE[name]
+    speed = float(story.get('speed') or (DEFAULT_SPEED if speed is None else speed))
     if not 0.7 <= speed <= 1.5:
         raise ValueError('speed must be between 0.7 and 1.5')
     folder = storyboard_path.parent / 'speech'
@@ -120,7 +131,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('storyboard', type=Path)
     parser.add_argument('--voice')
-    parser.add_argument('--speed', type=float, default=1.1)
+    parser.add_argument('--speed', type=float)
     arguments = parser.parse_args()
     try:
         print(json.dumps(synthesize(arguments.storyboard.resolve(strict=True), arguments.voice, arguments.speed), indent=2))

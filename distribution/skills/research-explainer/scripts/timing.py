@@ -22,6 +22,8 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
+import pronounce
+
 LEAD = 0.25            # the picture leads the word it belongs to
 GAP = 0.30             # silence between beats
 LOUDNESS = 'loudnorm=I=-15:TP=-1.5:LRA=11'
@@ -34,11 +36,10 @@ def words_of(text: str) -> list[str]:
 
 
 def spoken_text(beat: dict[str, Any]) -> str:
-    """The narration as the voice engine sees it, after the "say" respellings."""
-    text = str(beat.get('narration') or '')
-    for written, spoken in (beat.get('say') or {}).items():
-        text = text.replace(written, spoken)
-    return text
+    """The narration as the voice engine sees it: the beat's "say" respellings first, then the
+    automatic respellings of science terms (pronounce.py), so CRISPR is said as "crisper"."""
+    import pronounce
+    return pronounce.spoken(str(beat.get('narration') or ''), beat.get('say') or {})
 
 
 def wav_duration(path: Path) -> float:
@@ -56,11 +57,14 @@ def _ratio(a: str, b: str) -> float:
     return SequenceMatcher(None, a, b).ratio() if a and b else 0.0
 
 
-def match_words(script: list[str], heard: list[tuple[str, float, float]], total: float) -> list[tuple[float, float]]:
-    """Times of the script words from what the recogniser heard.
+def place_words(script: list[str], heard: list[tuple[str, float, float]], total: float) -> list[tuple[float, float] | None]:
+    """Where the recogniser heard each script word: (start, end), or None where it could not place it.
 
-    The recogniser may merge, split or rename words, so matching is sequential and fuzzy; words it
-    could not place are interpolated between their neighbours.
+    The recogniser may merge, split or rename words, so matching is sequential and fuzzy. It also
+    sometimes stamps a run of words with one instant, hears them out of order, or invents a phrase
+    (it may "hear" the end of a sentence before the start). Such stamps would pile several words
+    onto one moment, so they are dropped and the words are interpolated later between the stamps
+    that can be trusted.
     """
     found: list[tuple[float, float] | None] = [None] * len(script)
     cursor = 0
@@ -81,6 +85,24 @@ def match_words(script: list[str], heard: list[tuple[str, float, float]], total:
                 cursor += 1
                 found[index] = (heard[cursor][1], heard[cursor][2])
                 cursor += 1
+    previous_end = -1.0
+    for index, stamp in enumerate(found):
+        if stamp is None:
+            continue
+        start, end = stamp
+        # an instant, earlier than the word before it, or nowhere near its own place in the beat
+        # (speech runs at a roughly even pace, so the fourth quarter of the words is not heard first)
+        if (end - start < 0.02 or start < previous_end - 0.05
+                or abs(start / max(total, 1e-6) - index / max(len(script), 1)) > 0.5):
+            found[index] = None
+            continue
+        previous_end = end
+    return found
+
+
+def match_words(script: list[str], heard: list[tuple[str, float, float]], total: float) -> list[tuple[float, float]]:
+    """Times of every script word: where the recogniser placed them, the others interpolated between."""
+    found = place_words(script, heard, total)
     index = 0
     while index < len(script):
         if found[index] is not None:
@@ -139,7 +161,7 @@ def beat_words(beat: dict[str, Any], start: float, wav: Path) -> list[dict[str, 
     groups: list[list[int]] = []
     position = 0
     for word in original:
-        spoken = words_of((beat.get('say') or {}).get(word, word))
+        spoken = words_of(pronounce.spoken((beat.get('say') or {}).get(word, word)))
         groups.append(list(range(position, position + len(spoken))))
         position += len(spoken)
     if position != len(expanded):   # a respelling overlapped another; fall back to the original words
@@ -245,7 +267,18 @@ def stamp(seconds: float) -> str:
 # ------------------------------------------------------------------- timeline
 
 CUTS = {'hard_cut': 0.0, 're_layout': 0.6, 'push_through': 0.5, 'match_cut': 0.45,
-        'split_slide': 0.6, 'whip_pan': 0.4, 'rack_focus': 0.45, 'cross_dissolve': 0.5}
+        'split_slide': 0.6, 'whip_pan': 0.4, 'rack_focus': 0.45, 'cross_dissolve': 0.9,
+        'handover': 1.3}
+MAX_PAUSE = 12             # seconds of silence a beat may ask for after it
+
+
+def scene_modules():
+    """Shot kinds added by scene packs: {kind: module}. Each pack lives in scripts/scenes/."""
+    try:
+        from scenes import scene_modules as find
+    except ImportError:
+        return {}
+    return find()
 
 
 def _colour(value: Any) -> int:
@@ -310,7 +343,13 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
     folder = storyboard_path.parent
     storyboard = json.loads(storyboard_path.read_text(encoding='utf-8'))
     from plan import PRESETS
+    conclusion = ' '.join(str(storyboard['story'].get('conclusion') or '').split())
     hold = PRESETS[storyboard['preset']][4]
+    # A conclusion the narrator has just said needs only the preset's hold; one that is only read
+    # stays on screen until it can be read.
+    if conclusion and not any(conclusion in ' '.join(str(beat.get('narration') or '').split())
+                              for beat in storyboard['beats'][-1:]):
+        hold = max(hold, round(1.0 + 0.33 * len(words_of(conclusion)), 1))
 
     # 1. Beats in time, with every word placed on the audio.
     beats, wavs, gaps, cursor = [], [], [], 0.0
@@ -322,9 +361,10 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
         words, quality = beat_words(beat, cursor, wav)
         beats.append({**beat, 'start': round(cursor, 3), 'end': round(cursor + length, 3), 'words': words, 'alignment': quality})
         wavs.append(wav)
+        pause = max(GAP, float(beat.get('pause') or 0.0))      # a chapter break asks for silence
         if index + 1 < len(storyboard['beats']):
-            gaps.append(GAP)
-        cursor += length + (GAP if index + 1 < len(storyboard['beats']) else 0.0)
+            gaps.append(pause)
+        cursor += length + (pause if index + 1 < len(storyboard['beats']) else 0.0)
     duration = round(cursor + hold, 3)
     for beat in beats:
         beat['captions'] = caption_lines(beat['words'], str(beat.get('narration') or ''))
@@ -348,10 +388,21 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
                                   else _time_on(beat, {}, LEAD, clamp=False))
             entry['start'] = max(0.0, entry['start'])          # a lead before the first word never precedes the video
             shots.append(entry)
+    if shots and shots[-1]['kind'] != 'end':
+        # Every video ends on its conclusion: without an end shot, the card follows the last word.
+        last = shots[-1]
+        beat = beats[last['beat_index']]
+        shots.append({'id': f"end:{beat['id']}", 'kind': 'end', 'beat': beat['id'], 'beat_index': last['beat_index'],
+                      'number': len(beat['shots']), 'enter': {'type': 'cross_dissolve'}, 'start': round(cursor, 3)})
     for index, shot in enumerate(shots):
         shot['end'] = shots[index + 1]['start'] if index + 1 < len(shots) else duration
         if shot['end'] - shot['start'] < 0.4:
             raise ValueError(f"shot {shot['id']} lasts less than 0.4 seconds; move its cut word")
+
+    # The dashboard is an illustration: it may not take over the film.
+    shown = sum(shot['end'] - shot['start'] for shot in shots if shot['kind'] == 'dashboard')
+    if shown > 0.2 * duration:
+        raise ValueError(f'dashboard shots take {shown:.1f} of {duration:.1f} seconds; they may take at most a fifth of the video')
 
     # 3. Layers, cues and cuts for the stage.
     structures = {}
@@ -367,6 +418,8 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
                            'palettes': {name: {chain: _colour(value) for chain, value in colours.items()}
                                         for name, colours in (spec.get('palettes') or {}).items()}}
     claims = {str(c.get('id')): c for c in _ledger(storyboard_path)}
+    provenance = storyboard.get('provenance') or sorted({Path(c.get('source_file', '')).name for c in _ledger(storyboard_path)})
+    packs = scene_modules()
     layers: dict[str, Any] = {}
     cues: list[dict[str, Any]] = []
     transitions: list[dict[str, Any]] = []
@@ -394,16 +447,26 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
             _scheme_layers(shot, beat, layers, cues, explicit, targeted)
         if shot['kind'] == 'table':
             _table_layers(shot, beat, layers, cues, explicit, targeted)
+        if shot['kind'] == 'statement':
+            key = f"statement:{beat['id']}"
+            layers[key] = {'type': 'statement', 'text': shot['text']}
+            shot['layers'].append({'key': key, 'type': 'statement', 'slot': 'full'})
+        if shot['kind'] in packs:                      # a scene pack builds its own layers
+            import sys
+            packs[shot['kind']].layers(shot, beat, sys.modules[__name__],
+                                      {'storyboard': storyboard, 'structures': structures, 'layers': layers, 'cues': cues,
+                                       'explicit': explicit, 'targeted': targeted, 'claims': claims, 'folder': folder})
         if shot['kind'] == 'pipeline':
             _item_layers(shot, beat, layers, cues, explicit, targeted, 'pipeline', shot['steps'],
                          lambda step, cue: {'name': step['name'], 'sub': step.get('sub', ''), 'cue': cue},
                          name=lambda step: step['name'])
         if shot['kind'] == 'end':
             key = f"end:{beat['id']}"
-            layers[key] = {'type': 'end', 'text': shot.get('text') or storyboard['story']['travelling_fact'],
-                           'sign': shot.get('sign', 'AGENT SCIENTIST')}
+            layers[key] = {'type': 'end', 'text': shot.get('text') or conclusion or storyboard['story']['travelling_fact'],
+                           'sign': shot.get('sign', 'AGENT SCIENTIST'), 'note': shot.get('note', storyboard.get('credit', '')),
+                           'sources': [str(name) for name in provenance][:12]}
             shot['layers'].append({'key': key, 'type': 'end', 'slot': 'full'})
-        elif beat.get('headline'):
+        elif beat.get('headline') and shot['kind'] != 'statement':
             layers.setdefault(f"hl:{beat['id']}", {'type': 'headline', 'text': beat['headline']})
             shot['layers'].append({'key': f"hl:{beat['id']}", 'type': 'headline', 'slot': 'headline'})
         for cue in explicit:                      # palette changes belong to the structure on screen
@@ -417,12 +480,15 @@ def build(storyboard_path: Path, ffmpeg: str) -> dict[str, Any]:
                                             beat, cues))
 
     master_audio(wavs, gaps, hold, folder / 'narration.wav', ffmpeg)
-    provenance = storyboard.get('provenance') or sorted({Path(c.get('source_file', '')).name for c in _ledger(storyboard_path)})
     stage = {
+        'captions': storyboard.get('captions') == 'burn',          # captions are a file unless asked for on screen
+        'drift': bool(storyboard.get('drift', False)),
+        'status': storyboard.get('status', 'Computational prediction'),
         'schema': 'sci-stage/1', 'width': 1920, 'height': 1080, 'fps': 30, 'duration': duration, 'end_hold': hold,
-        'chrome': {'kicker': storyboard.get('kicker', 'AGENT SCIENTIST · RESEARCH EXPLAINER'),
-                   'status': storyboard.get('status', 'Computational prediction'),
-                   'provenance': provenance, 'credit': storyboard.get('credit', '')},
+        'chrome': ({'kicker': storyboard.get('kicker', 'AGENT SCIENTIST · RESEARCH EXPLAINER'),
+                    'status': storyboard.get('status', 'Computational prediction'),
+                    'provenance': provenance, 'credit': storyboard.get('credit', '')}
+                   if storyboard.get('chrome') else None),                 # bars and footer only on request
         'structures': list(structures.values()), 'beats': beats, 'shots': shots, 'layers': layers,
         'cues': sorted(cues, key=lambda c: c['at']), 'transitions': transitions,
         'fx': {'sweep': [{'at': t['at'], 'duration': t['duration']} for t in transitions
@@ -515,8 +581,10 @@ def _small_molecule(ref, spec, folder):
     path.parent.mkdir(exist_ok=True)
     path.write_text(chem.block(mol), encoding='utf-8')
     highlights = spec.get('highlights') or {}
+    import shapes
     return {'ref': ref, 'file': str(path.resolve()), 'format': 'sdf', 'style': 'ball_and_stick', 'chains': [],
             'centre': [0.0, 0.0, 0.0], 'focus': chem.focus_points(mol, highlights),
+            'geometry': shapes.build(path, hydrogens=bool(spec.get('hydrogens'))),   # the page draws it itself
             'defaultPalette': spec.get('default_palette') or 'cpk', 'palettes': chem.palettes(mol, highlights),
             'zoomFit': float(spec.get('zoom_fit', 1.8)),
             'legend': spec.get('legend') or chem.legend(mol)}
@@ -549,18 +617,61 @@ def _scheme_layers(shot, beat, layers, cues, explicit, targeted):
 
 
 def _table_layers(shot, beat, layers, cues, explicit, targeted):
-    """A table whose rows appear in turn; the lead row is accented and a struck row is crossed out."""
+    """A table whose rows appear in turn.
+
+    A column may carry an inline bar, a heat tint or a structure thumbnail (`visual`); the rows may
+    glide into order on a word (`sort`); a column lights on its word (`focus`); and a closing row
+    shows the mean of named columns (`footer`), computed here from the rows.
+    """
+    import chem
+    import tables
     key = f"table:{beat['id']}"
     if key not in layers:
+        columns = [str(column) for column in shot['columns']]
+        visual = shot.get('visual') or {}
         rows = []
         for offset, row in enumerate(shot['rows']):
             cue = next((c for c in explicit if c.get('action') == 'show'
                         and _target(c) in {str(row['cells'][0]), f"row/{offset}"}), None)
             at = _time_on(beat, cue, 0.0) if cue else shot['start'] + LEAD + 0.25 + 0.4 * offset
-            rows.append({'cells': [str(cell) for cell in row['cells']], 'lead': bool(row.get('lead')),
-                         'struck': bool(row.get('struck')), 'cue': _cue(cues, f"{key}:{offset}", at, key, 'show')})
-        layers[key] = {'type': 'table', 'columns': [str(column) for column in shot['columns']], 'rows': rows,
-                       'caption': shot.get('caption', '')}
+            cells = []
+            for index, cell in enumerate(row['cells']):
+                image = None
+                if visual.get(columns[index]) == 'image':
+                    try:
+                        image = chem.depict(str(cell), width=300, height=230)
+                    except ValueError:
+                        image = None
+                cells.append({'text': str(cell), 'image': image})
+            rows.append({'cells': cells, 'lead': bool(row.get('lead')), 'struck': bool(row.get('struck')),
+                         'cue': _cue(cues, f"{key}:{offset}", at, key, 'show')})
+        panel = {'type': 'table', 'columns': [{'name': name, 'visual': visual.get(name)} for name in columns],
+                 'rows': rows, 'caption': shot.get('caption', ''),
+                 'rowHeight': 88 if 'image' in visual.values() else 62}
+        footer = shot.get('footer')
+        if footer:
+            cells = tables.footer_row(columns, shot['rows'], footer)
+            if cells:
+                at = shot['start'] + LEAD + 0.25 + 0.4 * len(rows)
+                panel['rows'].append({'cells': [{'text': cell} for cell in cells], 'footer': True,
+                                      'cue': _cue(cues, f"{key}:footer", at, key, 'show')})
+        sort = shot.get('sort')
+        if sort and sort.get('by') in columns:
+            cue = next((c for c in explicit if c.get('action') == 'show' and _target(c) in {'sort', f"sort/{sort.get('by')}"}), None)
+            at = _time_on(beat, cue or sort, 0.0)
+            order = tables.sort_order(columns, shot['rows'], sort['by'], sort.get('order', 'desc'))
+            after = [0] * len(order)
+            for position, index in enumerate(order):
+                after[index] = position
+            panel['sort'] = {'cue': _cue(cues, f"{key}:sort", at, key, 'show'), 'at': round(at, 3), 'after': after}
+        panel['focus'] = []
+        for item in shot.get('focus') or []:
+            if item.get('column') in columns:
+                at = _time_on(beat, item, 0.0)
+                panel['focus'].append({'index': columns.index(item['column']),
+                                       'cue': _cue(cues, f"{key}:focus:{len(panel['focus'])}", at, key, 'show'),
+                                       'at': round(at, 3)})
+        layers[key] = panel
     shot['layers'].append({'key': key, 'type': 'table', 'slot': 'full'})
 
 
@@ -593,7 +704,9 @@ def _transition(previous, shot, beat_before, beat, cues):
         spec = dict(shot['enter'])
     else:
         spec = dict(beat_before.get('transition_out') or {})
-        spec.setdefault('type', 'cross_dissolve' if shot['kind'] == 'end' else 'hard_cut')
+        if spec.get('type') in (None, 'cross_dissolve') and previous.get('kind') == 'dashboard' and previous.get('zoom'):
+            spec['type'] = 'handover'        # the dashboard's zoom carries straight on into the next picture
+        spec.setdefault('type', 'cross_dissolve')                    # chapters join by dissolving, not by cutting
     kind = spec['type']
     cut = {'type': kind, 'at': shot['start'], 'from': previous['id'], 'to': shot['id'], 'duration': CUTS[kind]}
     if kind == 'match_cut':

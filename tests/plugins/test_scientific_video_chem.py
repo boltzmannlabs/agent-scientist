@@ -99,7 +99,8 @@ def test_gate_checks_small_molecules_schemes_and_tables(tmp_path):
     good = {
         'protocol': 'sci-explainer/2', 'preset': '15s', 'style': 'documentary',
         'story': {'question': 'Which candidate wins?', 'stakes': 'A close call needs more tests.',
-                  'travelling_fact': 'One candidate stands apart.', 'next_step': 'Test the lead at the bench.'},
+                  'travelling_fact': 'One candidate stands apart.', 'conclusion': 'One candidate stands apart.',
+                  'next_step': 'Test the lead at the bench.'},
         'structures': {'product': {'smiles': 'CC(=O)Nc1ccc(O)cc1', 'highlights': {'amide': 'NC=O'}}},
         'charts': {'rank': {'title': 'Ranking', 'rows': [{'label': 'Lead', 'claim': 'score', 'smiles': 'CCO'}]}},
         'beats': [
@@ -143,7 +144,8 @@ def test_timeline_builds_small_molecule_layers(tmp_path):
     import wave
     data = {
         'protocol': 'sci-explainer/2', 'preset': '15s', 'style': 'documentary',
-        'story': {'question': 'Which candidate wins?', 'stakes': 'x', 'travelling_fact': 'One candidate stands apart.', 'next_step': 'Bench.'},
+        'story': {'question': 'Which candidate wins?', 'stakes': 'x', 'travelling_fact': 'One candidate stands apart.',
+                  'conclusion': 'It is still a prediction.', 'next_step': 'Bench.'},
         'structures': {'product': {'smiles': 'CC(=O)Nc1ccc(O)cc1', 'highlights': {'amide': 'NC=O'}}},
         'charts': {'rank': {'title': 'Ranking', 'rows': [{'label': 'Lead', 'claim': 'score', 'smiles': 'CCO'}]}},
         'beats': [
@@ -182,7 +184,8 @@ def test_timeline_builds_small_molecule_layers(tmp_path):
     assert [compound['label'] for compound in scheme['compounds']] == ['aminophenol', 'paracetamol']
     assert all(compound['image'].startswith('data:image/svg+xml;base64,') for compound in scheme['compounds'])
     assert stage['layers']['chart:rank']['chart']['rows'][0]['image'].startswith('data:image/svg+xml;base64,')
-    assert [shot['kind'] for shot in stage['shots']] == ['scheme', 'structure', 'chart', 'table']
-    assert [cut['type'] for cut in stage['transitions']] == ['push_through', 'hard_cut', 'cross_dissolve']
+    assert [shot['kind'] for shot in stage['shots']] == ['scheme', 'structure', 'chart', 'table', 'end']
+    assert [cut['type'] for cut in stage['transitions']] == ['push_through', 'hard_cut', 'cross_dissolve', 'cross_dissolve']
+    assert stage['layers']['end:B2']['text'] == 'It is still a prediction.' and stage['end_hold'] == 1.0
     focus = next(layer for layer in stage['shots'][1]['layers'] if layer['type'] == 'structure')
     assert focus['focus'] == 'amide'

@@ -3,8 +3,10 @@
     python qa.py <video.mp4> <stage.json>
 
 Writes verification.json beside the video and raises when a check fails. The checks look at what was
-actually encoded: stream durations, loudness, frozen and black frames, and whether each shot moves and
-fills the frame. The deliberate hold on the end card is excluded from the stillness checks.
+actually encoded: stream durations, loudness, frozen and black frames, and whether each shot moves
+at least once and fills the frame. A picture may hold once it has built, the way the reference
+explainers do, so only a shot that never moves fails; the deliberate hold on the end card and on
+statement cards is excluded from both checks.
 """
 from __future__ import annotations
 
@@ -18,7 +20,12 @@ from typing import Any
 import numpy
 
 STILL_STEP = 0.2       # mean pixel change below this over 0.6 seconds counts as still (0 to 255)
-MAX_STILL = 0.35       # a moving shot may be still for at most this share of sampled steps
+MAX_STILL = 0.95       # a shot may hold for nearly all of its time once it has built; the check is a backstop
+MIN_STIR = 0.003       # a shot moves when this share of pixels changes clearly once: a slow push counts, noise does not
+HOLDS = {'statement', 'end'}   # cards are allowed to be still and mostly black
+PANELS = {'cards', 'pipeline'}  # a panel that has built on its words may then hold
+SPARSE = PANELS | {'dot', 'scatter', 'matrix', 'number'}   # a mostly empty stage is their design
+MIN_INK_SPARSE = 0.004 # so they are held to a lower floor; a blank or lost picture sits far below it
 MIN_INK = 0.02         # share of pixels that must be clearly brighter than the backdrop
 MIN_INK_STRUCTURE = 0.05
 LOUDNESS = (-16.0, -14.0)
@@ -49,22 +56,34 @@ def _frames(ffmpeg: str, video: Path, fps: int = 5) -> numpy.ndarray:
     return frames
 
 
-def shot_metrics(frames: numpy.ndarray, shots: list[dict[str, Any]], seconds: float, fps: int = 5) -> list[dict[str, Any]]:
-    """Per shot: how still it is, and how much of its last frame is drawn on.
+def shot_metrics(frames: numpy.ndarray, shots: list[dict[str, Any]], seconds: float, fps: int = 5,
+                 transitions: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Per shot: how still it is, whether it moves at all, and how much of its last frame is drawn on.
 
     Stillness compares each frame with the frame 0.6 seconds later, so a slow camera drift counts
-    as motion while a held frame does not.
+    as motion while a held frame does not. The cut into a shot moves by itself, so whether the
+    shot moves is asked of its body: one window after the cut has ended (a dissolve is 0.9 seconds
+    unless the timeline says otherwise), or halfway through a shorter shot. A picture that builds
+    and then holds still moves, because its building happened in its own body.
     """
     window = max(1, round(0.6 * fps))
-    change = numpy.abs(frames[window:] - frames[:-window]).mean(axis=(1, 2))
+    delta = numpy.abs(frames[window:].astype(numpy.int16) - frames[:-window])
+    change = delta.mean(axis=(1, 2))
+    stir = (delta > 12).mean(axis=(1, 2))
+    moving = (change >= STILL_STEP) | (stir >= MIN_STIR)
     times = (numpy.arange(len(change)) + window) / fps
     metrics = []
     for shot in shots:
         inside = (times > shot['start']) & (times <= min(shot['end'], seconds))
         if not inside.any():
             continue
+        cut = max([float(item.get('duration') or 0) for item in transitions or [] if item.get('to') == shot['id']], default=0.9)
+        body = inside & (times > shot['start'] + min(cut + window / fps, (shot['end'] - shot['start']) / 2))
+        if not body.any():
+            body = inside
         last = frames[max(0, min(int((shot['end'] - 0.2) * fps), len(frames) - 1))]   # the shot's own last frame, not the next shot's first
         metrics.append({'id': shot['id'], 'kind': shot['kind'], 'still': round(float((change[inside] < STILL_STEP).mean()), 3),
+                        'moves': bool(moving[body].any()),
                         'ink': round(float((last > 60).mean()), 3)})
     return metrics
 
@@ -95,17 +114,26 @@ def check(video: Path, stage_path: Path, ffmpeg: str) -> dict[str, Any]:
     report['checks']['loudness_lufs'] = integrated
 
     black = _run(ffmpeg, ['-i', str(video), '-vf', 'blackdetect=d=0.5:pix_th=0.10', '-an', '-f', 'null', '-'])
-    if re.search(r'black_start:', black):
-        problems.append('black frames of half a second or more')
+    holds = [(shot['start'], shot['end']) for shot in stage['shots'] if shot.get('kind') in HOLDS]
+    for start, end, length in re.findall(r'black_start:(\S+) black_end:(\S+) black_duration:(\S+)', black):
+        start, end, length = float(start), float(end), float(length)
+        inside = sum(max(0.0, min(end, b) - max(start, a)) for a, b in holds)
+        if inside < 0.5 * length:                        # black outside the cards is a fault; a card on black is not
+            problems.append(f'black frames of half a second or more at {start:.2f} s')
+            break
 
     frames = _frames(ffmpeg, video)
     shots = []
-    for metrics in shot_metrics(frames, stage['shots'], seconds):
+    for metrics in shot_metrics(frames, stage['shots'], seconds, transitions=stage.get('transitions')):
         shots.append(metrics)
-        floor = MIN_INK_STRUCTURE if metrics['kind'] in {'structure', 'structure_data'} else MIN_INK
-        if metrics['kind'] != 'end' and metrics['still'] > MAX_STILL:
+        kind = metrics['kind']
+        floor = (MIN_INK_STRUCTURE if kind in {'structure', 'structure_data'}
+                 else MIN_INK_SPARSE if kind in SPARSE else MIN_INK)
+        if kind not in HOLDS | PANELS and not metrics['moves']:
+            problems.append(f"shot {metrics['id']} never moves")
+        if metrics['kind'] not in HOLDS and metrics['still'] > MAX_STILL:
             problems.append(f"shot {metrics['id']} is still for {metrics['still']:.0%} of its time")
-        if metrics['ink'] < floor:
+        if metrics['kind'] not in HOLDS and metrics['ink'] < floor:
             problems.append(f"shot {metrics['id']} fills only {metrics['ink']:.0%} of the frame")
     report['checks']['shots'] = shots
 

@@ -18,8 +18,10 @@ from typing import Any
 import numpy
 
 RATE = 24000
-LEVELS = {'whoosh': 10 ** (-24 / 20), 'tick': 10 ** (-31 / 20), 'swell': 10 ** (-23 / 20)}
-AIR_CUTS = {'push_through', 'whip_pan', 'match_cut', 'rack_focus'}
+LEVELS = {'whoosh': 10 ** (-24 / 20), 'tick': 10 ** (-31 / 20), 'swell': 10 ** (-23 / 20),
+           'card': 10 ** (-29 / 20), 'pad': 10 ** (-33 / 20)}
+LONG = {'5m', '10m'}          # presets that carry a music bed
+AIR_CUTS = {'push_through', 'whip_pan', 'match_cut', 'rack_focus', 'handover'}
 
 
 def _read(path: Path) -> numpy.ndarray:
@@ -60,6 +62,17 @@ def tick() -> numpy.ndarray:
     return numpy.sin(2 * math.pi * 1900 * time) * numpy.exp(-time / 0.012)
 
 
+def pad(seconds: float) -> numpy.ndarray:
+    """A low sustained chord that breathes slowly: the bed of a long film, faded in and out."""
+    time = numpy.linspace(0.0, seconds, int(seconds * RATE), dtype='float32')
+    tone = numpy.zeros_like(time)
+    for frequency, weight, breathing in ((55.0, 0.42, 0.050), (82.5, 0.26, 0.071), (110.0, 0.18, 0.093), (164.8, 0.14, 0.061)):
+        tone += numpy.sin(2 * math.pi * frequency * time) * weight * (0.8 + 0.2 * numpy.sin(2 * math.pi * breathing * time))
+    tone += _band_noise(seconds, 420.0, 260.0)[:len(time)] * 0.05
+    edge = numpy.minimum(time / 2.0, 1.0) * numpy.clip((seconds - time) / 2.5, 0.0, 1.0)
+    return tone * edge
+
+
 def swell() -> numpy.ndarray:
     seconds = 2.4
     time = numpy.linspace(0.0, seconds, int(seconds * RATE), dtype='float32')
@@ -91,6 +104,11 @@ def build(storyboard_path: Path) -> dict[str, Any]:
     for shot in stage['shots']:
         if shot['kind'] == 'end':
             place(swell(), shot['start'], 'swell')
+        if shot['kind'] == 'statement':                 # a card between chapters gets a softer swell
+            place(swell(), shot['start'], 'card')
+    storyboard = json.loads((folder / 'storyboard.json').read_text(encoding='utf-8'))
+    if storyboard.get('preset') in LONG or storyboard.get('music') is True:
+        place(pad(len(bus) / RATE), 0.0, 'pad')
     mix = narration + bus
     _write(folder / 'mix.wav', mix)
     peak = float(numpy.max(numpy.abs(mix))) if len(mix) else 0.0

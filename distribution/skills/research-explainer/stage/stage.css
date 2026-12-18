@@ -124,11 +124,17 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .link { width: 120px; height: 3px; background: rgba(255, 255, 255, .26); position: relative; flex: none; }
 .link::after { content: ""; position: absolute; right: -1px; top: -6px; border: 7px solid transparent; border-left-color: rgba(255, 255, 255, .35); }
 
+/* Status badge and statement cards */
+#stage > #status { position: absolute; top: 56px; right: 88px; }
+.layer.statement { display: flex; align-items: center; justify-content: center; }
+.statement { font-size: 84px; font-weight: 700; line-height: 1.1; letter-spacing: -.015em; text-align: center; max-width: 1400px; }
+
 /* End card */
 .end .rule { width: 120px; height: 6px; border-radius: 3px; background: var(--accent); margin-bottom: 30px; }
-.end .big { font-size: 76px; font-weight: 700; line-height: 1.12; letter-spacing: -.015em; }
+.end .big { font-size: var(--end-size, 76px); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; max-width: 1480px; }
 .end .sign { margin-top: 46px; color: var(--ink-2); font-size: 28px; }
 .end .sign b { color: var(--accent); letter-spacing: .14em; }
+.end .sources { margin-top: 26px; color: var(--ink-2); font-size: 20px; opacity: .8; max-width: 1480px; }
 
 /* Legend chips */
 .legend { display: flex; gap: 34px; }
@@ -140,7 +146,6 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .trav { position: absolute; left: 0; top: 0; border-radius: 4px; visibility: hidden; }
 
 /* Reaction scheme: real structures, an arrow, the product with its new bond in accent */
-.layer.scheme, .layer.table { display: flex; flex-direction: column; justify-content: center; }
 .scheme { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .scheme .op { font-size: 96px; font-weight: 300; color: var(--ink-2); margin: 0 18px; flex: none; line-height: 1; }
 .scheme .compound {
@@ -154,16 +159,9 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .scheme .compound.product { border-color: rgba(79, 146, 245, .75); background: rgba(51, 140, 237, .09); }
 
 /* Table: rows appear in turn, the lead row is accented, a struck row is crossed out */
-.layer.table table { width: 100%; max-width: 1520px; margin: 0 auto; border-collapse: collapse; font-size: 36px; font-variant-numeric: tabular-nums; }
-.layer.table th {
   text-align: left; color: var(--ink-2); font-size: 24px; font-weight: 600; letter-spacing: .05em;
   text-transform: uppercase; padding: 0 28px 16px;
 }
-.layer.table td { padding: 18px 28px; border-top: 1px solid var(--hair); }
-.layer.table tr.lead td { background: rgba(51, 140, 237, .13); font-weight: 700; }
-.layer.table tr.lead td:first-child { box-shadow: inset 6px 0 0 var(--hero); }
-.layer.table tr.struck td { color: var(--ink-3); text-decoration: line-through; }
-.layer.table .table-caption { font-size: 26px; color: var(--ink-2); margin: 26px 28px 0; }
 
 /* Charts with a structure beside each label */
 .row .name { display: flex; align-items: center; gap: 18px; }
