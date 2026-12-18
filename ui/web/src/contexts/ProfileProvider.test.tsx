@@ -24,6 +24,7 @@ vi.mock("@/lib/api", () => ({
 
 import { ProfileProvider } from "./ProfileProvider";
 import { useProfileScope } from "./useProfileScope";
+import { GATEWAY_STATUS_REFRESH_EVENT } from "@/hooks/useSidebarStatus";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT =
   true;
@@ -115,12 +116,21 @@ describe("ProfileProvider URL sync", () => {
   });
 
   it("keeps the scope on the URL after a bare nav link and after the switcher", async () => {
-    await mount("/profiles?profile=alpha");
+    const onRefresh = vi.fn();
+    window.addEventListener(GATEWAY_STATUS_REFRESH_EVENT, onRefresh);
+    try {
+      await mount("/profiles?profile=alpha");
+      expect(onRefresh).not.toHaveBeenCalled();
 
-    await act(async () => router.navigate!("/config"));
-    expect(seen()).toEqual({ profile: "alpha", url: "/config?profile=alpha" });
+      await act(async () => router.navigate!("/config"));
+      expect(seen()).toEqual({ profile: "alpha", url: "/config?profile=alpha" });
+      expect(onRefresh).not.toHaveBeenCalled();
 
-    await act(async () => container.querySelector("button")!.click());
-    expect(seen()).toEqual({ profile: "gamma", url: "/config?profile=gamma" });
+      await act(async () => container.querySelector("button")!.click());
+      expect(seen()).toEqual({ profile: "gamma", url: "/config?profile=gamma" });
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(GATEWAY_STATUS_REFRESH_EVENT, onRefresh);
+    }
   });
 });

@@ -23,7 +23,6 @@ let container: HTMLDivElement;
 function Harness() {
   const actions = useSystemActions();
   return <>
-    <button onClick={() => void actions.runAction('restart')}>Restart</button>
     <button onClick={() => void actions.runAction('update')}>Update</button>
     <button onClick={() => void actions.runAction('restart')}>Restart</button>
     <button onClick={actions.dismissLog}>Dismiss</button>
@@ -140,7 +139,7 @@ it('surfaces restart log detail on failure and notifies sidebar status refresh',
   }
 });
 
-it('reloads the browser window after restart succeeds and skips reload on failure', async () => {
+it('does not reload the browser window during gateway restart', async () => {
   vi.mocked(api.restartGateway).mockRejectedValueOnce(new Error('offline'));
   await click('Restart');
   expect(api.restartGateway).toHaveBeenCalledTimes(1);
@@ -148,7 +147,8 @@ it('reloads the browser window after restart succeeds and skips reload on failur
 
   vi.mocked(api.restartGateway).mockResolvedValueOnce({ ok: true, name: 'gateway-restart', pid: 10 });
   vi.mocked(api.getActionStatus).mockResolvedValueOnce({ name: 'gateway-restart', running: false, exit_code: 0, pid: null, lines: [] });
+  vi.mocked(api.getStatus).mockResolvedValueOnce({} as never);
   await click('Restart');
   expect(api.restartGateway).toHaveBeenCalledTimes(2);
-  expect(reloadDashboardWindow).toHaveBeenCalledTimes(1);
+  expect(reloadDashboardWindow).not.toHaveBeenCalled();
 });

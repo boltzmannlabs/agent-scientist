@@ -47,7 +47,6 @@ import { SciConsoleModal } from "@/components/SciConsoleModal";
 import { cn, themedBody } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 import {
   gatewayStateNeedsLogs,
   gatewayStateDescription,
@@ -342,7 +341,6 @@ export default function SystemPage() {
       } else {
         await api.restartGateway();
         setActiveAction("gateway-restart");
-        reloadDashboardWindow();
       }
       setActionRunId((n) => n + 1);
       setActiveGatewayVerb(verb);
