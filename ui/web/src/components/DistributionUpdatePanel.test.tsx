@@ -8,6 +8,7 @@ import {
   type DistributionUpdateJobStatus,
   type UpdateCheckResponse,
 } from "@/lib/api";
+import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 
 vi.mock("@/lib/api", () => ({
   api: {
@@ -15,6 +16,9 @@ vi.mock("@/lib/api", () => ({
     updateSci: vi.fn(),
     getSciUpdateStatus: vi.fn(),
   },
+}));
+vi.mock("@/lib/dashboard-auth-reload", () => ({
+  reloadDashboardWindow: vi.fn(),
 }));
 
 let root: Root;
@@ -147,9 +151,13 @@ it("starts update, polls status with log tail, stops on succeeded, and refreshes
   await act(async () => vi.advanceTimersByTimeAsync(2500));
   expect(api.getSciUpdateStatus).toHaveBeenCalledTimes(2);
   expect(api.checkSciUpdate).toHaveBeenCalledWith(true);
-  expect(container.textContent).toContain("Restart required");
+  expect(container.textContent).toContain("Reload page");
+  expect(container.textContent).not.toContain("Restart required");
   expect(container.textContent).toContain("updated");
   expect(container.textContent).not.toContain("commits behind");
+
+  await click("Reload page");
+  expect(reloadDashboardWindow).toHaveBeenCalledTimes(1);
 });
 
 it("resumes polling on load when updating is true and shows failure details", async () => {

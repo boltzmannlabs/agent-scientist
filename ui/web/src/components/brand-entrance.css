@@ -51,7 +51,7 @@
   padding: 8px 15px;
   border-radius: 999px;
   font: 500 13px var(--theme-font-sans, "Plus Jakarta Sans", system-ui, sans-serif);
-  cursor: pointer;
+  cursor: var(--boltz-cursor-pointer, pointer);
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
   animation: intro-control-reveal 1.2s ease both;
 }

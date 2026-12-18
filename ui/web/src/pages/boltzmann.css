@@ -211,7 +211,7 @@
 }
 
 .boltz-page button:not(.boltz-copy-link-btn):not(.boltz-clear-btn) {
-  cursor: pointer;
+  cursor: var(--boltz-cursor-pointer, pointer);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -440,7 +440,7 @@
   border: 0;
   background: transparent;
   color: var(--boltz-text-muted);
-  cursor: pointer;
+  cursor: var(--boltz-cursor-pointer, pointer);
 }
 
 .boltz-clear-btn:hover {

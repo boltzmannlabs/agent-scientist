@@ -1,12 +1,15 @@
 """Assemble an exact upstream tree and SCI edges into disposable build output."""
 from pathlib import Path
-import argparse,hashlib,json,shutil,subprocess,tarfile,tempfile,tomllib
+import argparse,hashlib,json,os,shutil,subprocess,tarfile,tempfile,tomllib
 ROOT=Path(__file__).resolve().parents[2]
 BASE=ROOT.parent
 
 def assemble(version,*,target=None):
  lock=json.loads((ROOT/'distribution/upstream.lock.yaml').read_text())
- pin=lock['versions'][version];reference=BASE/'upstream/hermes';target=Path(target or BASE/'builds'/version).resolve()
+ pin=lock['versions'][version]
+ ref_override=os.environ.get('SCI_UPSTREAM_REFERENCE','').strip()
+ reference=Path(ref_override) if ref_override else BASE/'upstream/hermes'
+ target=Path(target or BASE/'builds'/version).resolve()
  if target.parent!=(BASE/'builds').resolve():raise ValueError('Assembly output must be a dedicated prototype build.')
  if target.exists():raise ValueError(f'Build already exists: {target}; choose a fresh build directory.')
  target.parent.mkdir(parents=True,exist_ok=True)

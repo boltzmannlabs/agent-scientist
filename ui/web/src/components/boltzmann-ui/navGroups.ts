@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 export interface ShellNavItem {
   icon: ComponentType<{ className?: string }>;
+  iconName?: string;
   label: string;
   labelKey?: string;
   path: string;

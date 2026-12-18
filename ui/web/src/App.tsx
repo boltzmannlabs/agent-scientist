@@ -27,8 +27,9 @@ import {
   Cpu,
   Database,
   Eye,
-  FolderOpen,
   FileText,
+  FlaskConical,
+  FolderOpen,
   Globe,
   Heart,
   KeyRound,
@@ -219,6 +220,7 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
   Clock,
   Cpu,
   FileText,
+  FlaskConical,
   FolderOpen,
   KeyRound,
   MessageSquare,
@@ -255,6 +257,7 @@ function buildNavItems(
 
     const pluginItem: NavItem = {
       path: manifest.tab.path,
+      iconName: manifest.icon,
       label: manifest.label,
       icon: resolveIcon(manifest.icon),
     };
@@ -673,6 +676,7 @@ function ProfileKeyedRoutes({ children }: { children: ReactNode }) {
 
 interface NavItem {
   icon: ComponentType<{ className?: string }>;
+  iconName?: string;
   label: string;
   labelKey?: string;
   path: string;

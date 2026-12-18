@@ -21,6 +21,7 @@ import {
   SCI_UPDATE_STARTED_EVENT,
 } from "@/lib/distribution-api";
 import { errorMessage } from "@/lib/api-error";
+import { reloadDashboardWindow } from "@/lib/dashboard-auth-reload";
 
 const POLL_INTERVAL_MS = 2500;
 
@@ -100,12 +101,8 @@ export function DistributionUpdatePanel({
             next.message || "Update complete.",
             "success",
           );
-          try {
-            const refreshed = await api.checkSciUpdate(true);
-            if (!cancelled) onUpdateInfoChange(refreshed);
-          } catch {
-            // Keep completion banner visible even if badge refresh fails.
-          }
+          const refreshed = await api.checkSciUpdate(true).catch(() => null);
+          if (refreshed && !cancelled) onUpdateInfoChange(refreshed);
           return;
         }
 
@@ -298,7 +295,13 @@ export function DistributionUpdatePanel({
             <span className="font-medium">{jobStatus.message}</span>
           </div>
           {jobStatus.restart_required && (
-            <Badge tone="success">Restart required</Badge>
+            <Button
+              size="sm"
+              onClick={() => reloadDashboardWindow()}
+              prefix={<RotateCw className="h-3.5 w-3.5" />}
+            >
+              Reload page
+            </Button>
           )}
         </div>
       )}

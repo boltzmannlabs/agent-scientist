@@ -209,6 +209,34 @@ def _mkdir_user(path: Path, *, parents: bool = True, exist_ok: bool = True) -> N
         path.mkdir(parents=parents, exist_ok=exist_ok, mode=0o700)
 
 
+def trim_release_build_artifacts(release: Path) -> list[str]:
+    """Remove build-only trees from a verified release (never needed at runtime).
+
+    After `web-build`, `verify-source`, and `verify-cli` succeed, compiled UI assets
+    already live in `builds/<runtime>/sci-web-dist`, and the pinned upstream reference
+    lives once in `~/.sci/cache/upstream/hermes`. Removing build-only directories saves
+    ~900 MB per release without touching any runtime code or Python environments.
+    """
+    removed: list[str] = []
+    targets = (
+        release / 'distribution' / 'ui' / 'node_modules',
+        release / 'distribution' / 'ui' / 'web' / 'node_modules',
+        release / 'distribution' / 'ui' / 'apps' / 'shared' / 'node_modules',
+        release / 'distribution' / 'ui' / 'apps' / 'ui' / 'node_modules',
+        release / 'upstream',
+        release / 'cache',
+    )
+    for target in targets:
+        if target.is_symlink() or not target.is_dir():
+            continue
+        try:
+            legacy_replace.remove_tree(target)
+            removed.append(target.relative_to(release).as_posix())
+        except OSError:
+            pass
+    return removed
+
+
 def build_release(
     home: Path,
     surface: str,
@@ -231,18 +259,26 @@ def build_release(
     if os.name != 'nt':
         home.chmod(0o700)
     stage_source(release / 'distribution')
+    shared_reference = checked_path(home / 'cache' / 'upstream' / 'hermes')
     previous_fast_verify = os.environ.get('SCI_INSTALL_FAST_VERIFY')
     previous_runtime_only = os.environ.get('SCI_INSTALL_RUNTIME_ONLY')
+    previous_upstream_ref = os.environ.get('SCI_UPSTREAM_REFERENCE')
     os.environ['SCI_INSTALL_FAST_VERIFY'] = '1'
     os.environ['SCI_INSTALL_RUNTIME_ONLY'] = '1'
+    os.environ['SCI_UPSTREAM_REFERENCE'] = str(shared_reference)
     try:
         journal = install(release_steps(release, version, surface), release / 'evidence/installation', verbose=verbose)
     finally:
-        for key, prev in (('SCI_INSTALL_FAST_VERIFY', previous_fast_verify), ('SCI_INSTALL_RUNTIME_ONLY', previous_runtime_only)):
+        for key, prev in (
+            ('SCI_INSTALL_FAST_VERIFY', previous_fast_verify),
+            ('SCI_INSTALL_RUNTIME_ONLY', previous_runtime_only),
+            ('SCI_UPSTREAM_REFERENCE', previous_upstream_ref),
+        ):
             if prev is None:
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = prev
+    trim_release_build_artifacts(release)
     return release, version, journal
 
 
@@ -639,6 +675,37 @@ def prune_releases(home: Path, keep: set[str], *, in_use=None) -> tuple[list[str
     return removed, kept, failed
 
 
+def _build_in_use_checker(release: Path | None, version: str | None = None):
+    if os.name != 'nt' or release is None:
+        return None
+    try:
+        import psutil  # noqa: F401
+        return None
+    except ImportError:
+        pass
+    for candidate in sorted((release / 'environments').glob('*-science-*/Scripts/python.exe')):
+        if candidate.is_file():
+            return lambda p, py=candidate: _windows_release_in_use_via_python(py, p)
+    if version:
+        env_py = release / 'environments' / version / 'Scripts' / 'python.exe'
+        if env_py.is_file():
+            return lambda p, py=env_py: _windows_release_in_use_via_python(py, p)
+    return None
+
+
+def sweep_superseded_releases(home: Path, *, in_use=None) -> tuple[list[str], list[str], list[str]]:
+    """Remove every non-active release folder under `home` that is no longer in use.
+
+    Fail-closed: if no active release is recorded in `runtime/current.json`, nothing is removed.
+    """
+    current = selected_release(home)
+    if not current:
+        return [], [], []
+    release = home / RELEASES_REL / current
+    checker = in_use if in_use is not None else _build_in_use_checker(release if release.is_dir() else None)
+    return prune_releases(home, {current}, in_use=checker)
+
+
 def install_sci(
     home: Path,
     launcher_dirs: tuple[Path, ...],
@@ -649,6 +716,7 @@ def install_sci(
     force_stop: bool = False,
     allow_dependents: bool = False,
     verbose: bool = False,
+    keep_previous: bool = False,
     unit_runner=None,
 ) -> InstallResult:
     """Install or upgrade Agent Scientist at `home` and publish every SCI command."""
@@ -723,21 +791,9 @@ def install_sci(
         backup = Path(outcome['backup_dir'])
         warnings.extend(outcome['warnings'])
     _windows_post_install_hygiene(home, release=release)
-    in_use_checker = None
-    if os.name == 'nt':
-        try:
-            import psutil  # noqa: F401
-        except ImportError:
-            for candidate in sorted((release / 'environments').glob('*-science-*/Scripts/python.exe')):
-                if candidate.is_file():
-                    in_use_checker = lambda p, py=candidate: _windows_release_in_use_via_python(py, p)
-                    break
-            else:
-                env_py = release / 'environments' / version / 'Scripts' / 'python.exe'
-                if env_py.is_file():
-                    in_use_checker = lambda p, py=env_py: _windows_release_in_use_via_python(py, p)
-    removed, kept, not_removed = prune_releases(home, {name for name in (release.name, previous) if name},
-                                                in_use=in_use_checker)
+    in_use_checker = _build_in_use_checker(release, version)
+    keep_set = {name for name in (release.name, previous if keep_previous else None) if name}
+    removed, kept, not_removed = prune_releases(home, keep_set, in_use=in_use_checker)
     for name in removed:
         say(f'Removed superseded release {name}.')
     for name in kept:
@@ -841,6 +897,8 @@ def main(argv=None) -> int:
                         help='Install without opening Quick Setup.')
     parser.add_argument('--verbose', action='store_true',
                         help='Stream every build line to the console instead of the quiet one-line-per-step view.')
+    parser.add_argument('--keep-previous', action='store_true',
+                        help='Keep the previous release folder on disk for manual rollback instead of pruning it.')
     args = parser.parse_args(argv)
     home = managed_home()
     launcher_dirs = default_launcher_dirs(home)
@@ -874,6 +932,7 @@ def main(argv=None) -> int:
             stop_running=args.stop_running or args.force_stop,
             force_stop=args.force_stop,
             allow_dependents=args.allow_dependents,
+            keep_previous=args.keep_previous,
         )
     except Interrupted as error:
         say(f'\nAgent Scientist installation stopped. {error}')

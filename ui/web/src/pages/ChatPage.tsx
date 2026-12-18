@@ -221,7 +221,7 @@ export function ChatConversation({ active, profile, resume, workspace, onNew }: 
 
         <div className="chat-split">
 
-          <div className={isEmptyLaunchpad ? 'boltz-launchpad' : 'flex min-h-0 flex-1 flex-col'}>
+          <div className={isEmptyLaunchpad ? 'boltz-launchpad' : 'flex min-h-0 min-w-0 w-full flex-1 flex-col'}>
             <div className={isEmptyLaunchpad ? 'boltz-hero-card' : 'conv-pane'}>
               {isEmptyLaunchpad ? (
                 <ChatLaunchpadHero />

@@ -400,3 +400,68 @@ def test_dashboard_gateway_restart_cooldown_does_not_coalesce_failed_restart(mon
     assert first is failed and first_reused is False
     assert second is fresh and second_reused is False
     monkeypatch.setattr(web_server, "_LAST_GATEWAY_RESTART", None)
+
+
+def test_sci_venv_runtime_python_avoids_bare_store_python_without_committed_env(science_home, monkeypatch):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    from hermes_cli import _launchers, gateway
+    from pm import environments as pm_envs
+
+    root = Path(_launchers.__file__).resolve().parents[1]
+    fake_store_python = science_home / "pm-store" / "python-3.14" / "bin" / "python3"
+    fake_store_python.parent.mkdir(parents=True)
+    fake_store_python.write_text("", encoding="utf-8")
+
+    monkeypatch.setattr(_launchers, "resolve_store_python", lambda _r, **_k: fake_store_python)
+    monkeypatch.setattr(gateway, "PROJECT_ROOT", root)
+
+    # 1. Fresh managed install (no PM committed_venv): venv keeps sys.executable, not bare store Python
+    monkeypatch.delenv("SCI_COMMAND_NAME", raising=False)
+    monkeypatch.setattr(pm_envs, "committed_venv", lambda _r: None)
+    assert _launchers.preferred_runtime_python(root) == Path(sys.executable)
+    assert gateway.get_python_path() == str(Path(sys.executable))
+    cmd = _launchers.runtime_command(root, ["gateway", "status"])
+    assert Path(cmd[0]) == Path(sys.executable)
+
+    # 2. SCI-managed venv keeps sys.executable even if a stale PM committed_venv exists
+    monkeypatch.setenv("SCI_COMMAND_NAME", "sci")
+    monkeypatch.setattr(pm_envs, "committed_venv", lambda _r: science_home / "stale-pm-venv")
+    assert _launchers.preferred_runtime_python(root) == Path(sys.executable)
+    assert gateway.get_python_path() == str(Path(sys.executable))
+    inst_cmd = _launchers.installation_command(root, ["gateway", "run"])
+    assert Path(inst_cmd[0]) == Path(sys.executable)
+
+    # 3. Non-SCI install WITH a committed PM venv still selects PM's store Python
+    monkeypatch.delenv("SCI_COMMAND_NAME", raising=False)
+    assert _launchers.preferred_runtime_python(root) == fake_store_python
+    assert gateway.get_python_path() == str(fake_store_python)
+
+    # 4. End-to-end child boot via runtime_command with empty HERMES_HOME (no installs/<key>/facts.json)
+    #    and HERMES_RUNTIME_DIR pointing at a PM store containing bare store Python: must NOT fail
+    #    with "no dependency environment is committed for this install".
+    monkeypatch.undo()
+    empty_home = science_home / "fresh-home"
+    empty_home.mkdir(parents=True)
+    env = dict(os.environ)
+    env["HERMES_HOME"] = str(empty_home)
+    env["SCI_COMMAND_NAME"] = "sci"
+    pm_dir = root.parent.parent / "environments" / "pm-candidate"
+    if pm_dir.is_dir():
+        env["HERMES_RUNTIME_DIR"] = str(pm_dir)
+    monkeypatch.setenv("HERMES_HOME", str(empty_home))
+    monkeypatch.setenv("SCI_COMMAND_NAME", "sci")
+    if pm_dir.is_dir():
+        monkeypatch.setenv("HERMES_RUNTIME_DIR", str(pm_dir))
+    probe_cmd = _launchers.runtime_command(
+        root,
+        code="import ruamel.yaml, fastapi; print('BOOT_OK')",
+    )
+    result = subprocess.run(
+        probe_cmd, cwd=str(root), env=env, capture_output=True, text=True, timeout=30, check=False
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "BOOT_OK" in result.stdout
+    assert "no dependency environment is committed" not in result.stderr

@@ -381,3 +381,178 @@ def test_installed_commit_matches_short_and_long_prefixes(tmp_path, monkeypatch,
     monkeypatch.setattr(module, 'ensure_source', lambda url, branch: '0123456')
     assert module.main(['--yes']) == 0
     assert 'nothing to update' in capsys.readouterr().out
+
+
+def test_trim_release_build_artifacts_removes_build_only_trees_and_keeps_runtime(tmp_path):
+    module = _load('install_sci')
+    release = tmp_path / 'runtime' / 'releases' / 'rel1'
+    for rel in (
+        'distribution/ui/node_modules/pkg/index.js',
+        'distribution/ui/web/node_modules/pkg/index.js',
+        'distribution/ui/apps/shared/node_modules/pkg/index.js',
+        'distribution/ui/apps/ui/node_modules/pkg/index.js',
+        'upstream/hermes/.git/HEAD',
+        'cache/python/wheel.whl',
+        'builds/candidate/sci-web-dist/index.html',
+        'environments/candidate/bin/python',
+        'distribution/distribution/scripts/launch.py',
+        'evidence/installation/install.json',
+    ):
+        target = release / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('ok', encoding='utf-8')
+
+    removed = module.trim_release_build_artifacts(release)
+    assert 'distribution/ui/node_modules' in removed
+    assert 'upstream' in removed
+    assert 'cache' in removed
+    assert not (release / 'distribution/ui/node_modules').exists()
+    assert not (release / 'distribution/ui/web/node_modules').exists()
+    assert not (release / 'upstream').exists()
+    assert not (release / 'cache').exists()
+    # Runtime trees remain intact.
+    assert (release / 'builds/candidate/sci-web-dist/index.html').is_file()
+    assert (release / 'environments/candidate/bin/python').is_file()
+    assert (release / 'distribution/distribution/scripts/launch.py').is_file()
+    assert (release / 'evidence/installation/install.json').is_file()
+
+
+def test_build_release_sets_shared_upstream_reference_and_trims_artifacts(tmp_path, monkeypatch):
+    module = _load('install_sci')
+    home = tmp_path / '.sci'
+    home.mkdir()
+    observed = {}
+
+    monkeypatch.setattr(module, 'stage_source', lambda dest: (dest / 'staged.txt').write_text('ok', encoding='utf-8'))
+    monkeypatch.setattr(module, 'release_steps', lambda release, version, surface: [('stub', [])])
+
+    def fake_install(steps, evidence_dir, *, verbose=False):
+        observed['env_ref'] = os.environ.get('SCI_UPSTREAM_REFERENCE')
+        rel = evidence_dir.parents[1]
+        (rel / 'distribution/ui/node_modules/a').mkdir(parents=True)
+        (rel / 'distribution/ui/node_modules/a/index.js').write_text('js', encoding='utf-8')
+        (rel / 'builds/candidate/sci-web-dist').mkdir(parents=True)
+        (rel / 'builds/candidate/sci-web-dist/index.html').write_text('<html/>', encoding='utf-8')
+        return evidence_dir / 'install.json'
+
+    monkeypatch.setattr(module, 'install', fake_install)
+    monkeypatch.delenv('SCI_UPSTREAM_REFERENCE', raising=False)
+
+    release, _, _ = module.build_release(home, 'web')
+    assert observed['env_ref'] == str(home / 'cache' / 'upstream' / 'hermes')
+    assert 'SCI_UPSTREAM_REFERENCE' not in os.environ
+    assert not (release / 'distribution/ui/node_modules').exists()
+    assert (release / 'builds/candidate/sci-web-dist/index.html').is_file()
+
+
+def test_install_prunes_previous_release_by_default_and_honors_keep_previous(tmp_path, monkeypatch):
+    module = _load('install_sci')
+    home = tmp_path / '.sci'
+    bin_dir = tmp_path / 'bin'
+    releases = home / 'runtime/releases'
+    home.mkdir()
+    (home / module.OWNERSHIP_MARKER).write_text(module.OWNERSHIP_TEXT, encoding='utf-8')
+    prev_id = 'a' * 32
+    _release(releases, prev_id)
+    (home / 'runtime/current.json').write_text(json.dumps({'release': prev_id, 'surface': 'web'}), encoding='utf-8')
+
+    monkeypatch.setattr(module, '_release_in_use', lambda path: False)
+    monkeypatch.setattr(module, '_windows_post_install_hygiene', lambda *a, **kw: None)
+
+    def fake_build(h, surface, *, verbose=False, release=None):
+        release.mkdir(parents=True, exist_ok=True)
+        return release, 'candidate', release / 'evidence/installation/install.json'
+
+    def fake_publish(h, plan, rel, ver, surf, *, fresh_home):
+        (rel / module.RELEASE_MARKER).write_text(json.dumps({'runtime': ver, 'surface': surf}), encoding='utf-8')
+        (h / 'runtime/current.json').write_text(json.dumps({'release': rel.name, 'surface': surf}), encoding='utf-8')
+
+    monkeypatch.setattr(module, 'build_release', fake_build)
+    monkeypatch.setattr(module, 'publish_release', fake_publish)
+
+    # Default (keep_previous=False): previous release is pruned immediately so storage does not double.
+    res1 = module.install_sci(home, (bin_dir,), 'web')
+    assert not (releases / prev_id).exists()
+    assert (releases / res1.release.name).is_dir()
+
+    # With keep_previous=True: previous release is retained for rollback.
+    res2 = module.install_sci(home, (bin_dir,), 'web', keep_previous=True)
+    assert (releases / res1.release.name).is_dir()
+    assert (releases / res2.release.name).is_dir()
+
+    # Running process protection: previous release is kept even with keep_previous=False if in use.
+    monkeypatch.setattr(module, '_release_in_use', lambda path: path.name == res2.release.name)
+    res3 = module.install_sci(home, (bin_dir,), 'web', keep_previous=False)
+    assert not (releases / res1.release.name).exists()
+    assert (releases / res2.release.name).is_dir()
+    assert (releases / res3.release.name).is_dir()
+
+
+def test_update_clean_and_noop_sweep_remove_previously_locked_releases(tmp_path, monkeypatch, capsys):
+    upd = _load('update_managed')
+    inst = _load('install_sci')
+    home = _update_home(tmp_path)
+    releases = home / 'runtime/releases'
+    old_id, cur_id = '1' * 32, '2' * 32
+    _release(releases, old_id)
+    _release(releases, cur_id)
+    (home / 'runtime/current.json').write_text(json.dumps({'release': cur_id, 'surface': 'web'}), encoding='utf-8')
+
+    monkeypatch.setattr(upd, 'HOME', home)
+    monkeypatch.setattr(upd, 'RECORD', home / 'update-source.json')
+    monkeypatch.setattr(upd, 'sweep_old_releases', lambda: inst.sweep_superseded_releases(home, in_use=lambda p: False))
+
+    # --clean removes superseded old release without rebuilding.
+    assert upd.main(['--clean']) == 0
+    assert not (releases / old_id).exists()
+    assert (releases / cur_id).is_dir()
+    assert f'Removed superseded release {old_id}.' in capsys.readouterr().out
+
+    # No-op `sci update` also sweeps any leftover unlocked release automatically.
+    _release(releases, old_id)
+    upd.save_record('https://example.invalid/sci.git', 'main', 'abc1234')
+    monkeypatch.setattr(upd, 'ensure_source', lambda u, b: 'abc1234')
+    monkeypatch.setattr(upd, 'install', lambda non_interactive: (_ for _ in ()).throw(AssertionError('should not build')))
+    assert upd.main(['--yes']) == 0
+    assert not (releases / old_id).exists()
+    assert (releases / cur_id).is_dir()
+    out = capsys.readouterr().out
+    assert f'Removed superseded release {old_id}.' in out
+    assert 'nothing to update' in out
+
+    # Fail-closed: missing current.json removes nothing.
+    _release(releases, old_id)
+    (home / 'runtime/current.json').unlink()
+    assert inst.sweep_superseded_releases(home, in_use=lambda p: False) == ([], [], [])
+    assert (releases / old_id).is_dir()
+
+
+def test_bootstrap_default_reference_honors_env_override(tmp_path, monkeypatch):
+    boot = _load('bootstrap')
+    custom = tmp_path / 'shared-hermes'
+    monkeypatch.setenv('SCI_UPSTREAM_REFERENCE', str(custom))
+    assert boot.default_reference() == custom
+    monkeypatch.delenv('SCI_UPSTREAM_REFERENCE', raising=False)
+    assert boot.default_reference() == boot.ROOT.parent / 'upstream/hermes'
+
+
+def test_update_install_forwards_keep_previous_flag(tmp_path, monkeypatch):
+    module = _load('update_managed')
+    home = _update_home(tmp_path)
+    source = tmp_path / 'source'
+    installer = source / 'distribution' / 'scripts' / 'install_sci.py'
+    installer.parent.mkdir(parents=True)
+    installer.write_text('# stub\n', encoding='utf-8')
+    monkeypatch.setattr(module, 'HOME', home)
+    monkeypatch.setattr(module, 'SOURCE', source)
+    pointer = home / 'runtime' / 'current.json'
+    pointer.parent.mkdir(parents=True)
+    pointer.write_text(json.dumps({'release': 'r1', 'surface': 'web'}), encoding='utf-8')
+
+    calls = []
+    monkeypatch.setattr(subprocess, 'run', lambda argv, **kwargs: calls.append(list(argv)) or SimpleNamespace(returncode=0))
+
+    assert module.install(non_interactive=True, keep_previous=True) == 0
+    assert calls[-1] == [sys.executable, str(installer), '--non-interactive', '--surface', 'web', '--keep-previous']
+    assert module.install(non_interactive=True, keep_previous=False) == 0
+    assert calls[-1] == [sys.executable, str(installer), '--non-interactive', '--surface', 'web']

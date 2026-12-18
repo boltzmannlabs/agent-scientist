@@ -16,8 +16,10 @@ let root: Root;
 let host: HTMLDivElement;
 function ProfileHarness({ current }: { current: string }) {
   const [profile, update] = useState("Omics");
+  const location = useLocation();
   return <ProfileContext.Provider value={{ profile, currentProfile: current,
     profiles: ["default", "tes_webapp", "MyAntibody", "Antibody notes", "Antibody", "Omics"], setProfile: name => { mocks.setProfile(name); update(name); } }}>
+    <output data-path={location.pathname} />
     <ProfileSwitcher />
   </ProfileContext.Provider>;
 }
@@ -90,6 +92,10 @@ it.each(["default", "tes_webapp"])("filters profile names and changes scope only
   await act(async () => host.querySelector('[aria-label="Profile name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
   expect(mocks.setProfile).toHaveBeenCalledWith(current === "default" ? "" : "default");
   expect(host.querySelector('[role="dialog"]')).toBeNull();
+  const profilesLink = host.querySelector<HTMLAnchorElement>('a[aria-label="Open profiles page"]');
+  expect(profilesLink?.getAttribute("href")).toBe("/profiles");
+  await act(async () => profilesLink!.click());
+  expect(host.querySelector("output")?.getAttribute("data-path")).toBe("/profiles");
 });
 
 it.each(["a", "b"])("searches older chat titles in profile %s, rejects stale responses and resumes only on selection", async profile => {

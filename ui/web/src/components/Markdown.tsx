@@ -36,7 +36,7 @@ export function Markdown({
   const caret = streaming ? <StreamingCaret /> : null;
 
   return (
-    <div className="text-sm text-foreground leading-relaxed space-y-2">
+    <div className="min-w-0 max-w-full text-sm text-foreground leading-relaxed space-y-2">
       {blocks.map((block, i) => (
         <Block
           key={i}
@@ -494,7 +494,7 @@ function InlineContent({
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-primary underline underline-offset-2 decoration-primary/30 hover:decoration-primary/60 transition-colors"
+                  className="[overflow-wrap:anywhere] text-primary underline underline-offset-2 decoration-primary/30 hover:decoration-primary/60 transition-colors"
                 >
                   {node.text}
                 </a>

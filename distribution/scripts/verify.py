@@ -73,7 +73,8 @@ def verify(version):
     for source,target in [('plugin.py','__init__.py'),('host.py','host.py')]:
         assert sha(ROOT/'science/integrations/hermes'/source)==sha(build/'plugins/boltzmann'/target)
     assert sha(ROOT/'science/integrations/hermes/rpc.py')==sha(build/'science_layer/rpc.py')
-    reference=BASE/'upstream/hermes'
+    ref_override=os.environ.get('SCI_UPSTREAM_REFERENCE','').strip()
+    reference=Path(ref_override) if ref_override else BASE/'upstream/hermes'
     assert not subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=reference,text=True).strip()
     assert subprocess.check_output(['git','remote','get-url','--push','origin'],cwd=reference,text=True).strip()=='DISABLED'
     initial_path=BASE/'evidence/initial-state.json'

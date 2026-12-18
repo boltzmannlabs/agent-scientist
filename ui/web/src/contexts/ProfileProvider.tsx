@@ -3,11 +3,13 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { api, setManagementProfile } from "@/lib/api";
+import { notifyGatewayStatusChanged } from "@/hooks/useSidebarStatus";
 import { ProfileContext } from "@/contexts/profile-context";
 import {
   dashboardInitialProfile,
@@ -69,6 +71,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   // Mirror into the api module synchronously on every render where it
   // changed, so fetches fired by child effects in the same commit see it.
   setManagementProfile(profile);
+
+  // Refresh the sidebar gateway indicator immediately whenever the selected
+  // profile scope changes (either from the ProfileSwitcher or a ?profile= link).
+  const lastNotifiedProfile = useRef(profile);
+  useEffect(() => {
+    if (lastNotifiedProfile.current === profile) return;
+    lastNotifiedProfile.current = profile;
+    notifyGatewayStatusChanged();
+  }, [profile]);
 
   // Re-assert ?profile= after navigations that dropped it (bare nav links)
   // and after state-only changes. No-ops when already in sync.

@@ -15,6 +15,7 @@ import {
 import { api, fetchJSON, type ManagedFileEntry, type SessionInfo } from "@/lib/api";
 import {
   BOLTZ_AUTH_UPDATED_EVENT,
+  BOLTZ_CREDITS_EVENT,
   type BoltzmannAuthUpdatedDetail,
 } from "@/lib/boltzmann-usage-footer";
 import { timeAgo, cn } from "@/lib/utils";
@@ -131,23 +132,17 @@ export function ChatLaunchpadBento({
       })
       .catch(() => {});
 
-    fetchJSON<BoltzmannAccountStatus>(
-      `/api/plugins/boltzmann/status?profile=${encodeURIComponent(scopeProfile)}`,
-    )
-      .then((val) => {
-        if (!active || !val) return;
-        setAccount(val);
-        if (val.authorized && !val.verified && val.credits == null) {
-          fetchJSON<BoltzmannAccountStatus>(
-            `/api/plugins/boltzmann/status?profile=${encodeURIComponent(scopeProfile)}&verify=true`,
-          )
-            .then((verifiedVal) => {
-              if (active && verifiedVal) setAccount(verifiedVal);
-            })
-            .catch(() => {});
-        }
-      })
-      .catch(() => {});
+    const refreshAccount = () => {
+      fetchJSON<BoltzmannAccountStatus>(
+        `/api/plugins/boltzmann/status?profile=${encodeURIComponent(scopeProfile)}&verify=true`,
+      )
+        .then((val) => {
+          if (active && val) setAccount(val);
+        })
+        .catch(() => {});
+    };
+
+    refreshAccount();
 
     const onAuthUpdated = (event: Event) => {
       const detail = (event as CustomEvent<BoltzmannAuthUpdatedDetail>).detail;
@@ -162,10 +157,12 @@ export function ChatLaunchpadBento({
       });
     };
     window.addEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
+    window.addEventListener(BOLTZ_CREDITS_EVENT, refreshAccount);
 
     return () => {
       active = false;
       window.removeEventListener(BOLTZ_AUTH_UPDATED_EVENT, onAuthUpdated);
+      window.removeEventListener(BOLTZ_CREDITS_EVENT, refreshAccount);
     };
   }, [profile]);
 
