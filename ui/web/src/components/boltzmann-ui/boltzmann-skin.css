@@ -3239,7 +3239,7 @@ html, body {
 
 .boltz-sess-workspace {
   display: grid;
-  grid-template-columns: clamp(228px, 24vw, 310px) minmax(0, 1fr);
+  grid-template-columns: clamp(200px, 18.5vw, 272px) minmax(0, 1fr);
   gap: 14px;
   width: 100%;
   min-width: 0;
@@ -3250,7 +3250,7 @@ html, body {
 }
 
 .boltz-sess-workspace.is-sidebar-collapsed {
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 60px minmax(0, 1fr);
 }
 
 .boltz-sess-sidebar {
@@ -3375,14 +3375,19 @@ html, body {
 .boltz-sess-chat-pane .native-chat,
 .boltz-sess-chat-pane .chat-main,
 .boltz-sess-chat-pane .chat-main-surface,
+.boltz-sess-chat-pane .chat-split,
 .boltz-sess-chat-pane .conv-pane {
   flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   height: 100%;
 }
 
 .boltz-sess-chat-pane .conv-pane {
   padding: 0;
+  overflow: hidden;
 }
 
 .boltz-sess-chat-pane .chat-split {
@@ -3390,12 +3395,12 @@ html, body {
 }
 
 .boltz-sess-chat-pane .chat-transcript {
-  max-width: min(100%, 1160px);
+  max-width: 100%;
   padding: 16px 24px 22px;
 }
 
 .boltz-sess-chat-pane .thread-composer {
-  max-width: min(100%, 1160px);
+  max-width: 100%;
   padding: 8px 24px 14px;
 }
 
@@ -3549,7 +3554,7 @@ html, body {
 
 @media (max-width: 1279px) {
   .boltz-sess-workspace {
-    grid-template-columns: clamp(212px, 24vw, 256px) minmax(0, 1fr);
+    grid-template-columns: clamp(192px, 20vw, 232px) minmax(0, 1fr);
     gap: 10px;
   }
   .boltz-sess-chat-pane .chat-transcript {
