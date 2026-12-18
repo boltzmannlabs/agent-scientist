@@ -947,3 +947,125 @@ def test_vina_basic_docking_auto_populates_target_name_from_experiment_name(monk
     ))
     assert res3["status"] == "accepted"
     assert captured[-1][2]["target_name"] == "HER2_1S78"
+
+
+def test_five_formulation_tools_under_synthetic_chemistry_contracts_and_file_rules(tmp_path):
+    import json
+
+    from plugins.boltzmann import tools
+    from plugins.boltzmann.catalog import catalog_rows
+    from plugins.boltzmann.contracts import ContractStore
+    from plugins.boltzmann.file_validation import validate_file
+
+    store = ContractStore()
+    formulation_jobs = (
+        "Formulation_Search",
+        "Formulation_Alternatives",
+        "Formulation_Dissolution",
+        "Formulation_Dose_Population",
+        "Formulation_PK",
+    )
+
+    rows_by_name = {
+        row["name"]: row
+        for row in catalog_rows(store.root / "tool-contracts.v1.json")
+        if row["status"] == "active"
+    }
+    for job in formulation_jobs:
+        contract = store.tool(job)
+        assert contract["module_id"] == "synthetic-formulation"
+        assert contract["source"] == "modules/synthetic-formulation.md"
+        assert rows_by_name[contract["display_name"]]["domain"] == "Synthetic Chemistry"
+        assert rows_by_name[contract["display_name"]]["module"] == "Formulation"
+        found = json.loads(tools.handle_boltzmann_find_tool(query=contract["display_name"]))
+        assert found["exact_match"] is not None
+        assert found["exact_match"]["job_name"] == job
+
+    # Valid payloads matching live API examples
+    assert not store.validate_payload("Formulation_Search", {
+        "identifier": "CC(=O)NC1=CC=C(C=C1)O",
+        "id_type": "name",
+        "dose_mg": 100,
+        "dosage_form_hint": "Oral",
+        "skip_network": True,
+        "include_literature": True,
+    }).errors
+    assert not store.validate_payload("Formulation_Alternatives", {
+        "compound_name": "ibuprofen",
+        "dose_mg": 200,
+        "dosage_form": "immediate_release_tablet",
+        "route": "oral",
+        "excipients_csv": "users/fixture/excipients.csv",
+        "max_alternatives": 3,
+        "run_pk": False,
+        "show_stability": True,
+        "include_stability_network": False,
+    }).errors
+    assert not store.validate_payload("Formulation_Dissolution", {
+        "compound_name": "ibuprofen",
+        "dose_mg": 200,
+        "dosage_form": "immediate_release_tablet",
+        "route": "oral",
+        "excipients_csv": "users/fixture/excipients.csv",
+        "measured_csv": "users/fixture/measured.csv",
+    }).errors
+    assert not store.validate_payload("Formulation_Dose_Population", {
+        "compound_name": "ibuprofen",
+        "doses_mg": [100, 200, 400],
+        "dosage_form": "immediate_release_tablet",
+        "route": "oral",
+        "population": {
+            "size": 10,
+            "age_min": 18,
+            "age_max": 80,
+            "weight_min_kg": 45,
+            "weight_max_kg": 120,
+            "height_min_cm": 145,
+            "height_max_cm": 200,
+            "sex": "mixed",
+        },
+        "excipients": [{"name": "mannitol", "amount_mg": "100", "role": "binder"}],
+    }).errors
+    assert not store.validate_payload("Formulation_PK", {
+        "compound_name": "ibuprofen",
+        "dose_mg": 200,
+        "dosage_form": "immediate_release_tablet",
+        "route": "oral",
+        "max_rounds": 4,
+        "excipients_csv": "users/fixture/excipients.csv",
+        "compound_override": "{}",
+        "clinical_targets": {},
+        "process_params": "{}",
+    }).errors
+
+    # Invalid bounds & enums rejected locally
+    assert store.validate_payload("Formulation_Search", {"dose_mg": 100}).errors
+    assert store.validate_payload("Formulation_Alternatives", {
+        "compound_name": "ibuprofen", "dose_mg": 6000, "dosage_form": "immediate_release_tablet",
+        "route": "oral", "excipients_csv": "users/fixture/excipients.csv",
+    }).errors
+    assert store.validate_payload("Formulation_Dose_Population", {
+        "compound_name": "ibuprofen", "doses_mg": [1, 2, 3, 4, 5, 6],
+        "dosage_form": "immediate_release_tablet", "route": "oral",
+        "population": {"sex": "invalid"},
+    }).errors
+    assert store.validate_payload("Formulation_PK", {
+        "compound_name": "ibuprofen", "dose_mg": 200, "dosage_form": "immediate_release_tablet",
+        "route": "oral", "max_rounds": 30, "excipients_csv": "users/fixture/excipients.csv",
+    }).errors
+
+    # CSV file validation rules
+    exc_csv = tmp_path / "excipients.csv"
+    exc_csv.write_text("excipient,amount_mg,function\nmannitol,100,binder\n", encoding="utf-8")
+    for job in ("Formulation_Alternatives", "Formulation_Dissolution", "Formulation_PK"):
+        rep = validate_file(exc_csv, store.file_rule(job, "excipients_csv"), {})
+        assert not rep.errors and not rep.warnings, job
+
+    meas_csv = tmp_path / "measured.csv"
+    meas_csv.write_text("time,percentage\n15,45.5\n30,82.0\n", encoding="utf-8")
+    meas_rep = validate_file(meas_csv, store.file_rule("Formulation_Dissolution", "measured_csv"), {})
+    assert not meas_rep.errors and not meas_rep.warnings
+
+    bad_csv = tmp_path / "bad_excipients.csv"
+    bad_csv.write_text("name,mass\nmannitol,100\n", encoding="utf-8")
+    assert validate_file(bad_csv, store.file_rule("Formulation_Alternatives", "excipients_csv"), {}).errors

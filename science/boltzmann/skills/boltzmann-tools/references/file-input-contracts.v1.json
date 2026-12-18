@@ -3324,6 +3324,85 @@
           "notes": "Single PDB file or ZIP archive of PDB structures."
         }
       }
+    },
+    "Formulation_Alternatives": {
+      "source": "modules/synthetic-formulation.md",
+      "files": {
+        "excipients_csv": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "excipient",
+            "amount_mg",
+            "function"
+          ],
+          "values": {
+            "amount_mg": "number"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "CSV with columns excipient, amount_mg, function."
+        }
+      }
+    },
+    "Formulation_Dissolution": {
+      "source": "modules/synthetic-formulation.md",
+      "files": {
+        "excipients_csv": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "excipient",
+            "amount_mg",
+            "function"
+          ],
+          "values": {
+            "amount_mg": "number"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "CSV with columns excipient, amount_mg, function."
+        },
+        "measured_csv": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "time",
+            "percentage"
+          ],
+          "values": {
+            "time": "number",
+            "percentage": "number"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "Optional CSV with columns time, percentage."
+        }
+      }
+    },
+    "Formulation_PK": {
+      "source": "modules/synthetic-formulation.md",
+      "files": {
+        "excipients_csv": {
+          "formats": [
+            "csv"
+          ],
+          "columns": [
+            "excipient",
+            "amount_mg",
+            "function"
+          ],
+          "values": {
+            "amount_mg": "number"
+          },
+          "extra_columns": true,
+          "header_case_sensitive": true,
+          "notes": "CSV with columns excipient, amount_mg, function."
+        }
+      }
     }
   }
 }
