@@ -389,7 +389,6 @@ export default function SessionsPage() {
 
     debounceRef.current = setTimeout(() => {
       setSearching(true);
-      setSearchResults(null);
       api
         .searchSessions(search.trim())
         .then((resp) => {
@@ -701,13 +700,20 @@ export default function SessionsPage() {
               <Button
                 outlined
                 size="xs"
-                className="gap-1"
+                className="shrink-0 gap-1"
                 onClick={() => setMobilePaneOpen(false)}
                 aria-label="Back to chats"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Chats
               </Button>
+              {activeSession && (
+                <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+                  {activeSession.title && activeSession.title !== "Untitled"
+                    ? activeSession.title
+                    : t.sessions.untitledSession}
+                </span>
+              )}
             </div>
 
             {activeSession ? (

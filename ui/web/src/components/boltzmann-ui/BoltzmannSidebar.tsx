@@ -177,7 +177,7 @@ export function BoltzmannSidebar({
       />
 
       <div className={cn("shrink-0", isDesktopCollapsed && "lg:hidden")}>
-        <ProfileSwitcher collapsed={isDesktopCollapsed} />
+        <ProfileSwitcher collapsed={isDesktopCollapsed} onNavigate={onCloseMobile} />
       </div>
 
       <div className={cn("shrink-0", isDesktopCollapsed && "lg:hidden")}>
@@ -261,7 +261,7 @@ function SidebarNavLink({
   t: Translations;
   tooltipWarmRef: RefObject<number>;
 }) {
-  const { path, label, labelKey, icon: Icon } = item;
+  const { path, label, labelKey, icon: Icon, iconName } = item;
   const [hovered, setHovered] = useState(false);
   const [tooltipAnchor, setTooltipAnchor] = useState<HTMLElement | null>(null);
   const [clickTick, setClickTick] = useState(0);
@@ -305,6 +305,7 @@ function SidebarNavLink({
             <span className="boltz-nav-ico">
               <SidebarNavIcon
                 path={path}
+                iconName={iconName}
                 animTick={clickTick}
                 fallbackIcon={Icon}
               />
@@ -485,7 +486,7 @@ function SidebarGatewayDock({
               disabled={isBusy && !updateBusy}
               aria-label={t.status.updateSci}
               title={t.status.updateSci}
-              className={cn("boltz-sb-collapse", sidebarUpdateInfo?.update_available && "text-warning")}
+              className={cn("boltz-sb-collapse", sidebarUpdateInfo?.update_available && "is-update")}
             >
               {updateBusy ? <Spinner className="h-3 w-3" /> : <Download className="h-3 w-3" />}
             </button>
@@ -503,7 +504,7 @@ function SidebarGatewayDock({
                   ? `${sidebarUpdateInfo.behind} behind · ${sidebarUpdateInfo.update_command || "sci update"}`
                   : "Update available"
               }
-              className="boltz-sb-collapse text-warning"
+              className="boltz-sb-collapse is-update"
             >
               <Download className="h-3 w-3" />
             </Link>
@@ -530,16 +531,18 @@ function SidebarGatewayDock({
             <Link
               to="/system"
               onClick={onNavigate}
-              className="mt-1.5 flex items-center justify-between rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning transition-colors hover:bg-warning/15"
+              className="boltz-sb-update"
               title={sidebarUpdateInfo.message || undefined}
             >
-              <span className="flex items-center gap-1.5 truncate">
+              <span className="flex min-w-0 items-center gap-1.5 truncate">
                 <Download className="h-3 w-3 shrink-0" />
-                {sidebarUpdateInfo.behind && sidebarUpdateInfo.behind > 0
-                  ? `${sidebarUpdateInfo.behind} commit${sidebarUpdateInfo.behind === 1 ? "" : "s"} behind`
-                  : "Update available"}
+                <span className="truncate">
+                  {sidebarUpdateInfo.behind && sidebarUpdateInfo.behind > 0
+                    ? `${sidebarUpdateInfo.behind} commit${sidebarUpdateInfo.behind === 1 ? "" : "s"} behind`
+                    : "Update available"}
+                </span>
               </span>
-              <span className="shrink-0 font-mono text-[10px] opacity-80">
+              <span className="boltz-sb-update-cmd">
                 {sidebarUpdateInfo.update_command || "sci update"}
               </span>
             </Link>
@@ -574,7 +577,10 @@ function SidebarGatewayDock({
             {canUpdateSci && (
               <button
                 type="button"
-                className="boltz-dock-btn min-w-0"
+                className={cn(
+                  "boltz-dock-btn min-w-0",
+                  sidebarUpdateInfo?.update_available && "is-update",
+                )}
                 title={t.status.updateSci}
                 disabled={isBusy && !updateBusy}
                 aria-busy={updateBusy}

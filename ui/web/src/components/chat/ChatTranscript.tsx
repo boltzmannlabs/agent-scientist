@@ -27,26 +27,24 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
   }, [state.messages]);
   const parsedAssistantMessages = useMemo(() => {
     const byId = new Map<string, string>();
-    let latestAvailableCredits: string | null = null;
     for (const message of state.messages) {
       if (message.role !== 'assistant') continue;
-      const parsed = stripBoltzmannUsageFooter(message.text);
-      byId.set(message.id, parsed.text);
-      if (parsed.availableCredits !== null) {
-        latestAvailableCredits = parsed.availableCredits;
-      }
+      byId.set(message.id, stripBoltzmannUsageFooter(message.text).text);
     }
-    return { byId, latestAvailableCredits };
+    return byId;
   }, [state.messages]);
   const parsedStream = useMemo(
     () => stripBoltzmannUsageFooter(state.stream),
     [state.stream],
   );
-  const latestCredits = parsedStream.availableCredits ?? parsedAssistantMessages.latestAvailableCredits;
+  const wasBusyRef = useRef(state.busy);
   useEffect(() => {
-    if (!latestCredits || typeof window === 'undefined') return;
-    window.dispatchEvent(new CustomEvent(BOLTZ_CREDITS_EVENT, { detail: { available: latestCredits } }));
-  }, [latestCredits]);
+    const finishedTurn = wasBusyRef.current && !state.busy && !state.error;
+    wasBusyRef.current = state.busy;
+    if (finishedTurn && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(BOLTZ_CREDITS_EVENT));
+    }
+  }, [state.busy, state.error]);
   const scroll = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const [copied, setCopied] = useState('');
@@ -114,7 +112,7 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
       </div>)}
       {state.messages.map(message => {
         const displayText = message.role === 'assistant'
-          ? (parsedAssistantMessages.byId.get(message.id) ?? message.text)
+          ? (parsedAssistantMessages.get(message.id) ?? message.text)
           : message.text;
         const turnSummary = message.role === 'tool' ? turnToolsAfterMessage.get(message.id) : undefined;
         const allTurnOpen = turnSummary ? turnSummary.ids.every(id => Boolean(openTools[id])) : false;

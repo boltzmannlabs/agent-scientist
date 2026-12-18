@@ -135,6 +135,7 @@ describe("SessionsPage per-row profile routing (#99387)", () => {
     const chatPane = document.querySelector('[data-testid="session-chat-pane"]');
     expect(chatPane?.getAttribute("data-resume")).toBe("sid-guanli");
     expect(chatPane?.getAttribute("data-profile")).toBe("guanli");
+    expect(document.querySelector(".boltz-sess-mobile-bar")?.textContent).toContain("Managed");
 
     await act(async () => click(button("Rename session")));
     const input = document.querySelector<HTMLInputElement>('input[placeholder="Session title"]');
@@ -172,11 +173,13 @@ describe("SessionsPage per-row profile routing (#99387)", () => {
 
     const search = document.querySelector<HTMLInputElement>('input[placeholder]');
     if (!search) throw new Error("search input not rendered");
+    search.focus();
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "found");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "f");
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await waitFor(() => document.body.textContent?.includes("Search hit") === true);
+    expect(document.activeElement).toBe(search);
 
     await act(async () => click(button("Delete session")));
     await waitFor(() => Boolean(document.querySelector('[role="alertdialog"]')));

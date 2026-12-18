@@ -52,7 +52,10 @@ function BoltzmannWorkspace({ profile }: { profile: string }) {
     setPanel('status');
     void action(async () => {
       const value = await fetchJSON<Account>(`/api/plugins/boltzmann/status?${scope}&verify=true`);
-      if (alive.current) setAccount(value);
+      if (alive.current) {
+        setAccount(value);
+        window.dispatchEvent(new CustomEvent<BoltzmannAuthUpdatedDetail>(BOLTZ_AUTH_UPDATED_EVENT, { detail: { profile: profile || 'default', ...value } }));
+      }
     });
   }
   const rows = (catalog?.tools || []).filter(t => (section === 'All' || t.section === section) && `${t.name} ${t.module}`.toLowerCase().includes(query.toLowerCase()));

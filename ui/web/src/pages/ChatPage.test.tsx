@@ -646,3 +646,15 @@ it('omits the chat top bar everywhere and exposes Permissions inside the chatbox
   await act(async () => permBtn!.click());
   expect(container.querySelector('.chat-composer [role="dialog"][aria-label="Permissions and model controls"]')).not.toBeNull();
 });
+
+it('keeps focus in an active search input when ChatComposer becomes enabled', async () => {
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  document.body.append(searchInput);
+  searchInput.focus();
+  expect(document.activeElement).toBe(searchInput);
+
+  await render();
+  expect(document.activeElement).toBe(searchInput);
+  searchInput.remove();
+});

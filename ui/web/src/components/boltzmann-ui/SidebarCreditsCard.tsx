@@ -17,7 +17,6 @@ interface SidebarCreditAccount {
 }
 
 const accountCache = new Map<string, SidebarCreditAccount>();
-const liveCreditsCache = new Map<string, string>();
 
 export function SidebarCreditsCard({
   onNavigate,
@@ -26,35 +25,45 @@ export function SidebarCreditsCard({
 }) {
   const { profile, currentProfile } = useContext(ProfileContext);
   const scopeProfile = profile || currentProfile || "default";
+  return (
+    <SidebarCreditsCardView
+      key={scopeProfile}
+      scopeProfile={scopeProfile}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+function SidebarCreditsCardView({
+  scopeProfile,
+  onNavigate,
+}: {
+  scopeProfile: string;
+  onNavigate: () => void;
+}) {
   const [account, setAccount] = useState<SidebarCreditAccount | null>(
     () => accountCache.get(scopeProfile) ?? null,
   );
-  const [liveCredits, setLiveCredits] = useState<string | null>(
-    () => liveCreditsCache.get(scopeProfile) ?? null,
-  );
 
   useEffect(() => {
-    setAccount(accountCache.get(scopeProfile) ?? null);
-    setLiveCredits(liveCreditsCache.get(scopeProfile) ?? null);
-
     let active = true;
     const scope = encodeURIComponent(scopeProfile);
-    void fetchJSON<SidebarCreditAccount>(
-      `/api/plugins/boltzmann/status?profile=${scope}&verify=true`,
-    )
-      .then((res) => {
-        if (!active) return;
-        accountCache.set(scopeProfile, res);
-        setAccount(res);
-      })
-      .catch(() => {});
+    const refreshFromStatusEndpoint = () => {
+      void fetchJSON<SidebarCreditAccount>(
+        `/api/plugins/boltzmann/status?profile=${scope}&verify=true`,
+      )
+        .then((res) => {
+          if (!active || !res) return;
+          accountCache.set(scopeProfile, res);
+          setAccount(res);
+        })
+        .catch(() => {});
+    };
 
-    const onCreditsEvent = (event: Event) => {
-      const detail = (event as CustomEvent<{ available?: string }>).detail;
-      if (detail?.available) {
-        liveCreditsCache.set(scopeProfile, detail.available);
-        setLiveCredits(detail.available);
-      }
+    refreshFromStatusEndpoint();
+
+    const onCreditsEvent = () => {
+      refreshFromStatusEndpoint();
     };
     const onAuthUpdated = (event: Event) => {
       const detail = (event as CustomEvent<BoltzmannAuthUpdatedDetail>).detail;
@@ -77,19 +86,19 @@ export function SidebarCreditsCard({
   }, [scopeProfile]);
 
   const isConnected = Boolean(
-    liveCredits || (account?.authorized && account?.verified !== false),
+    account?.authorized && account?.verified !== false,
   );
+  const hasCredits =
+    typeof account?.credits === "number" && Number.isFinite(account.credits);
 
-  const displayValue =
-    liveCredits ??
-    (account?.credits != null
-      ? account.credits.toLocaleString(undefined, {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })
-      : isConnected
-        ? "Ready"
-        : "-");
+  const displayValue = hasCredits
+    ? account.credits!.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    : isConnected
+      ? "Ready"
+      : "-";
 
   return (
     <Link

@@ -53,7 +53,7 @@ export default function AnimatedLogo({
       display: inline-flex;
       align-items: center;
       line-height: 0;
-      cursor: pointer;
+      cursor: var(--boltz-cursor-pointer, pointer);
       max-width: 100%;
     }
     .al-icon {

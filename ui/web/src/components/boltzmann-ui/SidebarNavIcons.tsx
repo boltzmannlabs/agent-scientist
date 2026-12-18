@@ -379,6 +379,103 @@ const ManualIcon = ({ controls }: IconProps) => (
   </Svg>
 );
 
+const ScienceIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.path
+      d="M10 2v7.31c0 .38-.14.74-.39 1.02L4.7 16.9A2 2 0 0 0 6.3 20h11.4a2 2 0 0 0 1.6-3.1l-4.9-6.57a1.5 1.5 0 0 1-.4-1.02V2"
+      variants={draw}
+      custom={0}
+    />
+    <motion.path d="M8.5 2h7" variants={draw} custom={0.18} />
+    <motion.path d="M7.2 15.5h9.6" variants={draw} custom={0.28} />
+    <motion.circle cx="10.2" cy="12.5" r="0.85" fill="currentColor" stroke="none" variants={hop} custom={0.35} />
+    <motion.circle cx="13.8" cy="13.5" r="0.85" fill="currentColor" stroke="none" variants={hop} custom={0.45} />
+  </Svg>
+);
+
+const ActivityIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.g variants={pop} custom={0.35}>
+      <motion.path d="M22 12h-4l-3 9L9 3l-3 9H2" variants={draw} custom={0} />
+    </motion.g>
+  </Svg>
+);
+
+const SparklesIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.path
+      d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"
+      variants={draw}
+      custom={0}
+    />
+    <motion.path d="M18.5 3.5v3M17 5h3" variants={pop} custom={0.25} />
+    <motion.path d="M5 18.5v2M4 19.5h2" variants={pop} custom={0.35} />
+  </Svg>
+);
+
+const GlobeIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.circle cx="12" cy="12" r="9" variants={draw} custom={0} />
+    <motion.path d="M3 12h18" variants={draw} custom={0.18} />
+    <motion.path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" variants={draw} custom={0.3} />
+  </Svg>
+);
+
+const DatabaseIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.ellipse cx="12" cy="5.5" rx="7.5" ry="2.5" variants={draw} custom={0} />
+    <motion.path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5" variants={draw} custom={0.18} />
+    <motion.path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13" variants={draw} custom={0.3} />
+  </Svg>
+);
+
+const ZapIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.g variants={pop} custom={0.3}>
+      <motion.path d="M13 2 4 14h7l-1 8 9-12h-7z" variants={draw} custom={0} />
+    </motion.g>
+  </Svg>
+);
+
+const HeartIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.g variants={pop} custom={0.3}>
+      <motion.path
+        d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+        variants={draw}
+        custom={0}
+      />
+    </motion.g>
+  </Svg>
+);
+
+const StarIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.g variants={burst} custom={0.25}>
+      <motion.path
+        d="M12 2.8l2.8 5.7 6.3.9-4.5 4.4 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.5-4.4 6.3-.9z"
+        variants={draw}
+        custom={0}
+      />
+    </motion.g>
+  </Svg>
+);
+
+const CodeIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.path d="M8.5 8 4 12l4.5 4" variants={drawSlide(2, 0)} custom={0} />
+    <motion.path d="M15.5 8 20 12l-4.5 4" variants={drawSlide(-2, 0)} custom={0.1} />
+    <motion.path d="M13.5 5.5l-3 13" variants={draw} custom={0.25} />
+  </Svg>
+);
+
+const EyeIcon = ({ controls }: IconProps) => (
+  <Svg controls={controls}>
+    <motion.path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z" variants={draw} custom={0} />
+    <motion.circle cx="12" cy="12" r="2.8" variants={pop} custom={0.25} />
+  </Svg>
+);
+
 const ICONS: Record<string, ComponentType<IconProps>> = {
   "/chat": ChatIcon,
   "/sessions": SessionsIcon,
@@ -386,6 +483,7 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   "/analytics": AnalyticsIcon,
   "/models": ModelsIcon,
   "/skills": SkillsIcon,
+  "/science": ScienceIcon,
   "/plugins": PluginsIcon,
   "/mcp": McpIcon,
   "/cron": CronIcon,
@@ -400,14 +498,43 @@ const ICONS: Record<string, ComponentType<IconProps>> = {
   "/manual": ManualIcon,
 };
 
+const PLUGIN_ICONS: Record<string, ComponentType<IconProps>> = {
+  Activity: ActivityIcon,
+  BarChart3: AnalyticsIcon,
+  Clock: CronIcon,
+  Code: CodeIcon,
+  Cpu: ModelsIcon,
+  Database: DatabaseIcon,
+  Eye: EyeIcon,
+  FileText: LogsIcon,
+  FlaskConical: ScienceIcon,
+  FolderOpen: FilesIcon,
+  Globe: GlobeIcon,
+  Heart: HeartIcon,
+  KeyRound: EnvIcon,
+  MessageSquare: ChatIcon,
+  Package: SkillsIcon,
+  Puzzle: PluginsIcon,
+  Settings: ConfigIcon,
+  Shield: PairingIcon,
+  Sparkles: SparklesIcon,
+  Star: StarIcon,
+  Terminal: SessionsIcon,
+  Users: ProfilesIcon,
+  Wrench: SystemIcon,
+  Zap: ZapIcon,
+};
+
 interface SidebarNavIconProps {
   path: string;
+  iconName?: string;
   animTick: number;
   fallbackIcon: ComponentType<{ className?: string }>;
 }
 
 export function SidebarNavIcon({
   path,
+  iconName,
   animTick,
   fallbackIcon: FallbackIcon,
 }: SidebarNavIconProps) {
@@ -420,7 +547,7 @@ export function SidebarNavIcon({
     void controls.start("animate");
   }, [animTick, controls, reduceMotion]);
 
-  const Icon = ICONS[path];
+  const Icon = ICONS[path] ?? (iconName ? PLUGIN_ICONS[iconName] : undefined);
 
   let content: ReactNode;
   if (path === "/boltzmann") {

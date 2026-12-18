@@ -59,7 +59,7 @@ export default function AnimatedB({
       display: block;
       max-width: 100%;
       height: auto;
-      ${interactive ? "cursor: pointer;" : ""}
+      ${interactive ? "cursor: var(--boltz-cursor-pointer, pointer);" : ""}
       ${glow ? "animation: ab-glow 4.2s ease-in-out 4.8s infinite;" : ""}
     }
     .al-row .ab-svg {

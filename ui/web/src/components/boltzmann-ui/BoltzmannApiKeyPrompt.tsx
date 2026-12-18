@@ -5,7 +5,6 @@ import { ProfileContext } from "@/contexts/profile-context";
 import { fetchJSON } from "@/lib/api";
 import {
   BOLTZ_AUTH_UPDATED_EVENT,
-  BOLTZ_CREDITS_EVENT,
   type BoltzmannAuthUpdatedDetail,
 } from "@/lib/boltzmann-usage-footer";
 import { BoltzmannHexLogo } from "./BoltzmannHexLogo";
@@ -190,18 +189,6 @@ export function BoltzmannApiKeyPrompt() {
         }),
       );
 
-      if (typeof status.credits === "number" && Number.isFinite(status.credits)) {
-        window.dispatchEvent(
-          new CustomEvent(BOLTZ_CREDITS_EVENT, {
-            detail: {
-              available: status.credits.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }),
-            },
-          }),
-        );
-      }
       if (isAuth) {
         window.dispatchEvent(new Event("boltz:play-b-intro"));
       }
