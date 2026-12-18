@@ -117,7 +117,7 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         const turnSummary = message.role === 'tool' ? turnToolsAfterMessage.get(message.id) : undefined;
         const allTurnOpen = turnSummary ? turnSummary.ids.every(id => Boolean(openTools[id])) : false;
         const isToolOpen = Boolean(openTools[message.id]);
-        return message.role === 'tool' ? <div key={message.id}><details
+        return message.role === 'tool' ? <div key={message.id} className="min-w-0 w-full max-w-full"><details
           className="chat-tool"
           open={isToolOpen}
           onToggle={e => {
@@ -166,7 +166,7 @@ export function ChatTranscript({ state, resuming = false, children, onSuggestion
         </div>}
       </article>;
       })}
-      {parsedStream.text && <article className="chat-message chat-message--assistant" aria-label="Agent Scientist reply"><Markdown content={parsedStream.text} streaming={state.busy} fileScope={fileScope} /><ResponseFiles text={parsedStream.text} known={artifacts.current} scope={fileScope} /></article>}
+      {parsedStream.text && <article className="chat-message chat-message--assistant" aria-label="Agent Scientist reply"><div className="chat-message-content"><Markdown content={parsedStream.text} streaming={state.busy} fileScope={fileScope} /></div><ResponseFiles text={parsedStream.text} known={artifacts.current} scope={fileScope} /></article>}
       {state.busy && <p role="status" className="chat-progress"><LoaderCircle size={15} className="chat-spinning" />{state.status || 'Working…'}</p>}
       {children}
       {(state.error || copyError) && (

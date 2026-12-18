@@ -149,8 +149,11 @@
 
 .conv-pane {
   flex: 1;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
@@ -165,7 +168,10 @@
 
 .chat-scroll {
   flex: 1;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -181,6 +187,11 @@
   gap: 16px;
   overflow-wrap: anywhere;
   transition: max-width 220ms cubic-bezier(0.22, 1, 0.36, 1), padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-transcript > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chat-resuming {
