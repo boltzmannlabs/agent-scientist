@@ -297,6 +297,23 @@
       ]
     },
     {
+      "id": "synthetic-formulation",
+      "domain": "Synthetic Chemistry",
+      "title": "Formulation",
+      "path": "modules/synthetic-formulation.md",
+      "intents": [
+        "formulation",
+        "formulation search",
+        "formulation alternatives",
+        "formulation dissolution",
+        "formulation dose population",
+        "formulation pk",
+        "excipients",
+        "pk-sim",
+        "dissolution"
+      ]
+    },
+    {
       "id": "rna-generation",
       "domain": "RNA Design",
       "title": "RNA Generation",
@@ -34614,6 +34631,527 @@
         "source": "user-supplied BoltPro v6 wrapper handoff",
         "live_verified": false
       }
+    },
+    "Formulation_Search": {
+      "display_name": "Formulation Search",
+      "job_name": "Formulation_Search",
+      "aliases": [
+        "Formulation Search",
+        "Formulation_Search",
+        "formulation search"
+      ],
+      "module_id": "synthetic-formulation",
+      "status": "active",
+      "source": "modules/synthetic-formulation.md",
+      "description": "Search pharmaceutical formulation data, literature, and interaction networks for a compound identified by CAS Number, SMILES, or compound name.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "description": "Supported identifiers include CAS Number, SMILES, and Compound Name.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "value"
+          },
+          "id_type": {
+            "description": "Identifier type (e.g. smiles, cas_number, name).",
+            "type": "string",
+            "x-input-kind": "value"
+          },
+          "dose_mg": {
+            "description": "Target dose in mg.",
+            "type": "number",
+            "minimum": 0,
+            "x-input-kind": "value"
+          },
+          "dosage_form_hint": {
+            "description": "Optional dosage form hint.",
+            "type": "string",
+            "x-input-kind": "value"
+          },
+          "skip_network": {
+            "description": "Skip network calculation (default false).",
+            "type": "boolean",
+            "x-input-kind": "value"
+          },
+          "include_literature": {
+            "description": "Include literature data (default true).",
+            "type": "boolean",
+            "x-input-kind": "value"
+          }
+        },
+        "required": [
+          "identifier"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "Formulation_Search",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "diagnostics": []
+    },
+    "Formulation_Alternatives": {
+      "display_name": "Formulation Alternatives",
+      "job_name": "Formulation_Alternatives",
+      "aliases": [
+        "Formulation Alternatives",
+        "Formulation_Alternatives",
+        "formulation alternatives"
+      ],
+      "module_id": "synthetic-formulation",
+      "status": "active",
+      "source": "modules/synthetic-formulation.md",
+      "description": "Generate alternative pharmaceutical formulations for a compound from an excipients CSV, with optional stability risk scoring, stability interaction network, and PK-Sim calibration.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "compound_name": {
+            "description": "Compound to generate formulation alternatives for.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "value"
+          },
+          "dose_mg": {
+            "description": "Target dose in mg (0.001-5000).",
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 5000,
+            "x-input-kind": "value"
+          },
+          "dosage_form": {
+            "description": "Dosage form for the formulation.",
+            "type": "string",
+            "enum": [
+              "capsule",
+              "extended_release_tablet",
+              "film_coated_tablet",
+              "immediate_release_tablet",
+              "oral_solution",
+              "oral_suspension"
+            ],
+            "x-input-kind": "value"
+          },
+          "route": {
+            "description": "Administration route.",
+            "type": "string",
+            "enum": [
+              "inhalation",
+              "intravenous",
+              "oral",
+              "subcutaneous",
+              "topical"
+            ],
+            "x-input-kind": "value"
+          },
+          "excipients_csv": {
+            "description": "Uploaded CSV with columns excipient, amount_mg, function (upload local CSV first with boltzmann_upload).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file"
+          },
+          "max_alternatives": {
+            "description": "Number of alternative formulations to generate (1-10; default 3).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "x-input-kind": "value"
+          },
+          "run_pk": {
+            "description": "Also run a PK-Sim calibration for each alternative (default false).",
+            "type": "boolean",
+            "x-input-kind": "value"
+          },
+          "show_stability": {
+            "description": "Include stability risk scoring in the output (default true).",
+            "type": "boolean",
+            "x-input-kind": "value"
+          },
+          "include_stability_network": {
+            "description": "Include the stability interaction network in the output (default false).",
+            "type": "boolean",
+            "x-input-kind": "value"
+          }
+        },
+        "required": [
+          "compound_name",
+          "dose_mg",
+          "dosage_form",
+          "route",
+          "excipients_csv"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "Formulation_Alternatives",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "diagnostics": []
+    },
+    "Formulation_Dissolution": {
+      "display_name": "Formulation Dissolution",
+      "job_name": "Formulation_Dissolution",
+      "aliases": [
+        "Formulation Dissolution",
+        "Formulation_Dissolution",
+        "formulation dissolution"
+      ],
+      "module_id": "synthetic-formulation",
+      "status": "active",
+      "source": "modules/synthetic-formulation.md",
+      "description": "Model drug dissolution profiles for a formulation from an excipients CSV, optionally comparing against a measured dissolution CSV.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "compound_name": {
+            "description": "Compound to model dissolution for.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "value"
+          },
+          "dose_mg": {
+            "description": "Target dose in mg (0.001-5000).",
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 5000,
+            "x-input-kind": "value"
+          },
+          "dosage_form": {
+            "description": "Dosage form for the formulation.",
+            "type": "string",
+            "enum": [
+              "capsule",
+              "extended_release_tablet",
+              "film_coated_tablet",
+              "immediate_release_tablet",
+              "oral_solution",
+              "oral_suspension"
+            ],
+            "x-input-kind": "value"
+          },
+          "route": {
+            "description": "Administration route (default \"oral\").",
+            "type": "string",
+            "x-input-kind": "value"
+          },
+          "excipients_csv": {
+            "description": "Uploaded CSV with columns excipient, amount_mg, function (upload local CSV first with boltzmann_upload).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file"
+          },
+          "measured_csv": {
+            "description": "Optional uploaded CSV with columns time, percentage (upload local CSV first with boltzmann_upload).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file"
+          }
+        },
+        "required": [
+          "compound_name",
+          "dose_mg",
+          "dosage_form",
+          "excipients_csv"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "Formulation_Dissolution",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "diagnostics": []
+    },
+    "Formulation_Dose_Population": {
+      "display_name": "Formulation Dose Population",
+      "job_name": "Formulation_Dose_Population",
+      "aliases": [
+        "Formulation Dose Population",
+        "Formulation_Dose_Population",
+        "formulation dose population"
+      ],
+      "module_id": "synthetic-formulation",
+      "status": "active",
+      "source": "modules/synthetic-formulation.md",
+      "description": "Run dose and population pharmacokinetic scenarios across 1-5 target doses with optional population demographic overrides and excipient entries.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "compound_name": {
+            "description": "Compound to run dose/population scenarios for.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "value"
+          },
+          "doses_mg": {
+            "description": "1-5 whole-number doses to simulate, each 1-5000 mg.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000
+            },
+            "x-input-kind": "value"
+          },
+          "dosage_form": {
+            "description": "Dosage form for the formulation.",
+            "type": "string",
+            "enum": [
+              "capsule",
+              "extended_release_tablet",
+              "film_coated_tablet",
+              "immediate_release_tablet",
+              "oral_solution",
+              "oral_suspension"
+            ],
+            "x-input-kind": "value"
+          },
+          "route": {
+            "description": "Administration route.",
+            "type": "string",
+            "enum": [
+              "inhalation",
+              "intravenous",
+              "oral",
+              "subcutaneous",
+              "topical"
+            ],
+            "x-input-kind": "value"
+          },
+          "population": {
+            "description": "Optional population overrides; cleared or omitted fields fall back to backend defaults.",
+            "type": "object",
+            "properties": {
+              "size": {
+                "description": "Population size (1-1000).",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "age_min": {
+                "description": "Minimum age in years (0-120).",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 120
+              },
+              "age_max": {
+                "description": "Maximum age in years (0-120).",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 120
+              },
+              "weight_min_kg": {
+                "description": "Minimum body weight in kg (1-400).",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 400
+              },
+              "weight_max_kg": {
+                "description": "Maximum body weight in kg (1-400).",
+                "type": "number",
+                "minimum": 1,
+                "maximum": 400
+              },
+              "height_min_cm": {
+                "description": "Minimum height in cm (30-250).",
+                "type": "number",
+                "minimum": 30,
+                "maximum": 250
+              },
+              "height_max_cm": {
+                "description": "Maximum height in cm (30-250).",
+                "type": "number",
+                "minimum": 30,
+                "maximum": 250
+              },
+              "sex": {
+                "description": "Population sex distribution.",
+                "type": "string",
+                "enum": [
+                  "female",
+                  "male",
+                  "mixed"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "x-input-kind": "value"
+          },
+          "excipients": {
+            "description": "Optional excipients; each field within a row is optional.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "amount_mg": {
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "x-numeric-string": true
+                },
+                "role": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "x-input-kind": "value"
+          }
+        },
+        "required": [
+          "compound_name",
+          "doses_mg",
+          "dosage_form",
+          "route"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "Formulation_Dose_Population",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "diagnostics": []
+    },
+    "Formulation_PK": {
+      "display_name": "Formulation PK",
+      "job_name": "Formulation_PK",
+      "aliases": [
+        "Formulation PK",
+        "Formulation_PK",
+        "formulation pk"
+      ],
+      "module_id": "synthetic-formulation",
+      "status": "active",
+      "source": "modules/synthetic-formulation.md",
+      "description": "Run PK-Sim pharmacokinetic calibration for a compound and excipients CSV, with optional compound, clinical target, and process parameter overrides.",
+      "execution_blocked": false,
+      "request_schema": {
+        "type": "object",
+        "properties": {
+          "compound_name": {
+            "description": "Compound to run PK-Sim calibration for.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "value"
+          },
+          "dose_mg": {
+            "description": "Target dose in mg (0.001-5000).",
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 5000,
+            "x-input-kind": "value"
+          },
+          "dosage_form": {
+            "description": "Dosage form for the formulation.",
+            "type": "string",
+            "enum": [
+              "capsule",
+              "extended_release_tablet",
+              "film_coated_tablet",
+              "immediate_release_tablet",
+              "oral_solution",
+              "oral_suspension"
+            ],
+            "x-input-kind": "value"
+          },
+          "route": {
+            "description": "Administration route.",
+            "type": "string",
+            "enum": [
+              "inhalation",
+              "intravenous",
+              "oral",
+              "subcutaneous",
+              "topical"
+            ],
+            "x-input-kind": "value"
+          },
+          "max_rounds": {
+            "description": "Maximum calibration rounds (1-25).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25,
+            "x-input-kind": "value"
+          },
+          "excipients_csv": {
+            "description": "Uploaded CSV with columns excipient, amount_mg, function (upload local CSV first with boltzmann_upload).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "x-input-kind": "file"
+          },
+          "compound_override": {
+            "description": "Optional compound override parameters as JSON object (or JSON string such as \"{}\").",
+            "type": [
+              "object",
+              "string"
+            ],
+            "x-input-kind": "value"
+          },
+          "clinical_targets": {
+            "description": "Optional clinical targets parameters as JSON object (or JSON string such as \"{}\").",
+            "type": [
+              "object",
+              "string"
+            ],
+            "x-input-kind": "value"
+          },
+          "process_params": {
+            "description": "Optional process parameters as JSON object (or JSON string such as \"{}\").",
+            "type": [
+              "object",
+              "string"
+            ],
+            "x-input-kind": "value"
+          }
+        },
+        "required": [
+          "compound_name",
+          "dose_mg",
+          "dosage_form",
+          "route",
+          "max_rounds",
+          "excipients_csv"
+        ],
+        "additionalProperties": false
+      },
+      "review_notes": [],
+      "examples": [],
+      "submission": {
+        "wire_job_name": "Formulation_PK",
+        "experiment_name_required": false,
+        "payload_field": "experimentData"
+      },
+      "diagnostics": []
     }
   },
   "unavailable_entries": [
@@ -34634,17 +35172,6 @@
       "aliases": [
         "Deepcodon",
         "deep codon"
-      ],
-      "module_id": null,
-      "status": "unavailable",
-      "availability_reason": "Historical job name documented; no reconciled executable request contract in this catalog. Do not infer a payload or claim current service availability."
-    },
-    {
-      "display_name": "Formulation Search",
-      "job_name": "Formulation_Search",
-      "aliases": [
-        "Formulation Search",
-        "formulation"
       ],
       "module_id": null,
       "status": "unavailable",
