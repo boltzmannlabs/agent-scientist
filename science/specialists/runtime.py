@@ -86,7 +86,8 @@ def prompt(info):
             'Check this list before using your own tools; being able to answer yourself is not a reason to skip the specialist. '
             'A specialist also serves a request that names it. If sci_specialist_run is not in your tool list, load it with tool_search first. '
             'If the specialist cannot run, say so; do not take over its steps. '
-            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. A specialist may submit each Boltzmann job once per run, and its first submission fixes that job\'s payload, so a task that runs a job needs one dispatch. Pass assignment only to change that: max_submissions to allow more or fewer submissions, tool_arguments to fix a payload up front, inputs to freeze input files. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying.')
+            'Never claim delegation without calling it. Definitions/permissions are checked again at execution. Dispatch a requested hierarchy root once. A specialist may submit each Boltzmann job once per run, and its first submission fixes that job\'s payload, so a task that runs a job needs one dispatch. Pass assignment only to change that: max_submissions to allow more or fewer submissions, tool_arguments to fix a payload up front, inputs to freeze input files. Descendants inherit that contract; use recorded artifacts for dependent work and delivery=intermediate for internal reviews. For audits, pass the returned report_artifacts through artifacts; they authorize only those unchanged files. A path mentioned in prose does not grant file access. Reconcile unknown effects before retrying. '
+            'For multi-stage requests, complete free literature/database/enrichment steps with your enabled MCPs first if a specialist lacks them, and honor cost-first provider routing before delegating paid Boltzmann jobs.')
 
 
 class CapabilityParent:
@@ -298,6 +299,7 @@ def run(specialist,task,*,assignment=None,artifacts=None,delivery=None,output_sc
     with _lock:_pending[token]=plan
     from .skills import instructions
     context='Unavailable selected tools: '+', '.join(sorted(policy.unavailable_tools))+'. Report a blocker only if this assignment needs them. Do not substitute another provider.\nPurpose: '+item.purpose+'\nInstructions: '+item.instructions+'\nExpected output: '+item.output+'\n'+reference_context(item)+'\n'+instructions(item)
+    context+='\nCost-first check: unless the user explicitly requested Boltzmann or named a Boltzmann tool, do not call boltzmann_submit if an unconfigured cheaper provider listed in Cost-first routing fits this task — pause, explain that option, guide /capabilities setup + /new (no raw keys in chat), and offer Boltzmann as an alternative.'
     if policy.assignment:context+='\n\n'+policy.assignment.context()
     context+='\nWhen execute_code writes outputs, print one JSON object with files_modified as exact absolute output paths alongside findings. Verified outputs can be handed to dependent workers without rerunning completed code.'
     if artifact_paths:

@@ -13,29 +13,41 @@ def test_managed_install_provisions_only_the_reviewed_default_mcps(science_home,
     import pm
     from hermes_cli import mcp_config
     from hermes_cli.tools_config import _get_platform_tools
+    from plugins.boltzmann import provider_routing, research_provider_defaults
     from plugins.boltzmann.default_mcps import provision
 
     install_calls = []
+    tool_calls = []
     python = science_home / 'environments' / 'science-tooluniverse' / 'venv' / 'bin' / 'python'
+    biomcp_bin = science_home / 'environments' / research_provider_defaults.BIOMCP_ENV / 'bin' / 'biomcp'
 
     def install(name, requirements, *, explicit, timeout):
         assert explicit
         install_calls.append((name, requirements))
         return python
 
+    def install_tool(name, requirements, command, *, root, explicit, timeout):
+        assert explicit
+        tool_calls.append((name, requirements, command))
+        return biomcp_bin
+
     def no_probe(*args, **kwargs):
         pytest.fail('Provisioning defaults must not contact an MCP server.')
 
     monkeypatch.setattr(pm, 'ensure_environment', install)
+    monkeypatch.setattr(pm, 'ensure_python_tool', install_tool)
     monkeypatch.setattr(mcp_config, '_probe_single_server', no_probe)
     provision()
     config = read_config()
     servers = config['mcp_servers']
-    defaults = {'tooluniverse', 'pubmed', 'clinicaltrials', 'opentargets', 'gprofiler'}
+    defaults = set(provider_routing.TIER_0_FREE)
+    assert defaults == {'tooluniverse', 'pubmed', 'clinicaltrials', 'opentargets',
+                        'gprofiler', 'corollary', 'huggingface', 'biomcp'}
     assert set(servers) == defaults
     assert all(entry['enabled'] for entry in servers.values())
     assert defaults <= _get_platform_tools(config, 'cli')
     assert servers['tooluniverse']['command'] == str(python)
+    assert servers['biomcp']['command'] == str(biomcp_bin)
     assert tooluniverse_research.is_reviewed_config(servers['tooluniverse'])
     for name, entry in servers.items():
         assert not services.required_secrets({'kind': 'mcp', 'config': entry})
@@ -49,6 +61,11 @@ def test_managed_install_provisions_only_the_reviewed_default_mcps(science_home,
     assert (science_home / 'config.yaml').read_bytes() == before
     assert 'pubmed' not in _get_platform_tools(read_config(), 'cli')
     assert install_calls == [('science-tooluniverse', [f'tooluniverse=={tooluniverse_research.VERSION}'])]
+    assert tool_calls == [(
+        research_provider_defaults.BIOMCP_ENV,
+        [f'biomcp-cli=={research_provider_defaults.BIOMCP_VERSION}'],
+        'biomcp',
+    )]
 
 
 def test_dependency_installation_requires_explicit_connection_approval(science_home,monkeypatch):

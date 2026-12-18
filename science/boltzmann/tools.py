@@ -437,6 +437,7 @@ def handle_boltzmann_upload(**kwargs):
 def handle_boltzmann_find_tool(**kwargs):
     """Pure local read-only lookup of Boltzmann tool contracts; never submits jobs or incurs charges."""
     from .catalog import resolve_boltzmann_tools
+    from .provider_routing import cheaper_alternatives_for_boltzmann_lookup
 
     query = kwargs.get("query") or ""
     job_name = kwargs.get("job_name") or ""
@@ -445,4 +446,8 @@ def handle_boltzmann_find_tool(**kwargs):
         job_name=job_name,
         retired_names=_RETIRED_JOB_NAMES,
     )
+    if query or job_name:
+        alts = cheaper_alternatives_for_boltzmann_lookup()
+        if alts:
+            result["cheaper_provider_alternatives"] = alts
     return json.dumps(result, ensure_ascii=False)
