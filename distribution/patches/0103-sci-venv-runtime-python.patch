@@ -1,0 +1,66 @@
+diff --git a/hermes_cli/_launchers.py b/hermes_cli/_launchers.py
+--- a/hermes_cli/_launchers.py
++++ b/hermes_cli/_launchers.py
+@@ -36,6 +36,29 @@
+     return "'" + escaped.replace("'", "\\x27").replace('"', "\\x22") + "'"
+ 
+ 
++def preferred_runtime_python(repo_root: Path) -> Path:
++    """Interpreter for child processes bound to *repo_root*.
++
++    Prefer PM's store Python only when PM owns the dependency environment.
++    Externally managed venv installs (such as SCI's locked science environment)
++    set ``HERMES_RUNTIME_DIR`` for Node/uv tools without committing a PM venv;
++    spawning bare store Python there crashes in ``hermes_bootstrap`` with
++    ``NoCommittedEnvironment``. Keep ``sys.executable`` when running in a venv
++    for SCI or when no PM dependency environment is committed.
++    """
++    root = Path(repo_root).resolve()
++    if sys.prefix != sys.base_prefix:
++        if os.environ.get("SCI_COMMAND_NAME") == "sci":
++            return Path(sys.executable)
++        try:
++            from pm.environments import committed_venv
++            if committed_venv(root) is None:
++                return Path(sys.executable)
++        except Exception:
++            pass
++    return resolve_store_python(root) or Path(sys.executable)
++
++
+ def runtime_command(repo_root: Path, args=(), *, module: str = "hermes_cli.main",
+                     code: str | None = None, python: str | Path | None = None,
+                     home: str | Path | None = None) -> list[str]:
+@@ -46,7 +69,7 @@
+     No selected generation or ambient PYTHONPATH is captured in the command.
+     """
+     root = Path(repo_root).resolve()
+-    python = python or resolve_store_python(root) or Path(sys.executable)
++    python = python or preferred_runtime_python(root)
+     entry = f"exec({_inline_string_literal(code)})" if code is not None else (
+         f"runpy.run_module({_inline_string_literal(module)}, run_name='__main__', alter_sys=True)")
+     # A literal home is pinned up front; the default one needs ``hermes_constants`` from the
+@@ -93,7 +116,7 @@
+     the managed Python pin changes.
+     """
+     root = Path(repo_root)
+-    if resolve_store_python(root) is None:
++    if (os.environ.get("SCI_COMMAND_NAME") == "sci" and sys.prefix != sys.base_prefix) or resolve_store_python(root) is None:
+         return runtime_command(root, args, module=module, python=python, home=home)
+     prefix = [] if module == "hermes_cli.main" else ["--run-module", module]
+     return [str(root / ".hermes" / "bin" / "hermes"), *prefix, *args]
+diff --git a/hermes_cli/gateway.py b/hermes_cli/gateway.py
+--- a/hermes_cli/gateway.py
++++ b/hermes_cli/gateway.py
+@@ -2930,9 +2930,9 @@
+ 
+ 
+ def get_python_path() -> str:
+-    from hermes_cli._launchers import resolve_store_python
++    from hermes_cli._launchers import preferred_runtime_python
+ 
+-    return str(resolve_store_python(PROJECT_ROOT) or sys.executable)
++    return str(preferred_runtime_python(PROJECT_ROOT))
+ 
+ 
+ # =============================================================================

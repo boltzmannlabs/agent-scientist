@@ -242,3 +242,12 @@ gateway instead of blocking in the foreground. Baseline and candidate take the s
 and updates `_spawn_gateway_restart()` in `hermes_cli/web_server.py` so a failed restart
 (non-zero exit code) is not coalesced during the 10s cooldown window. Baseline and
 candidate take the same patch.
+
+`0103-sci-venv-runtime-python.patch` adds `preferred_runtime_python()` in
+`hermes_cli/_launchers.py` and routes `runtime_command()`, `installation_command()`, and
+`hermes_cli/gateway.py:get_python_path()` through it so externally managed venv installs
+(such as SCI's locked science environment on Windows/macOS/Linux where `HERMES_RUNTIME_DIR`
+holds PM tools but no PM venv is committed in `installs/<key>/facts.json`) keep
+`sys.executable` instead of spawning bare PM store Python and failing with
+`NoCommittedEnvironment` (`no dependency environment is committed for this install`).
+Baseline and candidate take the same patch.
