@@ -107,6 +107,15 @@ export default function ProfileBuilderPage() {
   function toggleSkill(skill: string) {
     setSelectedSkills(previous => previous.includes(skill) ? previous.filter(item => item !== skill) : [...previous, skill]);
   }
+  const allFilteredSkillsSelected = filteredSkills.length > 0 && filteredSkills.every(skill => selectedSkills.includes(skill.name));
+  function toggleAllSkills() {
+    const visible = new Set(filteredSkills.map(skill => skill.name));
+    setSelectedSkills(previous =>
+      allFilteredSkillsSelected
+        ? previous.filter(item => !visible.has(item))
+        : [...previous, ...filteredSkills.map(skill => skill.name).filter(item => !previous.includes(item))],
+    );
+  }
   function toggleService(service: NativeScienceServiceOption, checked: boolean) {
     if (checked && !service.ready && service.name !== "boltzmann") return;
     updateService(service.key, { selected: checked });
@@ -245,7 +254,14 @@ export default function ProfileBuilderPage() {
 
           {step === "Science skills" && <div className="space-y-4">
             <div><h3 className="text-base font-semibold">Choose scientific skills</h3><p className="mt-0.5 text-sm text-muted-foreground">Only installed science-related skill instructions are offered. Selected skills are copied into this profile; nothing is executed during selection.</p></div>
-            <Input aria-label="Filter science skills" placeholder="Filter by skill or description…" value={skillFilter} onChange={event => setSkillFilter(event.target.value)} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input className="min-w-0 flex-1" aria-label="Filter science skills" placeholder="Filter by skill or description…" value={skillFilter} onChange={event => setSkillFilter(event.target.value)} />
+              {filteredSkills.length > 0 && (
+                <Button type="button" size="sm" outlined className="shrink-0 whitespace-nowrap" onClick={toggleAllSkills}>
+                  {allFilteredSkillsSelected ? "Deselect all" : "Select all"}
+                </Button>
+              )}
+            </div>
             {filteredSkills.length ? <div className="max-h-[50vh] space-y-1.5 overflow-y-auto rounded-xl border border-[var(--boltz-border)] bg-[var(--boltz-surface-alt)] p-2.5">
               {filteredSkills.map(skill => {
                 const isSelected = selectedSkills.includes(skill.name);

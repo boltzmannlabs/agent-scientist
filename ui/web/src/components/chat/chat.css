@@ -1587,6 +1587,7 @@
   min-width: 0;
   flex: 1;
   color: var(--boltz-danger-text);
+  overflow-wrap: anywhere;
 }
 
 :root[data-color-mode="light"] .chat-error {
@@ -1617,6 +1618,7 @@
 
 .chat-request h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
 .chat-request fieldset { margin: 12px 0; }
+.chat-request pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-request textarea,
 .chat-request input {
   width: 100%;

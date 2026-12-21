@@ -106,6 +106,24 @@ code, kbd, pre, samp, .font-mono, .font-mono-ui {
   font-family: var(--theme-font-mono);
 }
 
+@layer base {
+  .boltz-stage-area,
+  [role="dialog"],
+  [role="alertdialog"] {
+    overflow-wrap: break-word;
+  }
+
+  .boltz-stage-area :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt, legend, blockquote, figcaption, code),
+  :is([role="dialog"], [role="alertdialog"]) :is(p, h1, h2, h3, h4, h5, h6, li, dd, dt, legend, blockquote, figcaption, code) {
+    overflow-wrap: anywhere;
+  }
+
+  .boltz-stage-area :is(pre:not(.whitespace-pre-wrap) code, button code, .truncate, .whitespace-nowrap),
+  :is([role="dialog"], [role="alertdialog"]) :is(pre:not(.whitespace-pre-wrap) code, button code, .truncate, .whitespace-nowrap) {
+    overflow-wrap: normal;
+  }
+}
+
 /* Density: scale the shadcn spacing utilities via a multiplier. The DS
    components use `p-N` / `gap-N` / `space-*` classes which resolve against
    Tailwind's spacing scale; multiplying `--spacing` at :root scales them
