@@ -121,3 +121,41 @@ def test_managed_reconnect_offers_tissue_lookup_without_changing_saved_permissio
     reviewed = services.reviewed_mcp("tooluniverse", discovery["token"], [APPROVED, tissue_lookup])
     assert reviewed["tools"]["include"] == sorted([APPROVED, tissue_lookup])
     assert services.catalog()["mcp:tooluniverse"]["config"] == managed
+
+
+def test_prepare_mcp_rebuilds_stale_managed_venv_after_release_upgrade(tmp_path, monkeypatch):
+    import sys
+    import types
+    from plugins.boltzmann import services, tooluniverse_research
+
+    # Simulate a previously configured tooluniverse venv whose pyvenv.cfg home points to a deleted release.
+    stale_venv = tmp_path / "environments" / "science-tooluniverse" / "gen-old" / "venv"
+    stale_exe = stale_venv / "Scripts" / "python.exe"
+    stale_exe.parent.mkdir(parents=True)
+    stale_exe.write_text("stale-shim", encoding="utf-8")
+    (stale_venv / "pyvenv.cfg").write_text(
+        f"home = {tmp_path / 'deleted-release' / 'python'}\n",
+        encoding="utf-8",
+    )
+
+    rebuilt_exe = tmp_path / "environments" / "science-tooluniverse" / "gen-new" / "venv" / "Scripts" / "python.exe"
+    calls = []
+    fake_pm = types.ModuleType("pm")
+
+    def fake_ensure_environment(name, packages, **kwargs):
+        calls.append((name, packages))
+        return rebuilt_exe
+
+    fake_pm.ensure_environment = fake_ensure_environment
+    monkeypatch.setitem(sys.modules, "pm", fake_pm)
+
+    prepared = services.prepare_mcp(
+        "tooluniverse",
+        {"command": str(stale_exe), "args": tooluniverse_research.launch_args(), "enabled": True},
+        approve_network=True,
+        approve_local_execution=True,
+    )
+    assert calls == [("science-tooluniverse", [f"tooluniverse=={tooluniverse_research.VERSION}"])]
+    assert not stale_venv.exists()
+    assert prepared["command"] == str(rebuilt_exe)
+    assert prepared["args"] == tooluniverse_research.launch_args()

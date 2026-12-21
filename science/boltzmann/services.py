@@ -1,6 +1,7 @@
 """Profile service selections over Hermes plugin discovery and MCP handshakes."""
 from copy import deepcopy
-import hashlib,json,re,secrets,time
+from pathlib import Path
+import hashlib,json,re,secrets,shutil,time
 from .host import get_home,read_config,profile_scope
 from . import research_provider_defaults, tooluniverse_research
 
@@ -52,11 +53,46 @@ def required_secrets(row):
     return sorted(values)
 
 
+def _is_stale_managed_venv(command):
+    """Return True if a managed venv's pyvenv.cfg base Python home is missing."""
+    if not isinstance(command, str) or not command.strip():
+        return False
+    cfg = Path(command).parent.parent / 'pyvenv.cfg'
+    if not cfg.is_file():
+        return False
+    try:
+        for line in cfg.read_text(encoding='utf-8', errors='replace').splitlines():
+            if line.strip().lower().startswith('home'):
+                _, _, value = line.partition('=')
+                home_dir = value.strip()
+                if home_dir and not Path(home_dir).is_dir():
+                    return True
+    except OSError:
+        return True
+    return False
+
+
+def _remove_stale_venv(command, marker_dir):
+    """Remove a stale managed venv directory so ensure_environment/ensure_python_tool rebuilds it."""
+    if not isinstance(command, str) or not command.strip():
+        return
+    exe = Path(command)
+    if marker_dir not in exe.parts:
+        return
+    venv_dir = exe.parent.parent
+    if venv_dir.name == 'venv' and venv_dir.is_dir():
+        shutil.rmtree(venv_dir, ignore_errors=True)
+
+
 def prepare_mcp(name,config,*,approve_network,approve_local_execution):
     if not approve_network:raise ValueError('Approve the MCP connection and handshake first.')
     raw=deepcopy(config)
     if raw.get('command') and not approve_local_execution:raise ValueError('Approve running this local MCP server first.')
-    if name=='tooluniverse' and tooluniverse_research.needs_managed_setup(raw):
+    if name=='tooluniverse' and (
+        tooluniverse_research.needs_managed_setup(raw)
+        or (tooluniverse_research.is_reviewed_config(raw) and _is_stale_managed_venv(raw.get('command')))
+    ):
+        _remove_stale_venv(raw.get('command'), 'science-tooluniverse')
         from pm import ensure_environment
         raw['command']=str(ensure_environment('science-tooluniverse',
             [f'tooluniverse=={tooluniverse_research.VERSION}'], explicit=True, timeout=600))
@@ -65,6 +101,8 @@ def prepare_mcp(name,config,*,approve_network,approve_local_execution):
     elif name=='tooluniverse' and tooluniverse_research.is_reviewed_config(raw):
         raw['args']=tooluniverse_research.launch_args()
     elif name=='biomcp' and research_provider_defaults.is_managed(name,raw):
+        if _is_stale_managed_venv(raw.get('command')):
+            _remove_stale_venv(raw.get('command'), research_provider_defaults.BIOMCP_ENV)
         from pm import ensure_python_tool
         from .profiles import root_home
         environment=research_provider_defaults.BIOMCP_ENV
