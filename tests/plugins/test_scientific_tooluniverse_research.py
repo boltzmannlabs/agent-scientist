@@ -105,8 +105,11 @@ def test_managed_reconnect_offers_tissue_lookup_without_changing_saved_permissio
     from hermes_cli import mcp_config
 
     tissue_lookup = "GTEx_get_median_gene_expression"
+    py_exe = science_home / "environments" / "science-tooluniverse" / "venv" / "bin" / "python"
+    py_exe.parent.mkdir(parents=True, exist_ok=True)
+    py_exe.write_text("fixture-python", encoding="utf-8")
     managed = {
-        "command": str(science_home / "environments" / "science-tooluniverse" / "venv" / "bin" / "python"),
+        "command": str(py_exe),
         "args": tooluniverse_research.launch_args(),
         "enabled": True,
         "tools": {"include": [APPROVED]},

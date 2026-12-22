@@ -54,10 +54,13 @@ def required_secrets(row):
 
 
 def _is_stale_managed_venv(command):
-    """Return True if a managed venv's pyvenv.cfg base Python home is missing."""
+    """Return True if a managed venv executable or its pyvenv.cfg base Python home is missing."""
     if not isinstance(command, str) or not command.strip():
-        return False
-    cfg = Path(command).parent.parent / 'pyvenv.cfg'
+        return True
+    exe = Path(command)
+    if not exe.is_file():
+        return True
+    cfg = exe.parent.parent / 'pyvenv.cfg'
     if not cfg.is_file():
         return False
     try:
