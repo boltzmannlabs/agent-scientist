@@ -11,6 +11,7 @@ LOGIN_REQUIRED='You are not authorized to use Boltzmann models in this profile. 
 # gateway runs Inkling at its lowest effort and strips reasoning from replies.
 DEFAULT_MODEL='inkling'
 DEFAULT_EFFORT='medium'
+MODEL_CACHE_TTL_SECONDS=180
 # Gateway aliases whose route takes a chosen reasoning effort.
 REASONING_MODELS=('discoveryrsi',)
 
@@ -85,7 +86,9 @@ def catalog_models(*,force_refresh=False,timeout=8.0):
             models=ProviderProfile.fetch_models(profile,api_key=key,base_url=base,timeout=timeout)
             if models is None:return None
             return _NativePickerModelList(dict.fromkeys(name for name in models if isinstance(name,str) and name.strip()))
-        models=cached_fetch_api_models(key,base,timeout=timeout,force_refresh=force_refresh,fetch_models=fetch)
+        models=cached_fetch_api_models(
+            key,base,timeout=timeout,force_refresh=force_refresh,
+            fetch_models=fetch,ttl_seconds=MODEL_CACHE_TTL_SECONDS)
         if not available() or current_key()!=key or endpoint()!=base:return []
         return models
 

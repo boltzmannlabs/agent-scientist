@@ -4,6 +4,7 @@ from providers.base import ProviderProfile
 
 class BoltzmannModels(ProviderProfile):
     credential_scope="profile"
+    model_cache_ttl=180
 
     def fetch_models(self,*,api_key=None,base_url=None,timeout=8.0):
         from plugins.boltzmann.model_gateway import catalog_models,credentials,owner_scope
@@ -11,7 +12,7 @@ class BoltzmannModels(ProviderProfile):
             current=credentials()
             if base_url and str(base_url).rstrip('/')!=current['base_url']:return []
             if api_key and api_key!=current['api_key']:return []
-            return catalog_models(timeout=timeout)
+            return catalog_models(force_refresh=True,timeout=timeout)
 
     def missing_credentials_hint(self):
         return "Run /boltzmann_login in this profile to authenticate it, or choose another provider."

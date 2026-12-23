@@ -137,3 +137,43 @@ def test_async_auxiliary_retains_authorization_and_gateway_account(science_home,
             assert len(seen)==1
         finally:await client.close()
     asyncio.run(check())
+
+
+def test_boltzmann_model_cache_ttl_is_3_minutes_and_fetch_models_forces_live_refresh(science_home,monkeypatch):
+    import time
+    from hermes_cli import models as cli_models
+    from plugins.boltzmann import model_gateway
+    from providers import get_provider_profile
+
+    monkeypatch.setattr(onboarding,'authenticate_api_key',lambda key:AuthenticationResult(True,'verified'))
+    monkeypatch.setattr(auth,'validate_api_key',lambda key:True)
+    onboarding.login(token='fixture-key')
+
+    profile = get_provider_profile('boltzmann_models')
+    assert getattr(profile, 'model_cache_ttl', None) == 180
+    assert model_gateway.MODEL_CACHE_TTL_SECONDS == 180
+
+    # 1. BoltzmannModels.fetch_models() always passes force_refresh=True so it never
+    #    returns a stale inner cache entry to cached_provider_model_ids().
+    calls = []
+    monkeypatch.setattr(
+        model_gateway,
+        'catalog_models',
+        lambda *, force_refresh=False, timeout=8.0: calls.append(force_refresh) or ['inkling', 'lifesciences-mini'],
+    )
+    assert profile.fetch_models() == ['inkling', 'lifesciences-mini']
+    assert calls == [True]
+
+    # 2. cached_provider_model_ids honors model_cache_ttl=180 (60s old = fresh, 185s old = stale).
+    fp = cli_models._credential_fingerprint('boltzmann_models')
+    now = time.time()
+    swr = []
+    monkeypatch.setattr(cli_models, '_spawn_swr_refresh', lambda slug, *a, **kw: swr.append(slug))
+
+    cli_models._store_cache_entry('boltzmann_models', {'fp': fp, 'at': now - 60, 'models': ['inkling']})
+    assert cli_models.cached_provider_model_ids('boltzmann_models') == ['inkling']
+    assert swr == []
+
+    cli_models._store_cache_entry('boltzmann_models', {'fp': fp, 'at': now - 185, 'models': ['inkling']})
+    assert cli_models.cached_provider_model_ids('boltzmann_models') == ['inkling']
+    assert swr == ['boltzmann_models']

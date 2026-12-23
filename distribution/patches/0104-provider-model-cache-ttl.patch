@@ -1,0 +1,17 @@
+diff --git a/hermes_cli/models.py b/hermes_cli/models.py
+--- a/hermes_cli/models.py
++++ b/hermes_cli/models.py
+@@ -2011,6 +2011,13 @@ def cached_provider_model_ids(
+     if not normalized:
+         return []
+     is_ollama = normalized == "ollama"
++    try:
++        from providers import get_provider_profile as _get_provider_profile
++        _profile_ttl = getattr(_get_provider_profile(normalized), "model_cache_ttl", None)
++        if isinstance(_profile_ttl, (int, float)) and _profile_ttl > 0:
++            ttl_seconds = min(ttl_seconds, int(_profile_ttl))
++    except Exception:
++        pass
+ 
+     cache = _load_provider_models_cache()
+     fp = _credential_fingerprint(normalized)

@@ -251,3 +251,9 @@ holds PM tools but no PM venv is committed in `installs/<key>/facts.json`) keep
 `sys.executable` instead of spawning bare PM store Python and failing with
 `NoCommittedEnvironment` (`no dependency environment is committed for this install`).
 Baseline and candidate take the same patch.
+
+`0104-provider-model-cache-ttl.patch` lets a registered `ProviderProfile` declare a shorter
+`model_cache_ttl` (seconds) that `cached_provider_model_ids()` in `hermes_cli/models.py`
+honors via `min(ttl_seconds, int(profile.model_cache_ttl))`, so providers with rapidly
+changing model catalogs (such as `boltzmann_models`, set to 180s) refresh automatically
+without affecting other providers. Baseline and candidate take the same patch.
