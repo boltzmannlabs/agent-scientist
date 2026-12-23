@@ -224,8 +224,8 @@ def create(name,*,skills=(),modules=(),reuse_key=False,new_key=None,sources=(),s
             config['sessions']=new_session_settings()
             if 'model' in seed:
                 config['model'] = model
-            config.update(terminal=terminal,plugins={'enabled':['boltzmann']},
-                platform_toolsets={'cli':['hermes-cli',*(['boltzmann'] if modules else [])]},
+            config.update(terminal=terminal,plugins={'enabled':['boltzmann','persistent_mode']},
+                platform_toolsets={'cli':['hermes-cli','persistent_mode',*(['boltzmann'] if modules else [])]},
                 science={'skills':list(skills),'modules':list(modules),'services':[item['kind']+':'+item['name'] for item in services or ()],'sources':sources})
             config['skills']={'disabled':install_selected_skills(staging,skills,catalog=skill_catalog)}
             config['mcp_servers']={}

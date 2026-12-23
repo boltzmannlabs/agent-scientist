@@ -68,7 +68,7 @@ def _render_surface_guidance(session_info):
         'update profiles; Specialists/Subagents tab for specialists; Tools/MCP/Skills '
         'tabs for capabilities), or fulfill their request directly when a tool '
         'supports it. Dashboard-supported commands (`/plan`, `/side`, `/compact`, '
-        '`/goal`, `/explain_video`, `/new`, `/help`), natural-language requests, and '
+        '`/goal`, `/persistent`, `/explain_video`, `/new`, `/help`), natural-language requests, and '
         'explaining CLI commands when explicitly asked remain fine.'
     )
 
@@ -106,6 +106,11 @@ def register(ctx):
     migrate_saved_endpoints()
     from plugins.boltzmann.profile_boltzmann import migrate_saved_selection
     migrate_saved_selection()
+    try:
+        from plugins.persistent_mode.defaults import ensure_default_enabled
+        ensure_default_enabled(ctx)
+    except Exception:
+        pass
     from science_layer.subagent_package_legacy_workflow import retire_on_load
     retire_on_load()
     from science_layer.clarification import register as register_clarification

@@ -42,6 +42,7 @@ def sync_edges(version):
         (science / 'boltzmann', plugin),
         (science / 'specdeck', build / 'plugins/specdeck'),
         (science / 'vendor/specdeck', build / 'plugins/specdeck/vendor'),
+        (science / 'persistent_mode', build / 'plugins/persistent_mode'),
         (adapter / 'dashboard', plugin / 'dashboard'),
         (adapter / 'desktop', plugin / 'desktop'),
         (adapter / 'model_provider', build / 'plugins/model-providers/boltzmann_models'),

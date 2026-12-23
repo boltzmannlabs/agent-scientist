@@ -1,0 +1,14 @@
+name: persistent_mode
+version: "0.1.0"
+description: Bounded autonomous persistent execution loop with operator-only verification gates, interruptible waits, and read-only worker teams (adapted from MiaAI-Lab/omp-persistent-mode, MIT).
+manifest_version: 2
+api_version: 1
+provides_tools:
+  - persistent_start
+  - persistent_finish
+  - persistent_pause
+  - persistent_resume
+  - persistent_stop
+  - persistent_status
+  - persistent_wait
+  - persistent_team

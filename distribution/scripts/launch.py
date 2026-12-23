@@ -228,7 +228,7 @@ def initialize(home):
         defaults=json.loads((ROOT/'distribution/skill-defaults.json').read_text())
         settings={'telemetry':{'shared_metrics':{'enabled':False,'send':False,'offer_version':offer_version}},'_config_version':schema,'skills':{'disabled':defaults['disabled']},'model':{'provider':'boltzmann_models','default':'inkling','api_mode':'chat_completions'},
             'display':{'skin':'neon-theme','show_reasoning':False,'resume_exchanges':0,'resume_max_user_chars':0,'resume_max_assistant_chars':0,'resume_max_assistant_lines':0,'resume_show_tool_calls':False,'resume_show_events':False},
-            'dashboard':{'theme':'sci-neon'},'plugins':{'enabled':['boltzmann'],'entries':{'boltzmann':{'settings':{'shared_inference':True}}}},'platform_toolsets':{'cli':['hermes-cli','boltzmann']},
+            'dashboard':{'theme':'sci-neon'},'plugins':{'enabled':['boltzmann','persistent_mode'],'entries':{'boltzmann':{'settings':{'shared_inference':True}}}},'platform_toolsets':{'cli':['hermes-cli','boltzmann','persistent_mode']},
             'terminal':{'backend':'local','cwd':str(home/'workspace')},
             'agent':{'show_reasoning':False,'clarify_timeout':3600},'compression':{'enabled':True},'auth':{'adopt_external_logins':False}}
         # Recreating a lost config must not opt historical chats into deletion.

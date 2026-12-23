@@ -55,6 +55,8 @@ def verify(version):
         mappings.append((ROOT/'science/specdeck',build/'plugins/specdeck'))
     if (ROOT/'science/vendor/specdeck').is_dir():
         mappings.append((ROOT/'science/vendor/specdeck',build/'plugins/specdeck/vendor'))
+    if (ROOT/'science/persistent_mode').is_dir():
+        mappings.append((ROOT/'science/persistent_mode',build/'plugins/persistent_mode'))
     count=0
     overlays=json.loads((build/'.sci-skill-overlays.json').read_text())
     mappings.extend((ROOT/'distribution/skills'/row['name'],build/row['path']) for row in overlays['installed'])

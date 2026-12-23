@@ -30,6 +30,8 @@ def assemble(version,*,target=None):
   shutil.copytree(ROOT/'science/specdeck',target/'plugins/specdeck',ignore=shutil.ignore_patterns('__pycache__'))
  if (ROOT/'science/vendor/specdeck').is_dir():
   shutil.copytree(ROOT/'science/vendor/specdeck',target/'plugins/specdeck/vendor',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
+ if (ROOT/'science/persistent_mode').is_dir():
+  shutil.copytree(ROOT/'science/persistent_mode',target/'plugins/persistent_mode',ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
  shutil.copytree(ROOT/'science/specialists',plugin/'specialists',ignore=shutil.ignore_patterns('__pycache__'))
  shutil.copytree(ROOT/'science/subagent-catalog',plugin/'specialists/catalog')
  adapter=ROOT/'science/integrations/hermes'
