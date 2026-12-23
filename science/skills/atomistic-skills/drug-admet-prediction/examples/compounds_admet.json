@@ -1,0 +1,77 @@
+{
+  "n_molecules": 3,
+  "n_valid": 3,
+  "n_ro5_pass": 3,
+  "n_veber_pass": 3,
+  "descriptors": [
+    {
+      "smiles": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+      "name": "caffeine",
+      "valid": true,
+      "molecular_weight": 194.19,
+      "logp": -1.03,
+      "tpsa": 61.82,
+      "hbd": 0,
+      "hba": 6,
+      "hba_lipinski": 6,
+      "hba_definitions": {
+        "hba": "rdMolDescriptors.CalcNumHBA -- strict SMARTS acceptor count",
+        "hba_lipinski": "rdMolDescriptors.CalcNumLipinskiHBA -- N+O count, scores Ro5"
+      },
+      "rotatable_bonds": 0,
+      "num_atoms": 14,
+      "num_heavy_atoms": 14,
+      "formal_charge": 0,
+      "qed": 0.54,
+      "lipinski_violations": 0,
+      "lipinski_ro5_pass": true,
+      "veber_pass": true
+    },
+    {
+      "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+      "name": "aspirin",
+      "valid": true,
+      "molecular_weight": 180.16,
+      "logp": 1.31,
+      "tpsa": 63.6,
+      "hbd": 1,
+      "hba": 3,
+      "hba_lipinski": 4,
+      "hba_definitions": {
+        "hba": "rdMolDescriptors.CalcNumHBA -- strict SMARTS acceptor count",
+        "hba_lipinski": "rdMolDescriptors.CalcNumLipinskiHBA -- N+O count, scores Ro5"
+      },
+      "rotatable_bonds": 2,
+      "num_atoms": 13,
+      "num_heavy_atoms": 13,
+      "formal_charge": 0,
+      "qed": 0.55,
+      "lipinski_violations": 0,
+      "lipinski_ro5_pass": true,
+      "veber_pass": true
+    },
+    {
+      "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1",
+      "name": "ibuprofen",
+      "valid": true,
+      "molecular_weight": 206.28,
+      "logp": 3.07,
+      "tpsa": 37.3,
+      "hbd": 1,
+      "hba": 1,
+      "hba_lipinski": 2,
+      "hba_definitions": {
+        "hba": "rdMolDescriptors.CalcNumHBA -- strict SMARTS acceptor count",
+        "hba_lipinski": "rdMolDescriptors.CalcNumLipinskiHBA -- N+O count, scores Ro5"
+      },
+      "rotatable_bonds": 4,
+      "num_atoms": 15,
+      "num_heavy_atoms": 15,
+      "formal_charge": 0,
+      "qed": 0.82,
+      "lipinski_violations": 0,
+      "lipinski_ro5_pass": true,
+      "veber_pass": true
+    }
+  ]
+}

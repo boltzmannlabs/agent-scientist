@@ -1,0 +1,135 @@
+{
+  "source": "Materials Project API",
+  "thermo_type": "R2SCAN",
+  "chemical_system": "Li-P-S",
+  "max_e_above_hull_eV_atom": 0.0,
+  "num_structures": 14,
+  "hull_entries": [
+    {
+      "material_id": "mp-1018134",
+      "formula": "Li",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-1018134.cif",
+      "num_atoms": 3
+    },
+    {
+      "material_id": "mp-1153",
+      "formula": "Li2S",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-1153.cif",
+      "num_atoms": 3
+    },
+    {
+      "material_id": "mp-736",
+      "formula": "Li3P",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-736.cif",
+      "num_atoms": 8
+    },
+    {
+      "material_id": "mp-28336",
+      "formula": "Li3P7",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-28336.cif",
+      "num_atoms": 40
+    },
+    {
+      "material_id": "mp-985583",
+      "formula": "Li3PS4",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-985583.cif",
+      "num_atoms": 32
+    },
+    {
+      "material_id": "mp-9588",
+      "formula": "LiP",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-9588.cif",
+      "num_atoms": 16
+    },
+    {
+      "material_id": "mp-27687",
+      "formula": "LiP7",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-27687.cif",
+      "num_atoms": 64
+    },
+    {
+      "material_id": "mp-568348",
+      "formula": "P",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-568348.cif",
+      "num_atoms": 84
+    },
+    {
+      "material_id": "mp-541788",
+      "formula": "P2S5",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-541788.cif",
+      "num_atoms": 28
+    },
+    {
+      "material_id": "mp-1199938",
+      "formula": "P2S7",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-1199938.cif",
+      "num_atoms": 36
+    },
+    {
+      "material_id": "mp-1468",
+      "formula": "P4S3",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-1468.cif",
+      "num_atoms": 56
+    },
+    {
+      "material_id": "mp-2650",
+      "formula": "P4S7",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-2650.cif",
+      "num_atoms": 44
+    },
+    {
+      "material_id": "mp-542630",
+      "formula": "P4S9",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-542630.cif",
+      "num_atoms": 52
+    },
+    {
+      "material_id": "mp-77",
+      "formula": "S",
+      "is_target": false,
+      "matches_target_structure": false,
+      "mp_energy_above_hull_eV_atom": 0.0,
+      "structure_file": "mp-77.cif",
+      "num_atoms": 32
+    }
+  ]
+}

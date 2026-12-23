@@ -1,0 +1,16 @@
+checkpoints_requiring_mp2020_compatibility:
+  - name: MACE-MH-1
+    head: omat_pbe
+  - name: MACE-MH-0
+    head: omat_pbe
+  - name: MACE-OMAT-0-small
+  - name: MACE-OMAT-0-medium
+  - name: MACE-MP-small
+  - name: MACE-MP-medium
+  - name: MACE-MP-large
+  - name: uma-s-1p2p1
+    head: omat
+  - name: uma-s-1p1
+    head: omat
+  - name: uma-m-1p1
+    head: omat
