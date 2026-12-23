@@ -1,0 +1,7 @@
+interface:
+  display_name: "Colorblind-Friendly Figures"
+  short_description: "Make figures readable without relying on color alone"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $colorblind-friendly to make my figure readable without color alone. Preserve the existing palette and data, revise the source and compare both exports in grayscale and three color vision simulations."

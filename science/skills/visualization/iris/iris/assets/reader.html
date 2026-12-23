@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Independent figure reading · @CODE@</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:30px 4%;color:#192f3e;background:#f6f8f9;font:16px/1.52 system-ui,sans-serif;max-width:1340px}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2{font:normal 30px/1.1 Georgia,serif;margin:2px 0 8px}h2{font-size:24px}
+small{color:#43576b}button{color:white;background:#004488;font:600 14px system-ui;padding:10px 14px;border:0;border-radius:6px;cursor:pointer}
+nav button{color:#004488;background:white;border:1px solid #b5c7d4}
+:focus-visible{outline:3px solid #ddaa33;outline-offset:2px}
+main{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start;margin-top:20px}
+aside,section{background:#fff;padding:20px;border:1px solid #d2dde5;border-radius:8px;min-width:0}
+aside{position:sticky;top:10px}img{display:block;width:100%;max-height:78vh;object-fit:contain}
+#paper{overflow:auto}#paper.full img{width:auto;max-height:none}
+label{display:block;font-size:15px;overflow-wrap:anywhere}
+textarea{display:block;width:100%;font:inherit;padding:8px;margin:6px 0 17px;resize:vertical;color:inherit;border:1px solid #8098ac;border-radius:4px}
+textarea:read-only{background:#f6f8f9}#caption{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #004488;padding-left:13px}
+@media(max-width:920px){main{display:block}aside{position:static;margin-bottom:14px}}
+@page{size:@WIDTH@mm @HEIGHT@mm;margin:0}
+@media print{body,main,aside,#paper{display:block;margin:0;padding:0;border:0;position:static;overflow:visible;max-width:none}
+header,nav,section,small{display:none}img,#paper.full img{width:@WIDTH@mm;height:@HEIGHT@mm;max-height:none}}
+</style>
+</head>
+<body>
+<header><div><small>Independent reading · @CODE@</small><h1>What can you tell from this figure?</h1></div>
+<nav><button type="button" id="zoom" aria-pressed="false">Enlarge</button><button type="button" id="print">Print figure</button></nav></header>
+<small>Record what you see first. It is fine to say that the figure does not show something. Note any answers that require zoom.</small>
+<main>
+<aside><div id="paper" tabindex="0"><img alt="Figure for visual reading, version @CODE@" src="data:image/png;base64,@PNG@"></div>
+<small>Intended width @WIDTH@ mm. Screen fit varies. For print, select actual size and verify the width.</small></aside>
+<section>
+<h2>First reading</h2>
+<div id="first">@QUESTIONS@</div>
+<button type="button" id="reveal">Keep first answers and show caption</button>
+<div id="second" hidden>
+<h2 tabindex="-1">With the caption</h2>
+<p id="caption">@CAPTION@</p>
+<label>Which answers changed and why? What still needs a source or an explanation?<textarea rows="5"></textarea></label>
+<button type="button" id="save">Save answers as text</button>
+</div>
+<p><small>This page sends nothing. Leave out personal information. Save a copy before closing.</small></p>
+<noscript>Enable JavaScript for the second reading and the local text download.</noscript>
+</section>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+let enlarged=false;
+byId("print").onclick=()=>window.print();
+byId("zoom").onclick=()=>{
+  const active=byId("paper").classList.toggle("full");
+  enlarged=active||enlarged;
+  byId("zoom").textContent=active?"Fit figure":"Enlarge";
+  byId("zoom").setAttribute("aria-pressed",String(active));
+};
+byId("reveal").onclick=()=>{
+  for(const area of byId("first").querySelectorAll("textarea"))area.readOnly=true;
+  byId("second").hidden=false;
+  byId("reveal").hidden=true;
+  byId("second").querySelector("h2").focus();
+};
+byId("save").onclick=()=>{
+  const answers=["Independent reading · @CODE@","Enlargement used · "+(enlarged?"yes":"no")];
+  for(const label of document.querySelectorAll("label")){
+    answers.push("",label.firstChild.textContent,label.querySelector("textarea").value);
+  }
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([answers.join("\n")+"\n"],{type:"text/plain;charset=utf-8"}));
+  link.download="reading-@CODE@.txt";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+</script>
+</body></html>

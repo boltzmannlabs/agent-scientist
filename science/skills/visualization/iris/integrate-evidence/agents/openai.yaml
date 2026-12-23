@@ -1,0 +1,7 @@
+interface:
+  display_name: "Illustration with evidence"
+  short_description: "Link each drawing to a measurement or a competing test"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $integrate-evidence to align each receptor state with individual responses and competing predictions, including the missing outcome."

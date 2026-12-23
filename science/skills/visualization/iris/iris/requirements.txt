@@ -1,0 +1,9 @@
+# Full figure renderer and print checks. Use Python 3.12 or newer.
+matplotlib>=3.8
+numpy>=1.26
+pandas>=2.1
+pypubfigs>=1.2
+seaborn>=0.13
+Pillow>=10
+PyMuPDF>=1.25.3
+colorspacious>=1.1

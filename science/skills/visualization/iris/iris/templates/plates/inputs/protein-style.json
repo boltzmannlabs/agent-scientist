@@ -1,0 +1,7 @@
+{
+  "roles": {
+    "first": {"palette": "deep_three", "index": 1},
+    "second": {"palette": "deep_three", "index": 2},
+    "third": {"palette": "deep_three", "index": 3}
+  }
+}

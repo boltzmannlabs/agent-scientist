@@ -1,0 +1,7 @@
+interface:
+  display_name: "Stress-test a figure"
+  short_description: "Find silent failures under plausible changes to the input"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $stress-test-figure to check the plotting pipeline for exact ties, missing visits, shuffled rows and stale claims."

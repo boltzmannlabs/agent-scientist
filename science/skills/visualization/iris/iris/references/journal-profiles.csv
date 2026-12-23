@@ -1,0 +1,6 @@
+journal,widths_mm,max_height_mm,min_pt,max_pt,panel_pt,panel_case,min_stroke_pt,min_marker_pt,photo_ppi,caption_words,provisional
+general,,,7,,,any,,,300,,no
+nature,89|183,170,5,7,8,lower,,,300,299,no
+science,57|121|184,,6,9,10,upper,0.5,6,300,200,no
+science-art,90|183,,6,9,10,upper,0.5,6,300,200,no
+cell,85|114|174,,6,8,8,upper,0.5,,300,,yes

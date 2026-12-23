@@ -1,0 +1,7 @@
+interface:
+  display_name: "Improve a scientific figure"
+  short_description: "Revise a figure while preserving its scientific meaning"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $improve-figure to revise Figure 2 at its final width and show whether anything changed beyond the requested edits."

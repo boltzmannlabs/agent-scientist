@@ -1,0 +1,26 @@
+kind,track,id,start,end,strand,role,value
+exon,Form A,1,62,222,.,first,
+exon,Form A,2,430,520,.,second,
+exon,Form A,3,661,845,.,first,
+exon,Form A,4,940,1130,.,first,
+exon,Form B,1,62,222,.,first,
+exon,Form B,3,661,845,.,first,
+exon,Form B,4,940,1130,.,first,
+point,Signal,01,70,,,first,4
+point,Signal,02,146,,,first,9
+point,Signal,03,219,,,first,5
+point,Signal,04,304,,,first,3
+point,Signal,05,415,,,first,5
+point,Signal,06,460,,,first,18
+point,Signal,07,520,,,first,14
+point,Signal,08,575,,,first,10
+point,Signal,09,639,,,first,NA
+point,Signal,10,805,,,first,6
+point,Signal,11,845,,,first,4
+point,Signal,12,900,,,first,5
+point,Signal,13,1078,,,first,3
+domain,Isoform X,T1,16,64,.,first,
+domain,Isoform X,T2,111,158,.,second,
+domain,Isoform X,T3,178,234,.,third,
+domain,Isoform Y,T1,16,64,.,first,
+domain,Isoform Y,T3,148,204,.,third,

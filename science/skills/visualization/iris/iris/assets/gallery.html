@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Iris · Figure review</title>
+<style>
+:root{color-scheme:light;--blue:#004488;--ink:#132b3d;--muted:#435968;--line:#c7d2d8;--bg:#eff3f4}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+header{background:white;border-top:4px solid var(--blue);border-bottom:1px solid var(--line)}
+.wrap,main,nav{max-width:1450px;margin:auto;padding:0 3.2%}
+header .wrap,.bar,.line,.switch{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header .wrap{padding-top:21px;padding-bottom:19px}h1,h2,h3,p{margin:0}h1{font:normal clamp(26px,3.4vw,38px)/1.17 Georgia,serif;letter-spacing:-.55px}h2{font-size:17px}h3,summary{font-size:15px;font-weight:650}
+.small,.kicker,small{font-size:13px;color:var(--muted)}.kicker{letter-spacing:1.45px;text-transform:uppercase;color:var(--blue);font-weight:700;font-size:11px}
+button,input,select{font:inherit;font-size:14px;border:1px solid #b1c2cb;border-radius:5px;color:inherit;background:white;padding:7px 10px}button,summary,select{cursor:pointer}button:hover,summary:hover{color:var(--blue);background:#f1f7fa}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px;margin-bottom:16px}nav button{padding:9px 12px;display:flex;align-items:baseline;gap:8px}
+nav button span{font:600 11px ui-monospace,monospace;opacity:.85}nav button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+:focus-visible{outline:3px solid #bb5566;outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,355px);align-items:start;gap:19px;padding-bottom:30px}
+article,aside{min-width:0;background:white;border:1px solid var(--line);border-radius:8px}
+.bar{padding:14px 17px;border-bottom:1px solid var(--line);background:#fafcfd;border-radius:8px 8px 0 0}.bar .small{margin-top:2px}.switch{font-size:13px;gap:10px}
+.switch label{display:flex;align-items:center;gap:4px}.switch input{accent-color:var(--blue);height:15px;width:15px}
+figure{margin:0;padding:18px;overflow:auto;min-height:170px}
+.stage{position:relative;width:100%;margin:auto}.stage img{display:block;width:100%;height:auto}.stage img.active{cursor:crosshair}#mobile{display:none}#small-nav{width:100%}#pickwidth[hidden]{display:none}.gray{filter:grayscale(1)}
+#ring{position:absolute;width:clamp(9px,var(--dia,20px),26px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px white,0 0 0 3px #ac2843,0 0 0 4px white;pointer-events:none}
+#ring[hidden],section[hidden]{display:none}
+.caption{padding:16px 21px;border-top:1px solid var(--line)}.caption p{font:16px/1.54 Georgia,serif;margin-top:6px}
+section,details{padding:16px 18px;border-bottom:1px solid var(--line)}details:last-child{border:0}details p,section p{margin:7px 0}
+#choose,#query{width:100%;margin:7px 0 2px}#focus{background:#f3f7fa;padding:12px;white-space:pre-wrap;margin-top:9px;border-left:3px solid var(--blue);font-size:14px;overflow-wrap:anywhere}
+#links{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:10px}a{color:var(--blue);text-underline-offset:3px;overflow-wrap:anywhere}
+#adapt{background:#f6fafc}#adapt #starter{display:inline-block;color:white;background:var(--blue);font-size:14px;font-weight:600;border-radius:5px;padding:8px 13px;line-height:1.5;text-decoration:none}#adapt #starter:hover{text-decoration:underline}#collection{display:inline-block;font-size:13px}
+li{margin:7px 0}ul{padding-left:17px;margin:10px 0 0}.critical{color:#962943;font-weight:700}button:disabled{opacity:.5;cursor:default}
+.swatch{display:inline-block;vertical-align:-2px;margin-right:7px;width:12px;height:12px;border:1px solid #30455233;border-radius:2px}
+#facts{font-size:14px;overflow-wrap:anywhere}#facts p{margin-top:8px}#status{font-size:13px}.stamp{font-size:12px;color:var(--muted)}
+@media (max-width:940px){#nav{display:none}#mobile{display:flex}main{grid-template-columns:1fr}.bar{align-items:flex-start}header .wrap{padding:15px 3%}figure{padding:9px}.stage{max-height:none}.small{font-size:12px}}
+@media print{body{background:white}main{display:block;padding:0}article{border:0}header,nav,aside,#ring,.bar{display:none}.stage{width:var(--print) !important;max-width:none !important}figure{padding:0}.caption{padding:8mm 0;border:0}}
+</style>
+<header><div class="wrap"><div><p class="kicker">Iris &nbsp; / &nbsp; Figure review</p><h1 id="title"></h1></div><div><div class="small" id="total"></div><div class="stamp">Offline proof &nbsp; · &nbsp; Check the final PDF at placement</div></div></div></header>
+<nav aria-label="Choose a proof" id="nav"></nav>
+<nav id="mobile"><select id="small-nav" aria-label="Choose a proof"></select></nav>
+<main>
+<article>
+<div class="bar"><div><h2 id="heading"></h2><p id="size" class="small"></p></div><div class="switch">
+<label id="pickwidth" hidden><select id="width" aria-label="Composition width"></select></label>
+<label><input type="checkbox" id="mono">Grayscale</label><label><input type="checkbox" id="placed">Print width</label>
+</div></div>
+<figure><div class="stage" id="stage"><img id="image" alt=""><span id="ring" hidden></span></div></figure>
+<div class="caption"><div class="kicker">Caption</div><p id="caption"></p></div>
+</article>
+<aside>
+<section id="trace"><div class="line"><h3>Trace a mark</h3><button id="clear">Clear</button></div>
+<p class="small">Click a mark or search by ID or value. The ring shows the selected reference point.</p>
+<input id="query" type="search" placeholder="Filter by ID, value or type" aria-label="Filter marks">
+<select id="choose" aria-label="Choose a mark"></select>
+<div id="focus" aria-live="polite"></div>
+</section>
+<section id="adapt" hidden><h3>Use this example</h3><p class="small" id="tip"></p><a id="starter" download>Download editable project</a><p id="contents" class="small"></p><a id="collection" download="iris-projects.zip">Get all editable projects</a></section>
+<section><h3>Files</h3><div id="links"></div></section>
+<details open><summary>Review before use</summary><p id="status"></p><ul class="small" id="notes"></ul></details>
+<details><summary>Shared style and scales</summary><div id="facts"></div></details>
+<details><summary>Alternative text</summary><p id="alt"></p></details>
+</aside>
+</main>
+<script type="application/json" id="report">@DATA@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), render=(id,t)=>el(id).textContent=t;
+const doc=JSON.parse(el("report").textContent);
+const make=(tag,t)=>{let e=document.createElement(tag);e.textContent=t;return e};
+render("title",doc.title); document.title=doc.title+" · Iris";render("total",doc.mode==="examples"?doc.cards.length/2+" layouts at two widths":doc.cards.length+" "+(doc.mode==="compare"?"compositions":doc.cards.length===1?"figure":"figures"));
+let curr=null;
+const widths=[...new Set(doc.cards.map(c=>c.width))].sort((a,b)=>b-a);
+if(doc.collection)el("collection").href="data:application/zip;base64,"+doc.collection;
+const variants=doc.mode==="examples"&&widths.length>1;
+const same=(c,k)=>c.family===k.family&&c.design===k.design;
+function list(){
+ const width=Number(el("width").value);
+ el("small-nav").replaceChildren();el("nav").replaceChildren();
+ doc.cards.forEach((c,i)=>{
+   if(variants&&c.width!==width)return;
+   let number=String(el("nav").childElementCount+1).padStart(2,"0");
+   const b=make("button",c.label);b.prepend(make("span",number));b.onclick=()=>show(i);b.dataset.index=i;
+   el("nav").append(b);el("small-nav").add(new Option(number+"   "+c.label,i));
+ });
+}
+el("small-nav").onchange=()=>show(Number(el("small-nav").value));
+if(variants){
+ el("pickwidth").hidden=false;for(const width of widths)el("width").add(new Option(width+" mm",width));
+ el("width").onchange=()=>{
+   const index=doc.cards.findIndex(c=>same(c,curr)&&c.width===Number(el("width").value));
+   const old=curr.marks[Number(el("choose").value)];
+   list();show(index<0?Number(el("small-nav").value):index);
+   if(old&&index>=0){
+     const match=curr.marks.findIndex(m=>summary(m)===summary(old)&&m.feature===old.feature&&m.model===old.model&&JSON.stringify(m.members)===JSON.stringify(old.members));
+     el("choose").value=String(match);highlight();
+   }
+ };
+}
+function size(){
+ const c=curr;el("image").classList.toggle("gray",el("mono").checked);
+ const s=el("stage").style; s.setProperty("--print",c.width+"mm");s.setProperty("--dia",(550/c.width)+"%");s.width=el("placed").checked?c.width+"mm":"100%";s.maxWidth=el("placed").checked?"none":Math.round(c.height>0?Math.min(1180,Math.max(c.width*3.8,window.innerHeight*.87*c.width/c.height)):900)+"px";
+}
+function summary(m){return [m.key,m.kind,Array.isArray(m.value)?m.value.join(" – "):m.value??"NA",m.state,m.unit,m.condition,m.track,m.time!==undefined?"t = "+m.time:null].filter(t=>t!=null).join("  ·  ")}
+function highlight(){
+ const m=curr.marks[Number(el("choose").value)];
+ el("ring").hidden=!m;el("clear").disabled=!m&&!el("query").value;
+ if(!m){render("focus",curr.marks.length+" reference points in this proof");return;}
+ const ring=el("ring");ring.style.left=(100*m.x_mm/curr.width)+"%";ring.style.top=(100*m.y_mm/curr.height)+"%";
+ const lines=Object.entries(m).filter(([k])=>!["svg_id","x_mm","y_mm"].includes(k)).map(([k,t])=>(k==="value"&&m.kind==="gene"?"display ID":k==="length_mm"?"printed length (mm)":k==="unit"&&curr.family==="paired"?"unit ID":k.replaceAll("_"," "))+"   "+(Array.isArray(t)?t.join(", "):typeof t==="number"?String(Number(t.toPrecision(8))):t??"NA"));
+ render("focus",lines.join("\n"));
+}
+function options(auto){
+ let q=el("query").value.toLowerCase().trim(),sel=el("choose");
+ const hit=curr.marks.map((m,i)=>({m,i})).filter(({m})=>[summary(m),m.members?.join(" "),m.feature,m.split,m.svg_id].join(" ").toLowerCase().includes(q));
+ sel.replaceChildren(new Option(hit.length?"Select a mark ("+hit.length+")":"No matches",-1));
+ for(const {m,i}of hit)sel.add(new Option(summary(m),i));
+ if(auto&&q&&hit.length)sel.selectedIndex=1;
+ highlight();
+}
+function reset(){el("query").value="";options(false)}
+function show(i){
+ const c=curr=doc.cards[i];[...el("nav").children].forEach(b=>b.setAttribute("aria-pressed",String(i===Number(b.dataset.index))));el("small-nav").value=String(i);el("image").classList.toggle("active",Boolean(c.marks.length));
+ render("heading",c.label);render("size",c.id+"   ·   "+c.width+" × "+Number(c.height.toFixed(1))+" mm   ·   "+c.journal+(c.family==="library"?"   ·   Schematic":c.sim?"   ·   Simulated":""));
+ el("image").alt=c.alt;el("image").src="data:image/png;base64,"+c.src;
+ size();el("stage").parentElement.scrollLeft=0;
+ render("caption",c.caption);render("alt",c.alt);el("trace").hidden=!c.marks.length;reset();
+ el("adapt").hidden=!c.starter;
+ if(c.starter){
+   render("tip",c.tip);render("contents",c.family==="library"?"ZIP with SVG, landmarks and a rebuild guide.":"ZIP with example data, settings and a rebuild guide.");
+   el("starter").href="data:application/zip;base64,"+c.starter;
+   el("starter").download=c.id+"-project.zip";
+ }
+ const priority=["figure.pdf","figure.svg","figure.png","records.csv","marks.json","art.json","preflight.json"];
+ el("links").replaceChildren();
+ for(const f of [...new Set(priority.concat(c.files))].filter(f=>c.files.includes(f))){
+ const a=make("a",f.startsWith("figure.")?f.slice(7).replace(".txt","").replace(/^pdf$|^png$|^svg$/,t=>t.toUpperCase()):f);a.href=c.attachments?.[f]?"data:application/octet-stream;base64,"+c.attachments[f]:encodeURIComponent(c.id)+"/"+encodeURIComponent(f);a.download=c.id+"-"+f;el("links").append(a)}
+ render("status",c.issues.length?c.issues.length+" preflight issues":"No automatic fixes flagged. Manual review remains open.");
+ el("status").className=c.issues.length?"critical":"small";
+ el("notes").replaceChildren(...c.issues.concat(c.notes).map(t=>make("li",t)));
+ el("facts").replaceChildren(make("p",c.style.font+"   ·   "+c.style.body_pt+" pt body"));
+ for(const [key,m]of Object.entries(c.style.measures))el("facts").append(make("p",m.label+" ("+m.unit+")   ·   "+m.limits.map(x=>Number(x.toPrecision(6))).join(" to ")));
+ for(const [key,m]of Object.entries(c.style.identities)){
+ const p=make("p",(c.style.terms[key]||key)+"   ·   "+m.symbol);const sw=make("span","");sw.className="swatch";sw.style.backgroundColor=m.color;p.prepend(sw);el("facts").append(p)}
+}
+list();
+el("image").onclick=e=>{
+ if(!curr.marks.length)return;
+ const b=el("image").getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+ let selected=-1,min=Math.min(28,Math.max(13,b.width/curr.width*2.8));
+ curr.marks.forEach((m,i)=>{
+    const d=Math.hypot(x-m.x_mm*b.width/curr.width,y-m.y_mm*b.height/curr.height);
+    if(d<min){selected=i;min=d}
+ });
+ reset();el("choose").value=String(selected);highlight();
+};
+el("mono").onchange=size;el("placed").onchange=size;el("clear").onclick=reset;el("choose").onchange=highlight;el("query").oninput=()=>options(true);window.addEventListener("resize",size);show(Number(el("small-nav").value))
+</script>
+</html>

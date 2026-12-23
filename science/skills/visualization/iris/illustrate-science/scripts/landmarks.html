@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{subject} · Iris illustration review</title>
+<style>
+*{{box-sizing:border-box}}
+body{{max-width:1240px;margin:auto;padding:34px 4vw;color:#15243c;background:#f8f8f4;font:16px/1.48 system-ui,sans-serif}}
+header,section{{border-bottom:1px solid #c6cecf;padding-bottom:20px}}
+small{{font:650 12px ui-monospace,monospace;letter-spacing:.14em;color:#214bad}}
+h1,h2{{font:normal clamp(34px,4vw,55px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:13px 0}}
+h2{{font-size:29px}}
+p,li{{max-width:88ch;margin:10px 0;color:#38465a}}
+a{{color:#1545aa;text-underline-offset:3px}}
+label{{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;margin:16px 18px 12px 0;cursor:pointer}}
+input{{width:18px;height:18px;accent-color:#214bad}}
+main{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(445px,100%),1fr));gap:28px}}
+article{{display:flex;flex-direction:column}}
+svg{{display:block;width:100%;height:auto;background:#fff;border:1px solid #cdd4d8;border-radius:6px}}
+svg circle,svg line,svg path{{vector-effect:non-scaling-stroke;stroke-width:2}}
+svg line{{stroke-width:1.4}}
+svg g{{display:none}}
+body:has(#pins:checked) svg g{{display:block}}
+body:has(#gray:checked) svg image{{filter:grayscale(1)}}
+article ul{{display:flex;flex-wrap:wrap;margin:auto 0 0;gap:7px 26px;list-style:none;padding:8px 0;border-top:1px solid #ccd5d9}}
+li{{font-size:15px}}
+article li{{margin:0;font-variant-numeric:tabular-nums}}
+strong{{color:#172846}}
+section{{padding-top:14px;margin-top:8px;border-top:1px solid #c6cecf}}
+footer ul{{padding-left:20px}}
+#key{{margin:0;color:#536076;font-size:14px}}
+@media print{{body{{padding:0;background:white}}label{{display:none}}article{{break-inside:avoid}}main{{grid-template-columns:1fr 1fr}}}}
+</style>
+<body>
+<header>
+<small>IRIS　 /　 ILLUSTRATION REVIEW</small>
+<h1>{subject}</h1><p>{pose}</p>
+</header>
+<label><input id="pins" type="checkbox">Show landmarks</label>
+<label><input id="gray" type="checkbox">Grayscale</label>
+<p id="key">Gray rings fix the alignment. Blue rings mark the drawing. Orange crosses show the projected reference points.</p>
+<main>{cards}</main>
+<section><h2>How to read the comparison</h2>
+<p>Each percentage is the distance from a blue ring to its orange cross, divided by the distance between the two anchors, <strong>{a}</strong> and <strong>{b}</strong>. The alignment allows a shift, a rotation and uniform scaling. The two anchors are excluded from the comparison.</p>
+<p>{limits}</p></section>
+<footer><h2>References</h2><ul>{sources}</ul></footer>
+</body>
+</html>

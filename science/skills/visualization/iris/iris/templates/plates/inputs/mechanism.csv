@@ -1,0 +1,25 @@
+state,id,value,prediction_a,prediction_b
+No ligand,S01,7,10,10
+No ligand,S02,12,10,10
+No ligand,S03,7,10,10
+No ligand,S04,6,10,10
+No ligand,S05,13,10,10
+No ligand,S06,16,10,10
+No ligand,S07,11,10,10
+No ligand,S08,9,10,10
+Open site,S09,68,80,80
+Open site,S10,74,80,80
+Open site,S11,89,80,80
+Open site,S12,77,80,80
+Open site,S13,70,80,80
+Open site,S14,83,80,80
+Open site,S15,82,80,80
+Open site,S16,86,80,80
+Capped site,S17,20,10,80
+Capped site,S18,15,10,80
+Capped site,S19,8,10,80
+Capped site,S20,12,10,80
+Capped site,S21,14,10,80
+Capped site,S22,17,10,80
+Capped site,S23,32,10,80
+Capped site,S24,NA,10,80

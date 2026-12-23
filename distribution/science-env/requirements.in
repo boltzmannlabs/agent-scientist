@@ -5,6 +5,8 @@
 # run that script; it refuses a science lock that disagrees with the core runtime.
 gemmi==0.7.5
 rdkit==2026.9.3
+pypubfigs
+pymupdf
 
 # Required by the bundled formulation package. psutil is another one of its
 # requirements; the core runtime already carries it.

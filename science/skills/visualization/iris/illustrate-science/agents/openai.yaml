@@ -1,0 +1,7 @@
+interface:
+  display_name: "Scientific illustration"
+  short_description: "Draw original scientific artwork with checkable landmarks"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $illustrate-science to illustrate an iris and label one petal and one sepal with leaders anchored to the correct organs."

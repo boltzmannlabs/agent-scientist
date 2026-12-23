@@ -1,0 +1,7 @@
+interface:
+  display_name: "Compose a scientific figure"
+  short_description: "Lay out a legible, connected multipanel figure"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $compose-figure to recompose these panels at 89 mm while keeping the control beside its result."

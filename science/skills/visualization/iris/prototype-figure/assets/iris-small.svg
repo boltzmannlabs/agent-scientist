@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Iris">
+  <style>@media (prefers-color-scheme:dark){[fill="#214cc3"]{fill:#bbccff}[fill="#153995"]{fill:#849ffc}[fill="#ed9515"]{fill:#ffc052}}</style>
+  <g fill="#214cc3">
+    <path d="M60 48C52 34 30 8 61 3C95 9 69 33 60 48Z"/>
+    <path d="M47 48C26 38 15 47 9 22C35 11 36 27 47 48Z"/>
+    <path d="M73 48C94 38 105 47 111 22C85 11 84 27 73 48Z"/>
+  </g>
+  <g fill="#153995">
+    <path d="M49 57C25 44 4 51 1 82C27 97 29 68 49 57Z"/>
+    <path d="M71 57C95 44 116 51 119 82C93 97 91 68 71 57Z"/>
+    <path d="M46 69L60 94L74 69Q77 85 85 94Q77 111 60 116Q43 111 35 94Q43 85 46 69Z"/>
+  </g>
+  <path fill="#ed9515" d="M60 51Q45 61 60 82Q75 61 60 51Z"/>
+</svg>

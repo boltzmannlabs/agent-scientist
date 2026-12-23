@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="@IRIS_ICON@" />
+    <title>Trace a measurement · Iris</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: min(94%, 1150px);
+        margin: 30px auto;
+        background: #faf9f4;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: #132442;
+      }
+      header,
+      .controls,
+      #legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 22px;
+        flex-wrap: wrap;
+      }
+      header {
+        font:
+          600 12px/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.09em;
+        color: #2446a0;
+        border-bottom: 1px solid #c6cad0;
+        padding-bottom: 15px;
+      }
+      header img {
+        vertical-align: middle;
+        margin-right: 9px;
+      }
+      h1 {
+        font:
+          normal clamp(2.3rem, 5vw, 4.3rem)/1.08 Georgia,
+          serif;
+        letter-spacing: -0.05em;
+        margin: 28px 0 10px;
+      }
+      p {
+        max-width: 85ch;
+        margin: 8px 0 18px;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #65738c;
+        border-radius: 5px;
+        padding: 7px;
+        max-width: 100%;
+        cursor: pointer;
+      }
+      button {
+        color: #133f9a;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #e7efff;
+      }
+      label[hidden] {
+        display: none;
+      }
+      label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        max-width: 100%;
+      }
+      select {
+        min-width: 0;
+        font-size: 15px;
+      }
+      input {
+        width: 17px;
+        height: 17px;
+        accent-color: #153d96;
+      }
+      :focus-visible {
+        outline: 3px solid #98304b;
+        outline-offset: 3px;
+      }
+      section {
+        background: white;
+        border: 1px solid #cdd1d8;
+        margin: 18px 0;
+        padding: 22px 2%;
+        border-radius: 6px;
+      }
+      #legend {
+        justify-content: center;
+        font-size: 15px;
+        margin: 2px auto 13px;
+      }
+      #plots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2%;
+      }
+      svg {
+        width: 100%;
+        display: block;
+        margin: auto;
+        max-width: 600px;
+      }
+      svg path {
+        stroke-linejoin: round;
+      }
+      g[id^="site-"],
+      g[id^="bar-"] {
+        cursor: pointer;
+      }
+      #status {
+        font-weight: 600;
+        padding: 10px;
+        background: #ebf1fa;
+        max-width: none;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 430px;
+      }
+      table {
+        font-size: 15px;
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 6px;
+        text-align: center;
+        border-bottom: 1px solid #cdd1d8;
+      }
+      thead {
+        background: white;
+        position: sticky;
+        top: 0;
+      }
+      th button {
+        font-size: 14px;
+        min-width: 52px;
+        padding: 5px;
+      }
+      footer {
+        font-size: 14px;
+        color: #425067;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 800px) {
+        #plots {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .controls {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .controls label {align-items:start;flex-direction:column;gap:4px}
+        .controls label:last-child {flex-direction:row;align-items:center}
+        .controls select{width:100%}
+        #next{grid-column:1;grid-row:3}
+        .controls label{min-width:0}
+        section {
+          padding-inline: 6px;
+        }
+        th,
+        td {
+          font-size: 13px;
+          padding: 4px;
+        }
+        #legend {
+          gap: 6px;
+          font-size: 13px;
+        }
+        h1 {
+          margin-top: 14px;
+        }
+      }
+      @media (max-width: 570px) {
+        table,
+        tbody {
+          display: block;
+        }
+        thead {
+          position: absolute;
+          clip-path: inset(50%);
+        }
+        tr {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          margin-bottom: 12px;
+        }
+        th,
+        td {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          text-align: right;
+          font-size: 14px;
+          gap: 6px;
+          overflow-wrap: anywhere;
+        }
+        td::before {
+          content: attr(data-label);
+          font-size: 12px;
+          text-align: left;
+          color: #43516a;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><span><img src="@IRIS_ICON@" width="28" height="28" alt="" />IRIS</span><span>RECORD EXPLORER</span></header>
+    <main>
+      <h1>Trace a measurement</h1>
+      <p id="summary"></p>
+      <div class="controls">
+        <label
+          >Record
+          <select id="record"></select
+        ></label>
+        <label
+          >Match by
+          <select id="mode"></select
+        ></label>
+        <button type="button" id="next">Next tie</button>
+        <label>Palette <select id="palette"></select></label>
+        <label>View <select id="vision"></select></label>
+        <label><input type="checkbox" id="focus" /> Gray context</label>
+      </div>
+      <section aria-label="Measurements and selected records">
+        <div id="legend"></div>
+        <div id="plots">@PLOTS@</div>
+        <p role="status" id="status"></p>
+        <div class="scroll">
+          <table aria-label="Matching source records">
+            <thead>
+              <tr></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <p>
+        Choose a record, point or count bar. Each ring marks one occupied position. The bars along the top and
+        right count every complete row. Dark bars contain a selection. Each piece of a split mark shows a
+        distinct group. The table lists every matching record, including ties.
+      </p>
+      <p>
+        To follow a record in the other direction, choose a different measurement under <b>Match by</b>.
+        Select an ID in the table to isolate that record. The keyboard controls provide the same choices as
+        clicking the plots.
+      </p>
+      <details>
+        <summary>About the color preview</summary>
+        <p>Colors change for species or group marks only. The simulated inks use the Machado model at severity 100. Gray context leaves unselected marks in neutral ink. Shape identifies each group. Check printed output at final size.</p>
+      </details>
+      <details><summary>Excluded rows</summary>
+        <p id="excluded"></p>
+      </details>
+    </main>
+    <footer><p id="source"></p></footer>
+    <script>
+      const data = @DATA@;
+      const $ = (id) => document.getElementById(id);
+      const record = $("record"),
+        mode = $("mode"),
+        focus = $("focus");
+      const labels = data.axes.map((a) => a.label + " (" + a.unit + ")");
+      const entries = [...Object.entries(data.sites), ...Object.entries(data.bars)];
+      const names = Object.keys(data.groups);
+      const rows = new Map(data.rows.map((r) => [r.id, r]));
+      const maps = [...data.panels, ...labels, "Record alone"].map(() => new Map());
+      for (const [key, item] of entries) {
+        const index = item.view ?? item.axis + 2;
+        for (const id of item.ids) maps[index].set(id, item);
+        for (const piece of item.pieces || [key]) {
+          const path = $(piece).querySelector("path");
+          path.onclick = () => {
+            record.value = item.ids[0];
+            mode.value = index;
+            update();
+          };
+        }
+      }
+      for (const [id, row] of rows) {
+        record.add(new Option(id, id));
+        maps[6].set(id, { ids: [id] });
+      }
+      [...data.panels, ...labels, "Record alone"].forEach((n, i) => mode.add(new Option(n, i)));
+      const ties = Object.values(data.sites).filter((s) => s.view === 0 && s.ids.length > 1);
+      $("next").disabled = !ties.length;
+      $("next").onclick = () => {
+        const pos = ties.findIndex((s) => s.ids.includes(record.value));
+        record.value = ties[(pos + 1) % ties.length].ids[0];
+        mode.value = 0;
+        update();
+      };
+      $("source").textContent = data.credit;
+      $("excluded").textContent =
+        Object.entries(data.excluded)
+          .map(([id, cols]) => id + " · " + cols.join(", "))
+          .join(" / ") || "No exclusions.";
+      $("summary").textContent =
+        `${rows.size} complete records. ${data.ties} groups share coordinates in the first plot. The second plot separates all members in ${data.ties - data.unresolved} of these groups.` +
+        (data.example ? " Brackets on the iris sketches show the measured dimensions." : "");
+      const thead = document.querySelector("thead tr"),
+        body = document.querySelector("tbody");
+      const headings = ["ID", "Group", ...labels];
+      for (const label of headings) {
+
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        thead.append(th);
+      }
+      const palette=$("palette"),vision=$("vision");
+      for(const key of Object.keys(data.proofs)) palette.add(new Option(key.replaceAll("_"," "),key));
+      palette.value=data.palette;
+      if (palette.options.length === 1) palette.closest("label").hidden = true;
+      for(const [i,key] of Object.keys(data.proofs[data.palette]).entries()){
+        vision.add(new Option(["Original","Gray","Protan","Deutan","Tritan"][i],key));
+      }
+      function update() {
+        const colors=data.proofs[palette.value][vision.value];
+        const ids = maps[+mode.value].get(record.value).ids;
+        const match = new Set(ids);
+        const active = new Set(ids.map((id) => rows.get(id).group));
+        const count = [0, 0];
+        document.querySelectorAll(".ring").forEach((n) => n.remove());
+        $("legend").replaceChildren();
+        for (const g of names) {
+          const [k] = data.inks[g], ink=colors[k],
+            span = document.createElement("span"),
+            symbol = document.createElement("span");
+          symbol.style.color = focus.checked && !active.has(g) ? "#898989" : ink;
+          symbol.textContent = ["● ", "◆ ", "■ "][k];
+          span.append(symbol, data.groups[g]);
+          $("legend").append(span);
+        }
+        for (const [key, item] of entries) {
+          const on = item.ids.some((id) => match.has(id));
+          if (!item.pieces) {
+            $(key).querySelector("path").style.fill = on ? "#192435" : "#8593a0";
+            continue;
+          }
+          for (const piece of item.pieces) {
+            const group = names.find((g) => data.inks[g][0] === Number(piece.split("-").pop()));
+            const show = item.ids.some((id) => match.has(id) && rows.get(id).group === group);
+            $(piece).querySelector("path").style.fill =
+              focus.checked && !show ? "#898989" : colors[data.inks[group][0]];
+          }
+          if (on) {
+            count[item.view]++;
+            const svg = $(item.pieces[0]).ownerSVGElement,
+              ring = document.createElementNS(svg.namespaceURI, "circle");
+            for (const [name, value] of Object.entries({
+              cx: item.center[0] * data.pt,
+              cy: item.center[1] * data.pt,
+              r: 2.24,
+              class: "ring",
+              fill: "none",
+              stroke: "#111832",
+              "stroke-width": 0.57,
+              "pointer-events": "none",
+            }))
+              ring.setAttribute(name, value);
+            svg.append(ring);
+          }
+        }
+        $("status").textContent =
+          `${ids.length} selected of ${rows.size}  ·  ${data.panels[0]} (${count[0]} position${count[0] === 1 ? "" : "s"})  ·  ${data.panels[1]} (${count[1]} position${count[1] === 1 ? "" : "s"})`;
+        const fromTable = body.contains(document.activeElement);
+        body.replaceChildren();
+        for (const id of ids) {
+          const row = body.insertRow(),
+            r = rows.get(id),
+            th = document.createElement("th"),
+            btn = document.createElement("button");
+          th.scope = "row";
+          btn.type = "button";
+          btn.textContent = id;
+          btn.onclick = () => {
+            record.value = id;
+            mode.value = "6";
+            update();
+          };
+          th.append(btn);
+          row.append(th);
+          [data.groups[r.group], ...r.values].forEach((v, i) => {
+            const cell = row.insertCell();
+            cell.textContent = v;
+            cell.dataset.label = headings[i + 1];
+          });
+        }
+        if (fromTable) body.querySelector("button").focus({ preventScroll: true });
+      }
+      record.value = data.selected[0];
+      focus.checked = data.muted;
+      for (const element of [record, mode, focus, palette, vision]) element.onchange = update;
+      update();
+    </script>
+  </body>
+</html>

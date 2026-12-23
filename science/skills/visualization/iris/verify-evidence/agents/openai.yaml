@@ -1,0 +1,7 @@
+interface:
+  display_name: "Verify visual evidence"
+  short_description: "Trace plotted claims back to the source and saved marks"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $verify-evidence to recover the plotted values from this PDF and compare them with the source table and caption."

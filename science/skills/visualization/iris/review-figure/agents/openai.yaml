@@ -1,0 +1,7 @@
+interface:
+  display_name: "Review a scientific figure"
+  short_description: "Find and prioritize the most consequential reading errors"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $review-figure to read this figure at final width before its caption and identify the most consequential possible misreading."

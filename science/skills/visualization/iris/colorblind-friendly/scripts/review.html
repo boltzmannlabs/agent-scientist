@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Color vision review · Iris</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:2.5rem 4%;max-width:1550px;background:#faf9f4;color:#122442;font:1rem/1.5 system-ui,sans-serif}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header{border-bottom:1px solid #c4c9cf;padding-bottom:.65rem}
+header strong{font:600 1.8rem Georgia,serif;color:#214cc3}
+h1{margin:1.5rem 0 .3rem;font:normal clamp(2rem,4.5vw,4rem)/1.08 Georgia,serif;letter-spacing:-.045em}
+p{max-width:75ch;margin:.65rem 0 1.5rem}nav{justify-content:flex-start;gap:.5rem}
+button{font:inherit;background:white;color:inherit;border:1px solid #c2c9d1;border-radius:2rem;padding:.48rem 1rem;cursor:pointer}
+button[aria-pressed=true]{background:#162d52;color:white;border-color:#162d52}
+button:focus-visible{outline:3px solid #214cc3;outline-offset:3px}
+main{display:grid;gap:1.4rem;margin:1.35rem 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.single main{grid-template-columns:minmax(0,1fr);max-width:980px}
+.single #revision{display:none}figure{margin:0}figcaption{margin:0 0 .5rem;font-weight:600}
+img{display:block;width:100%;background:white;box-shadow:0 0 0 1px #dce0e4}a{color:inherit}
+footer{border-top:1px solid #c4c9cf;margin-top:1.8rem;padding-top:1rem;font-size:.9rem}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}body{padding-top:1rem}}
+@media print{nav{display:none}main{display:block}figure{break-inside:avoid}img{width:min(100%, @WIDTH@mm)}}
+</style></head>
+<body class="@LAYOUT@">
+<header><strong>Iris</strong><span>Color vision review &nbsp; / &nbsp; @WIDTH@ mm</span></header>
+<h1>Can you follow each series?</h1>
+<p>@TASK@ Select an image to see it at full resolution.</p>
+<nav aria-label="Proof view">
+<button aria-pressed="true" data-mode="original">Original</button>
+<button aria-pressed="false" data-mode="gray">Grayscale</button>
+<button aria-pressed="false" data-mode="protanomaly">Protan</button>
+<button aria-pressed="false" data-mode="deuteranomaly">Deutan</button>
+<button aria-pressed="false" data-mode="tritanomaly">Tritan</button>
+</nav>
+<main aria-live="polite">
+<figure data-id="before" data-name="Input"><figcaption>Input · Original</figcaption>
+<a href="before-original.png"><img src="before-original.png" alt="Input figure in original color"></a></figure>
+<figure id="revision" data-id="after" data-name="Revision"><figcaption>Revision · Original</figcaption>
+<a><img alt="Revised figure"></a></figure>
+</main>
+<footer>White background · Color vision simulations approximate three types of color vision deficiency at severity 100. Verify the actual artwork and caption at print size. <a href="report.json">Rendering details</a></footer>
+<script>
+const buttons=document.querySelectorAll('button');
+function show(active){
+  for(const button of buttons)button.setAttribute('aria-pressed',String(button===active));
+  for(const figure of document.querySelectorAll('figure')){
+    if(document.body.className==='single' && figure.id==='revision')continue;
+    const url=figure.dataset.id+'-'+active.dataset.mode+'.png';
+    const label=figure.dataset.name+' · '+active.textContent;
+    figure.querySelector('figcaption').textContent=label;
+    figure.querySelector('img').alt=label;
+    figure.querySelector('img').src=url;
+    figure.querySelector('a').href=url;
+  }
+}
+for(const button of buttons)button.onclick=()=>show(button);
+show(buttons[0]);
+</script></body></html>

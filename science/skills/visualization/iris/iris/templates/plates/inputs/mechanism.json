@@ -1,0 +1,13 @@
+{
+  "simulated": true,
+  "options": {
+    "states": {"No ligand":"empty","Open site":"docked","Capped site":"blocked"},
+    "models": ["Docking", "Exposure"],
+    "control": "Capped site",
+    "measure": "response",
+    "label": "Response",
+    "unit": "%",
+    "limits": [0,100],
+    "interpretation": "Docking predicts a response only if the ligand occupies the site. Exposure predicts a response whenever ligand is present."
+  }
+}

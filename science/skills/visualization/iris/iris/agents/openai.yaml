@@ -1,0 +1,7 @@
+interface:
+  display_name: "Iris"
+  short_description: "Draw biological figures and check the data behind each mark"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $iris to turn my measurements into an editable figure, illustrate how they were taken, and verify the result at print size."

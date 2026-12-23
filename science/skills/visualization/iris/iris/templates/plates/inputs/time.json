@@ -1,0 +1,15 @@
+{
+  "simulated": true,
+  "options": {
+    "measure": "span",
+    "label": "Leaf span",
+    "unit": "mm",
+    "time_unit": "d",
+    "individuals": "Plants",
+    "stages": [
+      {"time": 0, "label": "Bud", "drawing": "bud"},
+      {"time": 5, "label": "Opening", "drawing": "opening"},
+      {"time": 12, "label": "Expanded", "drawing": "expanded"}
+    ]
+  }
+}

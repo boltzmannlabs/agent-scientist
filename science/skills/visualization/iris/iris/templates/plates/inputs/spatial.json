@@ -1,0 +1,18 @@
+{
+  "simulated": true,
+  "options":{
+    "image":"target.png",
+    "pixel_size":[0.1,0.1],
+    "length_unit":"µm",
+    "detail":[600,375,1800,1125],
+    "bar":[50,25],
+    "roi_side_px":85,
+    "mode":"roi_mean",
+    "selection":"All six designated targets in the central rectangle.",
+    "processing":"Analytic calibration field with 8-bit values. No enhancement.",
+    "measure":"brightness",
+    "label":"Mean intensity",
+    "unit":"DN",
+    "limits":[0,255]
+  }
+}

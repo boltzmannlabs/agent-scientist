@@ -1,0 +1,7 @@
+interface:
+  display_name: "Scientific infographic"
+  short_description: "Explain a quantitative idea to a broader audience"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $infographic to explain the difference between a day and a rotation on Venus for a museum audience."

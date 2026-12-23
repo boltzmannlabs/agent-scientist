@@ -1,0 +1,7 @@
+interface:
+  display_name: "Learn a lab’s figure style"
+  short_description: "Record approved design decisions and their scope"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $learn-figure-style to turn my approved changes into project-level figure conventions and list any decisions that remain figure-specific."

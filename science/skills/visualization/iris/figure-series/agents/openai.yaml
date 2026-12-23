@@ -1,0 +1,7 @@
+interface:
+  display_name: "Main figures and supplements"
+  short_description: "Coordinate scales, artwork and keys across a paper"
+  icon_small: "./assets/iris-small.svg"
+  icon_large: "./assets/iris.png"
+  brand_color: "#214cc3"
+  default_prompt: "Use $figure-series to carry the same sample IDs, scales and visual keys from the main figure to the supplement."

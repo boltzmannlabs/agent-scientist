@@ -1,0 +1,11 @@
+{
+  "simulated":true,
+  "options":{
+    "window":[0,1200],
+    "order":["Form A","Form B","Signal"],
+    "label":"Signal",
+    "unit":"a.u.",
+    "highlight":[430,520],
+    "protein_lengths":{"Isoform X":250,"Isoform Y":220}
+  }
+}

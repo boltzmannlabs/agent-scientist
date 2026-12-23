@@ -1,0 +1,3 @@
+body,quantity,value,unit,definition,source
+Venus,sidereal_rotation,-243.018,Earth days,Negative denotes retrograde spin,https://ssd.jpl.nasa.gov/planets/phys_par.html
+Venus,sidereal_orbit,0.61519726,Julian years,One revolution relative to the stars,https://ssd.jpl.nasa.gov/planets/phys_par.html

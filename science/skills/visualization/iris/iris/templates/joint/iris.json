@@ -1,0 +1,14 @@
+{
+  "id":"id",
+  "illustration":"iris",
+  "group":"species",
+  "groups":{"Iris setosa":"I. setosa","Iris versicolor":"I. versicolor","Iris virginica":"I. virginica"},
+  "panels":["Lengths","Widths"],
+  "axes":[
+    {"column":"petal_length_cm","label":"Petal length","unit":"cm","step":"0.1","tick":"1"},
+    {"column":"sepal_length_cm","label":"Sepal length","unit":"cm","step":"0.1","tick":"1"},
+    {"column":"petal_width_cm","label":"Petal width","unit":"cm","step":"0.1","tick":"0.5"},
+    {"column":"sepal_width_cm","label":"Sepal width","unit":"cm","step":"0.1","tick":"0.5"}
+  ],
+  "credit":"R. Fisher (1936), UCI Iris, https://doi.org/10.24432/C56C76 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Corrected table with standardized names and row IDs."
+}
